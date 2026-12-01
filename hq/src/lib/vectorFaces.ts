@@ -15,7 +15,7 @@ import type { Highlight, QA } from './content';
 
 /** The one-sentence version, for the Games page card. */
 export const VECTOR_FACES_SUMMARY =
-  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials and two little characters. One purchase, every face.';
+  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials, holidays, animals, sports and little companions. One purchase, every face.';
 
 /** Shorter again, for the card on the home page. */
 export const VECTOR_FACES_TAGLINE = 'Retro, glowing watch faces for Apple Watch';
