@@ -16,7 +16,7 @@
  */
 export const APP_STORE_ID = '6802287913';
 
-export const APP_STORE_LIVE = false;
+export const APP_STORE_LIVE = true;
 
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
