@@ -1,0 +1,24 @@
+Reply to App Review, Guideline 2.1(b) Information Needed (2 Dec 2026):
+the reviewer could not locate the In-App Purchases. They are at the
+BOTTOM of the Shop tab, under "WITH REAL MONEY", below the Patterned
+dice and Battlefields sections (coin-bought decorations). Paste into the
+App Review message thread and press Reply - no resubmission needed.
+
+---
+
+Hello, and thank you for the detailed note.
+
+All seven In-App Purchases are in the app, in the Shop tab, below the two sections of items bought with in-game coins. Steps to locate them:
+
+1. Launch the app. On the tab bar at the bottom of the screen, tap "Shop" (the leftmost tab).
+2. Scroll to the very bottom of the page, past the "Patterned dice" and "Battlefields" sections (those are decorative items bought with coins earned by playing, not with money).
+3. At the bottom is the section headed "WITH REAL MONEY". It contains: Pouch of coins ($0.99), Chest of coins ($4.99), Vault of coins ($9.99), Neon dice ($0.99), No more ads ($3.99), and Gold Pass ($2.99).
+4. A shortcut for the Gold Pass: on the "Cups" tab, tap the yellow "Get the Gold Pass" button - the app opens the Shop and scrolls straight to the Gold Pass card.
+5. One product, Starter pack ($4.99), is only offered during the first 48 hours after the app is installed, so it appears on a fresh install of the app and then retires.
+
+The products are configured for the Apple-provided sandbox environment and are attached to this submission. There is no account, region or other gating - the section is visible to every user.
+
+We placed the real-money section below the earn-by-playing sections deliberately, as this is a family game - but we understand that made it harder to find in review, and we're happy to answer anything else.
+
+Thank you,
+Paper Ship Studio
