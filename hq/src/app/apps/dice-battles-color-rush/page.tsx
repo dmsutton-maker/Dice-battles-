@@ -157,36 +157,27 @@ export default async function DiceBattlesAppPage() {
                 <a
                   href={APP_STORE_URL}
                   className={styles.link}
-                  style={{
-                    alignSelf: 'flex-start',
-                    marginTop: 10,
-                    padding: '12px 22px',
-                    background: colors.ink,
-                    color: '#fff',
-                    borderRadius: 12,
-                    font: `800 16px ${fonts.heading}`,
-                    textDecoration: 'none',
-                  }}
+                  style={{ alignSelf: 'flex-start', marginTop: 12 }}
+                  aria-label="Download on the App Store"
                 >
-                  Download on the App Store
+                  {/* Apple's own badge artwork, as its guidelines ask. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/badges/app-store-badge.svg" alt="Download on the App Store" style={{ height: 56, display: 'block' }} />
                 </a>
               )}
               {PLAY_STORE_LIVE && (
                 <a
                   href={PLAY_STORE_URL}
                   className={styles.link}
-                  style={{
-                    alignSelf: 'flex-start',
-                    marginTop: 10,
-                    padding: '12px 22px',
-                    background: colors.ink,
-                    color: '#fff',
-                    borderRadius: 12,
-                    font: `800 16px ${fonts.heading}`,
-                    textDecoration: 'none',
-                  }}
+                  style={{ alignSelf: 'flex-start', marginTop: 4, marginLeft: -10 }}
+                  aria-label="Get it on Google Play"
                 >
-                  Get it on Google Play
+                  {/* Google's badge ships with built-in clear space, so it is
+                      drawn taller and nudged left to LOOK the same size as
+                      Apple's. Do not edit the artwork itself - Google's
+                      guidelines forbid modifying the badge. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/badges/google-play-badge.png" alt="Get it on Google Play" style={{ height: 82, display: 'block' }} />
                 </a>
               )}
             </div>

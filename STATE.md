@@ -182,6 +182,23 @@ and the same day the listing was brought up to date:
   status bar blurred, game sound kept, 24.7 s. Uploaded 8 Nov 2026 as
   the iPhone 6.7" preview (set `IPHONE_67`, poster frame at 6 s), state COMPLETE.
 
+## LIVE ON BOTH STORES (2 Dec 2026)
+
+Apple approved 1.60.0 (20) on 2 Dec with ALL NINE items (version, seven
+IAPs, the Weekly Cup event) after two information rounds: 2.3.3
+screenshots (fixed 23-24 Nov with real captures) and 2.1(b) "cannot
+locate the In-App Purchases" (answered 2 Dec: they are at the bottom of
+the Shop under WITH REAL MONEY; reply text in
+store/app-review-reply-2.1b.txt). Release was automatic;
+https://apps.apple.com/app/id6802287913 is live, all 174 territories
+AVAILABLE. APP_STORE_LIVE=true deployed - papershipstudio.com shows
+both store buttons and the Smart App Banner. AdMob iOS store link
+added by David (verification pending the app-ads.txt recrawl, same as
+Android's was; the live file is correct). News post skipped on David's
+call. Consider later: move the WITH REAL MONEY shelf higher in the
+Shop. NOTE: a mislinked deploy created a stray empty Vercel project
+named "hq" on suttonsteam - delete it when David says so.
+
 ## LIVE ON GOOGLE PLAY (24 Nov 2026)
 
 Google approved build 11 while Apple's re-review was still waiting - the
