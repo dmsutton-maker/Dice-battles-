@@ -15,7 +15,7 @@ import type { Highlight, QA } from './content';
 
 /** The one-sentence version, for the Games page card. */
 export const VECTOR_FACES_SUMMARY =
-  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials and two little characters. One purchase, every face.';
+  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials, holidays, animals, sports and little companions. One purchase, every face.';
 
 /** Shorter again, for the card on the home page. */
 export const VECTOR_FACES_TAGLINE = 'Retro, glowing watch faces for Apple Watch';
@@ -41,7 +41,7 @@ export const VECTOR_FACES_HIGHLIGHTS: Highlight[] = [
   },
   {
     title: 'Make it yours',
-    body: "Tap a face to change its colors. Choose what each corner shows: weather, today's high and low, rain, sunrise, the moon, steps, heart rate, your next event, a second time zone or a countdown.",
+    body: "Press and hold a face to change its colors and choose what each corner shows: weather, today's high and low, rain, sunrise, the moon, steps, heart rate, your next event, a second time zone or a countdown.",
   },
   {
     title: 'One purchase, every face',
