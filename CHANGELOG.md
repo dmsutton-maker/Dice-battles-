@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.181.0 — 2026-12-03 · requested by David
+
+David, from the App Store download, 3 Dec 2026: "Look how the menu circle
+is blocking the score name. And it's worse if someone had magnification
+on the phone." The first OTA update after launch on both stores. No news
+post.
+
+### Fixed
+- **The battle scoreboard no longer runs under the round menu button.**
+  It was centred on the screen while the menu button sat at the left of
+  the same row, with nothing keeping them apart, so "YOU" was hidden on
+  an ordinary phone, and with Display Zoom or larger text the score went
+  under the button and the opponent's dots ran off the right edge. Now
+  (`src/game/scoreboardFit.ts`) the bar is measured, stays centred
+  wherever it fits clear of the button (most phones look exactly as
+  before), and otherwise starts just right of the button and shrinks as
+  a whole to fit the screen, never below 60%.
+  `tests/scoreboardFit.test.ts` checks every iPhone width from 320pt
+  (Zoomed) to 440pt with bars up to 440pt wide.
+
 ## v1.180.0 — 2026-11-16 · requested by David
 
 David created the Android app in AdMob for the Google Play release ("lets
