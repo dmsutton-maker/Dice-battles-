@@ -999,3 +999,17 @@ one is added; it does not need a new build.
   a missing row can never blank a page.
 - The public pages read content through the **service role**, not an
   anonymous browser key — a visitor is never signed in.
+
+## Sales dashboard money (3 Dec 2026)
+
+- **AdMob is connected.** Google Cloud project paper-ship-play: AdMob API on, Google Auth Platform
+  set up (External, published In production, branding papershipstudio.com), web client
+  "Sales dashboard AdMob" with redirect https://papershipstudio.com/api/admob/callback.
+  ADMOB_CLIENT_ID and ADMOB_CLIENT_SECRET are in Vercel (production); David connected his account
+  from /admin/sales, and the first read stored 7 app-days ($0.08). `/api/cron/app-sales` reads it
+  every morning into `admob_earnings`.
+- **Apple 5xx:** on 3 Dec Apple answered "An unexpected error occurred on the server side" for
+  2 Dec; re-running the cron (Vercel > Cron Jobs > Run) filled it. Commit 9859c11 retries a day up
+  to three times; it is pushed but NOT DEPLOYED yet (needs `npx vercel deploy --prod` from hq/ in a
+  session with VERCEL_TOKEN; a Vercel "Redeploy" reuses the old files). Until then a missed day
+  fills itself in the next morning, since every run re-reads 14 days.
