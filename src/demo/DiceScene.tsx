@@ -27,6 +27,7 @@ import { laneColors, PrisonerUnit } from '../game/modes';
 import { Prisoners } from '../game/Prisoners';
 import { RETREAT_SLOTS } from '../game/stations';
 import { TUNING } from '../game/tuning';
+import type { FloorPoint, TargetSpot } from '../game/targetSpot';
 import { addTrayBodies, createPhysicsWorld } from '../physics/world';
 import { cameraBase } from './cameraFit';
 import { CameraRig } from './CameraRig';
@@ -51,7 +52,16 @@ interface DiceSceneProps {
   /** Receives the imperative throw API once the scene is mounted. */
   controlsRef: React.MutableRefObject<SceneControls | null>;
   onThrow: () => void;
-  onSettled: (faces: ColorDef[]) => void;
+  /**
+   * The faces on top, and where each die came to rest on the floor (the
+   * target spot reads the second: src/game/targetSpot.ts).
+   */
+  onSettled: (faces: ColorDef[], resting: FloorPoint[]) => void;
+  /**
+   * The target spot to draw, or null for none. TestFlight only for now
+   * (src/game/testflight.ts); the App Store game always passes null.
+   */
+  targetSpot?: TargetSpot | null;
   /** A die just went under in the moat (Hard mode). */
   onMoatSink?: () => void;
   /** The prisoner lineup with current stations (drives the figures). */
@@ -104,6 +114,7 @@ export function DiceScene({
   dieSymbols = false,
   dieEffect,
   waterIdle = false,
+  targetSpot = null,
 }: DiceSceneProps) {
   const ArenaComponent = ARENAS[arenaId].Component;
   /*
@@ -492,7 +503,10 @@ export function DiceScene({
           that reason.
         */
         freezeDice(diceBodies);
-        onSettled(readFaces(diceBodies));
+        onSettled(
+          readFaces(diceBodies),
+          diceBodies.map((b) => ({ x: b.position.x, z: b.position.z })),
+        );
         // Nothing is thrown for a touch that arrived mid-roll: the next
         // roll is the next deliberate touch (throwAll above).
       }
@@ -566,6 +580,8 @@ export function DiceScene({
         </group>
       )}
 
+      {targetSpot && <TargetRing spot={targetSpot} />}
+
       {/* Dice */}
       {DIE_START_POSITIONS.map((_pos, i) => (
         <DieMesh
@@ -597,5 +613,37 @@ export function DiceScene({
         </mesh>
       ))}
     </>
+  );
+}
+
+/**
+ * The target spot on the floor: a bright ring and a faint fill that
+ * breathe, so it reads on every battlefield without hiding the floor.
+ * Looks only; whether a die is in it is decided in targetSpot.ts.
+ */
+function TargetRing({ spot }: { spot: TargetSpot }) {
+  const ring = useRef<THREE.MeshBasicMaterial>(null);
+  const fill = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    const t = (clock.getElapsedTime() / TUNING.targetSpot.pulseSeconds) * Math.PI * 2;
+    const pulse = 0.5 + 0.5 * Math.sin(t);
+    if (ring.current) ring.current.opacity = 0.7 + 0.3 * pulse;
+    if (fill.current) fill.current.opacity = 0.12 + 0.12 * pulse;
+  });
+  return (
+    <group position={[spot.x, 0.025, spot.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh>
+        <circleGeometry args={[spot.radius, 40]} />
+        <meshBasicMaterial ref={fill} color="#fff3a8" transparent opacity={0.18} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.002]}>
+        <ringGeometry args={[spot.radius * 0.86, spot.radius, 48]} />
+        <meshBasicMaterial ref={ring} color="#ffd23f" transparent opacity={0.9} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.002]}>
+        <ringGeometry args={[spot.radius * 0.36, spot.radius * 0.46, 32]} />
+        <meshBasicMaterial color="#ffd23f" transparent opacity={0.75} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }

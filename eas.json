@@ -9,6 +9,10 @@
       "environment": "production",
       "credentialsSource": "remote"
     },
+    "testflight": {
+      "extends": "production",
+      "channel": "testflight"
+    },
     "adhoc": {
       "channel": "main",
       "distribution": "internal",

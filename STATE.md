@@ -182,6 +182,48 @@ and the same day the listing was brought up to date:
   status bar blurred, game sound kept, 24.7 s. Uploaded 8 Nov 2026 as
   the iPhone 6.7" preview (set `IPHONE_67`, poster frame at 6 s), state COMPLETE.
 
+## TestFlight-only features: the `testflight` channel (8 Dec 2026)
+
+David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
+
+- **Two iPhone binaries, one JavaScript.** The App Store build is profile
+  `production`, channel `main`. TestFlight builds from now on are profile
+  `testflight` (eas.json), channel `testflight`, and the EAS channel
+  `testflight` is pointed at the branch `main`, so testers get every
+  `eas update --branch main` exactly as the App Store does. Publishing is
+  unchanged: one update, to `main`.
+- **The gate** is `isTestFlightBuild()` in `src/game/testflight.ts`:
+  `Updates.channel === 'testflight'`, read from the binary. A feature
+  behind it ships to everybody's phone over the air and only turns on in
+  the TestFlight build.
+- **NEVER attach a `testflight`-profile build to an App Store version.**
+  Every player would get the TestFlight features. App Store releases are
+  built with `--profile production`, as before.
+- First feature behind it: the **target spot** (v1.181.0,
+  `src/game/targetSpot.ts`), only in battles against the computer and in
+  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) is the
+  first `testflight` build, for the internal "Family" group.
+- To make it an App Store feature: drop the `isTestFlightBuild()` check
+  at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
+  over-the-air update. No build needed.
+
+## LIVE ON BOTH STORES (2 Dec 2026)
+
+Apple approved 1.60.0 (20) on 2 Dec with ALL NINE items (version, seven
+IAPs, the Weekly Cup event) after two information rounds: 2.3.3
+screenshots (fixed 23-24 Nov with real captures) and 2.1(b) "cannot
+locate the In-App Purchases" (answered 2 Dec: they are at the bottom of
+the Shop under WITH REAL MONEY; reply text in
+store/app-review-reply-2.1b.txt). Release was automatic;
+https://apps.apple.com/app/id6802287913 is live, all 174 territories
+AVAILABLE. APP_STORE_LIVE=true deployed - papershipstudio.com shows
+both store buttons and the Smart App Banner. AdMob iOS store link
+added by David (verification pending the app-ads.txt recrawl, same as
+Android's was; the live file is correct). News post skipped on David's
+call. Consider later: move the WITH REAL MONEY shelf higher in the
+Shop. NOTE: a mislinked deploy created a stray empty Vercel project
+named "hq" on suttonsteam - delete it when David says so.
+
 ## LIVE ON GOOGLE PLAY (24 Nov 2026)
 
 Google approved build 11 while Apple's re-review was still waiting - the
@@ -982,3 +1024,17 @@ one is added; it does not need a new build.
   a missing row can never blank a page.
 - The public pages read content through the **service role**, not an
   anonymous browser key — a visitor is never signed in.
+
+## Sales dashboard money (3 Dec 2026)
+
+- **AdMob is connected.** Google Cloud project paper-ship-play: AdMob API on, Google Auth Platform
+  set up (External, published In production, branding papershipstudio.com), web client
+  "Sales dashboard AdMob" with redirect https://papershipstudio.com/api/admob/callback.
+  ADMOB_CLIENT_ID and ADMOB_CLIENT_SECRET are in Vercel (production); David connected his account
+  from /admin/sales, and the first read stored 7 app-days ($0.08). `/api/cron/app-sales` reads it
+  every morning into `admob_earnings`.
+- **Apple 5xx:** on 3 Dec Apple answered "An unexpected error occurred on the server side" for
+  2 Dec; re-running the cron (Vercel > Cron Jobs > Run) filled it. Commit 9859c11 retries a day up
+  to three times; it is pushed but NOT DEPLOYED yet (needs `npx vercel deploy --prod` from hq/ in a
+  session with VERCEL_TOKEN; a Vercel "Redeploy" reuses the old files). Until then a missed day
+  fills itself in the next morning, since every run re-reads 14 days.

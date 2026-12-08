@@ -28,6 +28,7 @@ async function main(): Promise<void> {
   await import('./sugarSnow.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
+  await import('./scoreboardFit.test');
   await import('./retiredDice.test');
   await import('./battleMenu.test');
   await import('./fastStart.test');
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
   await import('./secretCodes.test');
   await import('./testerPurchases.test');
   await import('./quests.test');
+  await import('./targetSpot.test');
   await import('./inventory.test');
   await import('./coveShark.test');
   await import('./battleTimer.test');
