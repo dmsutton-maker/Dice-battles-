@@ -201,8 +201,12 @@ David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
   built with `--profile production`, as before.
 - First feature behind it: the **target spot** (v1.181.0,
   `src/game/targetSpot.ts`), only in battles against the computer and in
-  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) is the
-  first `testflight` build, for the internal "Family" group.
+  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) was
+  REFUSED by Apple (ITMS-90186/90062): version 1.60.0 is approved and
+  its train is closed, so every new binary needs a higher marketing
+  version. `app.json` is now **1.61.0** (runtime still 4.0.0); build 22
+  is the first `testflight` build that reaches TestFlight. The next App
+  Store version record must be 1.61.0 or higher too.
 - To make it an App Store feature: drop the `isTestFlightBuild()` check
   at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
   over-the-air update. No build needed.
