@@ -138,7 +138,7 @@ export const TERMS: LegalCopy = {
     },
     {
       heading: 'Vector Faces',
-      body: 'Vector Faces is bought once from the App Store, and that one purchase includes every face in the app. We add new faces in free updates, and we may also change or retire faces over time. The live and health faces show information for interest only: aircraft from a community receiver network, weather radar from the U.S. National Weather Service, satellite positions worked out from public orbit data, earthquakes reported by the U.S. Geological Survey, sound levels estimated from the watch\'s microphone, and readings your watch has saved in Apple Health. That information can be late, incomplete or wrong, so please do not use Vector Faces for navigation, flying, weather or earthquake safety, or medical decisions.',
+      body: 'Vector Faces is free to download from the App Store with some faces included, and one in-app purchase, Unlock Every Face, opens every face in the app. Anyone who bought Vector Faces before it was free keeps every face. We add new faces in free updates, and we may also change or retire faces over time. The live and health faces show information for interest only: aircraft from a community receiver network, weather radar from the U.S. National Weather Service, satellite positions worked out from public orbit data, earthquakes reported by the U.S. Geological Survey, sound levels estimated from the watch\'s microphone, and readings your watch has saved in Apple Health. That information can be late, incomplete or wrong, so please do not use Vector Faces for navigation, flying, weather or earthquake safety, or medical decisions.',
     },
     {
       heading: 'Intellectual property',
