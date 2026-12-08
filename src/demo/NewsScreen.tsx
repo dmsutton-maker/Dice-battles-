@@ -297,8 +297,8 @@ const styles = StyleSheet.create({
     borderRadius: SHAPE.radius,
     alignItems: 'center',
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   buttonText: {
     color: THEME.onAccent,

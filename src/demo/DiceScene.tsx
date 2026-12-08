@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber/native';
+import { useFrame, useThree } from '@react-three/fiber/native';
 import * as CANNON from 'cannon-es';
 import * as Haptics from 'expo-haptics';
 import { AppState } from 'react-native';
@@ -27,6 +27,7 @@ import { laneColors, PrisonerUnit } from '../game/modes';
 import { Prisoners } from '../game/Prisoners';
 import { RETREAT_SLOTS } from '../game/stations';
 import { TUNING } from '../game/tuning';
+import type { DiePose } from '../game/menuScenes';
 import type { FloorPoint, TargetSpot } from '../game/targetSpot';
 import { addTrayBodies, createPhysicsWorld } from '../physics/world';
 import { cameraBase } from './cameraFit';
@@ -62,6 +63,13 @@ interface DiceSceneProps {
    * (src/game/testflight.ts); the App Store game always passes null.
    */
   targetSpot?: TargetSpot | null;
+  /**
+   * Where to SET the dice down, for the picture behind the home screen
+   * (src/game/menuScenes.ts), or null to leave them to the physics.
+   * Going back to null puts them on their start spots. Looks only: the
+   * dice are asleep while posed and nothing is read off them.
+   */
+  pose?: DiePose[] | null;
   /** A die just went under in the moat (Hard mode). */
   onMoatSink?: () => void;
   /** The prisoner lineup with current stations (drives the figures). */
@@ -115,6 +123,7 @@ export function DiceScene({
   dieEffect,
   waterIdle = false,
   targetSpot = null,
+  pose = null,
 }: DiceSceneProps) {
   const ArenaComponent = ARENAS[arenaId].Component;
   /*
@@ -151,6 +160,41 @@ export function DiceScene({
   );
 
   const dieMeshRefs = useRef<(THREE.Group | null)[]>([]);
+
+  /*
+    The home screen's arrangement of the dice. Each die is put where the
+    scene says and sent to sleep, so the physics leaves it alone: a die
+    tipped up on its edge against the other would fall over the moment
+    it was simulated, and it is a picture, not a throw. When the pose is
+    taken away the dice go back to their start spots, flat, which is
+    where a Store preview and the first throw expect them.
+  */
+  const invalidate = useThree((state) => state.invalidate);
+  const posed = useRef(false);
+  useEffect(() => {
+    if (pose === null && !posed.current) return;
+    diceBodies.forEach((body, i) => {
+      const to = pose?.[i];
+      const [startX, startY, startZ] = DIE_START_POSITIONS[i];
+      body.velocity.set(0, 0, 0);
+      body.angularVelocity.set(0, 0, 0);
+      if (to) {
+        body.position.set(to.x, to.y, to.z);
+        body.quaternion.set(to.quat[0], to.quat[1], to.quat[2], to.quat[3]);
+      } else {
+        body.position.set(startX, startY, startZ);
+        body.quaternion.set(0, 0, 0, 1);
+      }
+      body.sleep();
+      // Drawn bigger while they are the picture behind the menu: the
+      // battle camera makes a die small, and nothing is thrown here.
+      dieMeshRefs.current[i]?.scale.setScalar(to ? TUNING.menuScene.scale : 1);
+    });
+    posed.current = pose !== null;
+    // The board may be drawing only on demand; ask for the frame that
+    // moves the pictures of the dice to where their bodies now are.
+    invalidate();
+  }, [pose, diceBodies, invalidate]);
 
   /*
     The Fire or Ice dice's effect, built only while that skin is on the
@@ -347,7 +391,7 @@ export function DiceScene({
         shadow.position.set(body.position.x, 0.02, body.position.z);
         const height = Math.max(body.position.y - TUNING.dieSize / 2, 0);
         const scale = Math.max(1 - height * 0.12, 0.45);
-        shadow.scale.setScalar(scale);
+        shadow.scale.setScalar(posed.current ? scale * TUNING.menuScene.scale : scale);
         const material = shadow.material as THREE.MeshBasicMaterial;
         material.opacity = 0.28 * Math.max(1 - height * 0.18, 0.25);
       }
@@ -515,7 +559,7 @@ export function DiceScene({
 
   return (
     <>
-      <CameraRig />
+      <CameraRig menu={pose !== null} />
       <WaterClock idle={waterIdle} />
       {/*
         Lighting belongs to the ARENA, not to the scene. It used to be

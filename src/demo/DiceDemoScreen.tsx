@@ -135,7 +135,7 @@ import { inventoryDice } from '../game/inventoryRules';
 import { warmAllArenaTextures } from '../arena/warmArenas';
 import { useAppActive } from '../game/useAppActive';
 import { oneFromWinning } from '../game/musicIntensity';
-import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
+import { GLASS, GROUND_TITLE, MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { GAME_VERSION } from '../game/version';
 import { FLIGHT_SECONDS } from '../game/flight';
 import { flickFromGesture, isGraze, TouchSample, velocityFromSamples } from '../game/aim';
@@ -242,6 +242,8 @@ import {
   type ClockState,
 } from '../game/battleTimer';
 import { TIME_UP_PAUSE_MS } from '../game/tuning';
+import { DifficultyPicker, HomeMenu } from './HomeMenu';
+import { pickMenuScene, type MenuScene } from '../game/menuScenes';
 import { TierIcon } from './TierIcon';
 import { PreviewLoading } from './PreviewLoading';
 import { FirstFrame } from './FirstFrame';
@@ -1510,18 +1512,6 @@ export function DiceDemoScreen() {
   const [clockEpoch, setClockEpoch] = useState(0);
   const readClock = useCallback(() => clockLeft(clockRef.current, Date.now()), []);
   const timeUpAtRef = useRef(0);
-
-  // Whether the start screen's content is taller than the screen itself.
-  const pickHeights = useRef({ viewport: 0, content: 0 });
-  const [pickOverflows, setPickOverflows] = useState(false);
-  const measurePick = useCallback(
-    (next: { viewport?: number; content?: number }) => {
-      pickHeights.current = { ...pickHeights.current, ...next };
-      const { viewport, content } = pickHeights.current;
-      setPickOverflows(viewport > 0 && content > viewport + 1);
-    },
-    [],
-  );
 
   const setPhaseBoth = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -3113,6 +3103,29 @@ export function DiceDemoScreen() {
     for the WaterClock prop it feeds.
   */
   const waterIdle = appActive && phase === 'battle';
+  /*
+    THE HOME SCREEN IS THE BOARD, since 8 Dec 2026. David: "Make the
+    background be whatever dice and arena you have selected and make a
+    couple different scenes or positions that the dice can be in."
+
+    So the board draws behind the Battle tab: the equipped battlefield,
+    the equipped dice, set out in one of a handful of arrangements
+    (src/game/menuScenes.ts), a new one each time you come back to the
+    tab or home from a battle. It draws the way it does between rolls,
+    twenty frames a second on demand, so the water and the torches move
+    and the phone is not asked for sixty. Every other tab is a solid
+    page, and the board stops again behind those.
+  */
+  const homeBoard = phase === 'pick' && preview === null && tab === 'play';
+  const homeIdle = appActive && homeBoard;
+  const [menuScene, setMenuScene] = useState<MenuScene | null>(null);
+  useEffect(() => {
+    if (!homeBoard) return;
+    setMenuScene((last) => pickMenuScene(layout, Math.random, last?.id ?? null));
+  }, [homeBoard, layout]);
+  // Held through the other tabs too (the board is hidden there), and
+  // dropped for a preview or a battle, which want the dice on their spots.
+  const menuPose = phase === 'pick' && preview === null ? menuScene?.dice ?? null : null;
   const [drawnToken, setDrawnToken] = useState('');
   /*
     The board's first frames, drawn under the title card: the shaders
@@ -3620,91 +3633,6 @@ export function DiceDemoScreen() {
     rolledFaces.length === 2 &&
     rolledFaces[0].id === rolledFaces[1].id;
 
-  const modeRow = (
-    <View style={styles.modeBlock}>
-      <View style={styles.modeGrid}>
-        {MODE_ORDER.map((id) => (
-          <Pressable
-            key={id}
-            onPress={() => {
-              modeRef.current = id;
-              playClick();
-              setMode(id);
-            }}
-            style={[styles.modeButton, mode === id && styles.difficultyButtonActive]}
-          >
-            <View style={styles.modeLabel}>
-              {/*
-                The icon is always ink, in both states, because the
-                selected chip is GOLD and its text is ink too — there is
-                no reversed-out version of this chip to match.
-              */}
-              {React.createElement(MODE_ICONS[id], { size: 21 })}
-              <Text
-                style={[
-                  styles.modeText,
-                  mode === id && styles.difficultyTextActive,
-                ]}
-              >
-                {MODES[id].name}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-      {/*
-        Two lines' worth of height is always reserved. Color War's rules
-        fit on one line where the others take two, so picking it used to
-        pull the whole screen up by a line and push it back down again on
-        the next tap.
-      */}
-      <Text style={styles.modeRules} numberOfLines={2} maxFontSizeMultiplier={1.5}>
-        {MODES[mode].rules}
-      </Text>
-    </View>
-  );
-
-  const difficultyRow = (
-    <View style={styles.difficultyBlock}>
-      <View style={styles.difficultyRow}>
-      {Object.values(AI_DIFFICULTIES).map((d) => (
-        <Pressable
-          key={d.id}
-          onPress={() => {
-            difficultyRef.current = d.id;
-            playClick();
-            setDifficulty(d.id);
-          }}
-          style={[
-            styles.difficultyButton,
-            difficulty === d.id && styles.difficultyButtonActive,
-          ]}
-        >
-          <Text
-            style={[
-              styles.difficultyText,
-              difficulty === d.id && styles.difficultyTextActive,
-            ]}
-          >
-            {d.label}
-          </Text>
-        </Pressable>
-      ))}
-      </View>
-      {/*
-        Two lines' worth of height always. Easy's hint wraps to two where
-        Medium's and Hard's fit on one, so picking a difficulty shifted
-        the stakes line and everything under it — the same fault the mode
-        rules had.
-      */}
-      <Text style={styles.difficultyHint} numberOfLines={2} maxFontSizeMultiplier={1.5}>
-        {obstacleHint(difficulty, obstacleLook(arenaId).words)}
-      </Text>
-      <Text style={styles.stakesText}>
-        Win +{rangeLabel(stakes.win)} · Lose {rangeLabel(stakes.loss)} trophies
-      </Text>
-    </View>
-  );
 
   // Every round ends with an explicit choice — one more battle, or back to
   // the menu to change mode, difficulty or arena. Tapping the result screen
@@ -3714,6 +3642,12 @@ export function DiceDemoScreen() {
     What a won or lost result screen says was paid: the trophies and the
     coins, or in practice that nothing changed (stakes.ts).
   */
+  const pickDifficulty = (id: AiDifficultyId) => {
+    difficultyRef.current = id;
+    playClick();
+    setDifficulty(id);
+  };
+  const stakesLine = `Win +${rangeLabel(stakes.win)}, lose ${rangeLabel(stakes.loss)} trophies`;
   const paidLines = (delta: string) =>
     practice ? (
       <Text style={styles.trophyLine}>{PRACTICE_RESULT_LINE}</Text>
@@ -3823,7 +3757,23 @@ export function DiceDemoScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      {/*
+        The clock and battery, in whichever of white or black reads. A
+        menu page and the wash over a result are dark blue; the board
+        itself is its battlefield's sky, pale over the castle and black
+        over the space station.
+      */}
+      <StatusBar
+        style={
+          menuTab !== null ||
+          phase === 'won' ||
+          phase === 'lost' ||
+          phase === 'tie' ||
+          isDark(ARENAS[sceneArenaId].skyColor)
+            ? 'light'
+            : 'dark'
+        }
+      />
       {/*
         Not until the equipped die and battlefield are painted (see
         boardMayMount) — behind the title card, so nobody sees it wait.
@@ -3861,7 +3811,7 @@ export function DiceDemoScreen() {
               phase === 'go' ||
               (phase === 'battle' && (rolling || boardBusy || burning)))
               ? 'always'
-              : waterIdle
+              : waterIdle || homeIdle
                 ? 'demand'
                 : 'never'
           }
@@ -3906,7 +3856,8 @@ export function DiceDemoScreen() {
             onMoatSink={handleMoatSink}
             units={units}
             shakeSignal={shakeSignal}
-            waterIdle={waterIdle}
+            waterIdle={waterIdle || homeIdle}
+            pose={menuPose}
           />
           <FirstFrame token={sceneToken} onDrawn={setDrawnToken} />
         </Canvas>
@@ -4089,7 +4040,7 @@ export function DiceDemoScreen() {
               </>
             ) : (
               <Text style={styles.hint}>
-                {rolling ? 'Rolling…' : 'Tap to roll · flick to throw'}
+                {rolling ? 'Rolling…' : 'Tap to roll, flick to throw'}
               </Text>
             )}
           </View>
@@ -4110,98 +4061,33 @@ export function DiceDemoScreen() {
         opening one is to see the item and nothing else.
       */}
       {phase === 'pick' && preview === null && (
-        <View style={styles.overlay}>
-          {/* The floating gear moved to the bottom bar. */}
-          {/*
-            Scrolling is enabled only when the content genuinely overflows.
-            On most phones everything fits, and a screen that rubber-bands
-            with nothing to scroll to feels broken — but a small screen
-            (iPhone SE) still has to be able to reach the START button.
-          */}
-          <ScrollView
-            contentContainerStyle={[styles.pickScroll, { paddingTop: 100 + hud.shift, paddingBottom: 64 + navHeight }]}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-            scrollEnabled={pickOverflows}
-            onLayout={(e) => measurePick({ viewport: e.nativeEvent.layout.height })}
-            onContentSizeChange={(_w, h) => measurePick({ content: h })}
-          >
-            {/* The whole name, the way the rule says — on two lines because
-                "Dice Battles: Color Rush" at 34pt/900 is about 470pt wide
-                and would wrap wherever it felt like. */}
-            <Text style={styles.overlayTitle}>Dice Battles{'\n'}Color Rush</Text>
-            <Text style={styles.tagline}>
-              Race other players to free your prisoners!
-            </Text>
-            {unlockAll ? (
-              <Text
-                style={styles.trophyNext}
-                numberOfLines={1}
-                // Longer than any "Next unlock" line this slot has ever
-                // held — and the tail, "test ads only", is the half that
-                // matters: it is how a tester confirms they are not
-                // loading real ads. Ellipsising it would hide exactly
-                // the word they came to check, so shrink instead.
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                Family tester mode — everything unlocked, no ads
-              </Text>
-            ) : (
-              upNext && (
-                /*
-                  David, 10 Sep 2026: "it has an emoji to represent the
-                  item but it should be the drawn icons instead."
-
-                  The picture is the ITEM — the painted die or the
-                  battlefield's own art — drawn by the same component
-                  the ladder uses, so the two screens cannot disagree
-                  about what Ruby Dice looks like. A row rather than a
-                  character inside the sentence, because a picture in a
-                  line of text has to be a real view.
-                */
-                <View style={styles.trophyNextRow}>
-                  <TierIcon tier={upNext} size={22} />
-                  <Text
-                    style={styles.trophyNext}
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.5}
-                  >
-                    Next unlock: {upNextLabel!.name} at {upNext.at} trophies
-                  </Text>
-                </View>
-              )
-            )}
-            {modeRow}
-            {difficultyRow}
-            <Pressable style={styles.startButton} onPress={() => startCountdown('casual')}>
-              <Text style={styles.startText}>Start battle</Text>
-            </Pressable>
-            <Pressable
-              style={styles.twoPlayerButton}
-              onPress={() => {
-                playClick();
-                setTwoPlayer(true);
-              }}
-            >
-              {/* The mode AND the difficulty picked above both carry into
-                  split screen — the courtyard obstacles are the difficulty,
-                  and they apply just as well to a human opponent. */}
-              <Text
-                style={styles.twoPlayerText}
-                numberOfLines={1}
-                // Naming both the mode and the difficulty makes this the
-                // longest label on the screen. Shrink it rather than
-                // ellipsising it on a small phone — "Color Rush · Med…"
-                // is worse than the same words a point smaller.
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                2 Players · {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}
-              </Text>
-            </Pressable>
-          </ScrollView>
-        </View>
+        <HomeMenu
+          // Under the trophy and coin pills (y52 to y90 on a phone with
+          // a status bar), wherever the system has put them.
+          top={96 + hud.shift}
+          bottom={navHeight}
+          mode={mode}
+          difficulty={difficulty}
+          onMode={(id) => {
+            modeRef.current = id;
+            playClick();
+            setMode(id);
+          }}
+          onDifficulty={pickDifficulty}
+          hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+          stakes={stakesLine}
+          onStart={() => startCountdown('casual')}
+          onTwoPlayer={() => {
+            playClick();
+            setTwoPlayer(true);
+          }}
+          next={
+            upNext
+              ? { tier: upNext, name: upNextLabel!.name, at: upNext.at, trophies }
+              : null
+          }
+          tester={unlockAll ? 'Family tester mode — everything unlocked, no ads' : null}
+        />
       )}
       {/*
         A friendly shows the FRIEND and waits for their phone (David,
@@ -4249,7 +4135,7 @@ export function DiceDemoScreen() {
           {paidLines(`${lastDelta !== null && lastDelta >= 0 ? `+${lastDelta}` : lastDelta}`)}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
           {upNext && (
@@ -4268,7 +4154,14 @@ export function DiceDemoScreen() {
             {MODES[mode].name} victory!{'\n'}
             You {playerScore} — {opponent.name} {aiScore}.
           </Text>
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={pickDifficulty}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {/* The share button is here and nowhere else: a win's picture only. */}
           {roundOverButtons(shareWinButton)}
         </View>
@@ -4289,10 +4182,17 @@ export function DiceDemoScreen() {
           )}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={pickDifficulty}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {roundOverButtons()}
         </View>
       )}
@@ -4929,14 +4829,21 @@ export function DiceDemoScreen() {
           {paidLines(`${lastDelta}`)}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
           <Text style={[styles.overlayBody, styles.onGlass]}>
             {opponent.name} wins this {MODES[mode].name} battle {aiScore}–{playerScore}.{'\n'}
             Avenge your prisoners!
           </Text>
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={pickDifficulty}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {roundOverButtons()}
         </View>
       )}
@@ -4980,6 +4887,18 @@ export function DiceDemoScreen() {
  * unknown background, and Paper & Ink's way is to bring the paper.
  */
 
+/** Whether a "#rrggbb" colour is dark enough to want white on it. */
+function isDark(hex: string): boolean {
+  const n = parseInt(hex.replace('#', ''), 16);
+  if (Number.isNaN(n)) return false;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  // Perceived brightness, 0 to 255. The halfway mark is a little low on
+  // purpose: black on a mid sky reads better than white on one.
+  return 0.299 * r + 0.587 * g + 0.114 * b < 120;
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -5010,8 +4929,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     // Tightened from 14 / 10 / 8 on 1 Nov 2026 to make room for the
     // battle clock where "vs" was, so the row is barely wider than
@@ -5074,7 +4993,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
     textAlign: 'center',
-    backgroundColor: 'rgba(253,246,236,0.94)',
+    backgroundColor: 'rgba(255,255,255,0.94)',
     overflow: 'hidden',
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 14,
@@ -5110,39 +5029,13 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  twoPlayerButton: {
-    marginTop: 12,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-  },
-  twoPlayerText: {
-    color: THEME.ink,
-    fontSize: 15,
-    fontWeight: '800',
-    // Fixed, so shrinking the font to fit cannot change the button's
-    // height and shift everything below it.
-    lineHeight: 20,
-  },
-  tagline: {
-    color: THEME.inkSoft,
-    fontSize: 14.5,
-    fontWeight: '600',
-    marginTop: 8,
-    textAlign: 'center',
-  },
   trophyLine: {
-    color: THEME.ink,
+    color: THEME.onGround,
     fontSize: 24,
     fontWeight: '900',
     marginTop: 10,
@@ -5186,12 +5079,6 @@ const styles = StyleSheet.create({
     minHeight: 18,
     marginTop: 4,
   },
-  stakesText: {
-    color: THEME.inkSoft,
-    fontSize: 12.5,
-    fontWeight: '700',
-    marginTop: 6,
-  },
   // The Color War scoreboard's two colour squares (the opponent's last
   // roll used to flash here too; David, 1 Nov 2026: "Get rid of ghost
   // rolls." — see the scoreboard).
@@ -5219,9 +5106,9 @@ const styles = StyleSheet.create({
     color: THEME.ink,
     fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 0.5,
     marginTop: 6,
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     overflow: 'hidden',
     borderRadius: 9,
     paddingHorizontal: 10,
@@ -5231,7 +5118,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 30,
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -5266,17 +5153,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // SOLID paper, David's call (24 Aug 2026): the board ghosting through
-    // the wash made the home screen read as transparent. This is the HOME
-    // screen only now — see `roundOver` below, which he asked on 25 Aug to
-    // go back to glass.
-    backgroundColor: THEME.ground,
-    paddingHorizontal: 28,
-  },
   /**
    * The screen after a game: paper you can see the board through.
    *
@@ -5303,7 +5179,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(253,246,236,0.62)',
+    backgroundColor: GLASS,
     paddingHorizontal: 28,
   },
   /**
@@ -5314,37 +5190,13 @@ const styles = StyleSheet.create({
    * text, and the smallest line here is 13.5pt. Full ink costs nothing on
    * a result screen, which has no dense hierarchy to hold apart.
    */
-  onGlass: {
-    color: THEME.ink,
-  },
-  pickScroll: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 100, the same top inset every other menu page uses — the coin and
-    // trophy pills sit at y52-90, and at 64 the title ran under them the
-    // moment the content grew tall enough to overflow. A no-op when it
-    // fits, since justifyContent centres inside flexGrow.
-    paddingTop: 100,
-    // Clear of the bottom bar, or START BATTLE sits behind it.
-    // paddingBottom is applied at render, for the same reason.
-    paddingHorizontal: 4,
-  },
-  startButton: {
-    marginTop: 24,
+  /** The difficulty picker on a result screen: full width, a little air above. */
+  roundOverPicker: {
     alignSelf: 'stretch',
-    backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-    borderRadius: SHAPE.radiusLg,
-    paddingVertical: 15,
-    alignItems: 'center',
+    marginTop: 14,
   },
-  startText: {
-    color: THEME.onAccent,
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+  onGlass: {
+    color: THEME.onGround,
   },
   /*
    * Settings is a page of its own now, not a card floating over the game.
@@ -5407,9 +5259,9 @@ const styles = StyleSheet.create({
   // them now, so it should not look like a leftover dialog.
   settingsSectionTitle: {
     color: THEME.inkFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   settingsDividerLine: {
@@ -5435,8 +5287,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingVertical: 12,
     borderRadius: 16,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
   },
   bugReportButtonText: {
@@ -5466,10 +5319,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayTitle: {
-    color: THEME.ink,
-    fontSize: 34,
+    ...GROUND_TITLE,
+    fontSize: 38,
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
     textAlign: 'center',
   },
   overlayBody: {
@@ -5494,7 +5348,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 2,
     textAlign: 'center',
-    backgroundColor: 'rgba(253,246,236,0.94)',
+    backgroundColor: 'rgba(255,255,255,0.94)',
     overflow: 'hidden',
     borderRadius: SHAPE.radius,
     paddingHorizontal: 18,
@@ -5504,90 +5358,7 @@ const styles = StyleSheet.create({
     color: THEME.accent,
     fontSize: 52,
   },
-  modeBlock: {
-    alignItems: 'center',
-    marginTop: 16,
-    alignSelf: 'stretch',
-  },
-  modeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    alignSelf: 'stretch',
-  },
-  modeButton: {
-    width: '46%',
-    paddingVertical: 10,
-    borderRadius: SHAPE.radius,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-    alignItems: 'center',
-  },
   /** The icon and the name, side by side, centred in the chip. */
-  modeLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  modeText: {
-    color: THEME.ink,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  modeRules: {
-    color: THEME.inkSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    // Two lines at the default text size — see the note at the usage
-    // site. minHeight rather than height so a grandparent's larger text
-    // grows the box instead of being cut off half way down a letter.
-    minHeight: 36,
-    marginTop: 8,
-    textAlign: 'center',
-    paddingHorizontal: 10,
-  },
-  difficultyBlock: {
-    alignItems: 'center',
-    marginTop: 22,
-  },
-  difficultyRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  difficultyHint: {
-    color: THEME.inkSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    // Two lines at the default text size — see the note at the usage
-    // site. minHeight for the same reason as modeRules above.
-    minHeight: 36,
-    marginTop: 10,
-    textAlign: 'center',
-  },
-  difficultyButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-  },
-  difficultyButtonActive: {
-    backgroundColor: THEME.gold,
-    borderColor: THEME.ink,
-  },
-  difficultyText: {
-    color: THEME.ink,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  difficultyTextActive: {
-    color: THEME.onGold,
-  },
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -5623,15 +5394,15 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 9,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   toggleBoxOn: {
     backgroundColor: THEME.good,
-    borderColor: THEME.ink,
+    borderColor: THEME.goodLip,
   },
   toggleTick: {
     color: '#ffffff',
@@ -5655,8 +5426,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.gold,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
   },
   codeGoText: {
     color: THEME.onGold,
@@ -5678,8 +5449,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   /** Share your win: paper with an ink line, beside the accent Play again. */
   shareWinButton: {
@@ -5688,8 +5459,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     justifyContent: 'center',
   },
   shareWinText: {
@@ -5708,8 +5479,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   homeText: {
     color: THEME.ink,

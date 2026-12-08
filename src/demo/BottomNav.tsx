@@ -232,8 +232,10 @@ const styles = StyleSheet.create({
     // home-indicator inset, which changes when a folding phone is opened.
     paddingTop: 6,
     backgroundColor: THEME.surface,
+    // A pale edge where the bar meets the page: the page is a colour now
+    // and the bar is white, so it needs no line to be told apart.
     borderTopWidth: SHAPE.line,
-    borderTopColor: THEME.ink,
+    borderTopColor: THEME.edge,
     // Above the menu pages (20) and the stats HUD (30), below the reward
     // popup (40) — the bar should never be the thing covering a reward.
     zIndex: 35,
@@ -253,14 +255,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: SHAPE.radiusSm,
-    borderWidth: SHAPE.line,
-    // Every cell carries the border so the selected one does not grow by
-    // 4pt when it gains one and shove the row sideways.
+    // Every cell carries the lip so the selected one does not grow when
+    // it gains one and shove the row about.
+    borderBottomWidth: SHAPE.lip - 1,
     borderColor: 'transparent',
   },
   pillOn: {
     backgroundColor: THEME.gold,
-    borderColor: THEME.ink,
+    borderColor: THEME.goldLip,
   },
   label: {
     color: THEME.inkFaint,

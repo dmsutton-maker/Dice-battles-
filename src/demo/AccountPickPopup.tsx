@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   lead: { ...TYPE.body, color: THEME.ink, lineHeight: 22 },
   player: {
     borderWidth: 2,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     borderRadius: 14,
     padding: 12,
     gap: 4,

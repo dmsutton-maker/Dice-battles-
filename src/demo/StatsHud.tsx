@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   value: {
     color: THEME.ink,

@@ -68,8 +68,8 @@ export function ChallengeBanner({
               {rematch ? rematchAskLine(who) : `${who} wants a battle!`}
             </Text>
             <Text style={styles.detail} numberOfLines={1}>
-              {MODES[challenge.mode].name} · {AI_DIFFICULTIES[challenge.difficulty].label}
-              {rematch ? '' : ' · no trophies'}
+              {MODES[challenge.mode].name}, {AI_DIFFICULTIES[challenge.difficulty].label}
+              {rematch ? '' : ', no trophies'}
             </Text>
           </View>
           {/* The clock, so a challenge that is about to go says so. */}
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: THEME.surface,
     borderRadius: SHAPE.radius,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     padding: 10,
     gap: 8,
     // The paper drop shadow the rest of the game uses, drawn as an offset
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     borderRadius: SHAPE.radius - 4,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
   },
   decline: { backgroundColor: THEME.sunk },

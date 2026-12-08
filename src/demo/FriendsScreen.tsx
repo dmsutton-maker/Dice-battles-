@@ -794,7 +794,7 @@ export function FriendsScreen({
         {challenges.outgoing && (
           <>
             <Text style={styles.sectionTitle}>WAITING ON THEM</Text>
-            <Card style={styles.rowCard}>
+            <Card background={THEME.tile} style={styles.rowCard}>
               <Text style={styles.note}>
                 Asked {challenges.outgoing.who?.name ?? 'them'} for a{' '}
                 {MODES[challenges.outgoing.mode].name} battle.{' '}
@@ -811,7 +811,7 @@ export function FriendsScreen({
         )}
 
         {/* Your own code, big enough to read out to somebody. */}
-        <Card style={styles.meCard}>
+        <Card background={THEME.tile} style={styles.meCard}>
           <Text style={styles.meLabel}>YOUR FRIEND CODE</Text>
           <Text style={styles.meCode} selectable>
             {formatFriendCode(who.friendCode)}
@@ -850,7 +850,7 @@ export function FriendsScreen({
         </Card>
 
         <Text style={styles.sectionTitle}>ADD A FRIEND</Text>
-        <Card style={styles.addCard}>
+        <Card background={THEME.tile} style={styles.addCard}>
           <TextInput
             style={styles.input}
             value={code}
@@ -897,7 +897,7 @@ export function FriendsScreen({
             {list.requests
               .filter((r) => r.incoming)
               .map((r) => (
-                <Card key={r.playerId} style={styles.rowCard}>
+                <Card background={THEME.tile} key={r.playerId} style={styles.rowCard}>
                   <Text style={styles.rowName}>{r.name}</Text>
                   <View style={styles.rowActions}>
                     <PrimaryButton
@@ -924,7 +924,7 @@ export function FriendsScreen({
             {list.requests
               .filter((r) => !r.incoming)
               .map((r) => (
-                <Card key={r.playerId} style={styles.rowCard}>
+                <Card background={THEME.tile} key={r.playerId} style={styles.rowCard}>
                   <Text style={styles.rowName}>{r.name}</Text>
                   <SecondaryButton
                     style={styles.smallButton}
@@ -941,7 +941,7 @@ export function FriendsScreen({
         {loading ? (
           <ActivityIndicator color={THEME.ink} style={styles.spinner} />
         ) : problem ? (
-          <Card style={styles.rowCard}>
+          <Card background={THEME.tile} style={styles.rowCard}>
             <Text style={styles.note}>{explain(problem).text}</Text>
             {explain(problem).retryable && (
               <SecondaryButton style={styles.smallButton} onPress={() => void refresh(true)}>
@@ -950,7 +950,7 @@ export function FriendsScreen({
             )}
           </Card>
         ) : list.friends.length === 0 ? (
-          <Card style={styles.emptyCard}>
+          <Card background={THEME.tile} style={styles.emptyCard}>
             <Text style={styles.emptyText}>
               Nobody yet. Give someone your code and they can add you.
             </Text>
@@ -960,7 +960,7 @@ export function FriendsScreen({
             challenging?.playerId === friend.playerId ? (
               pickerFor(friend)
             ) : (
-              <Card
+              <Card background={THEME.tile}
                 key={friend.playerId}
                 style={styles.friendCard}
                 onPress={() => setShowing(friend)}
@@ -1009,7 +1009,7 @@ export function FriendsScreen({
               They cannot ask to be your friend, and they were never told.
             </Text>
             {list.blocked.map((b) => (
-              <Card key={b.playerId} style={styles.rowCard}>
+              <Card background={THEME.tile} key={b.playerId} style={styles.rowCard}>
                 <Text style={styles.rowName}>{b.name}</Text>
                 <SecondaryButton
                   style={styles.smallButton}
@@ -1068,7 +1068,7 @@ function BattlePicker({
 }) {
   const missing = MODE_ORDER.filter((m) => !canBattleFriend(m));
   return (
-    <Card style={styles.pickerCard}>
+    <Card background={THEME.tile} style={styles.pickerCard}>
       <Text style={styles.rowName}>Battle {friend.name}</Text>
       <Text style={styles.note}>
         A friendly battle. No trophies and no coins either way — see who wins.
@@ -1210,7 +1210,7 @@ function ProfileView({
           <Text style={styles.backText}>‹ Friends</Text>
         </Pressable>
 
-        <Card style={styles.profileHead}>
+        <Card background={THEME.tile} style={styles.profileHead}>
           <DiceSwatch skin={skinById(profile.favouriteDie)} size={72} />
           <Text style={styles.profileName}>{profile.name}</Text>
           <View style={styles.trophyRow}>
@@ -1222,7 +1222,7 @@ function ProfileView({
         {battle}
 
         <Text style={styles.sectionTitle}>BATTLES WON</Text>
-        <Card style={styles.statCard}>
+        <Card background={THEME.tile} style={styles.statCard}>
           <Stat label="All together" value={totalWins} />
           <Stat label="Against Easy" value={profile.wins?.easy ?? 0} />
           <Stat label="Against Medium" value={profile.wins?.medium ?? 0} />
@@ -1230,14 +1230,14 @@ function ProfileView({
         </Card>
 
         <Text style={styles.sectionTitle}>WAYS THEY PLAY</Text>
-        <Card style={styles.statCard}>
+        <Card background={THEME.tile} style={styles.statCard}>
           {MODE_ORDER.map((mode) => (
             <Stat key={mode} label={MODES[mode].name} value={profile.modeWins?.[mode] ?? 0} />
           ))}
         </Card>
 
         <Text style={styles.sectionTitle}>WHAT THEY HAVE</Text>
-        <Card style={styles.statCard}>
+        <Card background={THEME.tile} style={styles.statCard}>
           <Stat label="Dice sets" value={profile.diceOwned} />
           <Stat label="Battlefields" value={profile.arenasOwned} />
           <Stat label="Favorite battlefield" text={arena?.name ?? 'Castle Courtyard'} />
@@ -1316,7 +1316,7 @@ const styles = StyleSheet.create({
     fontSize: 34,
     color: THEME.ink,
     marginTop: 6,
-    letterSpacing: 2,
+    letterSpacing: 0.6,
   },
   meNote: { ...TYPE.small, color: THEME.inkSoft, textAlign: 'center', marginTop: 8 },
   // Full width of the card, because it is the thing on this card
@@ -1337,7 +1337,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     color: THEME.ink,
     fontSize: 17,
     fontWeight: '700',
@@ -1370,8 +1370,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: SHAPE.radius - 6,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
     backgroundColor: THEME.gold,
   },
   battleButtonText: { color: THEME.ink, fontSize: 13, fontWeight: '800' },
@@ -1383,8 +1383,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 9,
     borderRadius: SHAPE.radius - 6,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
   },
   pickerChipOn: { backgroundColor: THEME.gold },

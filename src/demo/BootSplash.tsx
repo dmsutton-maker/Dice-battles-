@@ -2,13 +2,20 @@ import React, { useEffect, useRef } from 'react';
 import { initSounds, playStartup } from '../audio/sounds';
 import { loadAudioSettings } from '../audio/settings';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
-import { SHAPE, THEME } from '../ui/theme';
+import { GROUND_TITLE, NATIVE_GROUND, SHAPE, THEME } from '../ui/theme';
 import { launchProgress, onLaunchChange } from '../game/launchReady';
 
 /** The loading bar's width, in points. */
 const BAR_WIDTH = 176;
-/** Inside its outline. */
-const FILL_WIDTH = BAR_WIDTH - SHAPE.line * 2;
+const FILL_WIDTH = BAR_WIDTH;
+
+/*
+  The card STARTS in the native splash's colour (NATIVE_GROUND: baked
+  into the binary, the old paper) and glides to the game's blue in under
+  half a second. Cutting straight from one to the other would be a flash
+  on every launch.
+*/
+const GLIDE_MS = 420;
 
 
 /**
@@ -37,6 +44,18 @@ export function BootSplash() {
     of progress starts a short native glide to the new figure.
   */
   const fill = useRef(new Animated.Value(0)).current;
+  // From the native splash's colour to the game's (see NATIVE_GROUND). A
+  // colour cannot ride the native driver, and does not need to: it is
+  // one short run at the very start, before the loading work begins.
+  const wash = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(wash, {
+      toValue: 1,
+      duration: GLIDE_MS,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: false,
+    }).start();
+  }, [wash]);
   useEffect(() => {
     let last = -1;
     const show = () => {
@@ -74,7 +93,17 @@ export function BootSplash() {
   }, []);
 
   return (
-    <View style={styles.screen}>
+    <Animated.View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: wash.interpolate({
+            inputRange: [0, 1],
+            outputRange: [NATIVE_GROUND, THEME.ground],
+          }),
+        },
+      ]}
+    >
       {/*
         THE PAPER & INK LOGO. David, 30 Sep 2026: "the logo at the bottom
         of the home tab and the logo on startup are not the paper and ink
@@ -91,10 +120,13 @@ export function BootSplash() {
         resizeMode="contain"
         accessibilityLabel="Dice Battles: Color Rush"
       />
-      <Text style={styles.title}>DICE BATTLES</Text>
-      <Text style={styles.subtitle}>COLOR RUSH</Text>
-      <View style={styles.rule} />
-      <Text style={styles.tagline}>Colors, not numbers</Text>
+      <Animated.View style={[styles.words, { opacity: wash }]}>
+        <Text style={styles.title}>DICE BATTLES</Text>
+        <View style={styles.ribbon}>
+          <Text style={styles.subtitle}>COLOR RUSH</Text>
+        </View>
+        <Text style={styles.tagline}>Colors, not numbers</Text>
+      </Animated.View>
       <View
         style={styles.track}
         accessibilityRole="progressbar"
@@ -120,8 +152,8 @@ export function BootSplash() {
         />
       </View>
 
-      <View style={styles.studio}>
-        <Text style={styles.studioLabel}>a game by</Text>
+      <Animated.View style={[styles.studio, { opacity: wash }]}>
+        <Text style={styles.studioLabel}>A game by</Text>
         {/*
           The studio's FULL mark — ink hull, cyan main sail — the variant
           made for a light ground. The card used to be ink-dark and carried
@@ -133,8 +165,8 @@ export function BootSplash() {
           resizeMode="contain"
         />
         <Text style={styles.studioName}>Paper Ship Studio</Text>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -150,13 +182,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    /*
-     * PAPER, like the rest of the game. It was ink until 30 Sep 2026 —
-     * the one screen left over from before Paper & Ink, carrying the
-     * reversed ship. The native splash in app.json is paper too, so the
-     * launch does not flash from one to the other.
-     */
-    backgroundColor: THEME.ground,
+    // The colour is laid on at draw time: it glides (see NATIVE_GROUND).
     paddingHorizontal: 32,
   },
   logo: {
@@ -164,75 +190,84 @@ const styles = StyleSheet.create({
     height: 170,
     marginBottom: 10,
   },
+  words: { alignItems: 'center' },
   title: {
-    color: THEME.ink,
+    ...GROUND_TITLE,
     fontSize: 40,
     fontWeight: '900',
-    letterSpacing: 1.5,
+    letterSpacing: 1,
     textAlign: 'center',
+  },
+  /** The same gold ribbon the name wears on the home screen. */
+  ribbon: {
+    marginTop: 8,
+    backgroundColor: THEME.gold,
+    borderRadius: 8,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
+    paddingHorizontal: 18,
+    paddingVertical: 2,
+    transform: [{ rotate: '-2deg' }],
   },
   subtitle: {
-    color: THEME.accent,
-    fontSize: 22,
+    color: THEME.groundDeep,
+    fontSize: 20,
+    lineHeight: 25,
     fontWeight: '900',
-    letterSpacing: 4.5,
-    marginTop: 6,
+    letterSpacing: 1,
     textAlign: 'center',
   },
-  rule: {
-    width: 74,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: THEME.ink,
-    marginTop: 16,
-  },
   tagline: {
-    color: THEME.inkSoft,
+    color: THEME.onGroundSoft,
     fontSize: 16,
-    fontWeight: '700',
-    marginTop: 16,
+    fontWeight: '800',
+    marginTop: 18,
   },
-  /*
-    The bar: the card's rule drawn long and hollow, filling with the
-    same ink. Paper & Ink tokens only, no new colour.
-  */
+  /* The loading bar: a dark track, filling with gold. */
   track: {
     width: BAR_WIDTH,
-    height: 10,
-    marginTop: 26,
-    borderRadius: SHAPE.radiusSm,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-    backgroundColor: THEME.sunk,
+    height: 12,
+    marginTop: 24,
+    borderRadius: 6,
+    backgroundColor: THEME.groundDeep,
     overflow: 'hidden',
   },
   fill: {
     width: FILL_WIDTH,
     height: '100%',
-    backgroundColor: THEME.ink,
+    backgroundColor: THEME.gold,
   },
+  /*
+    The studio's mark is drawn for a light ground (an ink hull), so it
+    keeps one: a white card, like every other card in the game.
+  */
   studio: {
     position: 'absolute',
-    bottom: 104,
+    bottom: 84,
     alignItems: 'center',
+    backgroundColor: THEME.surface,
+    borderRadius: SHAPE.radius,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
+    paddingHorizontal: 22,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   mark: {
-    width: 54,
-    height: 45,
-    marginTop: 8,
-    marginBottom: 6,
+    width: 46,
+    height: 38,
+    marginTop: 4,
+    marginBottom: 2,
   },
   studioLabel: {
     color: THEME.inkFaint,
     fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
+    fontWeight: '800',
   },
   studioName: {
     color: THEME.ink,
-    fontSize: 19,
-    fontWeight: '800',
-    marginTop: 6,
+    fontSize: 17,
+    fontWeight: '900',
+    marginTop: 2,
   },
 });

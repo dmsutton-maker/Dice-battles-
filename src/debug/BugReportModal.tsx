@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     color: THEME.ink,
     fontSize: 15,
     fontWeight: '600',

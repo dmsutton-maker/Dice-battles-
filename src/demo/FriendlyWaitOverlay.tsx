@@ -99,7 +99,7 @@ export function FriendlyWaitOverlay({
           {opponent.name}
         </Text>
         <Text style={styles.tag}>
-          {kind === 'match' ? 'Online battle · trophies count' : 'Friendly battle · no trophies'}
+          {kind === 'match' ? 'Online battle, trophies count' : 'Friendly battle, no trophies'}
         </Text>
       </View>
 

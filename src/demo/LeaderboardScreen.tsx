@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AiDifficultyId } from '../game/ai';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { TrophyIcon } from '../ui/Icon';
-import { SHAPE, THEME, TYPE } from '../ui/theme';
+import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { getWallet } from '../game/currency';
 import { CoinLabel } from './GoldCoin';
 import { nextTier, TIERS, tierLabel } from '../game/progress';
@@ -395,14 +395,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     marginBottom: 12,
   },
-  title: { color: THEME.ink, ...TYPE.title },
+  title: PAGE_TITLE,
   scroll: { paddingHorizontal: 16, paddingBottom: 16 },
 
   // The hero card: your league, on a gold wash under the same ink line.
   leagueCard: {
-    backgroundColor: 'rgba(255,210,31,0.30)',
-    borderColor: THEME.ink,
-    borderWidth: SHAPE.line,
+    backgroundColor: THEME.goldWash,
+    borderColor: THEME.goldLip,
+    borderBottomWidth: SHAPE.lip,
     borderRadius: SHAPE.radius,
     padding: 16,
     alignItems: 'center',
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   leagueEyebrow: {
     color: THEME.inkSoft,
     ...TYPE.label,
-    letterSpacing: 2,
+    letterSpacing: 0.5,
   },
   leagueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   leagueName: { color: THEME.ink, fontSize: 22, fontWeight: '900' },
@@ -422,14 +422,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  sectionTitle: {
-    color: THEME.inkFaint,
-    ...TYPE.label,
-    letterSpacing: 2,
-    marginTop: 20,
-    marginBottom: 8,
-    marginLeft: 4,
-  },
+  sectionTitle: { ...GROUND_SECTION, marginTop: 20, marginBottom: 8, marginLeft: 4 },
   gcButtons: { flexDirection: 'row', gap: 8, marginTop: 10 },
   gcButton: {
     flexGrow: 1,
@@ -438,8 +431,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   gcButtonWaiting: { backgroundColor: THEME.sunk, opacity: 0.75 },
   gcButtonText: { color: THEME.ink, fontSize: 13.5, fontWeight: '900' },
@@ -453,9 +446,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   sectionNote: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
+    ...GROUND_NOTE,
     marginBottom: 10,
     marginLeft: 4,
     marginTop: -4,
@@ -474,8 +465,8 @@ const styles = StyleSheet.create({
     flexBasis: 72,
     minWidth: 72,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: 'center',
@@ -518,8 +509,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(29,26,46,0.25)',
   },
   rungCurrent: {
-    backgroundColor: 'rgba(255,210,31,0.30)',
-    borderColor: THEME.ink,
+    backgroundColor: THEME.goldWash,
+    borderColor: THEME.goldLip,
   },
   // The press, so a tap visibly lands before the board takes over.
   rungPressed: { backgroundColor: THEME.sunk },
@@ -532,8 +523,8 @@ const styles = StyleSheet.create({
   pending: {
     backgroundColor: THEME.tile,
     borderRadius: SHAPE.radius,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     padding: 14,
     gap: 8,
   },

@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     borderRadius: KNOB / 2,
     backgroundColor: THEME.surface,
     borderWidth: 2,
-    borderColor: THEME.ink,
+    borderColor: THEME.groundDeep,
     // No negative margin: knobLeft already keeps the whole knob on the
     // track, so it can no longer hang off the ends of the panel.
   },

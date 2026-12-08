@@ -467,6 +467,29 @@ export const TUNING = {
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.
    */
+  /**
+   * The dice behind the home screen (src/game/menuScenes.ts). Looks only.
+   */
+  menuScene: {
+    /**
+     * How much bigger the dice are drawn behind the home screen. The
+     * battle camera fits the whole courtyard, which makes a die about a
+     * tenth of the screen wide: right for throwing, small for a picture.
+     */
+    scale: 1.5,
+    /** How far down the screen the board is slid, as a share of its height. */
+    viewDown: 0.085,
+    /** The scene's middle stays within this far of the centre line. */
+    halfWidth: 0.3,
+    /** Nearest the jail, and nearest the player, the middle may sit. The
+     *  home menu covers the board from about z = -1 towards the player. */
+    farZ: -3.85,
+    nearZ: -3.4,
+    /** Kept between a die's middle and the hill or the pond. */
+    dieRoom: 1.0,
+    tries: 40,
+  },
+
   targetSpot: {
     /** Ring radius on the floor. A die is 0.9 across. */
     radius: 0.62,

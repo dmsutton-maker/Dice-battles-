@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     color: THEME.onInk,
     fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 1.2,
+    letterSpacing: 0.5,
     marginBottom: 20,
   },
   card: {
@@ -332,8 +332,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   cardFound: {
     backgroundColor: THEME.gold,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
     overflow: 'hidden',
-    backgroundColor: 'rgba(253,246,236,0.30)',
+    backgroundColor: 'rgba(255,255,255,0.30)',
   },
   fill: {
     height: '100%',

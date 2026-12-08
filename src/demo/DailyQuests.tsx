@@ -128,7 +128,7 @@ export function DailyQuests({
 
   return (
     <View style={styles.box}>
-      <Text style={styles.kicker}>TODAY&rsquo;S QUESTS</Text>
+      <Text style={styles.kicker}>Today&rsquo;s quests</Text>
       <Text style={styles.how}>
         {today?.done
           ? 'Quest done! Three new ones at midnight, New York time.'
@@ -143,7 +143,7 @@ export function DailyQuests({
 
 const styles = StyleSheet.create({
   box: { marginTop: 14 },
-  kicker: { color: THEME.accent, ...TYPE.label, letterSpacing: 0.8 },
+  kicker: { color: THEME.accent, fontSize: 15, fontWeight: '900' },
   how: { color: THEME.inkSoft, ...TYPE.small, marginTop: 2 },
   list: { gap: 8, marginTop: 8 },
   row: {
@@ -154,12 +154,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 12,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.tile,
   },
   // The one you chose: gold, like a selected chip everywhere else.
-  rowMine: { backgroundColor: 'rgba(255,210,31,0.30)', borderColor: THEME.ink },
+  rowMine: { backgroundColor: THEME.goldWash, borderColor: THEME.goldLip },
   rowDone: { backgroundColor: 'rgba(28,122,72,0.12)' },
   // Passed over for today: still readable, plainly not on offer.
   rowPassed: { opacity: 0.45, borderColor: 'rgba(29,26,46,0.25)' },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: THEME.sunk,
     borderWidth: 1.5,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     overflow: 'hidden',
   },
   railFill: { height: '100%', backgroundColor: THEME.gold },

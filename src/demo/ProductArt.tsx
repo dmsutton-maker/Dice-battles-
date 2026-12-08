@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: THEME.surface,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
   adText: { color: THEME.ink, fontWeight: '900', letterSpacing: 1 },
 });

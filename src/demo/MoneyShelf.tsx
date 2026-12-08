@@ -301,7 +301,7 @@ export function MoneyShelf({
         {busy ? (
           <ActivityIndicator color={THEME.ink} />
         ) : (
-          <Text style={styles.restoreText}>Bought before? Put it back</Text>
+          <Text style={[styles.restoreText, styles.onGround]}>Bought before? Put it back</Text>
         )}
       </Pressable>
 
@@ -636,7 +636,8 @@ const styles = StyleSheet.create({
   },
   fairness: {
     ...TYPE.small,
-    color: THEME.inkSoft,
+    // On the page, not on a card.
+    color: THEME.onGroundSoft,
     marginBottom: 4,
     lineHeight: 17,
   },
@@ -668,8 +669,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: THEME.accent,
     borderRadius: SHAPE.radiusSm,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   buyText: { color: THEME.onAccent, fontSize: 15, fontWeight: '900' },
   owned: {
@@ -679,8 +680,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   ownedText: { ...TYPE.label, color: THEME.inkSoft },
   restore: {
@@ -694,6 +695,8 @@ const styles = StyleSheet.create({
     color: THEME.ink,
     textDecorationLine: 'underline',
   },
+  /** The same words where they sit on the page rather than on a card. */
+  onGround: { color: THEME.onGround },
   notYet: { padding: 16 },
   notYetTitle: { ...TYPE.cardTitle, color: THEME.ink, marginBottom: 4 },
   notYetBody: {

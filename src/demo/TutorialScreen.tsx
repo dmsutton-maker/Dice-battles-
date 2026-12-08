@@ -266,10 +266,10 @@ const styles = StyleSheet.create({
     borderRadius: SHAPE.radius,
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
-  buttonMain: { backgroundColor: THEME.accent, borderColor: THEME.ink },
+  buttonMain: { backgroundColor: THEME.accent, borderColor: THEME.accentLip },
   buttonDead: {
     backgroundColor: THEME.sunk,
     borderColor: 'rgba(29,26,46,0.30)',

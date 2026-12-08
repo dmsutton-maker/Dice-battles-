@@ -6,7 +6,7 @@ import { ARENAS } from '../arena/arenas';
 import { ARENA_ART } from '../arena/arenaArt';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { recallScroll, rememberScroll } from './menuScroll';
-import { SHAPE, THEME, TYPE } from '../ui/theme';
+import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { Wallet } from '../game/currency';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
@@ -230,17 +230,12 @@ export function StoreScreen({
         }}
       >
         <Text style={styles.note}>
-          Everything here is decoration. Nothing you buy changes the dice,
-          the battlefield or your opponent — so nothing here can win you a
-          battle.
+          Dice and battlefields change the look, never the luck.
         </Text>
 
         <Text style={styles.sectionTitle}>PATTERNED DICE</Text>
         <Text style={styles.sectionNote}>
-          Tap any dice to see them on the battlefield before you spend a
-          coin — that is where you buy them too. Only the shell changes: the
-          six colors on the faces are the same on every set, so a match is
-          always a match.
+          Tap one to try it on the battlefield first.
         </Text>
         {/*
           There was a third paragraph here explaining where coins come
@@ -265,9 +260,7 @@ export function StoreScreen({
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
         <Text style={styles.sectionNote}>
-          Whole new places to battle. Tap one to stand in it and look
-          around before you spend anything — every battlefield plays
-          exactly the same, only the view changes.
+          Tap one to stand in it. Every battlefield plays the same.
         </Text>
         <View style={styles.grid}>
           {STORE_ARENAS.map((id) => (
@@ -437,30 +430,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     marginBottom: 10,
   },
-  title: { color: THEME.ink, ...TYPE.title },
+  title: PAGE_TITLE,
   scroll: { paddingHorizontal: 16, paddingBottom: 16 },
-  note: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  sectionTitle: {
-    color: THEME.inkFaint,
-    ...TYPE.label,
-    letterSpacing: 2,
-    marginTop: 16,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  sectionNote: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 10,
-    marginLeft: 4,
-  },
+  note: { ...GROUND_NOTE, marginBottom: 2, marginLeft: 4 },
+  sectionTitle: { ...GROUND_SECTION, marginTop: 18, marginBottom: 4, marginLeft: 4 },
+  sectionNote: { ...GROUND_NOTE, marginBottom: 10, marginLeft: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: {
     // width comes from useGridCardWidth() at the call site — see grid.ts.
@@ -469,8 +443,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   cardOwned: { borderColor: THEME.good },
   /*
@@ -496,8 +470,8 @@ const styles = StyleSheet.create({
   comingSoon: {
     backgroundColor: THEME.tile,
     borderRadius: SHAPE.radius,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     padding: 14,
     gap: 6,
   },

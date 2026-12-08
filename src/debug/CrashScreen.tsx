@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 14,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
   },
   crack: {
@@ -94,14 +94,14 @@ const styles = StyleSheet.create({
   crackC: { left: 28.5, top: 32.5, height: 21, transform: [{ rotate: '18.4deg' }] },
 
   title: {
-    color: THEME.ink,
+    color: THEME.onGround,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '900',
     textAlign: 'center',
     marginTop: 10,
   },
   body: {
-    color: THEME.inkSoft,
+    color: THEME.onGroundSoft,
     fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: THEME.sunk,
     borderRadius: 14,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   boxInner: { padding: 14 },
   detail: {

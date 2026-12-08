@@ -311,7 +311,7 @@ suite('quests · the Cups tab', () => {
     assert(/<DailyQuests quest=\{quest\}/.test(card), 'the quests are not on the pass card');
     assert(/quest=\{quest\}/.test(cups), 'the Cups tab is not told the quest');
     assert(/minHeight: MIN_TAP/.test(quests), 'a quest row can be smaller than a finger');
-    assert(/TODAY&rsquo;S QUESTS/.test(quests), 'the section is not called Today\'s quests');
+    assert(/Today&rsquo;s quests/.test(quests), 'the section is not called Today\'s quests');
     assert(/from '\.\.\/ui\/Icon'/.test(quests), 'the quests are not drawn with the game\'s icons');
   });
 });

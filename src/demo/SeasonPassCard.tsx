@@ -177,10 +177,10 @@ export function SeasonPassCard({
   return (
     <View style={styles.card}>
       <Text style={styles.kicker}>
-        SEASON {season.number} · {season.name.toUpperCase()}
+        Season {season.number}: {season.name}
       </Text>
       <Text style={styles.ends}>
-        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`} · the next season starts on the 1st
+        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`}. The next season starts on the 1st.
       </Text>
       <View style={styles.headRow}>
         <Text style={styles.level}>Level {level}</Text>
@@ -205,7 +205,7 @@ export function SeasonPassCard({
           : `${into} / ${need} XP to level ${level + 1}`}
       </Text>
       <Text style={styles.how}>
-        Every battle earns XP — a win more than a loss, Hard most of all.
+        Every battle earns XP. A win earns more, and Hard earns the most.
       </Text>
 
       {/*
@@ -236,7 +236,7 @@ export function SeasonPassCard({
         </View>
       )}
 
-      <Text style={styles.key}>Top row: free for everyone · Bottom row: Gold Pass</Text>
+      <Text style={styles.key}>Top row: free for everyone. Bottom row: Gold Pass.</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -322,13 +322,13 @@ export function SeasonPassCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     padding: 16,
     marginBottom: 18,
   },
-  kicker: { color: THEME.accent, ...TYPE.label, letterSpacing: 0.8 },
+  kicker: { color: THEME.accent, fontSize: 15, fontWeight: '900' },
   ends: { ...TYPE.small, color: THEME.inkSoft, marginTop: 2 },
   headRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4 },
   level: { color: THEME.ink, ...TYPE.heading },
@@ -337,8 +337,8 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     backgroundColor: THEME.sunk,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
     overflow: 'hidden',
     marginTop: 10,
   },
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   // A die or a battlefield: the ones worth looking for along the track.
-  tileItem: { borderColor: THEME.ink, backgroundColor: 'rgba(255,210,31,0.30)' },
+  tileItem: { borderColor: THEME.goldLip, backgroundColor: THEME.goldWash },
   // The one you are working towards.
   tileNext: { borderColor: THEME.accent, borderWidth: 2.5 },
   tileReached: { opacity: 0.55 },
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 12,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     backgroundColor: THEME.tile,
     alignItems: 'center',
     justifyContent: 'center',

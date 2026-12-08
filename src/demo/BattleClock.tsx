@@ -76,8 +76,8 @@ export function BattleClock({
 const styles = StyleSheet.create({
   box: {
     backgroundColor: THEME.sunk,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 7,
     paddingVertical: 1,
