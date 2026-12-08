@@ -153,10 +153,17 @@ export async function fetchDay(day: string): Promise<DayReport> {
     'filter[reportDate]': day,
     'filter[vendorNumber]': process.env.ASC_VENDOR_NUMBER ?? '',
   });
-  const response = await fetch(`https://api.appstoreconnect.apple.com/v1/salesReports?${params}`, {
-    headers: { Authorization: `Bearer ${ascToken()}`, Accept: 'application/a-gzip' },
-    cache: 'no-store',
-  });
+  // Apple sometimes answers a one-off 5xx ("An unexpected error occurred on the server side",
+  // 3 Dec 2026) for a day it has published; asking again a moment later works. Up to three tries.
+  let response!: Response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 2000 * attempt));
+    response = await fetch(`https://api.appstoreconnect.apple.com/v1/salesReports?${params}`, {
+      headers: { Authorization: `Bearer ${ascToken()}`, Accept: 'application/a-gzip' },
+      cache: 'no-store',
+    });
+    if (response.status < 500) break;
+  }
   if (response.ok) {
     const text = gunzipSync(Buffer.from(await response.arrayBuffer())).toString('utf8');
     return { status: 'ok', rows: parseSalesReport(text) };

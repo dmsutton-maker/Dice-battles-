@@ -94,7 +94,9 @@ suite('iPhone Duo · nothing in the top band is pinned to y52 any more', () => {
     assert(/top: hud\.top, right: hud\.right/.test(src('src/demo/TopButtons.tsx')), 'the Settings row');
     const screen = src('src/demo/DiceDemoScreen.tsx');
     assert(/styles\.quitButton, \{ top: hud\.top, left: hud\.left \}/.test(screen), 'the quit button');
-    assert(/styles\.scoreboard, \{ top: 54 \+ hud\.shift \}/.test(screen), 'the scoreboard');
+    // Since 3 Dec 2026 the scoreboard sits in a measuring lane (scoreboardFit.ts);
+    // the lane is what carries the frame's shift now.
+    assert(/styles\.scoreboardLane, \{ top: 54 \+ hud\.shift \}/.test(screen), 'the scoreboard');
     assert(/styles\.calloutWrap, \{ top: 150 \+ hud\.shift \}/.test(screen), 'the callout');
     assert(/paddingTop: 100 \+ hud\.shift/.test(screen), 'the battle picker');
     assert(/paddingTop: MENU_PAGE_TOP \+ useHudFrame\(\)\.shift/.test(src('src/demo/BottomNav.tsx')), 'the menu pages');

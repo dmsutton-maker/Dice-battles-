@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { paidSkinWhere } from '../game/products';
 import { withRotation } from '../game/cupRotation';
 import { arenaBlurb, dieBlurb } from '../game/itemBlurbs';
+import { scoreboardFit } from '../game/scoreboardFit';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
@@ -27,6 +28,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
 import { ArenaId, ARENAS } from '../arena/arenas';
@@ -378,6 +380,16 @@ export function DiceDemoScreen() {
   // on every iPhone with a status bar across the top.
   const hud = useHudFrame();
   const navHeight = useBottomNavHeight();
+  // The scoreboard's own width, measured, so it can keep clear of the
+  // menu button and shrink to fit (scoreboardFit.ts).
+  const { width: screenWidth } = useWindowDimensions();
+  const [scoreboardNatural, setScoreboardNatural] = useState(0);
+  const scoreFit = scoreboardFit({
+    screenWidth,
+    natural: scoreboardNatural,
+    hudLeft: hud.left,
+    hudRight: hud.right,
+  });
 
   useEffect(() => {
     initSounds();
@@ -3945,7 +3957,26 @@ export function DiceDemoScreen() {
         phase === 'won' ||
         phase === 'lost' ||
         phase === 'tie') && (
-        <View pointerEvents="none" style={[styles.scoreboard, { top: 54 + hud.shift }]}>
+        /*
+          A wide, invisible lane the scoreboard is measured in, so its
+          width is its own and not squeezed by the screen; then it is
+          moved and scaled into place clear of the menu button. David,
+          3 Dec 2026: the menu circle sat on the score name.
+        */
+        <View pointerEvents="none" style={[styles.scoreboardLane, { top: 54 + hud.shift }]}>
+        <View
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            if (w > 0 && w !== scoreboardNatural) setScoreboardNatural(w);
+          }}
+          style={[
+            styles.scoreboard,
+            {
+              opacity: scoreboardNatural > 0 ? 1 : 0,
+              transform: [{ translateX: scoreFit.left }, { scale: scoreFit.scale }],
+            },
+          ]}
+        >
           <View style={[styles.scoreSide, playerFlash && styles.scoreFlashYou]}>
             <Text style={styles.scoreLabel}>YOU</Text>
             {warColors && (
@@ -3993,6 +4024,7 @@ export function DiceDemoScreen() {
             */}
             {opponentHas !== null && <OpponentDots taken={opponentHas} />}
           </View>
+        </View>
         </View>
       )}
 
@@ -4956,12 +4988,21 @@ const styles = StyleSheet.create({
   canvas: {
     flex: 1,
   },
-  scoreboard: {
-    position: 'absolute',
+  scoreboardLane: {
     // Up where the title used to sit, which is above the jail rather than
-    // on top of it.
+    // on top of it. Far wider than any screen, so the bar inside it is
+    // measured at its own width; scoreboardFit.ts then places it.
+    position: 'absolute',
     top: 54,
-    alignSelf: 'center',
+    left: 0,
+    width: 4000,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  scoreboard: {
+    // Scaled from its left edge, so the left stays where scoreboardFit
+    // put it, clear of the menu button.
+    transformOrigin: 'left top',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.surface,

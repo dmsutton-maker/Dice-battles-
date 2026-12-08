@@ -28,6 +28,7 @@ async function main(): Promise<void> {
   await import('./sugarSnow.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
+  await import('./scoreboardFit.test');
   await import('./retiredDice.test');
   await import('./battleMenu.test');
   await import('./fastStart.test');

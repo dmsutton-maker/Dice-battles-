@@ -1,6 +1,20 @@
 # Changelog
 
-## v1.181.0 — 2026-12-08 · requested by David
+## v1.182.0 — 2026-12-08 · requested by David
+
+Both v1.181.0 updates, together. Two sessions each called their update
+v1.181.0: the scoreboard fix (published 3 Dec) and the TestFlight-only
+target spot (published 8 Dec from the main branch, which did not have the
+scoreboard fix yet). The second update replaced the first on every phone,
+so the menu circle sat on the score name again. This update has both: the
+scoreboard keeps clear of the menu button for everyone, and the target
+spot stays switched on only in a TestFlight build. No news post.
+
+## v1.181.0 (second use of the number) — 2026-12-08 · requested by David
+
+Published from the main branch, which did not have the scoreboard fix
+(the v1.181.0 entry below) yet, so for a short while it took that fix back
+off every phone. v1.182.0 carries both.
 
 David, 3 Dec 2026, from friends' feedback: "there's no skill in the game
 and a game that's entirely luck gets boring". 8 Dec 2026: "Build the target
@@ -20,6 +34,25 @@ unchanged**: everything here is switched on only in a build on the new
   ring sizes in `tuning.ts` (`targetSpot`), `tests/targetSpot.test.ts`.
 - Measured with the game's own physics before shipping: a plain tap lands a
   die in the ring about 4% of the time, a well-aimed swipe about 37%.
+## v1.181.0 — 2026-12-03 · requested by David
+
+David, from the App Store download, 3 Dec 2026: "Look how the menu circle
+is blocking the score name. And it's worse if someone had magnification
+on the phone." The first OTA update after launch on both stores. No news
+post.
+
+### Fixed
+- **The battle scoreboard no longer runs under the round menu button.**
+  It was centred on the screen while the menu button sat at the left of
+  the same row, with nothing keeping them apart, so "YOU" was hidden on
+  an ordinary phone, and with Display Zoom or larger text the score went
+  under the button and the opponent's dots ran off the right edge. Now
+  (`src/game/scoreboardFit.ts`) the bar is measured, stays centred
+  wherever it fits clear of the button (most phones look exactly as
+  before), and otherwise starts just right of the button and shrinks as
+  a whole to fit the screen, never below 60%.
+  `tests/scoreboardFit.test.ts` checks every iPhone width from 320pt
+  (Zoomed) to 440pt with bars up to 440pt wide.
 
 ## v1.180.0 — 2026-11-16 · requested by David
 
