@@ -1,4 +1,9 @@
-# Paper & Ink — the chosen direction
+# Paper & Ink — the direction chosen in August 2026, replaced in December
+
+**Superseded.** On 8 Dec 2026 David asked for the game to stop looking
+machine-made, and this direction (cream, ink outline, hard shadow) was
+the look he meant. v1.184.0 replaced it with "Game Night"; see STATE.md,
+"The game's look". These files are kept as the record of what was shown.
 
 David picked Direction B on 24 Aug 2026 and asked for it in light and
 dark. Canvas:

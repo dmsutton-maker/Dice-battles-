@@ -91,19 +91,49 @@ All on David's personal accounts. Never employer-linked.
 `/admin/automation` · What runs on its own, and what it has actually done
 `/admin/activity` · Full history
 
-## The game's look — Paper & Ink (since v1.32.0, 24 Aug 2026)
+## The game's look — Game Night (since v1.184.0, 9 Dec 2026)
 
-David chose "Paper & Ink", **light mode only, no dark mode**, from
-side-by-side mockups (`design-concept/`). Everything the interface is
-made of lives in `src/ui/`: `theme.ts` (the only place colours, shapes
-and type sizes are decided), `Icon.tsx` (icons drawn with Views — no
-react-native-svg, it would need a native build), `Card.tsx` (outline +
-drawn hard shadow). White cards, 2px ink outlines, warm paper ground;
-emoji stay only where they are content (arenas, cups, tiers, tutorial
-art, news). The launch title card is deliberately still ink-dark — the
-bundled paper-ship mark is the light-on-dark variant. A custom typeface
-is the one part not shipped: font files ride in the binary, so it waits
-for the next native build.
+David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
+a human." He chose direction A of three mock-ups
+(https://claude.ai/artifact/183SpTEMKsp9hMdfELKYiA) and asked for the
+equipped battlefield and dice behind the home screen and for every
+existing icon to stay. It replaced Paper & Ink (v1.32.0, 24 Aug 2026:
+cream ground, 2px ink outline, hard black shadow, burnt-orange button),
+which is exactly the style he meant.
+
+- **Where it is decided.** `src/ui/theme.ts` (colours, shapes, type, and
+  the on-ground text styles `PAGE_TITLE`, `GROUND_SECTION`, `GROUND_NOTE`),
+  `src/ui/Card.tsx` (a face and a lip in a darker shade of its own colour,
+  `lipOf`), `src/ui/Icon.tsx` (unchanged: ink, for light backgrounds).
+- **The rules of it.** Deep blue ground. Nothing outlined: a lip instead,
+  never black. Cards white with dark text, so the icons keep working. The
+  primary button green. Text written straight on the ground is
+  `onGround` / `onGroundSoft`, never `ink`. A button that sits ON a white
+  card is the pale `tile` colour, or it has no visible edge.
+  `tests/look.test.ts` holds these.
+- **The home screen is the board** (`src/demo/HomeMenu.tsx`): the live
+  canvas draws behind the Battle tab at twenty frames a second on demand,
+  the dice are set out in one of five arrangements
+  (`src/game/menuScenes.ts`), drawn 1.5 times as big and with the picture
+  slid down the screen (`menuCamera` in `cameraFit.ts`). All of that is
+  undone for a preview or a battle.
+- **Still the old paper colour: the native splash, the root view and the
+  Android icon background.** They are in app.json, which is in the binary.
+  `NATIVE_GROUND` in theme.ts is that colour, the launch card glides from
+  it to blue, and three tests hold app.json to it. AT THE NEXT BUILD:
+  change app.json's three `#fdf6ec` to `THEME.ground` and `NATIVE_GROUND`
+  with them.
+- **Not done yet.** A display typeface (needs `expo-font`, native code:
+  prove it on a TestFlight build first, guarded like `cloudSaveSdk.ts`).
+  The store screenshots: three of the six show the old menus and must be
+  redone before the next App Store or Play submission
+  (`tools/store-shots`). Nobody had seen v1.184.0 on a phone when it
+  shipped; it was checked in a browser.
+- **Looking at it.** `tools/screen-preview/look.tsx` draws every menu page
+  and the common popups, one phone-sized picture each
+  (`look-shoot.js`); `tools/arena-preview` with `?menu=pair` (or `stack`,
+  `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
+  it, and that picture can be put behind the `home` frame with `Q=bg=`.
 
 ## The App Store listing, as of 30 Aug 2026
 

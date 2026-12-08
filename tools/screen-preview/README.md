@@ -91,3 +91,31 @@ then a Playwright page at 393 x 852 with `deviceScaleFactor: 3` on
 `index.html?screen=shop`, saved to `store/iap-review-screenshot.png`.
 A fresh browser has no install date stored, so the Starter pack shows,
 as it does for a new player. Prices come from the stub, not Apple.
+
+## The look sheet: every menu page in one go
+
+Added 9 Dec 2026 for the Game Night restyle, when one change to
+`src/ui/theme.ts` moved every screen at once and each had to be looked at.
+`look.tsx` mounts the home screen, the four tab pages and the common
+popups; `look-shoot.js` draws each in its own phone-sized window (so the
+card grids lay out as on a phone) and writes `look-<name>.png`.
+
+```sh
+# the same three packages as above, then:
+npx esbuild tools/screen-preview/look.tsx --bundle \
+  --outfile=tools/screen-preview/look.js   # plus every flag from the command above,
+  # and: --alias:expo-audio=./tools/screen-preview/stubs/expo-audio.js
+  #      --alias:expo-iap=./tools/screen-preview/stubs/expo-iap.js
+node tools/screen-preview/look-shoot.js /tmp            # all of them
+node tools/screen-preview/look-shoot.js /tmp home cups  # some
+SCROLL=700 node tools/screen-preview/look-shoot.js /tmp store   # scrolled down
+W=375 H=667 node tools/screen-preview/look-shoot.js /tmp home   # a small phone
+```
+
+The home screen has the live board behind it in the game. Here it has
+nothing, unless a picture of the board is handed in: render one with
+`tools/arena-preview` (`QUERY="menu=pair&prisoners=1"`) and pass
+`Q="bg=file:///tmp/arena-castle.png"`. The `result`, `matching` and
+`previewbar` frames take the same picture.
+
+Take the three packages back out afterwards, as above.

@@ -4881,10 +4881,10 @@ export function DiceDemoScreen() {
 }
 
 /*
- * No text shadows anywhere on this screen any more. Everything that
- * floats over the live board sits on its own solid paper chip instead —
- * a shadow under white text was the dark theme's way of surviving an
- * unknown background, and Paper & Ink's way is to bring the paper.
+ * Words that float over the live board sit on their own solid white
+ * chip (the callout, the countdown, the roll result), and the result
+ * screens on a dark wash, so no line depends on which battlefield is
+ * behind it.
  */
 
 /** Whether a "#rrggbb" colour is dark enough to want white on it. */
@@ -5154,26 +5154,19 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   /**
-   * The screen after a game: paper you can see the board through.
+   * The screen after a game: a wash of the ground you can see the board
+   * through.
    *
-   * David, 25 Aug 2026: "make the screen after each game transparent, it
-   * should only be solid on the Home Screen." Which is the right split —
-   * the home screen is a page you are ON, and the result screen is a note
-   * laid over the battle you just played. Hiding the final board behind
-   * solid paper threw away the thing the player wants to look at.
+   * David, 25 Aug 2026: "make the screen after each game transparent".
+   * The result screen is a note laid over the battle you just played,
+   * and hiding the final board threw away the thing the player wants to
+   * look at.
    *
-   * 0.62 is solved, not picked. The worst case is the SPACE arena, whose
-   * sky is #0a0e2a — nearly black — so text on this wash has far less to
-   * work with there than on the blue or jungle boards:
-   *
-   *     alpha   classic   dusk   jungle   space
-   *      0.50     12.28  10.29    13.00    4.47   <- fails
-   *      0.62     13.05  11.48    13.66    6.36
-   *      0.76     14.01  12.92    14.40    9.23
-   *
-   * 0.55 is the true floor for 4.5:1 on space; 0.62 keeps headroom while
-   * still letting well over a third of the board through. Anything that
-   * makes this MORE transparent has to re-solve that column.
+   * The wash is dark and the words on it are white (GLASS in theme.ts),
+   * so the board that decides how thick it must be is the PALEST one:
+   * at 0.72 white still reads 4.7:1 over pure white, which is whiter
+   * than the snow. Anything that makes this more transparent has to pass
+   * the test in tests/screen.test.ts that works that out for every sky.
    */
   roundOver: {
     ...StyleSheet.absoluteFillObject,
@@ -5182,14 +5175,7 @@ const styles = StyleSheet.create({
     backgroundColor: GLASS,
     paddingHorizontal: 28,
   },
-  /**
-   * Text sitting on `roundOver` rather than on solid paper.
-   *
-   * THEME.inkSoft is ink at 70%, so on a translucent wash it composites
-   * twice and the space arena drags it to 3.6:1 — under the bar for body
-   * text, and the smallest line here is 13.5pt. Full ink costs nothing on
-   * a result screen, which has no dense hierarchy to hold apart.
-   */
+  /** Text sitting on `roundOver`: the white that is written on the ground. */
   /** The difficulty picker on a result screen: full width, a little air above. */
   roundOverPicker: {
     alignSelf: 'stretch',

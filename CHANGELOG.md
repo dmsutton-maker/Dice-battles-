@@ -1,5 +1,91 @@
 # Changelog
 
+## v1.184.0 — 2026-12-09 · requested by David
+
+David, 8 Dec 2026: "Make the UI look less AI and more like it was made by a
+human. There's a style that people have begun to recognize as being made by
+AI and I want it to look human." He was shown three directions as mock-ups
+and chose the first: "Build A. Make the background be whatever dice and
+arena you have selected and make a couple different scenes or positions
+that the dice can be in. Keep the icons and their colors we already have at
+the bottom. Keep the coin, trophy, and game mode icons we already have."
+JS and assets, runtime 4.0.0. No news post.
+
+### Changed: the look ("Game Night", replacing Paper & Ink)
+- **No cream, no black outline, no hard black shadow, no burnt-orange
+  button.** That combination, on every box, was the look he meant. The
+  ground is a deep blue; a card or a button has a LIP (a thicker bottom
+  edge in a darker shade of its own colour) instead of an outline; the one
+  loud button is green and says BATTLE! `src/ui/theme.ts` is still the only
+  place a colour is decided, and `Card.tsx` still carries the shape.
+- **Cards stay white with dark text**, on purpose: every icon is drawn in
+  ink for a light background, and David asked for the icons to stay. So the
+  bottom bar, the trophy and coin pills and the mode tiles are light, and
+  no icon was redrawn or recoloured.
+- **Page names are white capitals with a hard blue edge** (SHOP, CUPS);
+  headings on a page are white; the small spaced-out capital labels are
+  gone or set as ordinary headings.
+- **The paragraphs of explanation are a line each.** The Shop's three
+  became "Dice and battlefields change the look, never the luck." and two
+  one-liners; the Inventory and Cups notes the same. David was told this
+  with the mock-ups.
+
+### Changed: the home screen
+- **The home screen is the board.** The equipped battlefield and the
+  equipped dice are drawn live behind the Battle tab, the way the board
+  draws between rolls (twenty frames a second, on demand). The controls are
+  on a solid panel that rises from the bottom; the game's name is outlined
+  so it reads over any battlefield. `src/demo/HomeMenu.tsx`.
+- **Five arrangements of the dice** (side by side, stacked, one tipped up
+  against the other, apart, two diamonds), a different one each time you
+  come home or back to the tab, each die showing a face picked at random,
+  set down clear of that round's hill and pond. `src/game/menuScenes.ts`.
+  Behind the menu the dice are drawn half as big again and the picture is
+  slid down the screen clear of the name (`menuCamera`); both are undone
+  before a preview or a battle, which start from the usual spots.
+- Modes are four tiles in a row; the trophy stakes are on the BATTLE!
+  button; "2 Players" is the blue button beside it; the next rung of the
+  ladder is a bar with a count ("Next: Gold Dice 23 / 40").
+- **This reverses David's own call of 24 Aug 2026** (a solid home page,
+  after a pale wash over the board "made the home screen read as
+  transparent"). Nothing here is a wash: every word is on the solid panel
+  or outlined.
+
+### Changed: elsewhere
+- The screen after a battle is a dark wash with white words (it was a
+  paper one with dark words); 0.72 thick, which keeps white readable over
+  a board as pale as snow.
+- The launch card starts in the native splash's colour and glides to blue
+  in under half a second. The native splash, the root view and the Android
+  icon background are in the binary and stay the old paper colour until
+  the next build (`NATIVE_GROUND`); at that build make all three the
+  ground colour.
+- The status bar's clock and battery turn white over a dark page or a
+  dark battlefield.
+
+### Cost and limits
+- The board now draws while the home screen is up, where it used to stop.
+  Twenty frames a second, not sixty, and only on the Battle tab.
+- Still the phone's own typeface. A display face needs a font loaded by
+  native code and has to be proved on a real phone first.
+- **The six App Store and Google Play screenshots show the old menus** in
+  three of them. They need redoing before the next submission.
+- Checked by rendering the real screens in a browser
+  (`tools/screen-preview/look.tsx`, new) and the board with the home
+  camera and dice (`tools/arena-preview`, `?menu=`), on eight battlefields.
+  Not seen on a phone before shipping. Roll back with
+  `eas update:republish` of group `6149c83b` (v1.183.0).
+
+### Tests
+- `tests/look.test.ts` (new): nothing bordered in ink, nothing painted the
+  old paper colour, every text and ground pair the theme offers at 4.5:1,
+  the icons still ink on light surfaces.
+- `tests/menuScenes.test.ts` (new): every arrangement whole, inside the
+  walls, clear of the hazards, never the same twice running, and never
+  thrown from.
+- The tests that held the old look now hold the new one: the home screen,
+  the result glass, the reserved lines, the launch colours.
+
 ## v1.183.0 — 2026-12-08 · requested by David
 
 David, 8 Dec 2026: "Make sure all the songs fit the game length". The three
