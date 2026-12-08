@@ -182,6 +182,27 @@ and the same day the listing was brought up to date:
   status bar blurred, game sound kept, 24.7 s. Uploaded 8 Nov 2026 as
   the iPhone 6.7" preview (set `IPHONE_67`, poster frame at 6 s), state COMPLETE.
 
+## The battle songs are the length of a battle (v1.183.0, 8 Dec 2026)
+
+David: "Make sure all the songs fit the game length". The three battle
+tracks were 42 to 51 second loops; each is now one 2:30 piece (the two
+renders of each, plain and hot, the same length) that starts with the
+battle clock, stops with it and does not loop (`setBattleMusicClock` in
+`src/audio/sounds.ts`; generator in `tools/music`, `BATTLE_SECONDS`).
+
+- **If `BATTLE_TIME_MS` ever changes, the music has to be re-rendered**
+  to the new length. `tests/music.test.ts` fails until it is.
+- The search for an opponent keeps the lobby music; the countdown has
+  only the announcer; the song starts at "BATTLE!".
+- Cost: all the sound is 6.5 MB, 3.3 MB more than before, with the six
+  battle files at 48 kbps. `tests/downloadSize.test.ts` carries the new
+  limits and why. If David wants the download back down, 40 kbps saves
+  another 0.9 MB.
+- **Nobody had heard it on a phone when it shipped.** It was checked by
+  measurement (length, loudness by section, no gaps). David was sent
+  the three files to listen to. Roll back with `eas update:republish`
+  of group `7d617481` (v1.182.0) if it sounds wrong.
+
 ## TestFlight-only features: the `testflight` channel (8 Dec 2026)
 
 David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
