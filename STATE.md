@@ -182,6 +182,31 @@ and the same day the listing was brought up to date:
   status bar blurred, game sound kept, 24.7 s. Uploaded 8 Nov 2026 as
   the iPhone 6.7" preview (set `IPHONE_67`, poster frame at 6 s), state COMPLETE.
 
+## TestFlight-only features: the `testflight` channel (8 Dec 2026)
+
+David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
+
+- **Two iPhone binaries, one JavaScript.** The App Store build is profile
+  `production`, channel `main`. TestFlight builds from now on are profile
+  `testflight` (eas.json), channel `testflight`, and the EAS channel
+  `testflight` is pointed at the branch `main`, so testers get every
+  `eas update --branch main` exactly as the App Store does. Publishing is
+  unchanged: one update, to `main`.
+- **The gate** is `isTestFlightBuild()` in `src/game/testflight.ts`:
+  `Updates.channel === 'testflight'`, read from the binary. A feature
+  behind it ships to everybody's phone over the air and only turns on in
+  the TestFlight build.
+- **NEVER attach a `testflight`-profile build to an App Store version.**
+  Every player would get the TestFlight features. App Store releases are
+  built with `--profile production`, as before.
+- First feature behind it: the **target spot** (v1.181.0,
+  `src/game/targetSpot.ts`), only in battles against the computer and in
+  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) is the
+  first `testflight` build, for the internal "Family" group.
+- To make it an App Store feature: drop the `isTestFlightBuild()` check
+  at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
+  over-the-air update. No build needed.
+
 ## LIVE ON BOTH STORES (2 Dec 2026)
 
 Apple approved 1.60.0 (20) on 2 Dec with ALL NINE items (version, seven
