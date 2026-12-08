@@ -13,7 +13,14 @@ import { ARENAS, ArenaId } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
 import { FLIGHT_SECONDS } from '../game/flight';
 import { playCue } from '../audio/announcer';
-import { playCheer, playFanfare, playThrow, setMusicIntensity, setMusicScene } from '../audio/sounds';
+import {
+  playCheer,
+  playFanfare,
+  playThrow,
+  setBattleMusicClock,
+  setMusicIntensity,
+  setMusicScene,
+} from '../audio/sounds';
 import { oneFromWinning } from '../game/musicIntensity';
 import { ColorDef, PRISONER_COLORS } from '../game/colors';
 import { makeUnits, MODES, ModeId, PrisonerUnit } from '../game/modes';
@@ -35,6 +42,7 @@ import {
 import { DiceScene, SceneControls } from './DiceScene';
 import { useAppActive } from '../game/useAppActive';
 import {
+  clockElapsed,
   clockLeft,
   newClock,
   pauseClock,
@@ -611,10 +619,13 @@ export function TwoPlayerScreen({
   useEffect(() => {
     if (phase !== 'battle' || !appActive) return;
     clockRef.current = runClock(clockRef.current, Date.now());
+    // The music is as long as the battle: it runs, and stops, with the clock.
+    setBattleMusicClock(clockElapsed(clockRef.current, Date.now()));
     const id = setTimeout(endOnTime, clockLeft(clockRef.current, Date.now()));
     return () => {
       clearTimeout(id);
       clockRef.current = pauseClock(clockRef.current, Date.now());
+      setBattleMusicClock(null);
     };
   }, [phase, appActive, endOnTime]);
 

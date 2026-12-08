@@ -66,6 +66,7 @@ import {
   playFanfare,
   playPurchase,
   playThrow,
+  setBattleMusicClock,
   setMusicIntensity,
   setMusicScene,
 } from '../audio/sounds';
@@ -232,6 +233,7 @@ import {
   FRIENDLY_VERDICT_WAIT_MS,
   friendlyVerdict,
   newClock,
+  clockElapsed,
   pauseClock,
   runClock,
   syncClock,
@@ -2450,14 +2452,13 @@ export function DiceDemoScreen() {
   */
   useEffect(() => {
     if (twoPlayer) return;
-    if (phase === 'pick') {
+    if (phase === 'pick' || phase === 'matching') {
+      // Looking for an opponent is still the lobby. The battle track is as
+      // long as the battle and starts with its clock (David, 8 Dec 2026:
+      // "Make sure all the songs fit the game length"), so it cannot also
+      // play through a search of anything up to fifteen seconds.
       setMusicScene('lobby');
-    } else if (
-      phase === 'matching' ||
-      phase === 'arm' ||
-      phase === 'go' ||
-      phase === 'battle'
-    ) {
+    } else if (phase === 'arm' || phase === 'go' || phase === 'battle') {
       setMusicScene('battle');
     } else {
       setMusicScene('none');
@@ -2686,10 +2687,13 @@ export function DiceDemoScreen() {
   useEffect(() => {
     if (phase !== 'battle' || !battleLive) return;
     clockRef.current = runClock(clockRef.current, Date.now());
+    // The music is as long as the battle: it runs, and stops, with the clock.
+    setBattleMusicClock(clockElapsed(clockRef.current, Date.now()));
     const id = setTimeout(endOnTime, clockLeft(clockRef.current, Date.now()));
     return () => {
       clearTimeout(id);
       clockRef.current = pauseClock(clockRef.current, Date.now());
+      setBattleMusicClock(null);
     };
   }, [phase, battleLive, clockEpoch, endOnTime]);
 

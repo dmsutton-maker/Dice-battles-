@@ -7,6 +7,8 @@ import {
   parseStoredTrack,
   ROTATION_STORAGE_KEY,
 } from '../src/game/musicRotation';
+import { clockElapsed, newClock, pauseClock, runClock } from '../src/game/battleTimer';
+import { BATTLE_TIME_MS } from '../src/game/tuning';
 import { assert, assertEqual, suite, test } from './harness';
 
 /*
@@ -208,10 +210,15 @@ suite('music · the build-up', () => {
 suite('music · the scenes', () => {
   test('the home screen and the menus are the lobby, the fight is the battle', () => {
     const screen = read('src/demo/DiceDemoScreen.tsx');
-    assert(/phase === 'pick'\) \{\s*setMusicScene\('lobby'\)/.test(screen), 'the menu is not the lobby');
+    // Since 8 Dec 2026 the search for an opponent is the lobby too: the
+    // battle track is as long as the battle and starts with its clock.
     assert(
-      /phase === 'matching' \|\|\s*phase === 'arm' \|\|\s*phase === 'go' \|\|\s*phase === 'battle'\s*\) \{\s*setMusicScene\('battle'\)/.test(screen),
-      'the battle phases are not the battle',
+      /phase === 'pick' \|\| phase === 'matching'\) \{[^}]*setMusicScene\('lobby'\)/.test(screen),
+      'the menu and the search are not the lobby',
+    );
+    assert(
+      /phase === 'arm' \|\| phase === 'go' \|\| phase === 'battle'\) \{\s*setMusicScene\('battle'\)/.test(screen),
+      'the countdown and the fight are not the battle',
     );
     assert(/else \{\s*setMusicScene\('none'\)/.test(screen), 'the result screens are not silent');
     assert(!/startMusic|stopMusic/.test(screen), 'the old start/stop calls are still there');
@@ -249,6 +256,90 @@ suite('music · the scenes', () => {
         `sounds.ts imports ${dep}, which was not in the binary before`,
       );
     }
+  });
+});
+
+/*
+  David, 8 Dec 2026: "Make sure all the songs fit the game length". The
+  three battle tracks were 42 to 51 second loops, heard three and a half
+  times in a battle that went the distance. Each is now one piece exactly
+  as long as the battle clock, kept in step with it.
+*/
+suite('music · the songs fit the game', () => {
+  const audio = read('src/audio/sounds.ts');
+
+  /** Seconds of audio in an .m4a, read from its `mvhd` box. */
+  function seconds(path: string): number {
+    const file = readFileSync(join(root, path));
+    const at = file.indexOf(Buffer.from('mvhd'));
+    assert(at !== -1, `${path} has no mvhd box`);
+    const version = file[at + 4];
+    if (version === 1) {
+      const timescale = file.readUInt32BE(at + 4 + 4 + 16);
+      const duration = Number(file.readBigUInt64BE(at + 4 + 4 + 20));
+      return duration / timescale;
+    }
+    const timescale = file.readUInt32BE(at + 4 + 4 + 8);
+    const duration = file.readUInt32BE(at + 4 + 4 + 12);
+    return duration / timescale;
+  }
+
+  test('every battle track, plain and hot, lasts exactly one battle', () => {
+    const battle = BATTLE_TIME_MS / 1000;
+    for (const name of BATTLE_TRACKS) {
+      for (const render of [`music-${name}.m4a`, `music-${name}-hot.m4a`]) {
+        const length = seconds(`assets/sounds/${render}`);
+        assert(Math.abs(length - battle) < 0.1, `${render} is ${length.toFixed(2)} s; a battle is ${battle} s`);
+      }
+    }
+  });
+
+  test('the generator writes them to the length of the battle clock', () => {
+    const tracks = read('tools/music/tracks.py');
+    const match = /BATTLE_SECONDS = ([\d.]+)/.exec(tracks);
+    assert(match !== null, 'tracks.py does not say how long a battle is');
+    assertEqual(Number(match![1]) * 1000, BATTLE_TIME_MS, 'tracks.py and tuning.ts disagree about the battle');
+    assert(/loop='full'/.test(tracks), 'the battle tracks are still rendered as loops');
+  });
+
+  test('a battle track does not loop; the lobby still does', () => {
+    assert(/createAudioPlayer\(battleSources\[track\]\.normal\);[\s\S]{0,120}player\.loop = false;/.test(audio), 'the plain render loops');
+    assert(/hotPlayer\.loop = false;/.test(audio), 'the hot render loops');
+    assert(/createAudioPlayer\(lobbySource\);\s*player\.loop = true;/.test(audio), 'the lobby no longer loops');
+  });
+
+  test('it plays only while the battle clock runs, from where the clock is', () => {
+    assert(/scene === 'battle' && level > 0 && battleClock !== null/.test(audio), 'the battle music plays with the clock stopped');
+    const body = fn(audio, 'setBattleMusicClock');
+    assert(/battleClock = \{ elapsedMs: from, at: Date\.now\(\) \};/.test(body), 'the clock position is not kept');
+    assert(/CLOCK_HOLD_MS/.test(body), 'a stopped clock cuts the music at once');
+    assert(/player\.seekTo\(target\)/.test(audio), 'the music is never moved to the clock');
+    assert(/CLOCK_DRIFT_MS/.test(audio), 'the music is moved for any drift at all');
+  });
+
+  test('both screens start it with the clock and stop it with the clock', () => {
+    for (const path of ['src/demo/DiceDemoScreen.tsx', 'src/demo/TwoPlayerScreen.tsx']) {
+      const screen = read(path);
+      assert(
+        /runClock\(clockRef\.current, Date\.now\(\)\);[\s\S]{0,160}setBattleMusicClock\(clockElapsed\(clockRef\.current, Date\.now\(\)\)\);/.test(screen),
+        `${path} does not start the music with the clock`,
+      );
+      assert(
+        /pauseClock\(clockRef\.current, Date\.now\(\)\);\s*setBattleMusicClock\(null\);/.test(screen),
+        `${path} does not stop the music with the clock`,
+      );
+    }
+  });
+
+  test('clockElapsed counts up as the clock counts down, and stops with it', () => {
+    let clock = newClock();
+    assertEqual(clockElapsed(clock, 1_000), 0, 'not started');
+    clock = runClock(clock, 1_000);
+    assertEqual(clockElapsed(clock, 11_000), 10_000, 'ten seconds in');
+    clock = pauseClock(clock, 11_000);
+    assertEqual(clockElapsed(clock, 60_000), 10_000, 'paused');
+    clock = runClock(clock, 60_000);
+    assertEqual(clockElapsed(clock, 60_000 + BATTLE_TIME_MS), BATTLE_TIME_MS, 'never past the end');
   });
 });
 

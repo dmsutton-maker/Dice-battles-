@@ -1,5 +1,42 @@
 # Changelog
 
+## v1.183.0 — 2026-12-08 · requested by David
+
+David, 8 Dec 2026: "Make sure all the songs fit the game length". The three
+battle tracks were loops of 42, 45 and 51 seconds; a battle lasts up to two
+and a half minutes, so a song came round three and a half times and was cut
+off wherever the clock found it. JS and assets, runtime 4.0.0. No news post.
+
+### Changed
+- **Each battle song is now one piece exactly as long as a battle (2:30)**,
+  with an intro, the same tunes, a quieter middle and a real ending. Nothing
+  new was composed: every section is one the family already chose, and the
+  thin ones are a section with instruments taken out. Pixel Rush is 100 bars
+  at 160 BPM, Brass Chase 84 bars at 134.4 (it was 132), Neon Sprint 94 bars
+  at 150.4 (it was 150). The built-up ("hot") render of each is the same
+  length, bar for bar. `tools/music/tracks.py`, `BATTLE_SECONDS`.
+- **The song keeps step with the battle clock.** It starts as "BATTLE!"
+  comes up, stops when the clock is stopped (the battle menu, the phone put
+  away) and carries on from the same place, and its last chord lands about
+  three seconds before 0:00. It no longer loops. `setBattleMusicClock` in
+  `src/audio/sounds.ts`, `clockElapsed` in `battleTimer.ts`, called where
+  each screen runs its clock.
+- **The search for an opponent keeps the lobby music**, and the countdown has
+  only the announcer; before, the battle song started as soon as Battle was
+  tapped.
+- Mastering is one gain for the whole file plus a limiter (`master.sh`),
+  not ffmpeg's one-pass `loudnorm`, which would have pulled the intro and
+  the quiet middle up to match the rest.
+
+### Cost
+- Three and a half times as much music. The six battle files are encoded
+  at 48 kbps (was 64) to limit that: all the sound is now 6.5 MB, 3.3 MB
+  more than before. The download-size test's limits were moved to match and
+  say why (`tests/downloadSize.test.ts`); David's 23 Oct "make the game
+  download smaller" got it down from 7.4 MB.
+- Not heard on a phone before shipping: checked by measurement only (exact
+  length, loudness by section, no silent gaps, the hot render aligned).
+
 ## v1.182.0 — 2026-12-08 · requested by David
 
 Both v1.181.0 updates, together. Two sessions each called their update
