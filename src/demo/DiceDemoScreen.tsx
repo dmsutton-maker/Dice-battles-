@@ -289,6 +289,8 @@ import {
   SeasonState,
 } from '../game/seasonPass';
 import { Reward, RewardPopup } from './RewardPopup';
+import { applyTarget, pickTargetSpot, type FloorPoint, type TargetSpot } from '../game/targetSpot';
+import { isTestFlightBuild } from '../game/testflight';
 import { pictureOfItem } from './ItemIcon';
 import {
   isColorblindMode,
@@ -1336,6 +1338,20 @@ export function DiceDemoScreen() {
     null,
   );
   const [layout, setLayout] = useState<ObstacleLayout>(EMPTY_LAYOUT);
+  /*
+    The target spot (src/game/targetSpot.ts): TestFlight only, and only
+    against the computer — never in a battle with a person, whose phone
+    may be an App Store one without it. Null everywhere else, which is
+    the game exactly as it was.
+  */
+  const [targetSpot, setTargetSpotState] = useState<TargetSpot | null>(null);
+  const targetRef = useRef<TargetSpot | null>(null);
+  const layoutRef = useRef<ObstacleLayout>(EMPTY_LAYOUT);
+  layoutRef.current = layout;
+  const setTargetSpot = useCallback((spot: TargetSpot | null) => {
+    targetRef.current = spot;
+    setTargetSpotState(spot);
+  }, []);
   const [round, setRound] = useState(0);
   const [trophies, setTrophies] = useState(0);
   const [wins, setWins] = useState({ easy: 0, medium: 0, hard: 0 });
@@ -2395,6 +2411,7 @@ export function DiceDemoScreen() {
     if (live && live.kind === 'match') {
       rememberMatch({ battleId: live.battleId, mode: modeRef.current, difficulty: difficultyRef.current });
     }
+    setTargetSpot(isTestFlightBuild() && !live ? pickTargetSpot(layoutRef.current) : null);
     setPhaseBoth('arm');
     playCue('ready');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -2410,7 +2427,14 @@ export function DiceDemoScreen() {
         setPhaseBoth('battle');
       }, 1800),
     ];
-  }, [setPhaseBoth]);
+  }, [setPhaseBoth, setTargetSpot]);
+
+  // The target spot is only ever on the board during a battle.
+  useEffect(() => {
+    if (phase !== 'arm' && phase !== 'go' && phase !== 'battle' && targetRef.current) {
+      setTargetSpot(null);
+    }
+  }, [phase, setTargetSpot]);
 
   // Background music, by phase.
   /*
@@ -2742,8 +2766,36 @@ export function DiceDemoScreen() {
     setRolledFaces(null);
   }, [markBoardBusy]);
 
+  /*
+    For the target spot: would a match of this colour help the player
+    right now? A prisoner of it still in jail — or, in Color War, your own
+    colour still in jail. Never an already-freed colour, which in Ultimate
+    would send it back.
+  */
+  const helpsPlayer = useCallback((c: ColorDef) => {
+    const m = modeRef.current;
+    if (m === 'colorwar') {
+      const war = warRef.current;
+      if (!war || c.id !== war.player.id) return false;
+    }
+    return unitsRef.current.some((u) => u.colorId === c.id && u.station.kind === 'jail');
+  }, []);
+  const neededColors = useCallback(
+    () => PRISONER_COLORS.filter((c) => helpsPlayer(c)),
+    [helpsPlayer],
+  );
+
   const handleSettled = useCallback(
-    (faces: ColorDef[]) => {
+    (rolled: ColorDef[], resting: FloorPoint[] = []) => {
+      /*
+        The target spot has its say first (TestFlight only): a die resting
+        in the ring is wild, and copies a colour that helps. Then the ring
+        moves, so every throw asks for a fresh aim.
+      */
+      const spot = phaseRef.current === 'battle' ? targetRef.current : null;
+      const target = applyTarget(rolled, resting, spot, helpsPlayer, neededColors());
+      const faces = target.faces;
+      if (spot) setTargetSpot(pickTargetSpot(layoutRef.current, Math.random, spot));
       rollingRef.current = false;
       setRolling(false);
       setRolledFaces(faces);
@@ -2761,7 +2813,12 @@ export function DiceDemoScreen() {
       const m = modeRef.current;
 
       const celebrate = () => {
-        setMatchNote({ text: `${color.label.toUpperCase()} RESCUED!`, good: true });
+        setMatchNote({
+          text: target.wild
+            ? `TARGET! ${color.label.toUpperCase()} RESCUED!`
+            : `${color.label.toUpperCase()} RESCUED!`,
+          good: true,
+        });
         setShakeSignal((s2) => s2 + 1);
         setPlayerFlash(true);
         flashTimers.current.push(setTimeout(() => setPlayerFlash(false), 650));
@@ -2878,7 +2935,7 @@ export function DiceDemoScreen() {
         showCallout(`${war.player.label} rescued!`, countCue(n));
       }
     },
-    [finishRound, moveUnit, showCallout],
+    [finishRound, moveUnit, showCallout, helpsPlayer, neededColors, setTargetSpot],
   );
 
   // Touch samples for the release velocity. PanResponder's own vx/vy is a
@@ -3841,6 +3898,7 @@ export function DiceDemoScreen() {
             controlsRef={controlsRef}
             onThrow={handleThrow}
             onSettled={handleSettled}
+            targetSpot={targetSpot}
             onMoatSink={handleMoatSink}
             units={units}
             shakeSignal={shakeSignal}

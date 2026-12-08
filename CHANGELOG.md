@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.182.0 — 2026-12-08 · requested by David
+
+Both v1.181.0 updates, together. Two sessions each called their update
+v1.181.0: the scoreboard fix (published 3 Dec) and the TestFlight-only
+target spot (published 8 Dec from the main branch, which did not have the
+scoreboard fix yet). The second update replaced the first on every phone,
+so the menu circle sat on the score name again. This update has both: the
+scoreboard keeps clear of the menu button for everyone, and the target
+spot stays switched on only in a TestFlight build. No news post.
+
+## v1.181.0 (second use of the number) — 2026-12-08 · requested by David
+
+Published from the main branch, which did not have the scoreboard fix
+(the v1.181.0 entry below) yet, so for a short while it took that fix back
+off every phone. v1.182.0 carries both.
+
+David, 3 Dec 2026, from friends' feedback: "there's no skill in the game
+and a game that's entirely luck gets boring". 8 Dec 2026: "Build the target
+spot idea just for TestFlight". JS, runtime 4.0.0. **The App Store game is
+unchanged**: everything here is switched on only in a build on the new
+`testflight` channel (build profile `testflight` in eas.json). No news post.
+
+### Added (TestFlight build only)
+- **The target spot.** A glowing ring on the battlefield, ahead of the dice.
+  A die that comes to rest with its centre inside it is wild: it copies
+  the other die's colour when that colour helps you (never a colour that is
+  already free, so it cannot send a prisoner back in Ultimate), and two
+  dice in the ring become a colour you still need. The ring moves to a new
+  spot after every throw. Against the computer and in practice only, never
+  in a battle with a person. `src/game/targetSpot.ts` (rules),
+  `src/game/testflight.ts` (the gate, `Updates.channel === 'testflight'`),
+  ring sizes in `tuning.ts` (`targetSpot`), `tests/targetSpot.test.ts`.
+- Measured with the game's own physics before shipping: a plain tap lands a
+  die in the ring about 4% of the time, a well-aimed swipe about 37%.
 ## v1.181.0 — 2026-12-03 · requested by David
 
 David, from the App Store download, 3 Dec 2026: "Look how the menu circle

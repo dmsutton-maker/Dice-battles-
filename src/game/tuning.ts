@@ -462,6 +462,25 @@ export const TUNING = {
     /** Bubbles off the glass when a die goes under. */
     bubbles: 9,
   },
+  /**
+   * The target spot (src/game/targetSpot.ts), TestFlight only for now.
+   * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
+   * A die that comes to rest with its centre inside the ring is wild.
+   */
+  targetSpot: {
+    /** Ring radius on the floor. A die is 0.9 across. */
+    radius: 0.62,
+    /** Keep the whole ring this far inside the walls. */
+    wallMargin: 0.35,
+    /** Nearest the ring's centre may be to the dice's starting line. */
+    farthestZ: 0.9,
+    /** Clear space kept round the mound and the moat. */
+    hazardMargin: 0.25,
+    /** How many random spots to try before taking the roomiest. */
+    tries: 40,
+    /** Seconds per glow pulse. */
+    pulseSeconds: 1.4,
+  },
 } as const;
 
 /**

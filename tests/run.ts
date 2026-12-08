@@ -39,6 +39,7 @@ async function main(): Promise<void> {
   await import('./secretCodes.test');
   await import('./testerPurchases.test');
   await import('./quests.test');
+  await import('./targetSpot.test');
   await import('./inventory.test');
   await import('./coveShark.test');
   await import('./battleTimer.test');
