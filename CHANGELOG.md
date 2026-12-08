@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.181.0 — 2026-12-08 · requested by David
+
+David, 3 Dec 2026, from friends' feedback: "there's no skill in the game
+and a game that's entirely luck gets boring". 8 Dec 2026: "Build the target
+spot idea just for TestFlight". JS, runtime 4.0.0. **The App Store game is
+unchanged**: everything here is switched on only in a build on the new
+`testflight` channel (build profile `testflight` in eas.json). No news post.
+
+### Added (TestFlight build only)
+- **The target spot.** A glowing ring on the battlefield, ahead of the dice.
+  A die that comes to rest with its centre inside it is wild: it copies
+  the other die's colour when that colour helps you (never a colour that is
+  already free, so it cannot send a prisoner back in Ultimate), and two
+  dice in the ring become a colour you still need. The ring moves to a new
+  spot after every throw. Against the computer and in practice only, never
+  in a battle with a person. `src/game/targetSpot.ts` (rules),
+  `src/game/testflight.ts` (the gate, `Updates.channel === 'testflight'`),
+  ring sizes in `tuning.ts` (`targetSpot`), `tests/targetSpot.test.ts`.
+- Measured with the game's own physics before shipping: a plain tap lands a
+  die in the ring about 4% of the time, a well-aimed swipe about 37%.
+
 ## v1.180.0 — 2026-11-16 · requested by David
 
 David created the Android app in AdMob for the Google Play release ("lets
