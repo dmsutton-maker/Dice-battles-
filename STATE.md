@@ -207,6 +207,18 @@ David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
   at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
   over-the-air update. No build needed.
 
+## HOLD WEBSITE DEPLOYS until Vector Faces 1.2 is released (8 Dec 2026)
+
+PR #24 (Vector Faces page: free with six faces, Unlock Every Face $1.99)
+was merged into claude/game-development-51x4zl on 8 Dec at David's word,
+but Vector Faces 1.2 was still WAITING_FOR_REVIEW and the App Store still
+sells the app at $1.99 with every face. Any `vercel deploy --prod` from
+this branch now publishes the "free" wording. Do not deploy the site until
+1.2 is live and the price is set to Free (release-day order: price to
+Free, release 1.2, then deploy). If a Dice Battles site change must ship
+first, deploy it from a branch without PR #24 and say so in chat. Delete
+this section once the site has been deployed after 1.2's release.
+
 ## LIVE ON BOTH STORES (2 Dec 2026)
 
 Apple approved 1.60.0 (20) on 2 Dec with ALL NINE items (version, seven
