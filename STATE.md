@@ -110,11 +110,20 @@ which is exactly the style he meant.
   `src/ui/Card.tsx` (a face and a lip in a darker shade of its own colour,
   `lipOf`), `src/ui/Icon.tsx` (unchanged: ink, for light backgrounds).
 - **The rules of it.** Deep blue ground. Nothing outlined: a lip instead,
-  never black. Cards white with dark text, so the icons keep working. The
+  never black. Cards white with dark text, so the icons keep working (the bottom bar
+  is the one blue surface with icons on it, and draws their line white). The
   primary button green. Text written straight on the ground is
   `onGround` / `onGroundSoft`, never `ink`. A button that sits ON a white
   card is the pale `tile` colour, or it has no visible edge.
   `tests/look.test.ts` holds these.
+- **v1.185.0, the same day, after David saw it on his phone:** the bottom
+  bar is blue (icons unchanged, drawn in a white line there); the name is
+  white with a black outline and no tilt; a tap on the board behind the
+  menu no longer starts a battle (it did: see CHANGELOG).
+- **The free chest** (v1.185.0): top of the Shop, every 24 hours, 25 / 50
+  / 75 / 100 / 250 coins at 50 / 30 / 14 / 5 / 1 in a hundred, three taps
+  to open. `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
+  rule; the last-opened time is on the phone only.
 - **The home screen is the board** (`src/demo/HomeMenu.tsx`): the live
   canvas draws behind the Battle tab at twenty frames a second on demand,
   the dice are set out in one of five arrangements

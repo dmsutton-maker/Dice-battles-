@@ -242,6 +242,8 @@ import {
   type ClockState,
 } from '../game/battleTimer';
 import { TIME_UP_PAUSE_MS } from '../game/tuning';
+import { DailyChestPopup } from './DailyChest';
+import { loadChest } from '../game/dailyChest';
 import { DifficultyPicker, HomeMenu } from './HomeMenu';
 import { pickMenuScene, type MenuScene } from '../game/menuScenes';
 import { TierIcon } from './TierIcon';
@@ -416,6 +418,8 @@ export function DiceDemoScreen() {
       // loading screen need not paint them again.
       loadShelfPictures(),
       loadKeptTextures(),
+      // When the free chest was last opened (dailyChest.ts).
+      loadChest(),
     ])
       .then(async ([audio, saved, progress, purse, cb, tutorialSeen, lastSeenVersion]) => {
         /*
@@ -1015,6 +1019,8 @@ export function DiceDemoScreen() {
   const [cups, setCups] = useState<TournamentDef[]>(TOURNAMENTS);
 
   const [wallet, setWallet] = useState(getWallet());
+  /** The free chest's own screen is up (DailyChest.tsx). */
+  const [chestUp, setChestUp] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   // Players this phone's iCloud knows, offered to a new iPhone (icloudAccount.ts).
   const [accountOffer, setAccountOffer] = useState<CarriedAccount[] | null>(null);
@@ -2968,7 +2974,15 @@ export function DiceDemoScreen() {
         sample(event);
         touchedAt.current = event.nativeEvent.timestamp;
         if (previewRef.current !== null) return;
-        if (phaseRef.current === 'pick') startCountdown('casual');
+        /*
+          NOTHING on the home screen. A touch here used to start a battle
+          ("tap anywhere to play"), which was harmless while a solid page
+          covered the board and nobody could reach it. Since v1.184.0 the
+          home screen IS the board, and David, 9 Dec 2026: "Whenever I
+          click on the background of the Home Screen it tries to load me
+          into a battle but I don't want that." The BATTLE! button starts
+          a battle; the picture behind it does not.
+        */
         // battle: the throw waits for release, so a flick can carry the
         // player's own direction and speed into the dice. arm/go: inputs
         // locked during the ritual. won/lost/tie: the buttons decide.
@@ -4224,6 +4238,7 @@ export function DiceDemoScreen() {
           // A die or battlefield inside a money purchase: the same real
           // board, so a $0.99 die is seen the way a 450-coin one is.
           onPreviewItem={(target) => showPreview(target)}
+          onOpenChest={() => setChestUp(true)}
           focusGold={goldFocus}
         />
       )}
@@ -4410,6 +4425,17 @@ export function DiceDemoScreen() {
           pictureHeight={340}
           onShare={() => void shareNow()}
           onClose={() => setShareSheet(null)}
+        />
+      )}
+
+      {/*
+        The free chest, opened from the top of the Shop. Its coins are in
+        the wallet the moment it opens, so the pills are told to look.
+      */}
+      {chestUp && phase === 'pick' && (
+        <DailyChestPopup
+          onOpened={() => setWallet({ ...getWallet() })}
+          onClose={() => setChestUp(false)}
         />
       )}
 

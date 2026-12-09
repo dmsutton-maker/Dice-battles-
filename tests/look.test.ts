@@ -107,13 +107,25 @@ suite('look · Game Night', () => {
     /*
       David: "Keep the icons and their colors we already have at the
       bottom. Keep the coin, trophy, and game mode icons we already
-      have." They are drawn for a light background, so the bar, the
-      trophy and coin pills and the mode tiles all stay light.
+      have." They are drawn for a light background, so the trophy and
+      coin pills and the mode tiles stay light.
     */
     assert(/color = THEME\.ink/.test(read('src/ui/Icon.tsx')), 'the icons are no longer drawn in ink');
     assert(THEME.ink === '#1d1a2e', 'the ink the icons are drawn in has changed');
+    /*
+      The bar itself went blue on 9 Dec 2026 ("You can do the blue
+      background on the bottom, I just wanted the icons to be what they
+      were before and in color"). Same drawings, same colours; the line
+      is ink on the chosen tab's gold tile and white on the blue, where
+      ink cannot be seen.
+    */
     const nav = read('src/demo/BottomNav.tsx');
-    assert(/bar: \{[^}]*backgroundColor: THEME\.surface/s.test(nav), 'the bottom bar is not a light surface');
+    assert(/bar: \{[^}]*backgroundColor: THEME\.groundDeep/s.test(nav), 'the bottom bar is not blue');
+    assert(
+      /<tab\.Icon size=\{21\} color=\{on \? THEME\.ink : THEME\.onGround\} \/>/.test(nav),
+      'the bar\'s icons are not drawn in a line that shows on the blue',
+    );
+    assert(/BagIcon|CrateIcon|BracketIcon|RanksIcon/.test(nav), 'the bar is not using the game\'s own icons');
     const hud = read('src/demo/StatsHud.tsx');
     assert(/pill: \{[^}]*backgroundColor: THEME\.surface/s.test(hud), 'the trophy and coin pills are not light');
     const home = read('src/demo/HomeMenu.tsx');

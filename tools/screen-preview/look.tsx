@@ -25,6 +25,8 @@ import { FriendsScreen } from '../../src/demo/FriendsScreen';
 import { ShareWinSheet } from '../../src/demo/ShareWinSheet';
 import { DifficultyPicker } from '../../src/demo/HomeMenu';
 import { GLASS } from '../../src/ui/theme';
+import { DailyChestCard, DailyChestPopup } from '../../src/demo/DailyChest';
+import { resetChestForTests } from '../../src/game/dailyChest';
 import { todayStamp, TOURNAMENTS } from '../../src/game/tournament';
 import { withRotation } from '../../src/game/cupRotation';
 import { THEME } from '../../src/ui/theme';
@@ -52,6 +54,14 @@ const W = Number(params.get('w') ?? 393);
 const H = Number(params.get('h') ?? 852);
 
 const no = () => {};
+/** The Shop card five hours after a chest, beside the ready one. */
+function ChestWaiting() {
+  resetChestForTests({ openedAt: Date.now() - 19 * 3600 * 1000 + 12 * 60000 });
+  const card = <DailyChestCard hidden={false} onOpen={no} />;
+  // Put back for whatever else is drawn on this sheet.
+  setTimeout(() => resetChestForTests(), 0);
+  return card;
+}
 const chrome = (tab: any) => (
   <>
     <StatsHud trophies={23} coins={275} />
@@ -244,6 +254,14 @@ const frames: Record<string, React.ReactNode> = {
         </View>
       </View>
     </>
+  ),
+  // The free chest: its own screen, and the Shop card ready and waiting.
+  chestpop: <DailyChestPopup onOpened={no} onClose={no} />,
+  chestcards: (
+    <View style={{ padding: 16, paddingTop: 60, gap: 10 }}>
+      <DailyChestCard hidden={false} onOpen={no} />
+      <ChestWaiting />
+    </View>
   ),
   crash: <CrashScreen error={new Error('Something went wrong in the test harness')} />,
 };

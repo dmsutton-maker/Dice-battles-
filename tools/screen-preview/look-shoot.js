@@ -3,7 +3,7 @@
 // that reads the window's width (the card grids) lays out as on a phone.
 const { chromium } = require('playwright');
 const path = require('path');
-const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 'battlemenu', 'tutorial', 'boot', 'confirm', 'previewbar', 'banner', 'crash'];
+const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 'battlemenu', 'tutorial', 'boot', 'confirm', 'previewbar', 'banner', 'chestcards', 'chestpop', 'crash'];
 (async () => {
   const out = process.argv[2] || '/tmp';
   const names = process.argv.slice(3).length ? process.argv.slice(3) : ALL;
@@ -22,6 +22,16 @@ const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 
       await page.mouse.move(W / 2, H / 2);
       await page.mouse.wheel(0, Number(process.env.SCROLL));
       await page.waitForTimeout(400);
+    }
+    // CLICK="196,400,3" taps that point three times, a beat apart, and
+    // WAIT=<ms> lets what follows settle (the chest's coins, mid-flight).
+    if (process.env.CLICK) {
+      const [x, y, times] = process.env.CLICK.split(',').map(Number);
+      for (let i = 0; i < (times || 1); i++) {
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(450);
+      }
+      await page.waitForTimeout(Number(process.env.WAIT || 0));
     }
     await page.screenshot({ path: path.join(out, `look-${n}.png`) });
     await page.close();

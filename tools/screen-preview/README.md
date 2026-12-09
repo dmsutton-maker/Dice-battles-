@@ -106,10 +106,13 @@ npx esbuild tools/screen-preview/look.tsx --bundle \
   --outfile=tools/screen-preview/look.js   # plus every flag from the command above,
   # and: --alias:expo-audio=./tools/screen-preview/stubs/expo-audio.js
   #      --alias:expo-iap=./tools/screen-preview/stubs/expo-iap.js
+  #      --alias:expo-haptics=./tools/screen-preview/stubs/expo-haptics.js
 node tools/screen-preview/look-shoot.js /tmp            # all of them
 node tools/screen-preview/look-shoot.js /tmp home cups  # some
 SCROLL=700 node tools/screen-preview/look-shoot.js /tmp store   # scrolled down
 W=375 H=667 node tools/screen-preview/look-shoot.js /tmp home   # a small phone
+# tap a point three times, then wait before the picture (the chest, open, coins in the air):
+CLICK="196,430,3" WAIT=0 node tools/screen-preview/look-shoot.js /tmp chestpop
 ```
 
 The home screen has the live board behind it in the game. Here it has

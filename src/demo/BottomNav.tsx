@@ -109,7 +109,16 @@ export function BottomNav({
             }}
           >
             <View style={[styles.pill, on && styles.pillOn]}>
-              <tab.Icon size={21} />
+              {/*
+                The same drawings in the same colours as ever (David, 9
+                Dec 2026: "I just wanted the icons to be what they were
+                before and in color"). Only the LINE they are drawn in
+                changes with the ground under them: ink on the gold tile
+                of the tab you are on, white on the blue bar, where an
+                ink line cannot be seen and the Cups bracket, which is
+                nothing but line, vanished altogether.
+              */}
+              <tab.Icon size={21} color={on ? THEME.ink : THEME.onGround} />
             </View>
             <Text
               style={[styles.label, on && styles.labelOn]}
@@ -231,11 +240,11 @@ const styles = StyleSheet.create({
     // height and paddingBottom are applied at render — they depend on the
     // home-indicator inset, which changes when a folding phone is opened.
     paddingTop: 6,
-    backgroundColor: THEME.surface,
-    // A pale edge where the bar meets the page: the page is a colour now
-    // and the bar is white, so it needs no line to be told apart.
+    // Blue, a shade deeper than the page (David, 9 Dec 2026: "You can do
+    // the blue background on the bottom").
+    backgroundColor: THEME.groundDeep,
     borderTopWidth: SHAPE.line,
-    borderTopColor: THEME.edge,
+    borderTopColor: '#0b1b52',
     // Above the menu pages (20) and the stats HUD (30), below the reward
     // popup (40) — the bar should never be the thing covering a reward.
     zIndex: 35,
@@ -265,10 +274,10 @@ const styles = StyleSheet.create({
     borderColor: THEME.goldLip,
   },
   label: {
-    color: THEME.inkFaint,
+    color: THEME.onGroundSoft,
     ...TYPE.nav,
   },
   labelOn: {
-    color: THEME.ink,
+    color: THEME.onGround,
   },
 });

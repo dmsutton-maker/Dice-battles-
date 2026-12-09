@@ -1,5 +1,66 @@
 # Changelog
 
+## v1.185.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, after a first look at v1.184.0 on his phone: "Fix the
+game name at the top of the Home Screen and just give it a black outline.
+Whenever I click on the background of the Home Screen it tries to load me
+into a battle but I don't want that. You can do the blue background on the
+bottom, I just wanted the icons to be what they were before and in color.
+Add a free coins thing at the top of the shop ... every 24 hours ... 25
+coins, 50 coins, 75 coins, 100 coins, or 250 coins with the bigger amounts
+getting increasingly more rare and 250 coins being only like 1 percent
+chance. You should have to click on a mystery chest and tap the chest a
+few times ... on the third tap it opens and spews out the amount of coins
+that you won." JS only, runtime 4.0.0. No news post.
+
+### Fixed
+- **A tap on the picture behind the home screen no longer starts a
+  battle.** The board's gesture layer had always started one on any touch
+  in the home phase ("tap anywhere to play"); it could not be reached
+  while a solid page covered the board, and v1.184.0 took the page away.
+  The line is gone, and the home screen now keeps its own touches
+  (`HomeMenu.tsx`: a view with nothing to draw is flattened away by React
+  Native, and the touch went straight through it). Only BATTLE! starts a
+  battle.
+- **The game's name is white with a plain black outline, and straight.**
+  It was drawn as nine copies that each shrank themselves to fit; on a
+  phone they did not agree on a size and the name came out smeared, which
+  a browser render did not show. Every copy is now given one size, worked
+  out from the screen's width, and the dark-blue drop under it is gone.
+
+### Changed
+- **The bottom bar is blue**, with the same icons in the same colours. The
+  line each is drawn in is ink on the gold tile of the tab you are on and
+  white on the blue, where ink cannot be seen (the Cups bracket is nothing
+  but line and vanished altogether in a test render).
+
+### Added
+- **Free coins: a mystery chest at the top of the Shop, once every 24
+  hours.** Tap the card, then tap the chest: the first two taps shake it,
+  the third opens it and the coins fly out, with the amount underneath.
+  `src/game/dailyChest.ts` (the rules), `src/demo/DailyChest.tsx` (the card
+  and the chest's own screen), `src/ui/ChestArt.tsx` (the drawing).
+- What is in it, in chances out of a hundred: **25 coins 50, 50 coins 30,
+  75 coins 14, 100 coins 5, 250 coins 1.** An average chest is 45.5 coins,
+  about a fifth of the cheapest die.
+- The coins are in the wallet and the time is saved the instant it opens,
+  so closing the game during the animation loses nothing and wins nothing
+  twice. Between chests the card shows the chest standing open and "Next
+  chest in 5h 12m". A clock set back never asks for more than a day.
+- It is free and cannot be bought, sped up or re-rolled, with coins or
+  money, and a test holds that: a paid chest of random size is a loot box.
+- The time of the last chest is kept on the phone only, not in the server
+  backup, so a reinstall has a chest ready straight away.
+
+### Tests
+- `tests/dailyChest.test.ts` (new): the five prizes and their odds, every
+  boundary of the roll, 200,000 seeded chests against the written shares,
+  the 24 hours, the clock set back, paying exactly once, three taps, top
+  of the Shop, nothing for sale; and the two home-screen fixes.
+- Not seen on a phone before shipping: rendered in a browser, the chest
+  included (shut, shaken, open with the coins out).
+
 ## v1.184.0 — 2026-12-09 · requested by David
 
 David, 8 Dec 2026: "Make the UI look less AI and more like it was made by a

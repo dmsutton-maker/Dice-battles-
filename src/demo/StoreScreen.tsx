@@ -11,6 +11,7 @@ import { Wallet } from '../game/currency';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
 import { CoinLabel } from './GoldCoin';
+import { DailyChestCard } from './DailyChest';
 import { DiceSwatch } from './DiceSwatch';
 import { MoneyShelf } from './MoneyShelf';
 import type { PreviewTarget } from '../game/itemPreview';
@@ -53,6 +54,8 @@ interface StoreScreenProps {
   onPreviewArena: (arenaId: (typeof STORE_ARENAS)[number]) => void;
   /** A die or battlefield included in a money purchase, on the real board. */
   onPreviewItem: (target: PreviewTarget) => void;
+  /** The free daily chest was tapped while it was ready (DailyChest.tsx). */
+  onOpenChest?: () => void;
   /**
    * Glide down to the Gold Pass. A counter rather than a flag, so every
    * tap of "Get the Gold Pass" on the Cups tab moves it on and is
@@ -70,6 +73,7 @@ export function StoreScreen({
   onPreviewItem,
   hidden = false,
   focusGold = 0,
+  onOpenChest,
 }: StoreScreenProps) {
   const scrollRef = useRef<ScrollView>(null);
   /*
@@ -102,13 +106,17 @@ export function StoreScreen({
     hundred cards each time — 15ms on a desktop, several times that on a
     phone — for a page nobody could see, through every battle.
   */
-  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought });
-  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought };
+  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest });
+  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest };
   // The money shelf's, the same way.
   const bought = useCallback(() => opens.current.onBought?.(), []);
   const previewItem = useCallback((target: PreviewTarget) => opens.current.onPreviewItem(target), []);
   const goldLayout = useCallback((y: number, height: number) => {
     gold.current = { y, height };
+  }, []);
+  const openChestCard = useCallback(() => {
+    playClick();
+    opens.current.onOpenChest?.();
   }, []);
   const openDie = useCallback((id: string) => {
     playClick();
@@ -229,6 +237,11 @@ export function StoreScreen({
           contentH.current = h;
         }}
       >
+        {/*
+          Free coins, first thing on the page (David, 9 Dec 2026: "Add a
+          free coins thing at the top of the shop").
+        */}
+        <DailyChestCard hidden={hidden} onOpen={openChestCard} />
         <Text style={styles.note}>
           Dice and battlefields change the look, never the luck.
         </Text>

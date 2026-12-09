@@ -71,7 +71,9 @@ export function HomeMenu({
   /** Shown instead of the next rung while a tester code is on. */
   tester: string | null;
 }) {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // The name is sized from the screen, not shrunk to fit: see Outlined.
+  const nameSize = Math.max(26, Math.min(40, Math.floor((width - 48) / 8.8)));
   // The panel may not climb over the name. On a short phone it scrolls
   // inside itself instead; on most it simply fits.
   const room = Math.max(height - bottom - top - LOGO_HEIGHT, 220);
@@ -79,9 +81,20 @@ export function HomeMenu({
   const scrolls = fits.content > fits.view + 1;
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View
+      style={StyleSheet.absoluteFill}
+      /*
+        A touch on the picture belongs to the home screen and goes no
+        further. With nothing to draw of its own this view would be
+        flattened away by React Native and the touch would land on the
+        board's gesture layer underneath, which is how a tap on the
+        background came to start a battle (David, 9 Dec 2026).
+      */
+      collapsable={false}
+      onStartShouldSetResponder={() => true}
+    >
       <View style={[styles.logo, { top }]} pointerEvents="none">
-        <Outlined style={styles.name} outline={INK_BLUE}>
+        <Outlined size={nameSize} width={width - 40}>
           DICE BATTLES
         </Outlined>
         <View style={styles.ribbon}>
@@ -284,31 +297,31 @@ export function DifficultyPicker({
 }
 
 /**
- * Text with a line drawn round it, so it reads on any board.
+ * The game's name: white, with a black line round it, so it reads on
+ * any board. David, 9 Dec 2026: "just give it a black outline."
  *
- * React Native cannot stroke text, and gives a Text one shadow at most.
- * So the words are drawn nine times in the outline colour, each nudged a
- * couple of points a different way and one dropped lower still, and once
- * more on top in their own colour. Only the top one is read out.
+ * React Native cannot stroke text. So the words are drawn eight times in
+ * black, each nudged a couple of points a different way, and once more
+ * on top in white. Only the top one is read out.
+ *
+ * Every copy is given the SAME size and the SAME box, worked out from
+ * the screen's width before anything is drawn. The first version let
+ * each copy shrink itself to fit, and nine pieces of text each deciding
+ * their own size is nine chances to disagree: on a phone the copies did
+ * not line up, and the name came out smeared.
  */
-function Outlined({
-  children,
-  style,
-  outline,
-}: {
-  children: string;
-  style: object;
-  outline: string;
-}) {
+function Outlined({ children, size, width }: { children: string; size: number; width: number }) {
+  const lineHeight = Math.round(size * 1.15);
+  const box = { width, height: lineHeight + OUTLINE_WIDTH * 2 };
+  const text = [styles.name, { fontSize: size, lineHeight, width }];
   return (
-    <View>
-      {OUTLINE.map(([left, topOffset], i) => (
+    <View style={box}>
+      {OUTLINE.map(([dx, dy], i) => (
         <Text
           key={i}
-          style={[style, styles.outlineCopy, { color: outline, left, top: topOffset }]}
+          style={[text, styles.nameCopy, { color: '#000000', left: dx, top: OUTLINE_WIDTH + dy }]}
           numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={1}
+          allowFontScaling={false}
           accessible={false}
           importantForAccessibility="no"
         >
@@ -316,10 +329,9 @@ function Outlined({
         </Text>
       ))}
       <Text
-        style={style}
+        style={[text, styles.nameCopy, { left: 0, top: OUTLINE_WIDTH }]}
         numberOfLines={1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={1}
+        allowFontScaling={false}
         accessibilityRole="header"
       >
         {children}
@@ -328,18 +340,17 @@ function Outlined({
   );
 }
 
-const W = 2.5;
+const OUTLINE_WIDTH = 2.5;
+/** Eight ways round, the corners pulled in so the line is the same width all the way. */
 const OUTLINE: [number, number][] = [
-  [-W, 0],
-  [W, 0],
-  [0, -W],
-  [0, W],
-  [-W, -W],
-  [W, -W],
-  [-W, W],
-  [W, W],
-  // The drop: the name stands a little off the board.
-  [0, W + 3.5],
+  [-OUTLINE_WIDTH, 0],
+  [OUTLINE_WIDTH, 0],
+  [0, -OUTLINE_WIDTH],
+  [0, OUTLINE_WIDTH],
+  [-1.8, -1.8],
+  [1.8, -1.8],
+  [-1.8, 1.8],
+  [1.8, 1.8],
 ];
 
 /** The fade that lifts the panel off the board: clear at the top, solid
@@ -360,22 +371,18 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     alignItems: 'center',
-    transform: [{ rotate: '-3deg' }],
   },
   name: {
     color: THEME.onGround,
-    fontSize: 42,
-    lineHeight: 48,
     fontWeight: '900',
     letterSpacing: 0.5,
     textAlign: 'center',
   },
-  outlineCopy: {
+  nameCopy: {
     position: 'absolute',
-    width: '100%',
   },
   ribbon: {
-    marginTop: 6,
+    marginTop: 4,
     backgroundColor: THEME.gold,
     borderRadius: 8,
     borderBottomWidth: SHAPE.lip,

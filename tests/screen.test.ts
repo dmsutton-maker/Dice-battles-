@@ -798,7 +798,7 @@ suite('screen · the board behind the home screen, glass after a game', () => {
     const bg = background('panel', home);
     assert(!bg.startsWith('rgba'), `the home panel is see-through (${bg})`);
     assertEqual(bg, THEME.ground, 'the home panel is not the ground colour');
-    assert(/<Outlined style=\{styles\.name\}/.test(home), 'the name over the board lost its outline');
+    assert(/<Outlined size=\{nameSize\}/.test(home), 'the name over the board lost its outline');
     assert(!/\n  overlay: \{/.test(source), 'the solid page over the board is back');
     assert(/<HomeMenu\b/.test(source), 'the home screen is not drawn by HomeMenu');
   });
