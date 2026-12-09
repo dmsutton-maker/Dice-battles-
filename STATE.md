@@ -124,7 +124,9 @@ which is exactly the style he meant.
 - **The free chest** (v1.185.0; v1.186.0 made it one per NEW YORK DAY,
   turning at midnight there, David: "it should be from midnight est"):
   top of the Shop, 25 / 50 / 75 / 100 / 250 coins at 50 / 30 / 14 / 5 / 1
-  in a hundred, three taps to open. `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
+  in a hundred, three taps to open. Since v1.187.0 the chest is a 3D
+  model drawn to six pictures (`tools/chest-art`, `assets/chest/`,
+  `src/ui/ChestArt.tsx`), after David: "more 3d and less AI". `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
   rule; the last-opened time is on the phone only.
 - **The home screen is the board** (`src/demo/HomeMenu.tsx`): the live
   canvas draws behind the Battle tab at twenty frames a second on demand,

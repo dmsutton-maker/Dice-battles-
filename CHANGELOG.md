@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.187.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, of the free chest: "Make the chest look more 3d and
+less AI". JS and six pictures, runtime 4.0.0. No news post.
+
+### Changed
+- **The chest is a real 3D model now, not a flat drawing.** The first one
+  was made of Views: a brown box, two yellow stripes and a question mark,
+  which is what every generated "mystery box" looks like. This one is
+  built the way the battlefields are, from solid pieces under light
+  (`tools/chest-art/entry.ts`, new): planked wood with grain and knots, a
+  barrel lid hung on a hinge, brass straps, corner caps and rivets, a lock
+  plate with a keyhole, and a heap of gold inside with a light in it.
+- It is drawn to six pictures from one fixed view (`assets/chest/`): shut,
+  three steps of the lid going up, open and full, and open and empty. The
+  game steps through them on the third tap, so the lid really swings; the
+  coins then fly out of the open mouth as before. Pictures and not a live
+  model, because a second GL canvas over the Shop for one chest would cost
+  every phone a good deal for very little.
+- The Shop card shows it shut when a chest is ready and standing open and
+  empty after it has been opened.
+- No question mark. `src/ui/ChestArt.tsx` is the pictures now.
+
+### Cost
+- Six PNGs of about 100 KB each, 0.68 MB in all. Cut to 256 colours they
+  would be a fifth of that, with rings in the shadow and inside the lid,
+  so they are left in full colour.
+- Rendered in a browser; not seen on a phone before shipping.
+
 ## v1.186.0 — 2026-12-09 · requested by David
 
 David, 9 Dec 2026, on the free chest of v1.185.0, which counted 24 hours

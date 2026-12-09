@@ -192,6 +192,30 @@ suite('daily chest · the tapping, and that it stays free', () => {
     assert(/loadChest\(\),/.test(screen), 'the last opening is not read back at launch');
   });
 
+  test('the chest is the 3D one, in six pictures that line up', () => {
+    /*
+      David, 9 Dec 2026: "Make the chest look more 3d and less AI." It
+      is a model (tools/chest-art) drawn to pictures from one view. All
+      six must be there and the same size, or a step of the lid is a
+      blank, or the box jumps as it opens.
+    */
+    const art = readFileSync(join(root, 'src/ui/ChestArt.tsx'), 'utf8');
+    const names = ['chest-0', 'chest-1', 'chest-2', 'chest-3', 'chest-4', 'chest-empty'];
+    const sizes = new Set<string>();
+    for (const name of names) {
+      assert(art.includes(`assets/chest/${name}.png`), `${name} is not used`);
+      const png = readFileSync(join(root, 'assets/chest', `${name}.png`));
+      assertEqual(png.subarray(1, 4).toString('latin1'), 'PNG', `${name} is not a PNG`);
+      // Width and height sit at bytes 16 to 24 of every PNG.
+      sizes.add(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+      assert(png.length < 200_000, `${name} is ${png.length} bytes: too big for a chest`);
+    }
+    assertEqual(sizes.size, 1, `the pictures are different sizes (${[...sizes].join(', ')})`);
+    assert(!/<Text/.test(art), 'the chest is drawn with a question mark again');
+    assert(/setFrame\(i\), i \* STEP_MS/.test(show), 'the lid does not go up a step at a time');
+    assert(/frame=\{ready \? 0 : 'empty'\}/.test(show), 'the Shop card does not show it shut when ready and empty after');
+  });
+
   test('nothing about it can be bought', () => {
     for (const [name, source] of [['the rules', rules], ['the show', show]] as const) {
       assert(!/purchases|expo-iap|spendCoins|buyWithCoins|adSdk|ads'/.test(source), `${name} reach for money or ads`);

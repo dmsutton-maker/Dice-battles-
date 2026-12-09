@@ -9,7 +9,7 @@ import {
   openChest,
   waitLabel,
 } from '../game/dailyChest';
-import { ChestArt } from '../ui/ChestArt';
+import { CHEST_BODY, CHEST_MOUTH, CHEST_OPEN, ChestArt } from '../ui/ChestArt';
 import { MIN_TAP, SHAPE, THEME } from '../ui/theme';
 import { GoldCoin } from './GoldCoin';
 
@@ -80,7 +80,13 @@ export function DailyChestCard({
           transform: [{ rotate: rock.interpolate({ inputRange: [-1, 1], outputRange: ['-6deg', '6deg'] }) }],
         }}
       >
-        <ChestArt size={62} open={!ready} />
+        {/* The picture is bigger than its slot and hung so the box, not
+            the empty air above it, sits in the middle. */}
+        <View style={styles.cardArt}>
+          <View style={styles.cardPicture}>
+            <ChestArt size={CARD_PICTURE} frame={ready ? 0 : 'empty'} />
+          </View>
+        </View>
       </Animated.View>
       <View style={styles.cardWords}>
         <Text style={styles.cardTitle} maxFontSizeMultiplier={1.4}>
@@ -118,7 +124,12 @@ function cheerFor(won: number): string {
   return 'Nice!';
 }
 
-const BIG = 168;
+/** The side of the chest's picture on its own screen, and on the Shop card. */
+const BIG = 284;
+const CARD_PICTURE = 92;
+const CARD_SLOT = 70;
+/** One step of the lid, in millis: the four steps take under a quarter of a second. */
+const STEP_MS = 55;
 const PROMPTS = ['Tap the chest!', 'Again!', 'One more!'];
 
 /**
@@ -138,7 +149,10 @@ export function DailyChestPopup({
   const [won, setWon] = useState<number | null>(null);
   const shake = useRef(new Animated.Value(0)).current;
   const bump = useRef(new Animated.Value(1)).current;
-  const open = useRef(new Animated.Value(0)).current;
+  // Which picture of the lid is showing: 0 shut, CHEST_OPEN open.
+  const [frame, setFrame] = useState(0);
+  const steps = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => steps.current.forEach(clearTimeout), []);
   const burst = useRef(new Animated.Value(0)).current;
   const prize = useRef(new Animated.Value(0)).current;
 
@@ -199,14 +213,26 @@ export function DailyChestPopup({
     onOpened(coins);
     playPurchase();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    // The lid goes up a picture at a time, then the chest gives a jump.
+    for (let i = 1; i <= CHEST_OPEN; i++) {
+      steps.current.push(setTimeout(() => setFrame(i), i * STEP_MS));
+    }
     Animated.parallel([
-      Animated.spring(open, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
-      Animated.timing(burst, {
-        toValue: 1,
-        duration: 1100,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
+      Animated.sequence([
+        Animated.delay(CHEST_OPEN * STEP_MS),
+        Animated.timing(bump, { toValue: 1.09, duration: 90, useNativeDriver: true }),
+        Animated.spring(bump, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }),
+      ]),
+      // The coins wait for the lid to be out of their way.
+      Animated.sequence([
+        Animated.delay(2 * STEP_MS),
+        Animated.timing(burst, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
       Animated.sequence([
         Animated.delay(260),
         Animated.spring(prize, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
@@ -237,7 +263,7 @@ export function DailyChestPopup({
               ],
             }}
           >
-            <ChestArt size={BIG} openness={open} />
+            <ChestArt size={BIG} frame={frame} ready />
           </Animated.View>
         </Pressable>
 
@@ -354,6 +380,12 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.goldWash,
     borderColor: THEME.goldLip,
   },
+  cardArt: { width: CARD_SLOT, height: CARD_SLOT },
+  cardPicture: {
+    position: 'absolute',
+    left: CARD_SLOT / 2 - CARD_PICTURE * CHEST_BODY.x,
+    top: CARD_SLOT * 0.68 - CARD_PICTURE * CHEST_BODY.y,
+  },
   cardWords: { flex: 1, gap: 2 },
   cardTitle: { color: THEME.ink, fontSize: 18, fontWeight: '900' },
   cardLine: { color: THEME.inkSoft, fontSize: 13.5, fontWeight: '700' },
@@ -385,7 +417,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     textAlign: 'center',
     minHeight: 40,
-    marginBottom: 70,
+    marginBottom: 6,
   },
   stage: {
     width: BIG,
@@ -393,11 +425,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /** The gap between lid and box, where the coins come from. */
+  /** The open mouth of the chest, where the coins come from. */
   mouth: {
     position: 'absolute',
-    left: BIG / 2,
-    top: BIG * 0.42,
+    left: BIG * CHEST_MOUTH.x,
+    top: BIG * CHEST_MOUTH.y,
     width: 0,
     height: 0,
   },
@@ -405,7 +437,7 @@ const styles = StyleSheet.create({
   pips: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 34,
+    marginTop: 18,
     minHeight: 52,
     alignItems: 'center',
   },
@@ -420,7 +452,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 34,
+    marginTop: 18,
     minHeight: 52,
   },
   prizeText: {
