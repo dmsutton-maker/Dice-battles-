@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.186.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, on the free chest of v1.185.0, which counted 24 hours
+from the last opening: "No it should be from midnight est". JS only,
+runtime 4.0.0. No news post.
+
+### Changed
+- **The free chest is one a day, and the day turns at midnight in New
+  York**, the same day the quests and the cups keep (`easternTime.ts`),
+  daylight saving included and the same on every phone wherever it is.
+  Open one at 11 PM New York time and the next is ready an hour later;
+  open one at a minute past midnight and the next is nearly a day away.
+  The Shop card counts down to that midnight. `chestWait`, `chestDay`,
+  `nextChestMidnight` in `src/game/dailyChest.ts`.
+- A chest opened under v1.185.0 carries over: the saved time is the same
+  field, read by the new rule.
+- **A clock set back opens nothing.** With days rather than hours, a clock
+  set back a day would have made "today" a different day from the one
+  written down and opened the chest again, as often as the clock was
+  moved. A time of opening that is still in the future is read as "just
+  now", so it waits for midnight and never longer.
+
+### Tests
+- `tests/dailyChest.test.ts`: the timing suite rewritten for the New York
+  day: ready at midnight and not before, an hour before and a minute after
+  midnight, summer and winter, the 23 and 25 hour days when the clocks
+  change, and the clock set back.
+
 ## v1.185.0 — 2026-12-09 · requested by David
 
 David, 9 Dec 2026, after a first look at v1.184.0 on his phone: "Fix the

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { grantCoins } from './currency';
+import { easternLocalToUtc, easternOffsetMs } from './easternTime';
 
 /**
  * The free chest at the top of the Shop.
@@ -12,6 +13,13 @@ import { grantCoins } from './currency';
  * chest a few times to open it ... on the third tap it opens and spews
  * out the amount of coins that you won."
  *
+ * ONE A DAY, AND THE DAY TURNS AT MIDNIGHT IN NEW YORK. The first
+ * version counted 24 hours from the last opening; David, the same day:
+ * "No it should be from midnight est". So it is the same day the quests
+ * and the cups keep (easternTime.ts), daylight saving included, and the
+ * same for every phone wherever it is: open one at 11pm New York time
+ * and there is another an hour later.
+ *
  * This file is the rules: what can be in it, how often, and the one
  * function that opens it. The drawing and the tapping are in
  * src/demo/DailyChest.tsx.
@@ -20,9 +28,6 @@ import { grantCoins } from './currency';
  * re-rolled, with coins or with money: a chest of random size that could
  * be paid for is a loot box, and this is a game for five-year-olds.
  */
-
-/** How long after one chest the next is ready. */
-export const CHEST_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /** How many taps open it. The first two only shake it. */
 export const CHEST_TAPS = 3;
@@ -57,19 +62,36 @@ export interface ChestState {
   openedAt: number | null;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The New York date an instant falls on, as a count of whole days. */
+export function chestDay(utcMs: number): number {
+  return Math.floor((utcMs + easternOffsetMs(utcMs)) / DAY_MS);
+}
+
+/** The instant the New York day after this one begins. */
+export function nextChestMidnight(utcMs: number): number {
+  return easternLocalToUtc((chestDay(utcMs) + 1) * DAY_MS);
+}
+
 /**
  * How long until the next chest, in millis. 0 means it is ready.
  *
- * Never more than a day. If the phone's clock has been set BACK since
- * the last chest (a trip across time zones, or a child who found the
- * setting), the stored time is in the future and the plain sum would say
- * "come back next month"; a full day from now is the longest anybody is
- * ever asked to wait.
+ * Ready when the last one was opened on an EARLIER New York day than
+ * today; otherwise the wait is until midnight there.
+ *
+ * A time of opening that is still in the future is read as "just now".
+ * That is a phone whose clock has been set back since (a child who found
+ * the setting, mostly): without it, setting the clock back a day would
+ * make today a different day from the one written down, and the chest
+ * would open again, and again. Read as now, it simply waits for
+ * midnight, and nobody is ever asked to wait longer than a day.
  */
 export function chestWait(state: ChestState, now: number): number {
   if (state.openedAt === null) return 0;
-  const left = state.openedAt + CHEST_EVERY_MS - now;
-  return Math.min(Math.max(left, 0), CHEST_EVERY_MS);
+  const opened = Math.min(state.openedAt, now);
+  if (chestDay(opened) < chestDay(now)) return 0;
+  return Math.max(nextChestMidnight(now) - now, 0);
 }
 
 /** "5h 12m", "42m", "less than a minute". */
@@ -106,7 +128,8 @@ export async function loadChest(): Promise<ChestState> {
 }
 
 /**
- * Open the chest: roll it, put the coins in the wallet, start the wait.
+ * Open the chest: roll it, put the coins in the wallet, and that is
+ * today's (New York's today) opened.
  * Answers how many coins were in it, or null when it is not ready (and
  * then nothing at all has changed).
  *

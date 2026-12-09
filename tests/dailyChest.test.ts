@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { assert, assertEqual, note, suite, test } from './harness';
 import { getWallet, resetWalletForTests } from '../src/game/currency';
 import {
-  CHEST_EVERY_MS,
   CHEST_PRIZES,
   CHEST_TAPS,
+  chestDay,
   chestWait,
+  nextChestMidnight,
   getChest,
   openChest,
   resetChestForTests,
@@ -16,9 +17,10 @@ import {
 
 /**
  * The free chest at the top of the Shop. David, 9 Dec 2026: 25, 50, 75,
- * 100 or 250 coins every 24 hours, "the bigger amounts getting
- * increasingly more rare and 250 coins being only like 1 percent
- * chance", opened by tapping it three times.
+ * 100 or 250 coins once a day, "the bigger amounts getting increasingly
+ * more rare and 250 coins being only like 1 percent chance", opened by
+ * tapping it three times. And, of the day: "it should be from midnight
+ * est", not 24 hours from the last one.
  */
 
 const root = join(__dirname, '..');
@@ -84,24 +86,60 @@ suite('daily chest · what is in it', () => {
   });
 });
 
-suite('daily chest · once every 24 hours', () => {
-  test('ready at first, then a full day, then ready again', () => {
-    const t0 = Date.UTC(2026, 11, 9, 15, 0, 0);
-    assertEqual(chestWait({ openedAt: null }, t0), 0, 'never opened: ready');
-    assertEqual(chestWait({ openedAt: t0 }, t0), CHEST_EVERY_MS, 'just opened: a day to wait');
-    assertEqual(chestWait({ openedAt: t0 }, t0 + 5 * HOUR), 19 * HOUR, 'five hours on');
-    assertEqual(chestWait({ openedAt: t0 }, t0 + 24 * HOUR - 1), 1, 'a moment short');
-    assertEqual(chestWait({ openedAt: t0 }, t0 + 24 * HOUR), 0, 'a day on: ready');
-    assertEqual(chestWait({ openedAt: t0 }, t0 + 90 * HOUR), 0, 'long after: still just ready, not owed several');
+suite('daily chest · one a day, and the day turns at midnight in New York', () => {
+  // 9 Dec 2026 is winter: New York is five hours behind UTC.
+  const at = (h: number, m = 0, day = 9) => Date.UTC(2026, 11, day, h + 5, m, 0);
+
+  test('ready at first; after opening, not again until midnight in New York', () => {
+    assertEqual(chestWait({ openedAt: null }, at(15)), 0, 'never opened: ready');
+    const opened = at(15); // 3 PM
+    assertEqual(chestWait({ openedAt: opened }, opened), 9 * HOUR, 'just opened: nine hours to midnight');
+    assertEqual(chestWait({ openedAt: opened }, at(20, 48)), 3 * HOUR + 12 * 60000, 'that evening');
+    assertEqual(chestWait({ openedAt: opened }, at(23, 59)), 60000, 'a minute to go');
+    assertEqual(chestWait({ openedAt: opened }, at(0, 0, 10)), 0, 'midnight: ready');
+    assertEqual(chestWait({ openedAt: opened }, at(15, 0, 14)), 0, 'days later: ready, and owed one, not five');
   });
 
-  test('a clock set back never asks for more than a day', () => {
-    const t0 = Date.UTC(2026, 11, 9, 15, 0, 0);
-    assertEqual(chestWait({ openedAt: t0 }, t0 - 30 * 24 * HOUR), CHEST_EVERY_MS, 'a month back');
+  test('it is the day that counts, not 24 hours', () => {
+    // Opened an hour before midnight: another is ready an hour later.
+    const late = at(23);
+    assertEqual(chestWait({ openedAt: late }, at(23, 30)), 30 * 60000, 'half an hour to midnight');
+    assertEqual(chestWait({ openedAt: late }, at(0, 1, 10)), 0, 'one minute into the next day');
+    // Opened a minute after midnight: nothing for nearly a whole day.
+    const early = at(0, 1);
+    assertEqual(chestWait({ openedAt: early }, at(23, 0)), HOUR, 'still that day, 23 hours on');
   });
 
-  test('opening pays once, starts the wait, and cannot be done again until it is over', () => {
-    const t0 = Date.UTC(2026, 11, 9, 15, 0, 0);
+  test('midnight is New York\'s, summer and winter, and on the nights the clocks change', () => {
+    // Summer: four hours behind. 14 July 2026, 11 PM in New York is 03:00 UTC on the 15th.
+    const summer = Date.UTC(2026, 6, 15, 3, 0, 0);
+    assertEqual(nextChestMidnight(summer), Date.UTC(2026, 6, 15, 4, 0, 0), 'summer midnight is 04:00 UTC');
+    assertEqual(nextChestMidnight(at(15)), Date.UTC(2026, 11, 10, 5, 0, 0), 'winter midnight is 05:00 UTC');
+    // The clocks go forward at 2 AM on 14 Mar 2027: that New York day is 23 hours long.
+    const springDay = Date.UTC(2027, 2, 14, 5, 0, 0); // midnight EST
+    assertEqual(nextChestMidnight(springDay) - springDay, 23 * HOUR, 'the short day');
+    // And back on 7 Nov 2027: 25 hours.
+    const autumnDay = Date.UTC(2027, 10, 7, 4, 0, 0); // midnight EDT
+    assertEqual(nextChestMidnight(autumnDay) - autumnDay, 25 * HOUR, 'the long day');
+    assertEqual(chestDay(autumnDay + 24 * HOUR + 30 * 60000), chestDay(autumnDay), 'half past the 24th hour is still that day');
+    // A phone somewhere else keeps the same day: it is read off UTC, not the phone's own zone.
+    assertEqual(chestDay(at(23, 59)), chestDay(at(0, 0)), 'one New York day, end to end');
+    assert(chestDay(at(0, 0, 10)) === chestDay(at(23, 59)) + 1, 'and the next one starts at its midnight');
+  });
+
+  test('setting the clock back opens nothing, and never costs more than a day', () => {
+    const opened = at(15);
+    // Back a day: "today" is now the 8th, a different day from the one
+    // written down. It must not read as a new day.
+    const back = at(15, 0, 8);
+    const wait = chestWait({ openedAt: opened }, back);
+    assert(wait > 0, 'a clock set back a day opened the chest again');
+    assertEqual(wait, 9 * HOUR, 'it waits for midnight, as if opened just now');
+    assert(chestWait({ openedAt: opened }, at(15, 0, 1)) <= 25 * HOUR, 'a clock set back a week asks for more than a day');
+  });
+
+  test('opening pays once, and cannot be done again until the day turns', () => {
+    const t0 = at(15);
     resetWalletForTests({ coins: 100, owned: [] });
     resetChestForTests();
     const first = openChest(t0, () => 0.6);
@@ -109,9 +147,9 @@ suite('daily chest · once every 24 hours', () => {
     assertEqual(getWallet().coins, 150, 'the coins are in the wallet as it opens');
     assertEqual(getChest().openedAt, t0, 'the time is written down');
     assertEqual(openChest(t0 + 1000, () => 0.999), null, 'a second go a second later');
-    assertEqual(openChest(t0 + 23 * HOUR, () => 0.999), null, 'and 23 hours later');
+    assertEqual(openChest(at(23, 59), () => 0.999), null, 'and at a minute to midnight');
     assertEqual(getWallet().coins, 150, 'nothing more was paid');
-    assertEqual(openChest(t0 + 24 * HOUR, () => 0.999), 250, 'a day later');
+    assertEqual(openChest(at(0, 0, 10), () => 0.999), 250, 'at midnight');
     assertEqual(getWallet().coins, 400, 'paid again');
     resetWalletForTests();
     resetChestForTests();

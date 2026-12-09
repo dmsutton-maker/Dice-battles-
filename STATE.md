@@ -120,9 +120,10 @@ which is exactly the style he meant.
   bar is blue (icons unchanged, drawn in a white line there); the name is
   white with a black outline and no tilt; a tap on the board behind the
   menu no longer starts a battle (it did: see CHANGELOG).
-- **The free chest** (v1.185.0): top of the Shop, every 24 hours, 25 / 50
-  / 75 / 100 / 250 coins at 50 / 30 / 14 / 5 / 1 in a hundred, three taps
-  to open. `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
+- **The free chest** (v1.185.0; v1.186.0 made it one per NEW YORK DAY,
+  turning at midnight there, David: "it should be from midnight est"):
+  top of the Shop, 25 / 50 / 75 / 100 / 250 coins at 50 / 30 / 14 / 5 / 1
+  in a hundred, three taps to open. `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
   rule; the last-opened time is on the phone only.
 - **The home screen is the board** (`src/demo/HomeMenu.tsx`): the live
   canvas draws behind the Battle tab at twenty frames a second on demand,

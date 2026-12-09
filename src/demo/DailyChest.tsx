@@ -32,8 +32,9 @@ export function DailyChestCard({
   hidden: boolean;
   onOpen: () => void;
 }) {
-  // The wait is read off the clock at every draw; this only makes it draw
-  // again now and then, so "5h 12m" counts down and "ready" arrives.
+  // The wait (until midnight in New York) is read off the clock at every
+  // draw; this only makes it draw again now and then, so "5h 12m" counts
+  // down and "ready" arrives.
   const [, redraw] = useState(0);
   useEffect(() => {
     if (hidden) return;
