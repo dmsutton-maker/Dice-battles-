@@ -93,9 +93,9 @@ All on David's personal accounts. Never employer-linked.
 
 ## The game's look — Game Night (since v1.184.0, 9 Dec 2026)
 
-Published over the air as update group `b237dc0a` (runtime 4.0.0). To go
-back to the old look: `eas update:republish` of group `6149c83b`
-(v1.183.0).
+v1.184.0 went out as update group `b237dc0a`, v1.185.0 (the fixes below
+and the free chest) as `24498313`, both runtime 4.0.0. To go back to the
+old look: `eas update:republish` of group `6149c83b` (v1.183.0).
 
 David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
 a human." He chose direction A of three mock-ups
