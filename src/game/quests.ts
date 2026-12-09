@@ -77,24 +77,24 @@ export const QUESTS: readonly QuestDef[] = [
   // Quick.
   { id: 'play-3', size: 'quick', title: 'Play 3 battles', hint: 'Win or lose, they all count.', icon: 'die', rule: { kind: 'play', count: 3 } },
   { id: 'win-2', size: 'quick', title: 'Win 2 battles', icon: 'trophy', rule: { kind: 'win', count: 2 } },
-  { id: 'free-10', size: 'quick', title: 'Free 10 prisoners', hint: 'Added up over your battles.', icon: 'people', rule: { kind: 'free', count: 10 } },
+  { id: 'free-10', size: 'quick', title: 'Free 10 prisoners', hint: 'Across all your battles.', icon: 'people', rule: { kind: 'free', count: 10 } },
   { id: 'colorwar-1', size: 'quick', title: 'Win a Color War battle', icon: 'colorwar', rule: { kind: 'win', count: 1, mode: 'colorwar' } },
   { id: 'rush-2', size: 'quick', title: 'Play 2 Color Rush battles', icon: 'classic', rule: { kind: 'play', count: 2, mode: 'classic' } },
   // Medium.
   { id: 'win-4', size: 'medium', title: 'Win 4 battles', icon: 'trophy', rule: { kind: 'win', count: 4 } },
   { id: 'brave-3', size: 'medium', title: 'Win 3 on Medium or Hard', icon: 'ranks', rule: { kind: 'win', count: 3, atLeast: 'medium' } },
-  { id: 'free-20', size: 'medium', title: 'Free 20 prisoners', hint: 'Added up over your battles.', icon: 'people', rule: { kind: 'free', count: 20 } },
+  { id: 'free-20', size: 'medium', title: 'Free 20 prisoners', hint: 'Across all your battles.', icon: 'people', rule: { kind: 'free', count: 20 } },
   { id: 'ultimate-2', size: 'medium', title: 'Win 2 Ultimate battles', icon: 'ultimate', rule: { kind: 'win', count: 2, mode: 'ultimate' } },
   { id: 'skirmish-2', size: 'medium', title: 'Win 2 Skirmish battles', icon: 'skirmish', rule: { kind: 'win', count: 2, mode: 'skirmish' } },
   // Long.
   { id: 'win-7', size: 'long', title: 'Win 7 battles', icon: 'trophy', rule: { kind: 'win', count: 7 } },
   { id: 'hard-2', size: 'long', title: 'Win 2 battles on Hard', icon: 'ranks', rule: { kind: 'win', count: 2, atLeast: 'hard' } },
-  { id: 'streak-3', size: 'long', title: 'Win 3 in a row', hint: 'A loss starts the count again.', icon: 'trophy', rule: { kind: 'streak', count: 3 } },
+  { id: 'streak-3', size: 'long', title: 'Win 3 in a row', hint: 'A loss resets the count.', icon: 'trophy', rule: { kind: 'streak', count: 3 } },
   {
     id: 'dry-hard',
     size: 'long',
     title: 'Win on Hard with no splash',
-    hint: 'If one of your dice falls in the water, that win does not count.',
+    hint: "Don't let a die fall in the water!",
     icon: 'die',
     rule: { kind: 'win', count: 1, atLeast: 'hard', dry: true },
   },
@@ -315,6 +315,6 @@ export function countQuestBattle(
 export function questDoneWords(def: QuestDef): { name: string; note: string } {
   return {
     name: 'Quest done!',
-    note: `${def.title}: done. That is ${questXp(def)} XP for the season pass. Three new quests tomorrow.`,
+    note: `${def.title}: done! +${questXp(def)} XP. Three new quests tomorrow.`,
   };
 }

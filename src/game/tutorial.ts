@@ -43,53 +43,53 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
   {
     title: 'Six prisoners',
     lines: [
-      'Six prisoners are locked in the castle jail — one of every color.',
-      'Your job is to get all six of them out.',
+      'Six prisoners are locked in the castle jail, one of every color.',
+      'Get all six out!',
     ],
     art: { kind: 'palette' },
   },
   {
     title: 'Throw the dice',
     lines: [
-      'Tap anywhere on the battlefield to roll.',
-      'Or swipe, and the dice go the way you swiped — harder for a bigger throw.',
-      'You do not have to wait for them to stop. Tap again and the next roll is on its way.',
+      'Tap anywhere to roll.',
+      'Or swipe to throw the dice where you want. Swipe harder to throw harder.',
+      "No need to wait for them to stop. Just tap again.",
     ],
     art: { kind: 'throw' },
   },
   {
     title: 'Match two colors to free a prisoner',
     lines: [
-      'When BOTH dice land on the same color, that prisoner runs free.',
-      'Two different colors does nothing — just roll again.',
-      'That is the whole game. Everything else is a twist on it.',
+      'Roll the same color on BOTH dice and that prisoner goes free.',
+      'Two different colors? Nothing happens. Roll again.',
+      "That's the whole game!",
     ],
     art: { kind: 'match' },
   },
   {
     title: "It's a race",
     lines: [
-      'Somebody is rolling against you, and they are trying to empty their jail too.',
-      'Free all six before they do and you win the battle.',
+      'Your opponent is rolling too, trying to empty their own jail.',
+      'Free all six first and you win.',
     ],
     art: { kind: 'miss' },
   },
   {
     title: 'Four ways to play',
     lines: [
-      'Color Rush — free all six. The one to learn on.',
-      'Ultimate — rolling a color you already freed sends them BACK to jail.',
-      'Skirmish — one shared jail, so you are grabbing prisoners off each other.',
-      'Color War — you each get one color, and race to free your three.',
+      'Color Rush: free all six. Start here.',
+      'Ultimate: roll a color you already freed and that prisoner goes BACK to jail.',
+      'Skirmish: one jail for both of you. Grab the most prisoners.',
+      'Color War: you each get one color. First to free three wins.',
     ],
     art: { kind: 'modes' },
   },
   {
     title: 'Trophies and coins',
     lines: [
-      'Win and you earn trophies. They are your rank, and they go down when you lose.',
-      'You earn coins too, and losing never takes those away. Spend them in the Shop.',
-      'Trophies unlock new battlefields and dice as you climb.',
+      'Win to earn trophies. Lose and you give some back.',
+      'You earn coins too, and you never lose those. Spend them in the Shop.',
+      'More trophies unlock new battlefields and dice.',
     ],
     art: { kind: 'rewards' },
   },
@@ -109,9 +109,9 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
     */
     title: 'Come back any time',
     lines: [
-      'That is the lot. Go and free some prisoners.',
-      'Want to read this again? Tap the gear at the top of the home screen.',
-      'It is in there under How to play, whenever you like.',
+      "That's it! Go free some prisoners.",
+      'Want to see this again?',
+      'Tap the gear on the home screen, then How to play.',
     ],
     art: { kind: 'settings' },
   },

@@ -53,7 +53,7 @@ export function TopButtons({
     // First in the row: the one people come back to.
     {
       Icon: FriendsIcon,
-      label: friendsReady ? 'Friends' : 'Friends — one moment',
+      label: friendsReady ? 'Friends' : 'Friends, loading',
       press: onFriends,
       ready: friendsReady,
     },

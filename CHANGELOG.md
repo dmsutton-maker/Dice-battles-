@@ -1,5 +1,43 @@
 # Changelog
 
+## v1.188.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026: "Make all the words in the game look less like
+typical Claude and more human". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **Every sentence a player reads was gone through and most were
+  rewritten.** The old text was correct and stiff: long dashes joining two
+  thoughts, "cannot" and "did not" where a person says "can't" and
+  "didn't", British turns ("round", "straight away", "purse", "a draw",
+  "whenever you like"), and a habit of explaining itself. The new text is
+  short, American, and says one thing at a time.
+- No long dashes are left in anything a player sees. Callouts are two
+  short sentences now: "Blue rescued! One more to win!", "Marc freed
+  Blue. You're falling behind!", "Oh no! Sir Rollsalot wins!".
+- How to play: all seven pages reworded ("Roll the same color on BOTH
+  dice and that prisoner goes free.").
+- The ten cup blurbs say the rule first: "Win 5 Color Rush battles in a
+  row on Medium. The easiest cup. Still not easy!"
+- The Shop's restore button is **Restore purchases** (it was "Bought
+  before? Put it back"), and the two places that point at it say so.
+  Money messages: "That didn't go through. You haven't been charged."
+- Friends, Records, Cups, Inventory, News, the season pass, quests, the
+  battle menu, matchmaking, the bug report and the crash screen: the same
+  treatment. "YOUR CUPBOARD" is "YOUR COLLECTION"; the two-player tie
+  says "It's a tie!".
+- The line under the name on the loading screen is "Match the dice. Free
+  the prisoners!" (it was "Colors, not numbers").
+- Three item blurbs that all ended "... and all" no longer do.
+
+### Not changed
+- Names: modes, dice, battlefields, cups, seasons, rivals.
+- "SEARCHING FOR AN OPPONENT", which is Marc's wording.
+- The typeface. It is still the phone's own; a drawn one needs a build.
+- News posts, the App Store listing and the website.
+- What anything does. Sixteen tests quoted old sentences and now quote
+  the new ones; nothing else in them moved.
+
 ## v1.187.0 — 2026-12-09 · requested by David
 
 David, 9 Dec 2026, of the free chest: "Make the chest look more 3d and

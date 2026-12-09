@@ -186,7 +186,7 @@ suite('daily chest · the tapping, and that it stays free', () => {
     const card = shop.indexOf('<DailyChestCard');
     assert(card > 0, 'the Shop has no chest');
     assert(card < shop.indexOf('PATTERNED DICE'), 'the chest is not above the dice');
-    assert(card < shop.indexOf('change the look, never the luck'), 'the chest is not the first thing on the page');
+    assert(card < shop.indexOf('look different but play the same'), 'the chest is not the first thing on the page');
     assert(/onOpenChest=\{\(\) => setChestUp\(true\)\}/.test(screen), 'tapping the card opens nothing');
     assert(/<DailyChestPopup\s+onOpened=\{\(\) => setWallet\(\{ \.\.\.getWallet\(\) \}\)\}/.test(screen), 'the coin pill is not told');
     assert(/loadChest\(\),/.test(screen), 'the last opening is not read back at launch');

@@ -195,7 +195,7 @@ export function LeaderboardScreen({
             </Text>
           ) : (
             <Text style={styles.leagueNext}>
-              Top league reached — every reward is yours.
+              You&apos;re in the top league! Every reward is yours.
             </Text>
           )}
         </View>
@@ -243,7 +243,7 @@ export function LeaderboardScreen({
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>YOUR CUPBOARD</Text>
+        <Text style={styles.sectionTitle}>YOUR COLLECTION</Text>
         <View style={styles.statRow}>
           <StatCard
             value={boards}
@@ -255,8 +255,8 @@ export function LeaderboardScreen({
 
         <Text style={styles.sectionTitle}>THE LADDER</Text>
         <Text style={styles.sectionNote}>
-          Every rung, and where you are on it. It starts where you started
-          and climbs as you read down. Tap one to see it on the board.
+          The whole trophy ladder. Scroll down to see what&apos;s next.
+          Tap a reward to see it on the board.
         </Text>
         {/*
           Read DOWN, cheapest first. Marc, 27 Aug 2026: "flip the ladder
@@ -324,15 +324,15 @@ export function LeaderboardScreen({
         {gameCenterReady ? (
           <View style={styles.pending}>
             <Text style={styles.pendingBody}>
-              Your trophies and battles won go up against everyone else's,
-              through the phone's own Apple account — no new password, and
-              nothing personal stored by this game.
+              See how your trophies and wins stack up against everyone
+              else's. It uses your phone's Game Center account, so there's
+              no new password and we don't store anything personal.
             </Text>
             {posting ? null : (
               <Text style={styles.pendingWarn}>
-                A trophy or coin code was used on this save, so it stays off
-                the shared board. Everything you have unlocked is still
-                yours — this only affects the world ranking.
+                A trophy or coin code was used on this save, so it&apos;s left
+                off the world rankings. Everything you&apos;ve unlocked is
+                still yours.
               </Text>
             )}
             <View style={styles.gcButtons}>
@@ -356,7 +356,7 @@ export function LeaderboardScreen({
           <View style={styles.pending}>
             <Text style={styles.pendingTitle}>Not on this device</Text>
             <Text style={styles.pendingBody}>
-              World rankings run on Game Center, which is part of iPhone and
+              World rankings use Game Center, which is only on iPhone and
               iPad. Everything above is your own record and works
               everywhere.
             </Text>

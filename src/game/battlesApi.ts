@@ -40,7 +40,7 @@ async function call<T>(
     // The opponent's name is a Game Center nickname — no emoji reaches a screen.
     const body = stripEmojiDeep((await response.json()) as Record<string, unknown>);
     if (!response.ok) {
-      const message = typeof body?.error === 'string' ? body.error : 'that did not work';
+      const message = typeof body?.error === 'string' ? body.error : "That didn't work.";
       return { ok: false, error: message, status: response.status };
     }
     return { ok: true, data: body as T };
@@ -237,7 +237,7 @@ export async function askRematch(
     };
   }
   // A site from before the rematch answers something else; nobody waits for it.
-  return { ok: false, error: 'that did not work' };
+  return { ok: false, error: "That didn't work." };
 }
 
 export interface BattlePulse {

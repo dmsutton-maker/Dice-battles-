@@ -73,13 +73,13 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                   : effect === 'gingerbread'
                     ? 'Iced gingerbread dice that shed crumbs as they roll.'
                     : effect === 'snowglobe'
-                      ? 'Glass dice with a village inside and snow swirling round.'
+                      ? 'Glass dice with a village inside and snow swirling around.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';
     }
     if (alreadyOwned) {
-      body += ` You have it, so you get ${SEASON_ITEM_WORTH.toLocaleString('en-US')} coins instead.`;
+      body += ` You already have it, so you get ${SEASON_ITEM_WORTH.toLocaleString('en-US')} coins instead.`;
     }
   } else if (reward.coins > 0) {
     title = `${reward.coins.toLocaleString('en-US')} coins`;

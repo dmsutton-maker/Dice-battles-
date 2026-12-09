@@ -48,14 +48,14 @@ export function AccountPickPopup({
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         {state === 'working' && <Text style={styles.lead}>Bringing your game back…</Text>}
         {state === 'restart' && (
-          <Text style={styles.lead}>Done! Close the game and open it again to carry on where you left off.</Text>
+          <Text style={styles.lead}>Done! Close the game and open it again to pick up where you left off.</Text>
         )}
         {(state === 'choose' || state === 'failed') && (
           <>
             <Text style={styles.lead}>
               {state === 'failed'
-                ? "That didn't work, and nothing was changed. You can try again."
-                : 'This iPhone is new to Dice Battles, but your iCloud has played before. Pick your player to bring back your trophies, coins, items and friends.'}
+                ? "That didn't work. Nothing was changed, so you can try again."
+                : "Looks like you've played Dice Battles before on another iPhone. Pick your player to get your trophies, coins, items and friends back."}
             </Text>
             {shown.map((account) => (
               <View key={account.playerId} style={styles.player}>
@@ -70,7 +70,7 @@ export function AccountPickPopup({
                 </PrimaryButton>
               </View>
             ))}
-            <Text style={styles.note}>Things bought with real money come back with "Bought before? Put it back" at the bottom of the Shop.</Text>
+            <Text style={styles.note}>To get back anything you paid for, tap Restore purchases at the bottom of the Shop.</Text>
             <SecondaryButton
               style={styles.skip}
               onPress={() => {

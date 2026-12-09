@@ -31,7 +31,7 @@ export const VECTOR_FACES_URL = `https://apps.apple.com/us/app/vector-faces/id${
 
 /** The words on the row, written for a family and with no price in them. */
 export const STUDIO_ROW_TITLE = 'More from Paper Ship Studio';
-export const STUDIO_ROW_NOTE = 'Vector Faces, our Apple Watch app: glowing clock faces that move.';
+export const STUDIO_ROW_NOTE = 'Vector Faces is our Apple Watch app, with glowing watch faces that move.';
 
 export interface GrownUpQuestion {
   a: number;

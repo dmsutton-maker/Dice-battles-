@@ -1280,7 +1280,7 @@ suite('screen · the menu does not jump', () => {
       loading real ads, and it is the longest line its slot ever holds.
       It is one line, so the only safe fallback is to shrink.
     */
-    const banner = /tester=\{unlockAll \? '(Family tester mode — [^']+)' : null\}/.exec(screen);
+    const banner = /tester=\{unlockAll \? '(Family tester mode: [^']+)' : null\}/.exec(screen);
     assert(banner !== null, 'the family-tester banner text moved or was removed');
     assert(/no ads$/.test(banner![1]), 'the banner no longer ends by saying there are no ads');
     const tag = /<Text\s+style=\{styles\.tester\}[^>]*>/.exec(home);
@@ -1360,7 +1360,7 @@ suite('release · the version number is real', () => {
       'SENT BACK!',
       'IS ALREADY OUT',
       'IS NOT YOUR COLOR',
-      'NOBODY FREED',
+      'NO ONE FREED',
     ]) {
       assert(
         screen.includes(note),

@@ -243,7 +243,7 @@ export function StoreScreen({
         */}
         <DailyChestCard hidden={hidden} onOpen={openChestCard} />
         <Text style={styles.note}>
-          Dice and battlefields change the look, never the luck.
+          New dice and battlefields look different but play the same.
         </Text>
 
         <Text style={styles.sectionTitle}>PATTERNED DICE</Text>
@@ -273,7 +273,7 @@ export function StoreScreen({
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
         <Text style={styles.sectionNote}>
-          Tap one to stand in it. Every battlefield plays the same.
+          Tap one to look around before you buy.
         </Text>
         <View style={styles.grid}>
           {STORE_ARENAS.map((id) => (

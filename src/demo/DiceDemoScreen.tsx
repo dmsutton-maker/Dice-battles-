@@ -446,11 +446,11 @@ export function DiceDemoScreen() {
             ...queue,
             {
               picture: { kind: 'trophy' as const },
-              name: 'Your progress is restored',
+              name: 'Your progress is back!',
               kicker: 'WELCOME BACK',
               note:
-                'Your trophies, coins and items are back, just as you left them. ' +
-                'Anything bought with real money comes back with "Bought before? Put it back" at the bottom of the Shop.',
+                'Your trophies, coins and items are back, just like you left them. ' +
+                'To get back anything you paid for, tap Restore purchases at the bottom of the Shop.',
             },
           ]);
         }
@@ -499,8 +499,8 @@ export function DiceDemoScreen() {
               name: `${skinById(id).name} dice`,
               kicker: 'COINS BACK',
               note:
-                `The ${skinById(id).name} dice has been retired from the game, so the ` +
-                `${RETIRED_DICE_REFUNDS[id].toLocaleString()} coins you paid for it are back in your wallet.`,
+                `We took the ${skinById(id).name} dice out of the game, so you got your ` +
+                `${RETIRED_DICE_REFUNDS[id].toLocaleString()} coins back.`,
             })),
           ]);
         }
@@ -514,8 +514,8 @@ export function DiceDemoScreen() {
               name: ARENAS[id].name,
               kicker: 'STILL YOURS',
               note:
-                'This battlefield is a season pass reward now. You had already ' +
-                'earned it, so it stays in your Inventory.',
+                'This battlefield is a season pass reward now. You already ' +
+                'earned it, so you get to keep it.',
             })),
           ]);
         }
@@ -1420,9 +1420,9 @@ export function DiceDemoScreen() {
     for (const level of claimed.reached) {
       const paid = payPrize(asPrize(goldRewardFor(level)));
       const what = paid.item
-        ? `The ${paid.item.name} — yours to keep.`
+        ? `You got the ${paid.item.name}!`
         : paid.insteadOf
-          ? `You already had the ${paid.insteadOf.name}, so it came as ${paid.coins} coins instead.`
+          ? `You already had the ${paid.insteadOf.name}, so you got ${paid.coins} coins instead.`
           : `${paid.coins} coins.`;
       setRewards((queue) => [
         ...queue,
@@ -1703,7 +1703,7 @@ export function DiceDemoScreen() {
       // Tester mode also lends everything that costs money: tell the shelf
       // and the Gold card to look again (purchases.ts).
       noteTesterModeChanged();
-      setCodeFeedback('Everything unlocked — have fun testing!');
+      setCodeFeedback('Everything unlocked. Have fun testing!');
       playFanfare();
     } else if (action?.kind === 'coins') {
       const coins = writeCoins(action.amount);
@@ -1722,7 +1722,7 @@ export function DiceDemoScreen() {
       setLoadout({ ...equipSkin(DEFAULT_SKIN_ID) });
       setCodeFeedback(
         removed === 0
-          ? 'Nothing bought yet — the Shop is already untouched.'
+          ? "Nothing to clear. You haven't bought anything yet."
           : `${removed} bought ${removed === 1 ? 'item' : 'items'} cleared. Coins kept.`,
       );
       playClick();
@@ -1740,7 +1740,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
       }
@@ -1751,7 +1751,7 @@ export function DiceDemoScreen() {
       setUnlockAll(false);
       // Back to the real record of what was bought (purchases.ts).
       noteTesterModeChanged();
-      setCodeFeedback('Tester mode off — back to earning unlocks.');
+      setCodeFeedback('Tester mode off. Back to earning things the normal way.');
     } else if (typed.trim()) {
       setCodeFeedback("Hmm, that's not the secret code…");
     }
@@ -2017,7 +2017,7 @@ export function DiceDemoScreen() {
         const won = paid.item
           ? `${paid.coins} coins, ${paid.trophies} trophies and the ${paid.item.name}.`
           : paid.insteadOf
-            ? `${paid.coins} coins and ${paid.trophies} trophies — you already had the ${paid.insteadOf.name}, so its price came in coins instead.`
+            ? `${paid.coins} coins and ${paid.trophies} trophies. You already had the ${paid.insteadOf.name}, so you got coins for it instead.`
             : `${paid.coins} coins and ${paid.trophies} trophies.`;
         setRewards((queue) => [
           ...queue,
@@ -2034,7 +2034,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
         playFanfare();
@@ -2080,9 +2080,9 @@ export function DiceDemoScreen() {
         setWallet({ ...getWallet() });
         setTrophies(getProgress().trophies);
         const what = paid.item
-          ? `The ${paid.item.name} — yours to keep.`
+          ? `You got the ${paid.item.name}!`
           : paid.insteadOf
-            ? `You already had the ${paid.insteadOf.name}, so it came as ${paid.coins} coins instead.`
+            ? `You already had the ${paid.insteadOf.name}, so you got ${paid.coins} coins instead.`
             : paid.coins > 0
               ? `${paid.coins} coins.`
               : `${paid.trophies} trophies.`;
@@ -2100,7 +2100,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
         if (paid.item) playFanfare();
@@ -2126,7 +2126,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
       }
@@ -2167,7 +2167,7 @@ export function DiceDemoScreen() {
           );
         }
       } else {
-        showCallout(`Oh no — ${opponentRef.current?.name ?? 'your rival'} wins!`, 'lose');
+        showCallout(`Oh no! ${opponentRef.current?.name ?? 'Your rival'} wins!`, 'lose');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
           () => {},
         );
@@ -2562,11 +2562,11 @@ export function DiceDemoScreen() {
         if (ac === PRISONER_COLORS.length) {
           finishRound('lost');
         } else if (ac === PRISONER_COLORS.length - 1) {
-          showCallout('He needs only ONE more — hurry!', 'hurry');
+          showCallout('They need just ONE more. Hurry!', 'hurry');
         } else if (ac === pc && pc > 0) {
           showCallout(`${opponentRef.current?.name} ties it up ${ac}–${pc}!`, 'lookout');
         } else if (ac === pc + 1) {
-          showCallout(`${opponentRef.current?.name} freed ${a.label} — you're falling behind!`, 'lookout');
+          showCallout(`${opponentRef.current?.name} freed ${a.label}. You're falling behind!`, 'lookout');
         } else {
           showCallout(`${opponentRef.current?.name} freed ${a.label}!`, 'lookout');
         }
@@ -2606,7 +2606,7 @@ export function DiceDemoScreen() {
       if (ac >= 3) {
         finishRound('lost');
       } else if (ac === 2) {
-        showCallout(`${opponentRef.current?.name} has 2 of 3 — hurry!`, 'hurry');
+        showCallout(`${opponentRef.current?.name} has 2 of 3. Hurry!`, 'hurry');
       } else {
         showCallout(`${opponentRef.current?.name} rescued a ${war.ai.label}!`, 'lookout');
       }
@@ -2867,11 +2867,11 @@ export function DiceDemoScreen() {
         if (n === PRISONER_COLORS.length) {
           finishRound('won');
         } else if (n === PRISONER_COLORS.length - 1) {
-          showCallout(`${color.label} rescued — one more to win!`, 'gogogo');
+          showCallout(`${color.label} rescued! One more to win!`, 'gogogo');
         } else if (n === ac && ac > 0) {
-          showCallout(`${color.label} rescued — you're tied ${n}–${ac}!`, countCue(n));
+          showCallout(`${color.label} rescued! You're tied ${n}–${ac}!`, countCue(n));
         } else if (n === ac + 1) {
-          showCallout(`${color.label} rescued — you take the lead!`, countCue(n));
+          showCallout(`${color.label} rescued! You take the lead!`, countCue(n));
         } else {
           showCallout(`${color.label} rescued!`, countCue(n));
         }
@@ -2912,7 +2912,7 @@ export function DiceDemoScreen() {
         });
         showCallout(
           color.id === war.ai.id
-            ? `That's your opponent's color — hands off!`
+            ? `That's your opponent's color. Hands off!`
             : `${color.label} isn't your color!`,
         );
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -2930,7 +2930,7 @@ export function DiceDemoScreen() {
       if (n >= 3) {
         finishRound('won');
       } else if (n === 2) {
-        showCallout(`Two down — one more ${war.player.label}!`, 'gogogo');
+        showCallout(`Two down! One more ${war.player.label}!`, 'gogogo');
       } else {
         showCallout(`${war.player.label} rescued!`, countCue(n));
       }
@@ -3484,7 +3484,7 @@ export function DiceDemoScreen() {
           (pulse.theyDropped || (pulse.over && pulse.winner === me.playerId)) &&
           phaseRef.current === 'battle'
         ) {
-          showCallout(`${friendly.opponentName} has gone — you win!`, 'congrats');
+          showCallout(`${friendly.opponentName} left. You win!`, 'congrats');
           finishRound('won');
           return;
         }
@@ -3606,7 +3606,7 @@ export function DiceDemoScreen() {
               key: preview.id,
               picture: { kind: 'die' as const, id: preview.id },
               name: `${skinById(preview.id).name} dice`,
-              note: 'Tap it again to put it on.',
+              note: 'Tap it again to use it.',
             };
       const result = buyWithCoins(bought.key, action.price);
       if (!result.ok) return;
@@ -4048,7 +4048,7 @@ export function DiceDemoScreen() {
                   {matchNote
                     ? matchNote.text
                     : isMatch
-                      ? `${rolledFaces[0].label.toUpperCase()} — NOBODY FREED`
+                      ? `${rolledFaces[0].label.toUpperCase()}: NO ONE FREED`
                       : `${rolledFaces[0].label} · ${rolledFaces[1].label}`}
                 </Text>
               </>
@@ -4100,7 +4100,7 @@ export function DiceDemoScreen() {
               ? { tier: upNext, name: upNextLabel!.name, at: upNext.at, trophies }
               : null
           }
-          tester={unlockAll ? 'Family tester mode — everything unlocked, no ads' : null}
+          tester={unlockAll ? 'Family tester mode: everything unlocked, no ads' : null}
         />
       )}
       {/*
@@ -4184,7 +4184,7 @@ export function DiceDemoScreen() {
         <View style={styles.roundOver}>
           <Text style={styles.overlayTitle}>It's a tie!</Text>
           <Text style={[styles.overlayBody, styles.onGlass]}>
-            {playerScore}–{aiScore} — nobody loses trophies.{'\n'}Settle it in a
+            {playerScore}–{aiScore}. No one loses trophies.{'\n'}Settle it with a
             rematch!
           </Text>
           {practice ? (
@@ -4596,7 +4596,7 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Colorblind mode</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  Every color gets its own shape, on the dice and the
+                  Adds a shape to every color, on the dice and the
                   prisoners.
                 </Text>
               </View>
@@ -4627,8 +4627,8 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Practice against a bot</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}. Nothing counts: no
-                  trophies, coins or XP either way.
+                  {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}. Just for fun: no
+                  trophies, coins or XP.
                 </Text>
               </View>
             </Pressable>
@@ -4670,10 +4670,10 @@ export function DiceDemoScreen() {
                     </View>
                     <Text style={styles.toggleNote}>
                       {push === 'on'
-                        ? 'You will get a note when a new version is ready.'
+                        ? "We'll let you know when there's a new version."
                         : push === 'off'
-                          ? 'Turned off. You can switch it back on in the phone’s own Settings, under Dice Battles.'
-                          : 'One note when a new version is ready. Nothing else, ever.'}
+                          ? 'Turned off. You can turn it back on in your phone’s Settings, under Dice Battles.'
+                          : "We'll only tell you when there's a new version. Nothing else."}
                     </Text>
                   </View>
                   <View style={[styles.toggleBox, push === 'on' && styles.toggleBoxOn]}>

@@ -354,7 +354,7 @@ function ZoneView({
           {myColor ? `Rescue ${myColor.label}` : modeName} ·{' '}
           {phase === 'battle' ? '' : `${difficultyName} · `}
           {score} / {target}
-          {oppScore > score ? '  — catch up!' : ''}
+          {oppScore > score ? '  Catch up!' : ''}
         </Text>
       </View>
 
@@ -370,7 +370,7 @@ function ZoneView({
         <View style={styles.zoneOverlay}>
           {endedOnTime && <Text style={styles.zoneTimeUp}>Time's up!</Text>}
           <Text style={styles.zoneBig}>
-            {won === null ? "It's a draw" : won ? 'You win!' : 'Defeat'}
+            {won === null ? "It's a tie!" : won ? 'You win!' : 'Defeat'}
           </Text>
           {/* One set per zone, so each player has upright buttons. */}
           <View style={styles.endButtons}>

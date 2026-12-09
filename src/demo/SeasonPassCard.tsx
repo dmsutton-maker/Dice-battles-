@@ -201,7 +201,7 @@ export function SeasonPassCard({
       </View>
       <Text style={styles.railText}>
         {done
-          ? 'Every level reached — the whole pass is yours.'
+          ? "You've reached every level! The whole pass is yours."
           : `${into} / ${need} XP to level ${level + 1}`}
       </Text>
       <Text style={styles.how}>
@@ -218,14 +218,14 @@ export function SeasonPassCard({
         <View style={styles.goldOwnedRow}>
           <GoldPassMark size={28} />
           <Text style={styles.goldOwned}>
-            You have the Gold Pass — both rows are yours.
+            You have the Gold Pass. Both rows are yours!
           </Text>
         </View>
       ) : (
         <View style={styles.goldAsk}>
           <Text style={styles.goldWhy}>
             The bottom row is the Gold Pass: {goldNames} and coins at every
-            level. Levels you have already reached pay out straight away.
+            level. Levels you&apos;ve already reached pay out right away.
           </Text>
           <SecondaryButton onPress={onGetGold} style={styles.goldButton}>
             <View style={styles.goldButtonRow}>

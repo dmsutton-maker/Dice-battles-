@@ -54,6 +54,6 @@ suite('shop name · the other copy changes', () => {
   test('the Cups tab has lost its "new cup every week" paragraph', () => {
     const t = readFileSync(join(root, 'demo', 'TournamentScreen.tsx'), 'utf8');
     assert(!/own rivals/.test(t) && !/picked from ten/.test(t), 'the paragraph is back');
-    assert(/A cup is a run of wins/.test(t), 'the paragraph above it is gone');
+    assert(/To win a cup, win battles in a row/.test(t), 'the paragraph above it is gone');
   });
 });

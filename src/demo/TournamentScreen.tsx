@@ -88,15 +88,15 @@ export function TournamentScreen({
       >
         <SeasonPassCard state={season} quest={quest} onChooseQuest={onChooseQuest} gold={gold} onGetGold={onGetGold} onPreview={onPreview} />
         <Text style={styles.note}>
-          A cup is a run of wins in a row, and they are meant to be hard.
-          Lose one and the run starts again. A draw leaves it where it is.
+          To win a cup, win battles in a row. Cups are supposed to be hard!
+          Lose once and your run starts over. A tie doesn&apos;t count either way.
         </Text>
 
         {showing.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>
-              No cups are running just now — a new one turns up every Monday.
-              The season pass above keeps counting every battle meanwhile.
+              No cups right now. A new one starts every Monday.
+              Your battles still count toward the season pass above.
             </Text>
           </View>
         )}

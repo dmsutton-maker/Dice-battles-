@@ -94,9 +94,9 @@ function explain(error: string): { text: string; retryable: boolean } {
   if (/wrong secret/i.test(error)) {
     return {
       text:
-        'This phone was set up fresh, so it cannot get back into the ' +
-        'profile it had before. Your new code is above — ask your friends ' +
-        'to add you with it, and everything you have unlocked is still here.',
+        "This phone was set up fresh, so it couldn't get your old profile back. " +
+        'Your new code is above. Ask your friends to add you with it. ' +
+        "Everything you've unlocked is still here.",
       retryable: false,
     };
   }
@@ -372,12 +372,12 @@ export function FriendsScreen({
   const search = async () => {
     const clean = normaliseFriendCode(code);
     if (!clean) {
-      setSearchNote('A code is eight letters and numbers.');
+      setSearchNote('Friend codes have 8 letters and numbers.');
       setFound(null);
       return;
     }
     if (clean === who.friendCode) {
-      setSearchNote('That is your own code!');
+      setSearchNote("That's your own code!");
       setFound(null);
       return;
     }
@@ -390,7 +390,7 @@ export function FriendsScreen({
       return;
     }
     if (!result.profile) {
-      setSearchNote('Nobody has that code.');
+      setSearchNote('No one has that code.');
       setFound(null);
       return;
     }
@@ -411,7 +411,7 @@ export function FriendsScreen({
       was no other confirmation coming.
     */
     setSearchNote(
-      action === 'request' ? 'Asked! They will see it next time they play.' : null,
+      action === 'request' ? "Request sent! They'll see it next time they play." : null,
     );
     setFound(null);
     setCode('');
@@ -498,11 +498,11 @@ export function FriendsScreen({
         if (alive) inviteHandled.current?.();
       };
       if (!clean) {
-        setInviteNote('That invite link was not a friend code.');
+        setInviteNote("That invite link didn't have a friend code in it.");
         return done();
       }
       if (clean === who.friendCode) {
-        setInviteNote('That link has your own code in it! Send it to somebody else.');
+        setInviteNote('That link has your own code in it! Send it to someone else.');
         return done();
       }
       const result = await findByCode(clean);
@@ -512,7 +512,7 @@ export function FriendsScreen({
         return done();
       }
       if (!result.profile) {
-        setInviteNote('Nobody has that code. Ask them to share it again.');
+        setInviteNote('No one has that code. Ask them to share it again.');
         return done();
       }
       /*
@@ -551,17 +551,17 @@ export function FriendsScreen({
   const ASK_COPY = {
     remove: {
       title: (n: string) => `Remove ${n}?`,
-      body: 'They come off your list and you come off theirs. Either of you can ask again afterwards.',
+      body: "You'll both come off each other's lists. Either of you can ask again later.",
       confirm: 'Yes, remove them',
     },
     block: {
       title: (n: string) => `Block ${n}?`,
-      body: 'They cannot ask to be your friend again, and they are not told. You can undo this from the blocked list at the bottom of this page.',
+      body: "They won't be able to ask to be your friend again, and they won't know you blocked them. You can undo this in the blocked list at the bottom of this page.",
       confirm: 'Yes, block them',
     },
     unblock: {
       title: (n: string) => `Unblock ${n}?`,
-      body: 'They will be able to ask to be your friend again. They were never told they were blocked.',
+      body: "They'll be able to ask to be your friend again. They never knew they were blocked.",
       confirm: 'Yes, unblock them',
     },
   } as const;
@@ -583,7 +583,7 @@ export function FriendsScreen({
       )}
       {actionError && (
         <Tell
-          title="That did not go through"
+          title="That didn't go through"
           body={actionError}
           dismissLabel="Close"
           onDismiss={() => setActionError(null)}
@@ -601,7 +601,7 @@ export function FriendsScreen({
       {inviting && (
         <Confirm
           title={`Add ${inviting.name}?`}
-          body={`${inviting.name} shared their code with you. They will show up on your friends list once they say yes.`}
+          body={`${inviting.name} shared their code with you. They'll show up on your friends list once they say yes.`}
           confirmLabel="Yes, ask to be friends"
           cancelLabel="No thanks"
           onCancel={() => setInviting(null)}
@@ -746,8 +746,8 @@ export function FriendsScreen({
           <Card style={styles.recoveredCard} background={THEME.sunk} drop={0}>
             <Text style={styles.recoveredTitle}>Welcome back</Text>
             <Text style={styles.recoveredBody}>
-              This phone had your profile from before, so your friend code
-              is the same one and your friends are still your friends.
+              This phone remembered you. Your friend code is the same
+              and your friends are all still here.
             </Text>
           </Card>
         )}
@@ -823,8 +823,8 @@ export function FriendsScreen({
               a secret kept on this phone, so it cannot follow you to
               another one whoever you are signed in as. Saying so.
             */}
-            Give this to someone so they can add you. It lives on this
-            phone.
+            Give this to someone so they can add you. It stays with
+            this phone.
           </Text>
           {/*
             Reading eight characters down a phone line still works and
@@ -952,7 +952,7 @@ export function FriendsScreen({
         ) : list.friends.length === 0 ? (
           <Card background={THEME.tile} style={styles.emptyCard}>
             <Text style={styles.emptyText}>
-              Nobody yet. Give someone your code and they can add you.
+              No friends yet. Give someone your code and they can add you.
             </Text>
           </Card>
         ) : (
@@ -1006,7 +1006,7 @@ export function FriendsScreen({
           <>
             <Text style={styles.sectionTitle}>BLOCKED</Text>
             <Text style={styles.blockedNote}>
-              They cannot ask to be your friend, and they were never told.
+              They can&apos;t ask to be your friend, and they don&apos;t know they&apos;re blocked.
             </Text>
             {list.blocked.map((b) => (
               <Card background={THEME.tile} key={b.playerId} style={styles.rowCard}>
@@ -1071,7 +1071,7 @@ function BattlePicker({
     <Card background={THEME.tile} style={styles.pickerCard}>
       <Text style={styles.rowName}>Battle {friend.name}</Text>
       <Text style={styles.note}>
-        A friendly battle. No trophies and no coins either way — see who wins.
+        A friendly battle, just to see who wins. No trophies or coins.
       </Text>
 
       <Text style={styles.sectionTitle}>MODE</Text>
@@ -1098,7 +1098,7 @@ function BattlePicker({
       </View>
       {missing.map((id) => (
         <Text key={id} style={styles.pickerWhy}>
-          {MODES[id].name} is not here yet. {MODE_NOT_READY[id]}
+          {MODES[id].name} isn&apos;t in friend battles yet. {MODE_NOT_READY[id]}
         </Text>
       ))}
 
@@ -1252,7 +1252,7 @@ function ProfileView({
           </SecondaryButton>
         </View>
         <Text style={styles.blockNote}>
-          Blocking is quiet. They are not told, and they cannot ask again.
+          They won&apos;t know you blocked them, and they can&apos;t ask again.
         </Text>
       </ScrollView>
     </>

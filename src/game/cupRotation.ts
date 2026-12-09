@@ -52,7 +52,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'courtyard-streak',
     name: 'Courtyard Streak',
-    blurb: 'Five Color Rush wins in a row, on Medium. The gentlest cup there is, and it is still five.',
+    blurb: 'Win 5 Color Rush battles in a row on Medium. The easiest cup. Still not easy!',
     mode: 'classic',
     difficulty: 'medium',
     target: 5,
@@ -61,7 +61,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'ultimate-five',
     name: 'Ultimate Five',
-    blurb: 'Five Ultimate wins in a row, on Medium. One careless match sends a prisoner back.',
+    blurb: 'Win 5 Ultimate battles in a row on Medium. One bad match sends a prisoner back!',
     mode: 'ultimate',
     difficulty: 'medium',
     target: 5,
@@ -70,7 +70,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'standoff',
     name: 'Color War Standoff',
-    blurb: 'Six Color War wins in a row, on Medium. One color each, six times, no slips.',
+    blurb: 'Win 6 Color War battles in a row on Medium. No slip-ups!',
     mode: 'colorwar',
     difficulty: 'medium',
     target: 6,
@@ -79,7 +79,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'seven-skirmishes',
     name: 'Seven Skirmishes',
-    blurb: 'Seven Skirmish wins in a row, on Medium. A draw will not break the run, but it will not help either.',
+    blurb: "Win 7 Skirmish battles in a row on Medium. A tie doesn't end your run, but it doesn't count either.",
     mode: 'skirmish',
     difficulty: 'medium',
     target: 7,
@@ -88,7 +88,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'siege',
     name: 'Skirmish Siege',
-    blurb: 'Five Skirmish wins in a row, on Hard. The shared jail, against the sharpest rival.',
+    blurb: 'Win 5 Skirmish battles in a row on Hard. One jail, one tough opponent.',
     mode: 'skirmish',
     difficulty: 'hard',
     target: 5,
@@ -97,7 +97,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'marathon',
     name: 'Color Rush Marathon',
-    blurb: 'Six Color Rush wins in a row, on Hard. The classic game, and no second chances.',
+    blurb: 'Win 6 Color Rush battles in a row on Hard. No second chances!',
     mode: 'classic',
     difficulty: 'hard',
     target: 6,
@@ -106,7 +106,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'iron-ultimate',
     name: 'Iron Ultimate',
-    blurb: 'Six Ultimate wins in a row, on Hard. Every roll can undo you.',
+    blurb: 'Win 6 Ultimate battles in a row on Hard. Any roll can cost you.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 6,
@@ -115,7 +115,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'color-war-seven',
     name: 'Color War Seven',
-    blurb: 'Seven Color War wins in a row, on Hard. Your three before theirs, seven times running.',
+    blurb: 'Win 7 Color War battles in a row on Hard. Free your three first, seven times.',
     mode: 'colorwar',
     difficulty: 'hard',
     target: 7,
@@ -124,7 +124,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'long-haul',
     name: 'The Long Haul',
-    blurb: 'Eight Color Rush wins in a row, on Hard. Most runs end at five. Yours will not.',
+    blurb: 'Win 8 Color Rush battles in a row on Hard. Most runs end at five. Can you go further?',
     mode: 'classic',
     difficulty: 'hard',
     target: 8,
@@ -139,7 +139,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
     */
     id: 'gauntlet',
     name: 'The Gauntlet',
-    blurb: 'Eight Ultimate wins in a row, on Hard. The hardest cup there is, and the Amethyst dice are its prize.',
+    blurb: 'Win 8 Ultimate battles in a row on Hard. The toughest cup, and the only way to win the Amethyst dice.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 8,

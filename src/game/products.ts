@@ -202,7 +202,7 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Neon dice',
     details:
-      "Black dice with light chasing round their glowing tubes, and a trail of light behind them. Yours to keep.",
+      "Black dice with glowing tubes that light up and leave a trail. Yours to keep.",
     blurb: 'Glowing dice with a light trail.',
     usd: 0.99,
     grants: ['neon'],
@@ -222,7 +222,7 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Dino Valley',
     details:
-      "Dinosaurs roam round a tar pit while you play. Plays like any battlefield. Yours to keep.",
+      "Dinosaurs roam around a tar pit while you play. Plays like any other battlefield. Yours to keep.",
     blurb: 'A battlefield full of dinosaurs.',
     usd: 2.99,
     grants: ['dino'],
@@ -289,7 +289,7 @@ export const PRODUCTS: Product[] = [
     kind: 'season',
     name: 'Gold Pass',
     details:
-      "This season's Gold row: three of its new dice and battlefields, and coins at every level. Lasts until the season ends.",
+      "Unlocks this season's Gold row: 3 new dice and battlefields, plus coins at every level. Lasts until the season ends.",
     blurb: "This season's extra prizes.",
     usd: 2.99,
     // Grants nothing but itself — see GOLD_PASS in seasonPass.ts.

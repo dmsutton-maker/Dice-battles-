@@ -125,7 +125,7 @@ export function BootSplash() {
         <View style={styles.ribbon}>
           <Text style={styles.subtitle}>COLOR RUSH</Text>
         </View>
-        <Text style={styles.tagline}>Colors, not numbers</Text>
+        <Text style={styles.tagline}>Match the dice. Free the prisoners!</Text>
       </Animated.View>
       <View
         style={styles.track}
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     marginTop: 18,
+    textAlign: 'center',
   },
   /* The loading bar: a dark track, filling with gold. */
   track: {

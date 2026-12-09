@@ -103,10 +103,10 @@ export function ItemPreviewBar({
           {action.kind === 'in-store'
             ? // The one dead button that has somewhere to send you, so it
               // says where rather than only that you cannot do it here.
-              'Dice are bought on the Shop tab, not in the Inventory.'
+              'You can buy this one in the Shop.'
             : pressable
               ? 'Tap ✕ to go back without changing anything.'
-              : 'This is what it looks like on the board.'}
+              : "Here's how it looks on the board."}
         </Text>
       </View>
     </Animated.View>

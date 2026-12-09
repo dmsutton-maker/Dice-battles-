@@ -304,8 +304,8 @@ suite('inventory · the screen draws the rule', () => {
   });
 
   test('the notes describe a cupboard', () => {
-    assert(/Every set you own/.test(source), 'the dice note does not say these are yours');
-    assert(/Every battlefield you own/.test(source), 'the battlefield note does not say these are yours');
+    assert(/All your dice/.test(source), 'the dice note does not say these are yours');
+    assert(/All your battlefields/.test(source), 'the battlefield note does not say these are yours');
     assert(/onlyStarters\(/.test(source), 'nothing says where to get more');
   });
 });

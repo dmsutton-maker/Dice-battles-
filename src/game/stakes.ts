@@ -79,7 +79,7 @@ export function paysNothing(stakes: Stakes): boolean {
 }
 
 /** The result screen's line for a battle that counted for nothing. */
-export const PRACTICE_RESULT_LINE = 'Practice — nothing changes';
+export const PRACTICE_RESULT_LINE = 'Practice battle. Nothing changes.';
 
 /**
  * The kind of the battle that just finished, from what the screen knows:

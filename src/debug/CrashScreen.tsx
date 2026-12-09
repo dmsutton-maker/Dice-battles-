@@ -31,11 +31,10 @@ export function CrashScreen({ error }: { error: Error | null }) {
         <View style={[styles.crack, styles.crackB]} />
         <View style={[styles.crack, styles.crackC]} />
       </View>
-      <Text style={styles.title}>The game could not start</Text>
+      <Text style={styles.title}>The game couldn&apos;t start</Text>
       <Text style={styles.body}>
-        This is a bug in the game, not anything you did. Please send this
-        screen to whoever is building it — the text below says what went
-        wrong.
+        This one&apos;s our fault. You didn&apos;t do anything wrong. Please send us
+        a picture of this screen. The text below tells us what broke.
       </Text>
       <ScrollView style={styles.box} contentContainerStyle={styles.boxInner}>
         <Text selectable style={styles.detail}>

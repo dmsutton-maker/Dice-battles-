@@ -395,7 +395,7 @@ suite('purchases · Apple’s own requirements', () => {
     const shelf = source('src/demo/MoneyShelf.tsx');
     assert(/restore\(/.test(shelf), 'the Store never calls restore');
     assert(
-      /put it back/i.test(shelf),
+      /Restore purchases/.test(shelf),
       'there is no visible control to restore purchases',
     );
     assert(

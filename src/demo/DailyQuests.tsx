@@ -131,10 +131,10 @@ export function DailyQuests({
       <Text style={styles.kicker}>Today&rsquo;s quests</Text>
       <Text style={styles.how}>
         {today?.done
-          ? 'Quest done! Three new ones at midnight, New York time.'
+          ? 'Quest done! Three new quests at midnight Eastern time.'
           : today
-            ? 'Your quest for today. Finish it before midnight, New York time.'
-            : 'Pick one of the three. Finish it today for extra XP.'}
+            ? "Today's quest. Finish it before midnight Eastern time."
+            : 'Pick one. Finish it today for bonus XP.'}
       </Text>
       <View style={styles.list}>{offers.map(row)}</View>
     </View>

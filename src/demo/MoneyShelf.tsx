@@ -101,7 +101,7 @@ export function MoneyShelf({
       setTold({
         title: result.tester ? 'Tester mode' : 'Thank you!',
         body: product.coins
-          ? `${product.coins.toLocaleString()} coins are in your purse${result.tester ? ', free' : ''}.`
+          ? `${product.coins.toLocaleString()} coins added to your wallet${result.tester ? ', free' : ''}.`
           : `${product.name} is yours.`,
       });
       return;
@@ -110,10 +110,10 @@ export function MoneyShelf({
     if (result.reason === 'cancelled') return;
     // Ask to Buy: not a failure, just not yet.
     if (result.reason === 'pending') {
-      setTold({ title: 'Asked a grown-up', body: result.message });
+      setTold({ title: 'Waiting for a grown-up', body: result.message });
       return;
     }
-    setTold({ title: 'That did not go through', body: result.message });
+    setTold({ title: "That didn't go through", body: result.message });
   };
 
   const putBack = async () => {
@@ -125,17 +125,17 @@ export function MoneyShelf({
     setTold(
       result.restored > 0
         ? {
-            title: 'Put back',
+            title: 'Restored!',
             body:
               result.restored === 1
-                ? 'One thing you had bought before is yours again.'
-                : `${result.restored} things you had bought before are yours again.`,
+                ? 'You got 1 purchase back.'
+                : `You got ${result.restored} purchases back.`,
           }
         : {
-            title: 'Nothing to put back',
+            title: 'Nothing to restore',
             body: result.ok
-              ? `This ${isAndroid() ? 'Google' : 'Apple'} account has not bought anything here yet.`
-              : 'We could not reach the shop. Try again in a moment.',
+              ? `This ${isAndroid() ? 'Google' : 'Apple'} account hasn't bought anything in the game yet.`
+              : "We couldn't reach the shop. Try again in a minute.",
           },
     );
   };
@@ -202,8 +202,8 @@ export function MoneyShelf({
       <Card style={styles.notYet} drop={0} background={THEME.sunk}>
         <Text style={styles.notYetTitle}>Not on this phone yet</Text>
         <Text style={styles.notYetBody}>
-          Buying needs a newer version of the game. Everything above can
-          still be earned by playing.
+          You need a newer version of the game to buy things. You can
+          still earn everything above by playing.
         </Text>
       </Card>
       {comingLater}
@@ -301,7 +301,7 @@ export function MoneyShelf({
         {busy ? (
           <ActivityIndicator color={THEME.ink} />
         ) : (
-          <Text style={[styles.restoreText, styles.onGround]}>Bought before? Put it back</Text>
+          <Text style={[styles.restoreText, styles.onGround]}>Restore purchases</Text>
         )}
       </Pressable>
 
@@ -318,11 +318,11 @@ export function MoneyShelf({
             // The Gold Pass is for this season only, so the question says
             // how much of the season is left — three days is three days.
             (asking.kind === 'season'
-              ? `It is for ${seasonAt().name} and lasts until the season ends: ` +
+              ? `It's for ${seasonAt().name} and lasts until the season ends: ` +
                 `${seasonDaysLeft() === 1 ? 'today only' : `${seasonDaysLeft()} days`}.\n\n`
               : '') +
             `It costs ${priceLabel(asking, state.priceOf(asking.id))}. ` +
-            'Your phone will ask you to confirm as well.'
+            'Your phone will ask you to confirm too.'
           }
           confirmLabel="Yes, buy it"
           cancelLabel="No, not now"

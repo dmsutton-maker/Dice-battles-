@@ -111,9 +111,9 @@ export function inviteMessage(name: string, code: string, { withLink = true }: {
   const known = name.trim() && name.trim() !== ANONYMOUS_NAME ? name.trim() : '';
   const who = known ? `It's ${known}. ` : '';
   return (
-    `Come and play Dice Battles with me! ${who}` +
-    `Tap the link and it'll offer to add me as a friend, ` +
-    `or put my code in yourself: ${pretty}` +
+    `Come play Dice Battles with me! ${who}` +
+    `Tap the link to add me as a friend, ` +
+    `or type in my code: ${pretty}` +
     (withLink ? `\n\n${inviteUrl(code)}` : '')
   );
 }

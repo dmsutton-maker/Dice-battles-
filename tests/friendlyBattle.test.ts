@@ -68,7 +68,7 @@ suite('friendly battle · what is said when the friend moves', () => {
 
   test('a colour freed that puts them one ahead', () => {
     const said = rivalProgressCallout('Marc', ['red'], ['red', 'blue'], 1, TOTAL);
-    assertEqual(said?.text, "Marc freed Blue — you're falling behind!", 'falling behind');
+    assertEqual(said?.text, "Marc freed Blue. You're falling behind!", 'falling behind');
   });
 
   test('a colour freed that levels it', () => {
@@ -84,7 +84,7 @@ suite('friendly battle · what is said when the friend moves', () => {
 
   test('one short of finishing is the hurry', () => {
     const said = rivalProgressCallout('Marc', ['red', 'blue', 'green', 'yellow'], ['red', 'blue', 'green', 'yellow', 'purple'], 2, TOTAL);
-    assertEqual(said?.text, 'Marc needs only ONE more — hurry!', 'the hurry line');
+    assertEqual(said?.text, 'Marc needs just ONE more. Hurry!', 'the hurry line');
     assertEqual(said?.kind, 'hurry', 'the hurry cue');
   });
 
@@ -277,7 +277,7 @@ suite('friendly battle · playing again, with the same person', () => {
   test('the words', () => {
     assertEqual(rematchButtonLabel('Marc'), 'Play again with Marc', 'the button');
     assertEqual(rematchAskLine('Marc'), 'Marc wants a rematch!', 'the ask');
-    assertEqual(goneLine('Marc'), 'Marc has gone', 'the no-show');
+    assertEqual(goneLine('Marc'), 'Marc left', 'the no-show');
     assertEqual(REMATCH_ACCEPT, 'Accept', 'accept');
     assertEqual(REMATCH_NOT_NOW, 'Not now', 'not now');
     assertEqual(BACK_TO_MENU, 'Back to menu', 'the way back');

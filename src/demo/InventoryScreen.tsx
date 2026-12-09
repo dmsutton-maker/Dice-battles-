@@ -124,7 +124,7 @@ export function InventoryScreen({
       >
         <Text style={styles.sectionTitle}>DICE</Text>
         <Text style={styles.sectionNote}>
-          Every set you own. Tap one to put it on.
+          All your dice. Tap a set to use it.
         </Text>
         <View style={styles.grid}>
           {dice.map((skin) => (
@@ -141,14 +141,14 @@ export function InventoryScreen({
           // Where more come from, in the words of the tabs a child can see
           // along the bottom — not a list of what they are missing.
           <Text style={styles.moreNote}>
-            More dice are won on the trophy ladder in Records, bought in the
-            Shop, and earned on the season pass in Cups.
+            Get more dice from the trophy ladder in Records, the Shop,
+            and the season pass in Cups.
           </Text>
         )}
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
         <Text style={styles.sectionNote}>
-          Every battlefield you own. Tap one to play on it.
+          All your battlefields. Tap one to play on it.
         </Text>
         <View style={styles.grid}>
           {arenas.map((id) => (
@@ -157,8 +157,8 @@ export function InventoryScreen({
         </View>
         {onlyStarters(arenas, STARTING_ARENAS) && (
           <Text style={styles.moreNote}>
-            More battlefields are won on the trophy ladder in Records, bought
-            in the Shop, and earned on the season pass in Cups.
+            Get more battlefields from the trophy ladder in Records, the
+            Shop, and the season pass in Cups.
           </Text>
         )}
       </ScrollView>

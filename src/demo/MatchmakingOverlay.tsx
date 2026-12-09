@@ -37,8 +37,8 @@ import {
 
 /** The line under a rival who was picked because no person could be. */
 function botFooter(state: MatchFlowState): string {
-  if (state.kind === 'bot' && state.reason === 'nobody-found') return "Nobody free right now — here's a rival.";
-  if (state.kind === 'bot' && state.reason === 'no-show') return "Your opponent didn't make it — here's a rival.";
+  if (state.kind === 'bot' && state.reason === 'nobody-found') return "No one's around right now. Here's a rival!";
+  if (state.kind === 'bot' && state.reason === 'no-show') return "Your opponent didn't make it. Here's a rival!";
   if (state.kind === 'bot' && state.reason === 'practice') return PRACTICE_RESULT_LINE;
   return 'Get ready to battle!';
 }
@@ -227,7 +227,7 @@ export function MatchmakingOverlay({
           </Text>
         </View>
 
-        <Text style={styles.footer}>{"If nobody is free, you'll play a rival instead."}</Text>
+        <Text style={styles.footer}>{"If no one's around, you'll play a rival instead."}</Text>
 
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${searchProgress(elapsed) * 100}%` }]} />
