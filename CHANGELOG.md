@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.190.0 — 2026-12-10 · requested by David
+
+David, 10 Dec 2026: "Get rid of the white background behind the logo on
+the startup screen". JS and one small picture, runtime 4.0.0. No news post.
+
+### Changed
+- **The white card behind "A game by Paper Ship Studio" on the loading
+  screen is gone.** The words and the ship sit straight on the blue.
+- The ship there is the studio's REVERSED mark, the one drawn for dark
+  backgrounds: a paper-white hull and the same cyan sail
+  (`assets/logo/ship-light.png`, made from `ship.png` with only the ink
+  changed; the colours are the ones in hq's `Logo.tsx`). The ink-hulled
+  ship would have vanished into the blue.
+
+### Not changed, and why
+- For the first instant of a launch, before the game's own code is
+  running, the screen is still the old cream with the logo on it. That
+  picture is in app.json, which is inside the installed app, so it only
+  changes with a new build (STATE.md, "Still the old paper colour"). The
+  loading screen starts in that cream and glides to blue in under half a
+  second so there is no flash between the two.
+
 ## v1.189.0 — 2026-12-10 · requested by David
 
 David, 10 Dec 2026: "Make sure everything from every design to every
