@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import type { ArenaId } from '../arena/arenas';
 import type { Product } from '../game/products';
 import { coinsInPile, pictureOfProduct } from '../game/productPictures';

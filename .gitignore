@@ -56,3 +56,4 @@ tools/music/out/
 # Listening copies of the songs sent to David in chat; the real files are in assets/sounds.
 listen/
 tools/screen-preview/look.js
+tools/screen-preview/split-touch.js

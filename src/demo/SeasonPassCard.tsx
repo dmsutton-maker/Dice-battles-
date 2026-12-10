@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import type { PreviewTarget } from '../game/itemPreview';
 import { resolveItem } from '../game/prizes';
@@ -78,9 +79,13 @@ export function SeasonPassCard({
   const goldNames = season.items
     .filter((s) => s.track === 'gold')
     .map((s) => resolveItem(s.item)?.name ?? s.item.id)
-    .map((name, i, all) => (i === all.length - 1 && all.length > 1 ? `and ${name}` : name))
-    .join(season.items.length > 2 ? ', ' : ' ')
-    .replace(', and', ' and');
+    .join(', ');
+  // Counted, not "coins at every level": the levels with an item on them
+  // pay no coins, so that sentence was three levels short of true.
+  const goldCoins = Array.from({ length: LEVELS }, (_, i) => goldRewardFor(i + 1, season).coins).reduce(
+    (sum, coins) => sum + coins,
+    0,
+  );
   const { level, into, need } = progressIn(xp);
   const done = level >= LEVELS;
   const fill = done ? 1 : need > 0 ? into / need : 0;
@@ -180,7 +185,7 @@ export function SeasonPassCard({
         Season {season.number}: {season.name}
       </Text>
       <Text style={styles.ends}>
-        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`}. The next season starts on the 1st.
+        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`}
       </Text>
       <View style={styles.headRow}>
         <Text style={styles.level}>Level {level}</Text>
@@ -205,7 +210,7 @@ export function SeasonPassCard({
           : `${into} / ${need} XP to level ${level + 1}`}
       </Text>
       <Text style={styles.how}>
-        Every battle earns XP. A win earns more, and Hard earns the most.
+        Battles earn XP. A win earns more, and Hard earns the most.
       </Text>
 
       {/*
@@ -224,8 +229,8 @@ export function SeasonPassCard({
       ) : (
         <View style={styles.goldAsk}>
           <Text style={styles.goldWhy}>
-            The bottom row is the Gold Pass: {goldNames} and coins at every
-            level. Levels you&apos;ve already reached pay out right away.
+            The Gold Pass adds {goldNames} and {goldCoins.toLocaleString('en-US')} coins.
+            Levels you&apos;ve already reached pay out right away.
           </Text>
           <SecondaryButton onPress={onGetGold} style={styles.goldButton}>
             <View style={styles.goldButtonRow}>
@@ -236,7 +241,7 @@ export function SeasonPassCard({
         </View>
       )}
 
-      <Text style={styles.key}>Top row: free for everyone. Bottom row: Gold Pass.</Text>
+      <Text style={styles.key}>Top row is free. Bottom row is Gold.</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

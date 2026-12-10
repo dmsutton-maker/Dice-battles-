@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useHudFrame } from '../game/safeArea';
 import { MODES } from '../game/modes';
 import { AI_DIFFICULTIES } from '../game/ai';

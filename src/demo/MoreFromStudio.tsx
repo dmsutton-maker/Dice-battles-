@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { isAndroid } from '../game/platform';
 import {

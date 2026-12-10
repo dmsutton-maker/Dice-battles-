@@ -7,10 +7,11 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
+import { plainServerError } from '../game/serverWords';
 import { Popup } from './Popup';
 import { playClick } from '../audio/sounds';
 import { Card, PrimaryButton, SecondaryButton } from '../ui/Card';
@@ -100,7 +101,7 @@ function explain(error: string): { text: string; retryable: boolean } {
       retryable: false,
     };
   }
-  return { text: error, retryable: true };
+  return { text: plainServerError(error), retryable: true };
 }
 
 /** Everything a profile shows about me. Gathered by the caller, which
@@ -386,7 +387,7 @@ export function FriendsScreen({
     const result = await findByCode(clean);
     setSearching(false);
     if (!result.ok) {
-      setSearchNote(result.error);
+      setSearchNote(plainServerError(result.error));
       return;
     }
     if (!result.profile) {
@@ -401,7 +402,7 @@ export function FriendsScreen({
     const result = await actOnFriend(who, otherId, action);
     if (!result.ok) {
       setProblem(result.error);
-      setActionError(result.error);
+      setActionError(plainServerError(result.error));
       return;
     }
     /*
@@ -508,7 +509,7 @@ export function FriendsScreen({
       const result = await findByCode(clean);
       if (!alive) return;
       if (!result.ok) {
-        setInviteNote(result.error);
+        setInviteNote(plainServerError(result.error));
         return done();
       }
       if (!result.profile) {
@@ -556,7 +557,7 @@ export function FriendsScreen({
     },
     block: {
       title: (n: string) => `Block ${n}?`,
-      body: "They won't be able to ask to be your friend again, and they won't know you blocked them. You can undo this in the blocked list at the bottom of this page.",
+      body: "They won't be able to ask to be your friend again, and they won't know you blocked them. You can undo this in the blocked list at the bottom of the Friends page.",
       confirm: 'Yes, block them',
     },
     unblock: {
@@ -823,8 +824,7 @@ export function FriendsScreen({
               a secret kept on this phone, so it cannot follow you to
               another one whoever you are signed in as. Saying so.
             */}
-            Give this to someone so they can add you. It stays with
-            this phone.
+            Give this to someone so they can add you.
           </Text>
           {/*
             Reading eight characters down a phone line still works and
@@ -1102,7 +1102,7 @@ function BattlePicker({
         </Text>
       ))}
 
-      <Text style={styles.sectionTitle}>BATTLEFIELD</Text>
+      <Text style={styles.sectionTitle}>DIFFICULTY</Text>
       <View style={styles.pickerRow}>
         {(Object.keys(AI_DIFFICULTIES) as AiDifficultyId[]).map((id) => {
           const on = id === difficulty;
@@ -1229,7 +1229,7 @@ function ProfileView({
           <Stat label="Against Hard" value={profile.wins?.hard ?? 0} />
         </Card>
 
-        <Text style={styles.sectionTitle}>WAYS THEY PLAY</Text>
+        <Text style={styles.sectionTitle}>WINS BY MODE</Text>
         <Card background={THEME.tile} style={styles.statCard}>
           {MODE_ORDER.map((mode) => (
             <Stat key={mode} label={MODES[mode].name} value={profile.modeWins?.[mode] ?? 0} />

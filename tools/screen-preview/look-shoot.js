@@ -18,6 +18,8 @@ const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 
     page.on('pageerror', (e) => console.log(n, 'PAGE THROW:', e.message));
     await page.goto('file://' + path.resolve(__dirname, 'look.html') + `?only=${n}&w=${W}&h=${H}` + (process.env.Q ? '&' + process.env.Q : ''));
     await page.waitForFunction('window.__ready === true', { timeout: 20000 }).catch(() => {});
+    await page.evaluate(() => document.fonts.ready).catch(() => {});
+    await page.waitForTimeout(150);
     if (process.env.SCROLL) {
       await page.mouse.move(W / 2, H / 2);
       await page.mouse.wheel(0, Number(process.env.SCROLL));

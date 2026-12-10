@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { AiDifficultyId } from '../game/ai';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { TrophyIcon } from '../ui/Icon';
 import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { getWallet } from '../game/currency';
 import { CoinLabel } from './GoldCoin';
-import { nextTier, TIERS, tierLabel } from '../game/progress';
+import { isUnlocked, nextTier, TIERS, tierLabel } from '../game/progress';
 import { MODES, MODE_ORDER, ModeId } from '../game/modes';
 import { Tier } from '../game/progress';
 import { TierIcon } from './TierIcon';
@@ -68,39 +69,64 @@ const DIFFICULTIES: { id: AiDifficultyId; label: string }[] = [
 ];
 
 /**
- * A number with a line under it, and under that the battles it came out
- * of.
+ * The score sheet: one white card, a name on the left and the count on
+ * the right, the way a dice game's score pad is ruled.
  *
- * David, 20 Sep 2026: "add counters in the ranks tab for total games
- * played and games played for each mode and difficulty." Written into
- * the cards that were already there rather than as a second grid of
- * seven more — the interesting number is not "31 played", it is "12 of
- * 31", and putting the pair on one card is what makes that readable
- * without any arithmetic.
+ * It was four grids of big-number tiles (trophies, wins by difficulty,
+ * wins by mode, the collection), fourteen cards for fourteen numbers,
+ * which is what a sales dashboard looks like. David, 10 Dec 2026: "I
+ * don't want anything to look like it was made by AI". The numbers are
+ * the same ones.
+ *
+ * The WON and PLAYED pair is David's, 20 Sep 2026: "add counters in the
+ * ranks tab for total games played and games played for each mode and
+ * difficulty." The interesting number is not "31 played", it is "12 of
+ * 31", so the two sit side by side on one line.
  */
-function StatCard({
-  value,
+function SheetLine({
   label,
-  icon,
-  outOf,
+  children,
+  first,
 }: {
-  value: number;
   label: string;
-  icon?: React.ReactNode;
-  outOf?: string;
+  children: React.ReactNode;
+  first?: boolean;
 }) {
   return (
-    <View style={styles.statCard}>
-      <Text style={styles.statValue}>{value}</Text>
-      {icon ? (
-        <View style={styles.statLabelRow}>
-          {icon}
-          <Text style={styles.statLabel}>{label}</Text>
-        </View>
-      ) : (
-        <Text style={styles.statLabel}>{label}</Text>
-      )}
-      {outOf ? <Text style={styles.statSub}>{outOf}</Text> : null}
+    <View style={[styles.sheetLine, !first && styles.sheetRule]}>
+      <Text style={styles.sheetLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** A line of the battles table: won, then played. */
+function TallyLine({
+  label,
+  won,
+  played,
+  first,
+  strong,
+}: {
+  label: string;
+  won: number;
+  played: number;
+  first?: boolean;
+  strong?: boolean;
+}) {
+  return (
+    <View
+      style={[styles.sheetLine, !first && styles.sheetRule, strong && styles.sheetStrong]}
+      accessible
+      accessibilityLabel={`${label}: ${won} won of ${played} played`}
+    >
+      <Text style={styles.sheetLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.tallyWon}>{won}</Text>
+      <Text style={styles.tallyPlayed}>{played}</Text>
     </View>
   );
 }
@@ -195,67 +221,56 @@ export function LeaderboardScreen({
             </Text>
           ) : (
             <Text style={styles.leagueNext}>
-              You&apos;re in the top league! Every reward is yours.
+              You&apos;re in the top league! Every ladder reward is yours.
             </Text>
           )}
         </View>
 
         <Text style={styles.sectionTitle}>YOUR RECORD</Text>
-        <View style={styles.statRow}>
-          <StatCard
-            value={trophies}
-            label="Trophies"
-            /* The golden trophy beside the word, the way Coins wears its
-               coin two cards over. */
-            icon={<TrophyIcon size={12} />}
-          />
-          <StatCard value={totalWins} label="Battles won" />
-          <StatCard value={totalPlayed} label="Battles played" />
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{wallet.coins}</Text>
-            <CoinLabel size={12} style={styles.statLabel}>
-              Coins
+        <View style={styles.sheet}>
+          <SheetLine label="Trophies" first>
+            <TrophyIcon size={15} />
+            <Text style={styles.sheetValue}>{trophies.toLocaleString('en-US')}</Text>
+          </SheetLine>
+          <SheetLine label="Coins">
+            <CoinLabel size={15} style={styles.sheetValue}>
+              {wallet.coins.toLocaleString('en-US')}
             </CoinLabel>
+          </SheetLine>
+          <SheetLine label="Battlefields">
+            <Text style={styles.sheetValue}>{boards}</Text>
+            <Text style={styles.sheetOf}>of {boardsOf}</Text>
+          </SheetLine>
+          <SheetLine label="Dice">
+            <Text style={styles.sheetValue}>{dice}</Text>
+            <Text style={styles.sheetOf}>of {diceOf}</Text>
+          </SheetLine>
+        </View>
+
+        <Text style={styles.sectionTitle}>BATTLES</Text>
+        <View style={styles.sheet}>
+          <View style={styles.sheetHead}>
+            <Text style={styles.sheetHeadWon}>WON</Text>
+            <Text style={styles.sheetHeadPlayed}>PLAYED</Text>
           </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>WINS BY DIFFICULTY</Text>
-        <View style={styles.statRow}>
+          <TallyLine label="All battles" won={totalWins} played={totalPlayed} first strong />
           {DIFFICULTIES.map((d) => (
-            <StatCard
-              key={d.id}
-              value={wins[d.id]}
-              label={`${d.label} ${wins[d.id] === 1 ? 'win' : 'wins'}`}
-              outOf={`of ${played[d.id]} played`}
-            />
+            <TallyLine key={d.id} label={d.label} won={wins[d.id]} played={played[d.id]} />
           ))}
-        </View>
-
-        <Text style={styles.sectionTitle}>WINS BY MODE</Text>
-        <View style={styles.statRow}>
-          {MODE_ORDER.map((id) => (
-            <StatCard
+          <View style={styles.sheetGap} />
+          {MODE_ORDER.map((id, i) => (
+            <TallyLine
               key={id}
-              value={modeWins[id] ?? 0}
               label={MODES[id].name}
-              outOf={`of ${modePlayed[id] ?? 0} played`}
+              won={modeWins[id] ?? 0}
+              played={modePlayed[id] ?? 0}
+              first={i === 0}
             />
           ))}
-        </View>
-
-        <Text style={styles.sectionTitle}>YOUR COLLECTION</Text>
-        <View style={styles.statRow}>
-          <StatCard
-            value={boards}
-            label="Battlefields"
-            outOf={`of ${boardsOf}`}
-          />
-          <StatCard value={dice} label="Dice" outOf={`of ${diceOf}`} />
         </View>
 
         <Text style={styles.sectionTitle}>THE LADDER</Text>
         <Text style={styles.sectionNote}>
-          The whole trophy ladder. Scroll down to see what&apos;s next.
           Tap a reward to see it on the board.
         </Text>
         {/*
@@ -267,7 +282,8 @@ export function LeaderboardScreen({
         */}
         {TIERS.map((tier) => {
           const label = tierLabel(tier, trophies);
-          const reachedThis = trophies >= tier.at;
+          // Won, not "held right now": a rung stays yours after a loss.
+          const reachedThis = isUnlocked(tier.id, trophies);
           /*
             Every rung at the threshold you are standing on, not just one.
 
@@ -326,7 +342,7 @@ export function LeaderboardScreen({
             <Text style={styles.pendingBody}>
               See how your trophies and wins stack up against everyone
               else's. It uses your phone's Game Center account, so there's
-              no new password and we don't store anything personal.
+              no new password to make.
             </Text>
             {posting ? null : (
               <Text style={styles.pendingWarn}>
@@ -452,47 +468,54 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
-  // Four cards per row now (trophies, wins, coins, bought), so they wrap
-  // rather than squeezing to unreadable widths on a small phone.
-  statRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 10,
-  },
-  statCard: {
-    flexGrow: 1,
-    flexBasis: 72,
-    minWidth: 72,
+  /* The score sheet: see SheetLine. */
+  sheet: {
     backgroundColor: THEME.surface,
     borderBottomWidth: SHAPE.lip,
     borderColor: THEME.edge,
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-    gap: 2,
+    borderRadius: SHAPE.radius,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
-  statValue: { color: THEME.ink, fontSize: 22, fontWeight: '900' },
-  statLabel: {
-    color: THEME.inkFaint,
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  statLabelRow: {
+  sheetLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    minHeight: 40,
+    gap: 6,
   },
-  // The "of 31 played" line. Quieter and smaller than the label above
-  // it, so the card still reads as one number at a glance.
-  statSub: {
+  sheetRule: { borderTopWidth: 1, borderTopColor: THEME.sunk },
+  sheetStrong: { minHeight: 46 },
+  sheetLabel: { flex: 1, color: THEME.ink, fontSize: 15, fontWeight: '700' },
+  sheetValue: { color: THEME.ink, fontSize: 18, fontWeight: '900' },
+  sheetOf: { color: THEME.inkFaint, fontSize: 12, fontWeight: '700', minWidth: 38 },
+  // The two columns of the battles table, and the small heads over them.
+  sheetHead: { flexDirection: 'row', justifyContent: 'flex-end', paddingTop: 10, gap: 6 },
+  sheetHeadWon: {
+    width: 52,
+    textAlign: 'right',
     color: THEME.inkFaint,
-    fontSize: 9.5,
-    fontWeight: '700',
-    textAlign: 'center',
-    opacity: 0.75,
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
+  sheetHeadPlayed: {
+    width: 60,
+    textAlign: 'right',
+    color: THEME.inkFaint,
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  tallyWon: { width: 52, textAlign: 'right', color: THEME.ink, fontSize: 18, fontWeight: '900' },
+  tallyPlayed: {
+    width: 60,
+    textAlign: 'right',
+    color: THEME.inkSoft,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  // Between the difficulties and the modes: a wider rule, not a heading.
+  sheetGap: { height: 6, marginHorizontal: -16, backgroundColor: THEME.sunk },
 
   rung: {
     flexDirection: 'row',

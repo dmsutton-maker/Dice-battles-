@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { DiceSkin, STORE_SKINS } from '../game/diceSkins';
 import { ARENA_PRICES, STORE_ARENAS, arenaKey } from '../game/loadout';
 import { ARENAS } from '../arena/arenas';
@@ -247,9 +248,6 @@ export function StoreScreen({
         </Text>
 
         <Text style={styles.sectionTitle}>PATTERNED DICE</Text>
-        <Text style={styles.sectionNote}>
-          Tap one to try it on the battlefield first.
-        </Text>
         {/*
           There was a third paragraph here explaining where coins come
           from — the exact payout for an Easy win, for a Hard win, and
@@ -272,9 +270,6 @@ export function StoreScreen({
         </View>
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-        <Text style={styles.sectionNote}>
-          Tap one to look around before you buy.
-        </Text>
         <View style={styles.grid}>
           {STORE_ARENAS.map((id) => (
             <StoreArenaCard

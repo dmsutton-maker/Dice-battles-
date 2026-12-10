@@ -75,7 +75,7 @@ export interface QuestDef {
 */
 export const QUESTS: readonly QuestDef[] = [
   // Quick.
-  { id: 'play-3', size: 'quick', title: 'Play 3 battles', hint: 'Win or lose, they all count.', icon: 'die', rule: { kind: 'play', count: 3 } },
+  { id: 'play-3', size: 'quick', title: 'Play 3 battles', hint: 'Win or lose.', icon: 'die', rule: { kind: 'play', count: 3 } },
   { id: 'win-2', size: 'quick', title: 'Win 2 battles', icon: 'trophy', rule: { kind: 'win', count: 2 } },
   { id: 'free-10', size: 'quick', title: 'Free 10 prisoners', hint: 'Across all your battles.', icon: 'people', rule: { kind: 'free', count: 10 } },
   { id: 'colorwar-1', size: 'quick', title: 'Win a Color War battle', icon: 'colorwar', rule: { kind: 'win', count: 1, mode: 'colorwar' } },
@@ -245,6 +245,12 @@ export interface QuestBattle {
   splashed: boolean;
   /** A friendly battle against somebody on your friends list. */
   friendly?: boolean;
+  /**
+   * The player left before the end. It is a loss, so it ends a winning
+   * streak, but it earns nothing: not a battle played, not a prisoner
+   * freed. Otherwise "Play 3 battles" is three taps on Leave.
+   */
+  forfeit?: boolean;
 }
 
 const RANK: Record<AiDifficultyId, number> = { easy: 0, medium: 1, hard: 2 };
@@ -253,6 +259,9 @@ const RANK: Record<AiDifficultyId, number> = { easy: 0, medium: 1, hard: 2 };
 function step(def: QuestDef, state: QuestState, b: QuestBattle): { progress: number; modes?: ModeId[] } {
   const r = def.rule;
   const won = b.outcome === 'won';
+  if (b.forfeit) {
+    return r.kind === 'streak' ? { progress: 0 } : { progress: state.progress, modes: state.modes };
+  }
   switch (r.kind) {
     case 'play':
       return { progress: state.progress + (!r.mode || r.mode === b.mode ? 1 : 0) };

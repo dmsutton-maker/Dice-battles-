@@ -4,9 +4,9 @@ import {
   LayoutChangeEvent,
   PanResponder,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { THEME } from '../ui/theme';
 import {
   fillPercent,

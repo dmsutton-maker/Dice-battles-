@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { CardLines } from '../share/shareCard';
 import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';

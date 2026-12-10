@@ -6,6 +6,7 @@ import { MAX_DEVICE_LENGTH, prepareBugReport } from './bugReportValidation';
 /** Long enough for a slow phone, short enough not to feel broken. */
 const TIMEOUT_MS = 8000;
 import { GAME_VERSION } from '../game/version';
+import { plainServerError } from '../game/serverWords';
 
 /**
  * Sends a bug report to the family HQ.
@@ -79,7 +80,7 @@ export async function sendBugReport(message: string): Promise<BugReportResult> {
     if (!res.ok) {
       return {
         ok: false,
-        message: body.error ?? "Couldn't send that. Please try again.",
+        message: body.error ? plainServerError(String(body.error)) : "Couldn't send that. Please try again.",
       };
     }
     return { ok: true, message: "Sent! Thank you. We'll take a look." };

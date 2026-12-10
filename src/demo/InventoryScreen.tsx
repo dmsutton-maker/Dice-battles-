@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
@@ -123,9 +124,6 @@ export function InventoryScreen({
         scrollEventThrottle={64}
       >
         <Text style={styles.sectionTitle}>DICE</Text>
-        <Text style={styles.sectionNote}>
-          All your dice. Tap a set to use it.
-        </Text>
         <View style={styles.grid}>
           {dice.map((skin) => (
             <DieCard
@@ -147,9 +145,6 @@ export function InventoryScreen({
         )}
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-        <Text style={styles.sectionNote}>
-          All your battlefields. Tap one to play on it.
-        </Text>
         <View style={styles.grid}>
           {arenas.map((id) => (
             <ArenaCard key={id} id={id} equipped={arenaId === id} width={cardWidth} onOpen={open} />
@@ -195,11 +190,7 @@ const DieCard = memo(function DieCard({
       {/* The real shell, same painter as the dice in play. */}
       <DiceSwatch skin={skin} size={58} />
       <Text style={styles.cardName}>{skin.name}</Text>
-      {equipped ? (
-        <Text style={styles.equippedTag}>EQUIPPED</Text>
-      ) : (
-        <Text style={styles.tapTag}>Tap to see</Text>
-      )}
+      {equipped && <Text style={styles.equippedTag}>EQUIPPED</Text>}
     </Pressable>
   );
 });
@@ -231,11 +222,7 @@ const ArenaCard = memo(function ArenaCard({
         accessibilityIgnoresInvertColors
       />
       <Text style={styles.cardName}>{arena.name}</Text>
-      {equipped ? (
-        <Text style={styles.equippedTag}>EQUIPPED</Text>
-      ) : (
-        <Text style={styles.tapTag}>Tap to see</Text>
-      )}
+      {equipped && <Text style={styles.equippedTag}>EQUIPPED</Text>}
     </Pressable>
   );
 });

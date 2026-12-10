@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { AudioSettings } from '../audio/settings';
 import { clockWords, formatClock, shownSeconds } from '../game/battleTimer';

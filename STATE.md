@@ -143,8 +143,18 @@ which is exactly the style he meant.
   it to blue, and three tests hold app.json to it. AT THE NEXT BUILD:
   change app.json's three `#fdf6ec` to `THEME.ground` and `NATIVE_GROUND`
   with them.
-- **Not done yet.** A display typeface (needs `expo-font`, native code:
-  prove it on a TestFlight build first, guarded like `cloudSaveSdk.ts`).
+- **The lettering is Lilita One since v1.189.0** (10 Dec 2026), for
+  anything at weight 800 or 900 and 13 points or more; sentences, the
+  clock and small tags stay in the phone's font. `src/ui/gameFont.ts`
+  loads it through `ExpoFontLoader`, looked up with
+  `requireOptionalNativeModule` (never import `expo-font`: it throws at
+  module scope); `src/ui/Text.tsx` is the game's Text and adds the font
+  only once it has loaded; `src/ui/lettering.ts` is the rule. NOT YET
+  SEEN ON A PHONE: if a phone shows the old font, the loader failed
+  safely and the reason needs finding; `GAME_FONT_ON = false` turns it
+  off. Records is a ruled score sheet, not stat tiles, and the menus no
+  longer carry a sentence under every heading.
+- **Not done yet.**
   The store screenshots: three of the six show the old menus and must be
   redone before the next App Store or Play submission
   (`tools/store-shots`). Nobody had seen v1.184.0 on a phone when it
@@ -154,6 +164,43 @@ which is exactly the style he meant.
   (`look-shoot.js`); `tools/arena-preview` with `?menu=pair` (or `stack`,
   `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
   it, and that picture can be put behind the `home` frame with `Q=bg=`.
+
+## Found on 10 Dec 2026, waiting on David
+
+v1.189.0 (update group in the look section above) fixed what was plainly
+broken. These were found by the same read-through and NOT changed,
+because each one changes what the game is:
+
+- **Easy is not easier than Medium.** The rival rolls every 2 s on every
+  difficulty (deliberate: ai.ts), and the hill barely slows anybody, so
+  only Hard's pit matters. A simulation with the game's own physics gave
+  an attentive player 47% wins on Easy AND on Medium, and somebody who
+  takes most of a second to tap again (a five-year-old, a grandparent)
+  33%: they lose Easy more often than they win. Medium pays 25 to 45
+  trophies for the same odds as Easy's 10 to 20. A slower rival on Easy
+  only would fix it; it was David's rule that pace is the same.
+- **Swiping the app away mid-battle escapes a loss** against the
+  computer (only online matches are written down as pending), so
+  "8 in a row" can be "8 wins, quit when losing". Charging a loss at the
+  next launch would also charge a crash or a phone call.
+- **Online: two phones can trade wins**, and switching apps for about 40
+  seconds can turn a loss into a win for both. Server work (hq/).
+- **Seven of the ten cups cannot realistically be won in their week**
+  (8 in a row on Hard is about 500 battles at even odds). By design so
+  far; the number is one field per cup.
+- **Android players are all called "New Player"** and cannot change it
+  (names come from Game Center). Needs a decision about names.
+- **Android: a Gold Pass bought before a reinstall cannot be restored**
+  (it is consumed there). Needs a decision, not wording.
+- **Moving the phone's clock forward** opens chests, repeats quests and
+  starts future seasons; moving it back afterwards can wipe a season's
+  XP. A "latest time ever seen" stamp would close most of it.
+- **Dice are counted while visibly tilted** on 13 to 23% of Medium rolls
+  (propped on the hill). David accepted "count what's on top" on 10 Sep;
+  the rate is the new information.
+- A throw still in the air at 0:00 does not count; each phone in an
+  online battle has its own obstacle layout; a win because the other
+  player left says only "Victory!".
 
 ## The App Store listing, as of 30 Aug 2026
 

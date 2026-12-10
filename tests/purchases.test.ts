@@ -383,7 +383,7 @@ suite('purchases · the switch and the runtime version agree', () => {
     assert(!storeState().available, 'the shop claims to work with no module');
     const shelf = source('src/demo/MoneyShelf.tsx');
     assert(
-      shelf.includes('Not on this phone yet'),
+      shelf.includes('The shop is closed right now'),
       'there is no honest state for a build that cannot buy anything',
     );
   });

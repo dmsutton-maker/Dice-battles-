@@ -277,7 +277,7 @@ suite('friendly battle · playing again, with the same person', () => {
   test('the words', () => {
     assertEqual(rematchButtonLabel('Marc'), 'Play again with Marc', 'the button');
     assertEqual(rematchAskLine('Marc'), 'Marc wants a rematch!', 'the ask');
-    assertEqual(goneLine('Marc'), 'Marc left', 'the no-show');
+    assertEqual(goneLine('Marc'), "Marc can't play again right now", 'the no-show');
     assertEqual(REMATCH_ACCEPT, 'Accept', 'accept');
     assertEqual(REMATCH_NOT_NOW, 'Not now', 'not now');
     assertEqual(BACK_TO_MENU, 'Back to menu', 'the way back');
@@ -334,14 +334,14 @@ suite('friendly battle · playing again, with the same person', () => {
   test('"Play again" after a live battle asks, and never starts a bot', () => {
     const buttons = between('const roundOverButtons = (', 'if (!hydrated) {');
     assert(buttons.includes('rematchButtonLabel(rematch.opponentName)'), 'the button is not by their name');
-    assert(/rematch \? \(\s*<Pressable[^>]*onPress=\{\(\) => void askForRematch\(\)\}/.test(buttons), 'the button does not ask');
+    assert(/rematch \? \(\s*<Pressable[^>]*onPress=\{resultGuard\(\(\) => void askForRematch\(\)\)\}/.test(buttons), 'the button does not ask');
     assert(buttons.includes("startCountdown('again')"), 'the plain "Play again" is gone');
     const ask = between('const askForRematch = useCallback', 'const leaveRematchWait = useCallback');
     assert(!ask.includes('startCountdown('), 'the ask starts a battle by itself');
     assert(!ask.includes('pickOpponent('), 'the ask draws a bot');
     assert(ask.indexOf('setRematchWait(opened)') < ask.indexOf('await askRematch('), 'the room opens after the ask, not before');
     assert(/if \(result\.battle\) \{\s*startFriendly\(result\.battle, again\.opponentName, result\.battle\.kind \?\? again\.kind\)/.test(ask), 'their earlier ask is not joined');
-    assert(ask.includes('showCallout(result.error'), 'a refused ask is silent');
+    assert(ask.includes('showCallout(plainServerError(result.error)'), 'a refused ask is silent');
   });
 
   test('finishRound keeps the battle so it can be asked again', () => {

@@ -3,12 +3,12 @@ import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GestureResponderEvent,
-  PanResponder,
+  PanResponderGestureState,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { ARENAS, ArenaId } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
 import { FLIGHT_SECONDS } from '../game/flight';
@@ -39,7 +39,9 @@ import {
   TouchSample,
   velocityFromSamples,
 } from '../game/aim';
+import { createSplitTouches, wholeVelocity, zoneAt } from '../game/splitTouch';
 import { DiceScene, SceneControls } from './DiceScene';
+import { useResultGuard } from './resultGuard';
 import { useAppActive } from '../game/useAppActive';
 import {
   clockElapsed,
@@ -178,15 +180,8 @@ function ZoneView({
   onRematch,
   onExitToMenu,
 }: ZoneViewProps) {
-  // See the note in src/game/aim.ts: PanResponder's own vx/vy averages the
-  // whole gesture and collapses if the finger hesitates before lifting.
-  const samples = useRef<TouchSample[]>([]);
-  const sample = (event: GestureResponderEvent) => {
-    const { pageX, pageY, timestamp } = event.nativeEvent;
-    samples.current.push({ x: pageX, y: pageY, t: timestamp });
-    if (samples.current.length > 12) samples.current.shift();
-  };
-
+  // The loser is still tapping when the result lands (resultGuard.ts).
+  const guard = useResultGuard(phase === 'over');
   /*
     When this board needs drawing between the phase changes. The same
     two things the main screen watches (DiceDemoScreen: `rolling` and
@@ -243,32 +238,6 @@ function ZoneView({
   // Every board keeps its idle life moving during a battle; see the same
   // rule in DiceDemoScreen.
   const waterIdle = appActive && phase === 'battle';
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      // Neither zone may have its throw stolen mid-flick.
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (event) => {
-        // The throw waits for release so the flick carries the gesture.
-        // 'over': the round-over buttons decide what happens next.
-        samples.current = [];
-        sample(event);
-      },
-      onPanResponderMove: sample,
-      // Lifting the finger throws, carrying the flick.
-      onPanResponderRelease: (event, gesture) => {
-        sample(event);
-        if (phaseRef.current !== 'battle') return;
-        const velocity = velocityFromSamples(samples.current);
-        controlsRef.current?.throwAll(
-          flickFromGesture(gesture, { rotated, velocity }) ?? undefined,
-        );
-        samples.current = [];
-      },
-    }),
-  ).current;
 
   return (
     <View style={[styles.zone, rotated && styles.rotated]}>
@@ -332,7 +301,12 @@ function ZoneView({
           waterIdle={waterIdle}
         />
       </Canvas>
-      <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
+      {/*
+        Over the canvas, so a touch on the board is not taken by the 3D
+        view. It answers nothing itself: the one touch handler for both
+        halves is on the screen that holds them (see splitTouch.ts).
+      */}
+      <View style={StyleSheet.absoluteFill} />
 
       {/* Zone score strip */}
       <View pointerEvents="none" style={styles.zoneHud}>
@@ -374,7 +348,7 @@ function ZoneView({
           </Text>
           {/* One set per zone, so each player has upright buttons. */}
           <View style={styles.endButtons}>
-            <Pressable style={styles.playAgainButton} onPress={onRematch}>
+            <Pressable style={styles.playAgainButton} onPress={guard(onRematch)}>
               <Text style={styles.playAgainText}>Play again</Text>
             </Pressable>
             {/* The winner's half only: `share` is null for the other. */}
@@ -389,7 +363,7 @@ function ZoneView({
                 <Text style={styles.shareWinText}>Share your win</Text>
               </Pressable>
             )}
-            <Pressable style={styles.homeButton} onPress={onExitToMenu}>
+            <Pressable style={styles.homeButton} onPress={guard(onExitToMenu)}>
               <Text style={styles.homeText}>Home</Text>
             </Pressable>
           </View>
@@ -735,8 +709,63 @@ export function TwoPlayerScreen({
         }
       : null;
 
+  /*
+    ONE TOUCH HANDLER FOR BOTH HALVES, every finger followed on its own
+    (src/game/splitTouch.ts has the why). The throw waits for the finger
+    to lift so the flick carries the gesture, as it always did.
+  */
+  const touches = useRef(createSplitTouches()).current;
+  const frame = useRef({ top: 0, height: 0 });
+  const containerRef = useRef<View>(null);
+  const at = (event: GestureResponderEvent): TouchSample => ({
+    x: event.nativeEvent.pageX,
+    y: event.nativeEvent.pageY,
+    t: event.nativeEvent.timestamp,
+  });
+  const touchStart = (event: GestureResponderEvent) => {
+    const { top, height } = frame.current;
+    touches.start(event.nativeEvent.identifier, at(event), zoneAt(event.nativeEvent.pageY, top, height));
+  };
+  const touchMove = (event: GestureResponderEvent) => {
+    touches.move(event.nativeEvent.identifier, at(event));
+  };
+  const touchEnd = (event: GestureResponderEvent) => {
+    const done = touches.end(event.nativeEvent.identifier, at(event));
+    // 'over': the round-over buttons decide what happens next.
+    if (!done || phaseRef.current !== 'battle') return;
+    const rotated = done.zone === 0;
+    const controls = rotated ? controlsB : controlsA;
+    const whole = wholeVelocity(done.samples) as PanResponderGestureState;
+    controls.current?.throwAll(
+      flickFromGesture(whole, { rotated, velocity: velocityFromSamples(done.samples) }) ?? undefined,
+    );
+  };
+
   return (
-    <View style={styles.container}>
+    <View
+      ref={containerRef}
+      style={styles.container}
+      onLayout={(event) => {
+        // Where the middle is ON THE SCREEN, which is what a touch reports.
+        frame.current = { top: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height };
+        containerRef.current?.measureInWindow((_x, y, _w, height) => {
+          if (height > 0) frame.current = { top: y, height };
+        });
+      }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      // Neither player may have a throw stolen mid-flick.
+      onResponderTerminationRequest={() => false}
+      // Grant and Release are the first finger down and the last one up;
+      // Start and End are every finger. Both pairs are handled, and a
+      // touch counted twice is the same touch (splitTouch.ts).
+      onResponderGrant={touchStart}
+      onResponderStart={touchStart}
+      onResponderMove={touchMove}
+      onResponderEnd={touchEnd}
+      onResponderRelease={touchEnd}
+      onResponderTerminate={() => touches.clear()}
+    >
       {/* Player 2 zone (top, rotated to face them) */}
       <ZoneView
         rotated

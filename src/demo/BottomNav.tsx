@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { useBottomInset, useHudFrame } from '../game/safeArea';
 import { BagIcon, BracketIcon, CrateIcon, RanksIcon } from '../ui/Icon';

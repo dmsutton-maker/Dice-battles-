@@ -7,10 +7,10 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { sendBugReport } from './bugReport';
 import { Card, PrimaryButton, SecondaryButton } from '../ui/Card';
 import { SHAPE, THEME, TYPE } from '../ui/theme';

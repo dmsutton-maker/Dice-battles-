@@ -215,7 +215,7 @@ export function leaveWords(ctx: LeaveContext): LeaveWords {
       leaveLabel: `Leave (${who} wins)`,
     };
   }
-  const lines = ['Leaving now counts as a loss.'];
+  const lines = ['Leaving now counts as a loss. No coins or XP.'];
   const trophies = trophyLine(
     ctx.difficulty ? trophyCost(ctx.trophies ?? 0, ctx.difficulty) : null,
   );

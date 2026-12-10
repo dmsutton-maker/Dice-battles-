@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { fetchNews, NEWS, newsIconId, NewsItem, recentNews } from '../game/news';
 import { NEWS_ICONS } from '../ui/newsIcons';

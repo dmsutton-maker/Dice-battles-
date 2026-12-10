@@ -1,5 +1,97 @@
 # Changelog
 
+## v1.189.0 — 2026-12-10 · requested by David
+
+David, 10 Dec 2026: "Make sure everything from every design to every
+sentence to every mechanic is the best it can be. I don't want anything to
+look like it was made by AI and I want it to look like it was made by a
+human, so try not to really do too much of your signature Claude style for
+designs". JS, one font file and its licence; runtime 4.0.0. No news post.
+
+Every screen was drawn and looked at, and three separate read-throughs
+were made of the battle rules, of coins and progression, and of whether
+each sentence a player reads is true. What follows is what was changed.
+What was found and NOT changed, because it is David's to decide, is in
+STATE.md under "Found on 10 Dec 2026, waiting on David".
+
+### Design
+- **The game has its own lettering: Lilita One**, for titles, buttons and
+  numbers. Until now every word was the phone's own font at its heaviest,
+  which is what an app looks like before anybody has picked a typeface.
+  Sentences stay in the phone's font, and so do the battle clock (the new
+  face's digits are uneven widths and the time would jitter) and anything
+  under 13 points. Chosen from seven drawn side by side in the game's
+  colours. SIL Open Font License; the file is unmodified.
+- It is loaded through a native module every Expo build contains, looked
+  up the way that returns null if it is missing (`src/ui/gameFont.ts`),
+  and added to a word only once it has really loaded (`src/ui/Text.tsx`,
+  which every screen now uses). A phone that cannot load it draws
+  everything exactly as before. `GAME_FONT_ON = false` turns it off.
+- **Records is a score sheet, not a dashboard.** Fourteen big-number tiles
+  in four grids became two ruled cards: what you hold, and battles WON
+  and PLAYED by difficulty and by mode. Same numbers.
+- **The menus stopped explaining themselves.** Gone: "Tap to see" under
+  every Inventory card, the sentence under each Inventory and Shop
+  heading, "The next season starts on the 1st", the ladder's
+  instructions. A cup card said its rule three times (line, blurb,
+  button); the blurbs are now the one thing the card did not already say
+  ("No second chances!").
+
+### Mechanics
+- **Pausing no longer beats the rival.** The battle menu stopped the
+  rival and the clock while dice already thrown went on tumbling and
+  counted, and every Resume gave the rival a fresh two-second wait. Throw,
+  menu, resume, throw won any battle and any cup. Now the pause waits for
+  your dice to land, and the rival's wait carries across a pause.
+- **Walking out of a battle pays nothing.** Leave was an ordinary loss,
+  which pays coins and XP, so starting a Hard battle and leaving in the
+  countdown was the fastest way to earn both (the whole pass in about an
+  hour). It still costs the trophies and ends a cup run and a winning
+  streak; it earns no coins, no XP and is not a battle played for today's
+  quest. The Leave question says so.
+- **Ladder items are kept once won.** They unlocked against the trophies
+  held right now, so one loss just above a rung locked the item again,
+  swapped the dice you had on for plain ones, and the next win announced
+  "NEW REWARD UNLOCKED" for the same thing. They now unlock against the
+  most trophies ever held (`best` in progress.ts). The league shown still
+  follows current trophies; the trophy code still steps down.
+- **Split screen: each finger is its own.** Each half had its own touch
+  handler and React Native lets one view answer at a time, so a thumb
+  resting on one half locked the other player out, and two fast tappers
+  swallowed each other's throws. One handler now follows every finger by
+  its id (`src/game/splitTouch.ts`). Proved with simulated two-finger
+  touches in a browser (`tools/screen-preview/split-touch-run.js`): old,
+  the other player got 0 of 3 throws; new, 3 of 3. Not yet on a phone.
+- **Result buttons wait 0.7 s.** Play again, Home and the difficulty chips
+  came up live under fingers still tapping to roll.
+- A die fished out of the pit is no longer put down inside the other die
+  (about one in ten, and they flew apart). The target spot (TestFlight)
+  credited the wrong die when the dice had crossed. A second Gauntlet win
+  said "you got coins for it instead" and paid none; it pays 1,000.
+
+### Sentences that were not true
+- Restore said the account "hasn't bought anything" when everything was
+  already on the phone. The shop said "You need a newer version" when it
+  was only offline. "Works on all your devices" (it needs Restore there).
+  "We don't store anything personal" (we store a name and progress).
+  "the only way to win the Amethyst dice" (a board cup can offer it).
+  "Looks like you've played before on another iPhone" (it may be the same
+  one, or a brother's). "It stays with this phone" (it can move with
+  iCloud). "coins at every level" (27 of 30; it now gives the count).
+  "A rating on the App Store" on Android.
+- How to play now mentions the 2:30 clock.
+- A friendly battle's result no longer prints "+0 trophies".
+- The server's log notes ("cannot request from friends", "friend list is
+  full") reached players as written; they are sentences now
+  (`src/game/serverWords.ts`).
+- "1 trophies", "1 more coins to go"; dates read "Nov 4"; "No more ads is
+  yours." is "Ads are off for good."; the friend-battle picker called its
+  difficulty row BATTLEFIELD.
+
+### Tests
+- `tests/polish.test.ts`, 34 new. Eleven older tests quoted lines that
+  changed and quote the new ones.
+
 ## v1.188.0 — 2026-12-09 · requested by David
 
 David, 9 Dec 2026: "Make all the words in the game look less like

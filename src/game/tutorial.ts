@@ -71,6 +71,7 @@ export const TUTORIAL_PAGES: TutorialPage[] = [
     lines: [
       'Your opponent is rolling too, trying to empty their own jail.',
       'Free all six first and you win.',
+      'A battle lasts 2 minutes 30. If time runs out, whoever freed more wins.',
     ],
     art: { kind: 'miss' },
   },

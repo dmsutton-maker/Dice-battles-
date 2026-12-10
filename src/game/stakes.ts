@@ -81,6 +81,9 @@ export function paysNothing(stakes: Stakes): boolean {
 /** The result screen's line for a battle that counted for nothing. */
 export const PRACTICE_RESULT_LINE = 'Practice battle. Nothing changes.';
 
+/** The same line for a battle against a friend. */
+export const FRIENDLY_RESULT_LINE = 'Friendly battle. No trophies or coins.';
+
 /**
  * The kind of the battle that just finished, from what the screen knows:
  * the live battle's kind if there is one, else practice or computer.

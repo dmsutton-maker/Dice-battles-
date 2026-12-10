@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { AI_DIFFICULTIES } from '../game/ai';
 import { playClick } from '../audio/sounds';
 import { MODES } from '../game/modes';
@@ -88,8 +89,7 @@ export function TournamentScreen({
       >
         <SeasonPassCard state={season} quest={quest} onChooseQuest={onChooseQuest} gold={gold} onGetGold={onGetGold} onPreview={onPreview} />
         <Text style={styles.note}>
-          To win a cup, win battles in a row. Cups are supposed to be hard!
-          Lose once and your run starts over. A tie doesn&apos;t count either way.
+          Win battles in a row to take a cup. Lose once and you start over.
         </Text>
 
         {showing.length === 0 && (
@@ -250,7 +250,7 @@ const MONTHS = [
 export function prettyDate(stamp: string): string {
   const [y, m, d] = stamp.split('-').map((n) => Number(n));
   if (!y || !m || !d || m < 1 || m > 12) return stamp;
-  return `${d} ${MONTHS[m - 1]}`;
+  return `${MONTHS[m - 1]} ${d}`;
 }
 
 const styles = StyleSheet.create({

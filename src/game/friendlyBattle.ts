@@ -52,8 +52,8 @@ export const FRIENDLY_MODES: ModeId[] = ['classic', 'ultimate'];
 
 /** Why a mode is missing, in words a person can be told. */
 export const MODE_NOT_READY: Partial<Record<ModeId, string>> = {
-  skirmish: "We're still working on sharing one jail between two phones.",
-  colorwar: "We're still working on putting both teams on one board.",
+  skirmish: 'It needs one jail shared between two phones.',
+  colorwar: 'It needs both teams on one board across two phones.',
 };
 
 export function canBattleFriend(mode: ModeId): boolean {

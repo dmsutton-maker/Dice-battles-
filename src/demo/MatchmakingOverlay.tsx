@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { SecondaryButton } from '../ui/Card';
 import { playClick } from '../audio/sounds';

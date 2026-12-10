@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { initSounds, playStartup } from '../audio/sounds';
 import { loadAudioSettings } from '../audio/settings';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { GROUND_TITLE, NATIVE_GROUND, SHAPE, THEME } from '../ui/theme';
 import { launchProgress, onLaunchChange } from '../game/launchReady';
 

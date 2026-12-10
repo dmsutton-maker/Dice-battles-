@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { PRISONER_COLORS } from '../game/colors';
 import { COLOR_SYMBOLS } from '../game/colorblind';
 import { SymbolId } from '../game/colorblind';

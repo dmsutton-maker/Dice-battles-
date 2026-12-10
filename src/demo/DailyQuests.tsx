@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { offersAt, QuestDef, QuestIcon, questTarget, questToday, questXp, QuestState } from '../game/quests';
 import type { QuestSize } from '../game/seasonPass';
 import { DieIcon, FriendsIcon, RanksIcon, TrophyIcon } from '../ui/Icon';

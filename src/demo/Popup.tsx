@@ -1,5 +1,6 @@
 import React from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { CloseIcon } from '../ui/Icon';
 import { SHAPE, THEME, TYPE } from '../ui/theme';

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useBottomInset, useHudFrame } from '../game/safeArea';
 import { CloseIcon } from '../ui/Icon';
 import { SHAPE, THEME } from '../ui/theme';

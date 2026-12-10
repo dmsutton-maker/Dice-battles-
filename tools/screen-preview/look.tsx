@@ -33,6 +33,9 @@ import { THEME } from '../../src/ui/theme';
 import { HomeMenu } from '../../src/demo/HomeMenu';
 import { Image } from 'react-native';
 import { nextTier, tierLabel } from '../../src/game/progress';
+import { GAME_FONT, setGameFontReadyForTest } from '../../src/ui/gameFont';
+// @ts-expect-error the preview bundler turns the file into a data URL
+import lilita from '../../assets/fonts/LilitaOne-Regular.ttf';
 
 /**
  * The look sheet: every menu page and the common popups, each in a
@@ -43,6 +46,13 @@ import { nextTier, tierLabel } from '../../src/game/progress';
  *   SCREEN is not used here; build with look.tsx as the entry and run
  *   LOOK=1 node tools/screen-preview/shoot.js out.png
  */
+// `?font=0` draws the page as a phone that could not load the lettering.
+if (new URLSearchParams(location.search).get('font') !== '0') {
+  const face = document.createElement('style');
+  face.textContent = `@font-face{font-family:'${GAME_FONT}';src:url(${lilita})}`;
+  document.head.appendChild(face);
+  setGameFontReadyForTest(true);
+}
 document.body.style.margin = '0';
 document.body.style.background = '#444';
 document.body.style.overflow = 'hidden';

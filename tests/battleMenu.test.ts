@@ -98,7 +98,7 @@ suite('battle menu · what it says', () => {
   test('a computer leave says it is a loss, with the trophies', () => {
     const w = leaveWords({ kind: 'computer', trophies: 300, difficulty: 'medium', runs: [] });
     assertEqual(w.title, 'Leave the battle?', 'title');
-    assertEqual(w.lines[0], 'Leaving now counts as a loss.', 'the loss line');
+    assertEqual(w.lines[0], 'Leaving now counts as a loss. No coins or XP.', 'the loss line');
     assertEqual(w.lines[1], "You'll lose 9 to 18 trophies.", 'the trophy line');
     assertEqual(w.stayLabel, 'Keep playing', 'stay');
     assertEqual(w.leaveLabel, 'Leave (counts as a loss)', 'leave');
@@ -170,13 +170,17 @@ suite('battle menu · the screen', () => {
 
   test('the rival and the clock pause while the menu is open, against the computer only', () => {
     assert(
-      /const battleLive = appActive && !\(battleMenu && pausesBattle\(menuKind\)\)/.test(screen),
-      'battleLive is not appActive plus the menu',
+      /const battleLive = appActive && !\(battleMenu && pausesBattle\(menuKind\) && !rolling\)/.test(screen),
+      'battleLive is not appActive plus the menu, once the dice have landed',
     );
+    // The pause exploit, 10 Dec 2026: what is left of the rival's wait
+    // is kept across a pause, not started again from the top.
+    assert(/aiWaitRef\.current = Math\.max\(0, dueAt - Date\.now\(\)\)/.test(screen), 'a pause no longer keeps the rival\'s wait');
+    assert(/let dueAt = Date\.now\(\) \+ \(aiWaitRef\.current \?\? rollIntervalMs\)/.test(screen), 'Resume starts the rival\'s wait from the top');
     // Practice from Settings is a computer battle too, and pauses like one.
     assert(/const menuKind: BattleMenuKind = friendly \? 'friend' : practice \? 'practice' : 'computer'/.test(screen), 'menu kind');
     assert(
-      /if \(phase !== 'battle'\) return;\s*if \(!battleLive\) return;\s*if \(friendlyRef\.current\) return;\s*const \{ rollIntervalMs \}/.test(screen),
+      /if \(phase !== 'battle'\) \{\s*aiWaitRef\.current = null;\s*return;\s*\}\s*if \(!battleLive\) return;\s*if \(friendlyRef\.current\) return;\s*const \{ rollIntervalMs \}/.test(screen),
       'the rival keeps rolling under the menu',
     );
     assert(/\}, \[phase, battleLive, difficulty, finishRound, moveUnit, showCallout\]\);/.test(screen), 'the rival is not restarted on Resume');

@@ -52,7 +52,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'courtyard-streak',
     name: 'Courtyard Streak',
-    blurb: 'Win 5 Color Rush battles in a row on Medium. The easiest cup. Still not easy!',
+    blurb: 'The easiest cup. Still not easy!',
     mode: 'classic',
     difficulty: 'medium',
     target: 5,
@@ -61,7 +61,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'ultimate-five',
     name: 'Ultimate Five',
-    blurb: 'Win 5 Ultimate battles in a row on Medium. One bad match sends a prisoner back!',
+    blurb: 'One bad match sends a prisoner back!',
     mode: 'ultimate',
     difficulty: 'medium',
     target: 5,
@@ -70,7 +70,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'standoff',
     name: 'Color War Standoff',
-    blurb: 'Win 6 Color War battles in a row on Medium. No slip-ups!',
+    blurb: 'Six in a row. No slip-ups!',
     mode: 'colorwar',
     difficulty: 'medium',
     target: 6,
@@ -79,7 +79,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'seven-skirmishes',
     name: 'Seven Skirmishes',
-    blurb: "Win 7 Skirmish battles in a row on Medium. A tie doesn't end your run, but it doesn't count either.",
+    blurb: "A tie doesn't end your run, but it doesn't count either.",
     mode: 'skirmish',
     difficulty: 'medium',
     target: 7,
@@ -88,7 +88,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'siege',
     name: 'Skirmish Siege',
-    blurb: 'Win 5 Skirmish battles in a row on Hard. One jail, one tough opponent.',
+    blurb: 'One jail, one tough opponent.',
     mode: 'skirmish',
     difficulty: 'hard',
     target: 5,
@@ -97,7 +97,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'marathon',
     name: 'Color Rush Marathon',
-    blurb: 'Win 6 Color Rush battles in a row on Hard. No second chances!',
+    blurb: 'No second chances!',
     mode: 'classic',
     difficulty: 'hard',
     target: 6,
@@ -106,7 +106,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'iron-ultimate',
     name: 'Iron Ultimate',
-    blurb: 'Win 6 Ultimate battles in a row on Hard. Any roll can cost you.',
+    blurb: 'Any roll can cost you.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 6,
@@ -115,7 +115,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'color-war-seven',
     name: 'Color War Seven',
-    blurb: 'Win 7 Color War battles in a row on Hard. Free your three first, seven times.',
+    blurb: 'Free your three first, seven times over.',
     mode: 'colorwar',
     difficulty: 'hard',
     target: 7,
@@ -124,7 +124,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'long-haul',
     name: 'The Long Haul',
-    blurb: 'Win 8 Color Rush battles in a row on Hard. Most runs end at five. Can you go further?',
+    blurb: 'Most runs end at five. Can you go further?',
     mode: 'classic',
     difficulty: 'hard',
     target: 8,
@@ -139,7 +139,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
     */
     id: 'gauntlet',
     name: 'The Gauntlet',
-    blurb: 'Win 8 Ultimate battles in a row on Hard. The toughest cup, and the only way to win the Amethyst dice.',
+    blurb: 'The toughest cup. Win it and the Amethyst dice are yours.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 8,

@@ -4,10 +4,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import type { AiDifficultyId } from '../game/ai';
 import { AI_DIFFICULTIES } from '../game/ai';
 import { MODE_ORDER, MODES, type ModeId } from '../game/modes';

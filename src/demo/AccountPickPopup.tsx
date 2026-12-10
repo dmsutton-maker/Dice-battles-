@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { PrimaryButton, SecondaryButton } from '../ui/Card';
 import { THEME, TYPE } from '../ui/theme';
@@ -8,13 +9,13 @@ import { Popup } from './Popup';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "today", "yesterday", or "4 Nov". */
+/** "today", "yesterday", or "Nov 4". */
 export function playedWhen(savedAt: number, now: number): string {
   const day = (t: number) => new Date(t).toDateString();
   if (day(savedAt) === day(now)) return 'today';
   if (day(savedAt) === day(now - 86_400_000)) return 'yesterday';
   const d = new Date(savedAt);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
 /**
@@ -55,7 +56,7 @@ export function AccountPickPopup({
             <Text style={styles.lead}>
               {state === 'failed'
                 ? "That didn't work. Nothing was changed, so you can try again."
-                : "Looks like you've played Dice Battles before on another iPhone. Pick your player to get your trophies, coins, items and friends back."}
+                : "Someone on this iCloud account has played Dice Battles before. If that's you, pick your player to get your trophies, coins, items and friends back."}
             </Text>
             {shown.map((account) => (
               <View key={account.playerId} style={styles.player}>
@@ -63,7 +64,7 @@ export function AccountPickPopup({
                   {account.name}
                 </Text>
                 <Text style={styles.stats}>
-                  {account.trophies.toLocaleString()} trophies · last played {playedWhen(account.savedAt, now)}
+                  {account.trophies.toLocaleString()} {account.trophies === 1 ? 'trophy' : 'trophies'} · last played {playedWhen(account.savedAt, now)}
                 </Text>
                 <PrimaryButton style={styles.pick} onPress={() => pick(account)}>
                   <Text style={styles.pickText}>That's me</Text>

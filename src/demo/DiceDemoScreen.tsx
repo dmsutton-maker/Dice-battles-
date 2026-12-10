@@ -25,12 +25,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { ArenaId, ARENAS } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
 import {
@@ -206,7 +206,15 @@ import { BugReportModal } from '../debug/BugReportModal';
 import { MatchmakingOverlay } from './MatchmakingOverlay';
 import { opponentDisplayName } from '../game/onlineMatch';
 import { joinWaitOver } from '../game/matchFlow';
-import { battleKindOf, paysNothing, PRACTICE_RESULT_LINE, stakesFor } from '../game/stakes';
+import {
+  battleKindOf,
+  FRIENDLY_RESULT_LINE,
+  paysNothing,
+  PRACTICE_RESULT_LINE,
+  stakesFor,
+} from '../game/stakes';
+import { plainServerError } from '../game/serverWords';
+import { useResultGuard } from './resultGuard';
 import { FORFEIT_LINE, forgetMatch, rememberMatch, settleUnfinishedMatch } from '../game/pendingMatch';
 import { FriendlyWaitOverlay } from './FriendlyWaitOverlay';
 import { rangeLabel } from '../game/rewards';
@@ -604,6 +612,8 @@ export function DiceDemoScreen() {
 
   const controlsRef = useRef<SceneControls | null>(null);
   const [phase, setPhase] = useState<Phase>('pick');
+  // Play again, Home and the difficulty chips wait a beat (resultGuard.ts).
+  const resultGuard = useResultGuard(phase === 'won' || phase === 'lost' || phase === 'tie');
   /*
     SHARE YOUR WIN (Marc, 5 Nov 2026). The board's renderer, kept from
     the Canvas so a win can photograph the board the moment it happens
@@ -777,12 +787,23 @@ export function DiceDemoScreen() {
     in the two places that pause for a pocket — the rival's rolls and the
     clock — so the two pauses cannot differ. Against a friend nothing
     pauses (pausesBattle), because the other phone does not.
+
+    NOT WHILE YOUR OWN DICE ARE IN THE AIR (10 Dec 2026). The menu used to
+    stop the rival and the clock at once while a throw already made went
+    on tumbling and was counted, so throw, menu, resume, throw won every
+    battle without the rival rolling once. Now the pause waits for the
+    dice to land: the clock and the rival run until they have.
   */
+  const [rolling, setRolling] = useState(false);
   const [battleMenu, setBattleMenu] = useState(false);
   const battleMenuRef = useRef(false);
+  /** What was left of the rival's wait when the battle last stopped. */
+  const aiWaitRef = useRef<number | null>(null);
+  /** Set by Leave battle for the one finishRound that follows it. */
+  const walkedOutRef = useRef(false);
   battleMenuRef.current = battleMenu;
   const menuKind: BattleMenuKind = friendly ? 'friend' : practice ? 'practice' : 'computer';
-  const battleLive = appActive && !(battleMenu && pausesBattle(menuKind));
+  const battleLive = appActive && !(battleMenu && pausesBattle(menuKind) && !rolling);
   /*
     THE WAITING ROOM (friendlyBattle.ts, JOIN_WAIT_MS). David, 1 Nov
     2026: "Fix the versus against friends because it doesn't connect".
@@ -1329,7 +1350,6 @@ export function DiceDemoScreen() {
   const previewRef = useRef<PreviewTarget | null>(null);
   const [showBugReport, setShowBugReport] = useState(false);
   const [rolledFaces, setRolledFaces] = useState<ColorDef[] | null>(null);
-  const [rolling, setRolling] = useState(false);
   const [units, setUnits] = useState<PrisonerUnit[]>(() =>
     makeUnits('classic', PRISONER_COLORS, null, null),
   );
@@ -1962,7 +1982,19 @@ export function DiceDemoScreen() {
       const record = notePlayed(difficultyRef.current, modeRef.current);
       setPlayed(record.played);
       setModePlayed(record.modePlayed);
-      const coins = awardCoins(outcome, difficultyRef.current);
+      /*
+        WALKING OUT PAYS NOTHING (10 Dec 2026). Leave battle is an
+        ordinary loss, and a loss pays a few coins and some experience,
+        so starting a Hard battle and leaving in the countdown was the
+        fastest way in the game to earn both: about ten seconds a go,
+        free below the trophy floor. A battle walked out of still costs
+        its trophies and ends a cup run and a winning streak; it earns no
+        coins and no experience and does not count as a battle played
+        for today's quest.
+      */
+      const walkedOut = walkedOutRef.current;
+      walkedOutRef.current = false;
+      const coins = walkedOut ? 0 : awardCoins(outcome, difficultyRef.current);
       setWallet({ ...getWallet() });
       setLastCoins(coins);
 
@@ -2048,7 +2080,7 @@ export function DiceDemoScreen() {
         return, for the same reason the coins are: a friendly battle
         against your brother fills nobody's pass.
       */
-      const xp = battleXp(outcome, difficultyRef.current);
+      const xp = walkedOut ? 0 : battleXp(outcome, difficultyRef.current);
       /*
         TODAY'S QUEST (quests.ts), counted here for the same reason: below
         the friendly-battle return, so a friendly never moves one. A
@@ -2061,6 +2093,7 @@ export function DiceDemoScreen() {
         mode: modeRef.current,
         freed: warRef.current ? warRetreatCount(warRef.current.player.id) : retreatCount(),
         splashed: splashedRef.current,
+        forfeit: walkedOut,
       });
       if (quested.state && quested.state !== getProgress().quest) {
         setQuestState(quested.state);
@@ -2503,7 +2536,11 @@ export function DiceDemoScreen() {
   // The AI opponent: fair virtual rolls on a fixed cadence while battling.
   // What a match DOES depends on the mode.
   useEffect(() => {
-    if (phase !== 'battle') return;
+    if (phase !== 'battle') {
+      // A new battle starts the rival's wait from the top.
+      aiWaitRef.current = null;
+      return;
+    }
     /*
       And not while the phone is in a pocket. A setInterval keeps firing
       through a lock screen, so the opponent used to carry on rolling —
@@ -2524,7 +2561,7 @@ export function DiceDemoScreen() {
     */
     if (friendlyRef.current) return;
     const { rollIntervalMs } = AI_DIFFICULTIES[difficulty];
-    const id = setInterval(() => {
+    const rivalRolls = () => {
       // The interval outlives the winning roll by a tick: it is cleared
       // in the effect cleanup, which runs after the commit. Without this
       // a tick landing between the player's winning settle and that
@@ -2610,8 +2647,30 @@ export function DiceDemoScreen() {
       } else {
         showCallout(`${opponentRef.current?.name} rescued a ${war.ai.label}!`, 'lookout');
       }
-    }, rollIntervalMs);
-    return () => clearInterval(id);
+    };
+    /*
+      THE RIVAL'S WAIT SURVIVES A PAUSE. This was a setInterval started
+      afresh every time the battle came back to life, so each Resume
+      handed the player a full interval before the rival's next roll, and
+      opening and closing the menu often enough meant it never rolled.
+      Now what was left of the wait when the battle stopped is what is
+      left when it starts again, the way the clock already works.
+    */
+    let dueAt = Date.now() + (aiWaitRef.current ?? rollIntervalMs);
+    aiWaitRef.current = null;
+    let id: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      id = setTimeout(() => {
+        dueAt = Date.now() + rollIntervalMs;
+        arm();
+        rivalRolls();
+      }, Math.max(0, dueAt - Date.now()));
+    };
+    arm();
+    return () => {
+      clearTimeout(id);
+      aiWaitRef.current = Math.max(0, dueAt - Date.now());
+    };
   }, [phase, battleLive, difficulty, finishRound, moveUnit, showCallout]);
 
   /*
@@ -2740,6 +2799,7 @@ export function DiceDemoScreen() {
     if (!menuShowsIn(phaseRef.current)) return;
     countdownTimers.current.forEach(clearTimeout);
     countdownTimers.current = [];
+    walkedOutRef.current = true;
     finishRound('lost');
   }, [quitToMenu, finishRound]);
 
@@ -3304,7 +3364,7 @@ export function DiceDemoScreen() {
       setBanner(null);
       const result = await answerChallenge(who, inviteId, action);
       if (!result.ok) {
-        showCallout(result.error, 'lookout');
+        showCallout(plainServerError(result.error), 'lookout');
         return;
       }
       if (action === 'accept' && result.battle) {
@@ -3360,7 +3420,7 @@ export function DiceDemoScreen() {
     if (!result.ok) {
       setRematchWait(null);
       rematchWaitRef.current = null;
-      showCallout(result.error, 'lookout');
+      showCallout(plainServerError(result.error), 'lookout');
       return;
     }
     if (result.battle) {
@@ -3665,10 +3725,13 @@ export function DiceDemoScreen() {
   const paidLines = (delta: string) =>
     practice ? (
       <Text style={styles.trophyLine}>{PRACTICE_RESULT_LINE}</Text>
+    ) : rematch?.kind === 'friend' ? (
+      // A friendly moves nothing, so "+0 trophies" would be noise.
+      <Text style={styles.trophyLine}>{FRIENDLY_RESULT_LINE}</Text>
     ) : (
       <>
         <Text style={styles.trophyLine}>
-          {delta} trophies → {trophies}
+          {delta} {lastDelta !== null && Math.abs(lastDelta) === 1 ? 'trophy' : 'trophies'} → {trophies}
         </Text>
         <Text style={[styles.coinLine, styles.onGlass]}>
           +{lastCoins} coins → {wallet.coins}
@@ -3736,16 +3799,16 @@ export function DiceDemoScreen() {
   const roundOverButtons = (between: React.ReactNode = null) => (
     <View style={styles.endButtons}>
       {rematch ? (
-        <Pressable style={styles.playAgainButton} onPress={() => void askForRematch()}>
+        <Pressable style={styles.playAgainButton} onPress={resultGuard(() => void askForRematch())}>
           <Text style={styles.playAgainText}>{rematchButtonLabel(rematch.opponentName)}</Text>
         </Pressable>
       ) : (
-        <Pressable style={styles.playAgainButton} onPress={() => startCountdown('again')}>
+        <Pressable style={styles.playAgainButton} onPress={resultGuard(() => startCountdown('again'))}>
           <Text style={styles.playAgainText}>Play again</Text>
         </Pressable>
       )}
       {between}
-      <Pressable style={styles.homeButton} onPress={quitToMenu}>
+      <Pressable style={styles.homeButton} onPress={resultGuard(quitToMenu)}>
         <Text style={styles.homeText}>Home</Text>
       </Pressable>
     </View>
@@ -4054,7 +4117,7 @@ export function DiceDemoScreen() {
               </>
             ) : (
               <Text style={styles.hint}>
-                {rolling ? 'Rolling…' : 'Tap to roll, flick to throw'}
+                {rolling ? 'Rolling…' : 'Tap to roll, swipe to throw'}
               </Text>
             )}
           </View>
@@ -4166,12 +4229,12 @@ export function DiceDemoScreen() {
           )}
           <Text style={[styles.overlayBody, styles.onGlass]}>
             {MODES[mode].name} victory!{'\n'}
-            You {playerScore} — {opponent.name} {aiScore}.
+            You {playerScore}, {opponent.name} {aiScore}.
           </Text>
           <View style={styles.roundOverPicker}>
             <DifficultyPicker
               difficulty={difficulty}
-              onDifficulty={pickDifficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
               hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
               stakes={stakesLine}
             />
@@ -4202,7 +4265,7 @@ export function DiceDemoScreen() {
           <View style={styles.roundOverPicker}>
             <DifficultyPicker
               difficulty={difficulty}
-              onDifficulty={pickDifficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
               hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
               stakes={stakesLine}
             />
@@ -4275,7 +4338,7 @@ export function DiceDemoScreen() {
           onAnswer={(id, action) => void answerBattle(id, action)}
           onChallenge={async (friend, m, d) => {
             const result = await sendChallenge(me, friend.playerId, m, d);
-            if (!result.ok) return result.error;
+            if (!result.ok) return plainServerError(result.error);
             /*
               Shown straight away rather than waiting for the next poll.
               Five seconds of a screen that looks like nothing happened
@@ -4701,7 +4764,8 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Rate Dice Battles</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  Enjoying it? A rating on the App Store helps other families find the game.
+                  Enjoying it? A rating on {Platform.OS === 'android' ? 'Google Play' : 'the App Store'} helps
+                  other families find the game.
                 </Text>
               </View>
             </Pressable>
@@ -4729,7 +4793,7 @@ export function DiceDemoScreen() {
             </View>
             <View style={styles.settingsDividerLine} />
             <Text style={styles.settingsStats}>
-              {trophies} trophies{'\n'}Easy ×{wins.easy}   Medium ×
+              {trophies} {trophies === 1 ? 'trophy' : 'trophies'}{'\n'}Easy ×{wins.easy}   Medium ×
               {wins.medium}   Hard ×{wins.hard}
             </Text>
             {/*
@@ -4865,7 +4929,7 @@ export function DiceDemoScreen() {
           <View style={styles.roundOverPicker}>
             <DifficultyPicker
               difficulty={difficulty}
-              onDifficulty={pickDifficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
               hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
               stakes={stakesLine}
             />

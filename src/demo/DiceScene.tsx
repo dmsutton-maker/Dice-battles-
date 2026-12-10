@@ -413,7 +413,25 @@ export function DiceScene({
         onMoatSink?.();
       }
       const respawn = () => {
-        const [startX, startY, startZ] = DIE_START_POSITIONS[i];
+        /*
+          Back on its own start spot, unless the other die is lying on
+          it. Then it was put down INSIDE that die, and the two were
+          thrown apart at full speed: about one fished-out die in ten,
+          and it looked like the dice exploding for no reason. It takes
+          whichever start spot is furthest from the other dice instead.
+        */
+        const clearOf = ([x, , z]: [number, number, number]) =>
+          Math.min(
+            ...diceBodies
+              .filter((other) => other !== body)
+              .map((other) => Math.hypot(other.position.x - x, other.position.z - z)),
+            Infinity,
+          );
+        const own = DIE_START_POSITIONS[i];
+        const [startX, startY, startZ] =
+          clearOf(own) >= TUNING.dieSize * 1.5
+            ? own
+            : DIE_START_POSITIONS.reduce((best, spot) => (clearOf(spot) > clearOf(best) ? spot : best), own);
         // Placed back on the board rather than dropped: a die fished out
         // of the moat has already cost the player the sinking animation, so
         // it settles almost at once instead of bouncing around again.
@@ -549,7 +567,12 @@ export function DiceScene({
         freezeDice(diceBodies);
         onSettled(
           readFaces(diceBodies),
-          diceBodies.map((b) => ({ x: b.position.x, z: b.position.z })),
+          // Left to right, the order readFaces gives the colours in. They
+          // used to go out in body order, so when the dice had crossed,
+          // the target spot credited the wrong die (10 Dec 2026).
+          [...diceBodies]
+            .sort((a, b) => a.position.x - b.position.x)
+            .map((b) => ({ x: b.position.x, z: b.position.z })),
         );
         // Nothing is thrown for a touch that arrived mid-roll: the next
         // roll is the next deliberate touch (throwAll above).

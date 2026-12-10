@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isAndroid } from '../game/platform';
-import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { Card } from '../ui/Card';
 import { Confirm, Tell } from '../ui/Confirm';
 import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
@@ -100,7 +101,9 @@ export function MoneyShelf({
       onBought?.();
       setTold({
         title: result.tester ? 'Tester mode' : 'Thank you!',
-        body: product.coins
+        body: product.thanks
+          ? `${product.thanks}${result.tester ? ' (free)' : ''}`
+          : product.coins
           ? `${product.coins.toLocaleString()} coins added to your wallet${result.tester ? ', free' : ''}.`
           : `${product.name} is yours.`,
       });
@@ -134,7 +137,7 @@ export function MoneyShelf({
         : {
             title: 'Nothing to restore',
             body: result.ok
-              ? `This ${isAndroid() ? 'Google' : 'Apple'} account hasn't bought anything in the game yet.`
+              ? `Nothing new to bring back. Anything this ${isAndroid() ? 'Google' : 'Apple'} account bought is already here. Coin packs can't be restored.`
               : "We couldn't reach the shop. Try again in a minute.",
           },
     );
@@ -200,10 +203,10 @@ export function MoneyShelf({
     return (
       <>
       <Card style={styles.notYet} drop={0} background={THEME.sunk}>
-        <Text style={styles.notYetTitle}>Not on this phone yet</Text>
+        <Text style={styles.notYetTitle}>The shop is closed right now</Text>
         <Text style={styles.notYetBody}>
-          You need a newer version of the game to buy things. You can
-          still earn everything above by playing.
+          We couldn&apos;t reach the store. Check your internet and try again
+          in a bit. You can still earn everything above by playing.
         </Text>
       </Card>
       {comingLater}
