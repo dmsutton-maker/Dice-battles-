@@ -100,7 +100,9 @@ player-facing sentence reworded: contractions, no long dashes, American
 usage; the restore button is "Restore purchases") as `067e6d7b`,
 v1.189.0 (the lettering, the score-sheet Records, trimmed menus, the
 pause and walk-out cheats closed, ladder items kept, split-screen
-touches) as `6972db7b`, all runtime 4.0.0. To go back to the
+touches) as `6972db7b`, v1.190.0 (no white card behind the studio's
+logo on the loading screen; the reversed ship) as `a6841369`, all
+runtime 4.0.0. To go back to the
 old look: `eas update:republish` of group `6149c83b` (v1.183.0).
 
 David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
