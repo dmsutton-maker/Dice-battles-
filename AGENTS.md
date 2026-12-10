@@ -387,6 +387,23 @@ reach Expo and TestFlight without him having to ask each time.
 - Marc (David's son) is directing the work from v1.5.0 onward; David owns
   the game and made every request before that.
 
+## GitHub Actions minutes: keep 10% free for LeaseDash
+
+David, 10 Dec 2026 (passed on by the LeaseDash session): the
+dmsutton-maker account's 2,000 free GitHub Actions minutes a month are
+shared by every repo on it (macOS runners count 10x), and LeaseDash needs
+room for emergency updates. **Always leave at least 10% (200 minutes) of
+the month unused.** When the account is near that line, do not run any
+GitHub Actions workflow for Dice Battles (CI, deploys, scheduled jobs,
+`google-play.yml`) unless David says it is urgent. Minutes reset on the
+1st. A GitHub spending budget, if David adds one, lifts this.
+
+Dice Battles itself uses almost none: its one workflow,
+`.github/workflows/google-play.yml`, runs only when started by hand
+(`workflow_dispatch`, ubuntu, about a minute each). Nothing here runs on
+a schedule or on every push. Keep it that way: a new workflow that runs
+on its own needs David's yes first, because it spends LeaseDash's margin.
+
 ## Where the work comes from
 
 **Live at https://papershipstudio.com** (also dice-battles-hq.vercel.app,
