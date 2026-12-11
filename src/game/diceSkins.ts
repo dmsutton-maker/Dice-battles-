@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -465,6 +465,46 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'snowglobe',
     pass: true,
     effect: 'snowglobe',
+  },
+  /*
+    THE THUNDER DICE (built 11 Dec 2026): the level 12 Gold die of the
+    season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md). A
+    storm: cloud in two greys heaped on the corners and banked along
+    the edges, forks of lightning through the dark between them
+    (paintThunder.ts). The forks crackle on the shell while it rolls
+    and flash once where it lands (thunderGlow.ts), and a grey cloud
+    puffs out round its foot (diceThunder.ts).
+
+    Dark storm-cloud slate, 77 ΔLab from the nearest face (Purple). The
+    lightning is white-blue, never yellow.
+  */
+  {
+    id: 'thunder',
+    name: 'Thunder',
+    body: '#2e3448',
+    pattern: 'thunder',
+    pass: true,
+    effect: 'thunder',
+  },
+  /*
+    THE BUTTERFLY DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    Eight butterflies resting on a dusky wing, one on every corner, four
+    rose and four aqua, each with its wings spread over the two edges
+    that meet there (paintButterfly.ts, butterflyWing.ts). Wing dust
+    comes off it as it rolls, and where it lands two butterflies lift
+    off, flutter up and away, and fade (diceButterfly.ts).
+
+    Dusky plum, 69 ΔLab from the nearest face (Purple, which is far
+    paler). The butterflies are rose and aqua, the two hues no face has.
+  */
+  {
+    id: 'butterfly',
+    name: 'Butterfly',
+    body: '#3a2a4a',
+    pattern: 'butterfly',
+    pass: true,
+    effect: 'butterfly',
   },
 
   /*

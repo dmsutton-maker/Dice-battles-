@@ -55,7 +55,8 @@ const smooth = (e0: number, e1: number, x: number): number => {
  * sea, below zero on the land, in world units (near enough; the edge is
  * wobbled so that it is not a ruled line). The sea's shader works the
  * same sum out for every pixel, so this and SEA_COAST_GLSL in
- * lighthouseLife.tsx must be changed together; a test compares them.
+ * lighthouseLife.tsx must be changed together; a test compares the
+ * numbers in the two.
  */
 export function shoreDistance(x: number, z: number): number {
   // The point: a round-ended strip, widening toward the retreat.

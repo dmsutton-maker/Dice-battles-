@@ -1,5 +1,7 @@
 import { DiceSkin } from '../game/diceSkins';
 import { cardSquare, neonTubesAt, PatternId, sheetToCube, shellSampler, SMOOTH_EDGES, squareJob } from './patterns';
+import { paintThunderCard } from './paintThunder';
+import { paintButterflyCard } from './paintButterfly';
 
 /**
  * A picture of a dice skin for the Store and the Inventory.
@@ -219,6 +221,8 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'neon') paintNeon(rgb);
         if (skin.effect === 'gingerbread') paintGingerbread(rgb);
         if (skin.effect === 'snowglobe') paintSnowGlobe(rgb);
+        if (skin.effect === 'thunder') paintThunderCard(rgb);
+        if (skin.effect === 'butterfly') paintButterflyCard(rgb);
       }
       cache.set(skin.id, encodePng(rgb, size, size));
       for (const listener of listeners) {

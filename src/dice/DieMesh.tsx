@@ -19,6 +19,7 @@ import { FISH_TICK, swimmingFishMaterials } from './fishSwim';
 import { PULSE_TICK, pulsingCircuitMaterials } from './circuitPulse';
 import { glowingNeonMaterials, NEON_TICK } from './neonGlow';
 import { flowingOceanMaterials, OCEAN_TICK } from './oceanFlow';
+import { glowingThunderMaterials, THUNDER_TICK } from './thunderGlow';
 import { useSceneryTick } from '../arena/sceneryClock';
 
 /*
@@ -147,6 +148,9 @@ export const DieMesh = forwardRef<
     // the sea coloured by the GPU with the clock added (oceanFlow.ts).
     // 4 Nov 2026.
     if (pattern === 'ocean') return flowingOceanMaterials(shade);
+    // The Thunder dice crackle: the storm painted once, its forks of
+    // lightning lit by the GPU (thunderGlow.ts). 11 Dec 2026.
+    if (pattern === 'thunder') return glowingThunderMaterials(shade, bodyColor);
     return createDieFaceTextures(pattern, bodyColor, patternInk ?? bodyColor).map(
       // A colour painter ignores the ink; a mask painter cannot do
       // without one.
@@ -156,7 +160,7 @@ export const DieMesh = forwardRef<
   // The board's own clock moves the fish, the pulses, the neon and the
   // sea, so they run while the board draws and hold still when it stops,
   // like the water and the torches.
-  useSceneryTick(pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : null);
+  useSceneryTick(pattern === 'thunder' ? THUNDER_TICK : pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : null);
   // Unlit stickers with toneMapped:false — the face color IS the game
   // signal, so it must render as the exact palette hex from every angle and
   // must bypass the scene's tone mapping curve. This lets the rest of the

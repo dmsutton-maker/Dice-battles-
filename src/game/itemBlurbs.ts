@@ -76,6 +76,8 @@ export const DIE_BLURBS: Record<string, string> = {
   moon: 'A silver moon and stars in the night.',
   gingerbread: 'Iced gingerbread, with a puff of sugar.',
   snowglobe: 'A snow globe village, shaken every roll.',
+  thunder: 'Storm clouds with crackling lightning.',
+  butterfly: 'Butterfly wings, and two fly away.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',

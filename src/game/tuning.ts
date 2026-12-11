@@ -463,6 +463,71 @@ export const TUNING = {
     bubbles: 9,
   },
   /**
+   * The Thunder dice (diceThunder.ts, thunderGlow.ts), built 11 Dec 2026
+   * for the season "Rumble & Rain": lightning that crackles along the
+   * forks painted on the shell while a die rolls, one flash on every
+   * fork where it lands, and a small grey cloud that puffs out round
+   * its foot. Looks only.
+   */
+  thunder: {
+    particles: 200,
+    /** Strikes a second along each fork while a die rolls. */
+    strikesPerSecond: 2.6,
+    /** The share of a strike the light spends running from a fork's root to its tips. */
+    runShare: 0.2,
+    /** How fast a struck fork fades: bigger is sooner (6 is all but gone by half a strike). */
+    fade: 6,
+    /** How many of a rolling die's strikes fire, 0 to 1: the misses make it crackle rather than tick. */
+    rollChance: 0.8,
+    /** The same for a die at rest, and how bright those strikes are: a rare, faint flicker. */
+    idleChance: 0.07,
+    idleGain: 0.45,
+    /** Seconds for the crackle to come up when a die starts rolling, and to die away when it stops. */
+    riseSeconds: 0.12,
+    calmSeconds: 0.5,
+    /** How much light a strike adds round a fork, and how white it turns the fork itself. */
+    glowGain: 0.5,
+    coreGain: 0.9,
+    /** The flash where a die lands: seconds to fade, and how far it lifts the whole cloud. */
+    flareSeconds: 0.6,
+    cloudLift: 0.035,
+    /** Dark puffs in the grey cloud round the foot of a die that lands, and pale ones riding on them. */
+    puffCount: 26,
+    puffLit: 10,
+    /** Puffs of cloud left on the water when a die goes under. */
+    sinkPuffs: 7,
+  },
+  /**
+   * The Butterfly dice (diceButterfly.ts), the free-row die of the
+   * season "Wind & Wings", 11 Dec 2026: a shimmer of wing dust off a
+   * tumbling die, a puff of it where one lands, and two butterflies
+   * that lift off the die there, flutter up and away, and fade. Looks
+   * only, like the rest.
+   */
+  butterfly: {
+    particles: 440,
+    /** Grains of wing dust a second off a tumbling die. */
+    dustRate: 150,
+    /** The speed, in world units a second, at which a die sheds its full share of dust; slower, less. */
+    dustFullSpeed: 2.5,
+    /** Grains in the puff of dust round a die where it lands. */
+    puffCount: 22,
+    /** Butterflies that lift off each die where it lands. */
+    flyers: 2,
+    /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). */
+    wing: 0.33,
+    /** Seconds a butterfly flies before it has faded away. */
+    flightSeconds: 2.1,
+    /** How fast it leaves the die, in world units a second. */
+    flightSpeed: 1.25,
+    /** How high it climbs above where it left, in world units. */
+    flightClimb: 1.5,
+    /** Wing beats a second. */
+    wingBeat: 6.5,
+    /** Grains of dust that float off when a die goes under. */
+    farewell: 8,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

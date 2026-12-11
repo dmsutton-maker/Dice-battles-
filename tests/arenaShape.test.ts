@@ -1359,8 +1359,14 @@ suite('arenas · the floor is not cut in half', () => {
       // lamplight outside.
       icedBiscuit: [3335081257, 1706511981],
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
-      // Butterfly House (Wind & Wings): pinned on 11 Dec 2026.
-      ironGlass: [660505093, 494497616],
+      // Lighthouse Point, pinned 11 Dec 2026 after it was looked at in the arena preview: weathered pier planks with a worn compass rose, wind-combed turf outside.
+      whitewash: [1994359646, 386571343],
+      // Butterfly House (Wind & Wings), pinned 11 Dec 2026 after it was
+      // looked at in the arena preview: eight-sided terracotta tiles with
+      // pale squares at their corners, three oblongs of roof light lying
+      // on them, green in the joints at the edges; low planting with
+      // daisies outside.
+      ironGlass: [4217190879, 4143615506],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

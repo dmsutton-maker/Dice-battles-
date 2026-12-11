@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { TUNING } from '../game/tuning';
 import { Instanced, Placement } from './Instanced';
 import { HARBOUR_LAMP, LAMP, POINT_END_Z, POINT_HALF_WIDTH, shoreDistance, SPUR } from './lighthousePlace';
 import { useSceneryTick } from './sceneryClock';
@@ -24,8 +25,8 @@ import { ARENA_THEMES } from './themeData';
  *   It passes over the board once every seven seconds, and the lamp's
  *   halo swells as it comes round. That is the "warm pulse".
  * - The lightning is light on the water, from beyond the top of the
- *   frame, rising in a tenth of a second and dying away over two: slow
- *   enough for twenty frames a second, and nothing flashes white.
+ *   frame, rising over a quarter of a second and dying away over two:
+ *   slow enough for twenty frames a second, and nothing flashes white.
  * - The gulls keep over the strips and the sea, never over the tray.
  *
  * Everything moves on scenery ticks that allocate nothing
@@ -40,17 +41,20 @@ const jit = (i: number, k: number): number => {
 
 /* ── the swell ────────────────────────────────────────────────────── */
 
-/** Radians of wave per unit of distance from the shore, and per second. */
-const SWELL_K = 3.3;
-const SWELL_W = 0.66;
+/** Radians of wave per unit of distance, and per second. */
+const SWELL_K = 4.2;
+const SWELL_W = 0.72;
+/** The way the swell runs: in from the open sea beyond the far wall, a little across. */
+const SWELL_DIR: readonly [number, number] = [0.24, 0.97];
 
 /**
- * Where the swell is in its cycle at a spot on the shore: 0 as a crest
- * arrives. The shader works out the same sum, so the spray goes up
- * where and when the water goes white.
+ * Where the swell is in its cycle at a spot: 0 as a crest arrives. The
+ * shader works out the same sum, so the spray goes up where and when
+ * the water goes white.
  */
 function swellTurn(x: number, z: number, t: number): number {
-  const phase = t * SWELL_W + 0.9 * Math.sin(x * 0.7 + 1.3) + 0.7 * Math.sin(z * 0.9 - x * 0.4);
+  const phase =
+    t * SWELL_W - SWELL_K * (x * SWELL_DIR[0] + z * SWELL_DIR[1]) + 0.9 * Math.sin(x * 0.7 + 1.3) + 0.7 * Math.sin(z * 0.9 - x * 0.4);
   const turn = phase / (Math.PI * 2);
   return turn - Math.floor(turn);
 }
@@ -60,7 +64,7 @@ function swellTurn(x: number, z: number, t: number): number {
 const FLASH_EVERY = 27;
 
 function pulse(d: number): number {
-  return d < 0 ? 0 : (1 - Math.exp(-d * 9)) * Math.exp(-d * 2.4);
+  return d < 0 ? 0 : (1 - Math.exp(-d * 4.5)) * Math.exp(-d * 2.4);
 }
 
 /** How bright the far-off lightning is at `t`, 0 to 1: a soft double flicker now and then. */
@@ -68,7 +72,7 @@ export function lightningAt(t: number): number {
   const k = Math.floor(t / FLASH_EVERY);
   const dt = t - (k * FLASH_EVERY + 4 + jit(k, 3) * 15);
   if (dt < 0 || dt > 3.2) return 0;
-  return Math.min(1, (pulse(dt) + 0.55 * pulse(dt - 0.6)) * 1.6);
+  return Math.min(1, (pulse(dt) + 0.55 * pulse(dt - 0.6)) * 1.9);
 }
 
 /** Where along the horizon this flash is. */
@@ -82,7 +86,7 @@ function lightningX(t: number): number {
 const IN_THE_SEA: [number, number, number][] = ARENA_THEMES.lighthouse.props
   .filter((p) => shoreDistance(p.x, p.z) > 0.15)
   .slice(0, 6)
-  .map((p) => [p.x, p.z, (p.kind === 'buoy' ? 0.2 : 0.4) * (p.scale ?? 1)]);
+  .map((p) => [p.x, p.z, (p.kind === 'buoy' ? 0.13 : 0.3) * (p.scale ?? 1)]);
 
 const quad = (x0: number, x1: number, z0: number, z1: number): number[] => [
   x0, 0, z0, x0, 0, z1, x1, 0, z1,
@@ -142,58 +146,71 @@ const SEA_FRAGMENT = `
     return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), f.x),
                mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), f.x), f.y);
   }
+  // Two octaves, the second turned, so nothing lines up with the axes.
+  float cloud(vec2 p) {
+    return vnoise(p) * 0.62 + vnoise(mat2(0.8, -0.6, 0.6, 0.8) * p * 2.07 + 3.7) * 0.38;
+  }
   ${SEA_COAST_GLSL}
 
   void main() {
     vec2 p = vP;
     float t = uTime;
     float d = shore(p);
+    if (d < -0.2) discard;
     // The rocks that stand in the water turn the swell as the shore does.
     for (int i = 0; i < 6; i++) {
       float r = length(p - uRocks[i].xy) - uRocks[i].z;
       float h = clamp(0.5 + 0.5 * (r - d) / 0.3, 0.0, 1.0);
       d = mix(r, d, h) - 0.3 * h * (1.0 - h);
     }
-    if (d < -0.2) discard;
 
-    // Pale and green over the shelf, slate further out, mottled by the chop.
-    float chop = vnoise(p * 1.4 + vec2(t * 0.05, -t * 0.08));
-    float fine = vnoise(p * 4.3 - vec2(t * 0.09, t * 0.05) + 5.0);
-    vec3 col = mix(uDeep, uShelf, smoothstep(2.0, 0.0, d) * 0.8 + (chop - 0.5) * 0.35);
+    // Slate water, a little paler and greener over the shelf, mottled by the chop.
+    float chop = cloud(p * 0.9 + vec2(t * 0.04, -t * 0.06));
+    float fine = cloud(p * 2.6 - vec2(t * 0.08, t * 0.05) + 5.0);
+    vec3 col = mix(uDeep, uShelf, clamp(smoothstep(1.7, 0.0, d) * 0.55 + (chop - 0.5) * 0.7, 0.0, 1.0));
     col *= 0.9 + 0.2 * fine;
 
     // The swell: crests running in to the shore, each with a sharp
     // front and foam trailing off behind it, in broken lengths.
-    float bend = 0.9 * sin(p.x * 0.7 + 1.3) + 0.7 * sin(p.y * 0.9 - p.x * 0.4);
-    float turn = fract((d * ${SWELL_K.toFixed(2)} + t * ${SWELL_W.toFixed(2)} + bend) / 6.2832);
-    float crest = smoothstep(0.0, 0.035, turn) * pow(1.0 - smoothstep(0.035, 0.42, turn), 2.0);
-    float length_ = smoothstep(0.3, 0.62, vnoise(p * vec2(0.9, 0.7) + vec2(3.0, t * 0.04)));
-    float near = smoothstep(2.4, 0.35, d);
-    col *= 1.0 - 0.16 * smoothstep(0.6, 0.98, turn);
-    col = mix(col, uFoam, crest * length_ * (0.2 + 0.72 * near) * (0.75 + 0.25 * fine));
-    // A second, smaller set across the first, so the water is not ruled.
-    float turn2 = fract((d * 6.1 + (p.x + p.y) * 0.8 + t * 0.9) / 6.2832);
-    col = mix(col, uFoam, smoothstep(0.0, 0.05, turn2) * (1.0 - smoothstep(0.05, 0.22, turn2)) * 0.1 * chop);
+    // They come in from the open sea, and only swing to face the
+    // rocks in the last stride, as a real swell does on a point.
+    float open_ = 0.9 * sin(p.x * 0.7 + 1.3) + 0.7 * sin(p.y * 0.9 - p.x * 0.4)
+      - ${SWELL_K.toFixed(2)} * dot(p, vec2(${SWELL_DIR[0].toFixed(2)}, ${SWELL_DIR[1].toFixed(2)}));
+    float wrap = smoothstep(0.9, 0.0, d);
+    float phase = open_ + wrap * d * 3.0 + (chop - 0.5) * 1.2;
+    float turn = fract((phase + t * ${SWELL_W.toFixed(2)}) / 6.2832);
+    float crest = smoothstep(0.0, 0.03, turn) * pow(1.0 - smoothstep(0.03, 0.3, turn), 2.0);
+    float run = smoothstep(0.34, 0.6, vnoise(p * vec2(0.8, 0.65) + vec2(3.0, t * 0.03)));
+    float near = smoothstep(2.2, 0.3, d);
+    // The back of each wave is darker, its face a little lighter.
+    col *= 1.0 - 0.2 * smoothstep(0.55, 0.97, turn);
+    col = mix(col, uShelf, smoothstep(0.3, 0.03, turn) * 0.3);
+    col = mix(col, uFoam, crest * run * (0.3 + 0.65 * near));
 
-    // Surf: where a crest has just reached the rocks the white runs
-    // further out, then draws back. Lace in it, and spent foam beyond.
-    float arrived = fract((t * ${SWELL_W.toFixed(2)} + bend) / 6.2832);
-    float surge = smoothstep(0.0, 0.06, arrived) * pow(1.0 - arrived, 2.0);
-    float reach = 0.1 + 0.36 * surge + 0.08 * chop;
-    float lace = smoothstep(0.22, 0.62, vnoise(p * 7.5 + vec2(t * 0.22, -t * 0.1)));
-    float surf = 1.0 - smoothstep(reach * 0.4, reach, d);
-    col = mix(col, uFoam, surf * (0.6 + 0.4 * lace));
-    float spent = smoothstep(0.5, 0.8, vnoise(p * 2.3 + vec2(-t * 0.06, t * 0.03) + 9.0)) * smoothstep(1.5, 0.25, d);
-    col = mix(col, uFoam, spent * lace * 0.4);
+    // Surf on the rocks: where a crest has just come in the white runs
+    // further out and then draws back, and some reaches of the shore
+    // take more of it than others. Lace in it; spent foam beyond.
+    float arrived = fract((open_ + t * ${SWELL_W.toFixed(2)}) / 6.2832);
+    float surge = smoothstep(0.0, 0.05, arrived) * pow(1.0 - arrived, 2.0);
+    float open = smoothstep(0.2, 0.75, 0.5 + 0.3 * sin(p.x * 1.3 + p.y * 0.8 + 2.0) + 0.2 * sin(p.y * 2.1 - p.x * 0.7));
+    float reach = 0.012 + open * (0.05 + 0.34 * surge);
+    float lace = smoothstep(0.3, 0.7, cloud(p * 3.4 + vec2(t * 0.16, -t * 0.08)));
+    float surf = 1.0 - smoothstep(reach * 0.35, reach, d);
+    col = mix(col, uFoam, surf * (0.7 + 0.3 * lace));
+    float spent = smoothstep(1.3, 0.2, d) * smoothstep(0.52, 0.78, vnoise(p * 2.1 + vec2(-t * 0.05, t * 0.03) + 9.0));
+    col = mix(col, uFoam, spent * lace * 0.32);
+    // White horses out in the open water: it is blowing.
+    float caps = smoothstep(0.7, 0.78, vnoise(p * 2.6 + vec2(t * 0.11, t * 0.07) + 21.0)) * smoothstep(0.45, 0.7, fine);
+    col = mix(col, uFoam, caps * smoothstep(0.5, 1.4, d) * 0.5);
 
     // Lightning far out: light on the water, strongest toward the horizon.
     float far = smoothstep(-6.0, -11.5, p.y);
-    col += vec3(0.6, 0.74, 1.0) * uFlash * (0.18 + 0.5 * far) * exp(-abs(p.x - uFlashX) * 0.11) * (0.7 + 0.5 * crest);
+    col += vec3(0.6, 0.74, 1.0) * uFlash * (0.05 + 0.62 * far) * exp(-abs(p.x - uFlashX) * 0.11) * (0.7 + 0.5 * crest);
 
     // The rim of the land: wet rock, darker than the turf above it.
-    float land = 1.0 - smoothstep(-0.05, 0.0, d);
-    col = mix(col, uWet * (0.85 + 0.3 * fine), land);
-    float alpha = mix(1.0, smoothstep(-0.2, -0.07, d) * 0.9, land);
+    float land = 1.0 - smoothstep(-0.04, 0.0, d);
+    col = mix(col, uWet * (0.8 + 0.4 * fine), land);
+    float alpha = mix(1.0, smoothstep(-0.2, -0.08, d) * 0.92, land);
 
     gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
@@ -211,10 +228,10 @@ function Sea() {
         uTime: { value: 0 },
         uFlash: { value: 0 },
         uFlashX: { value: 0 },
-        uDeep: { value: new THREE.Color('#3f6475') },
-        uShelf: { value: new THREE.Color('#7fb0a8') },
+        uDeep: { value: new THREE.Color('#394b55') },
+        uShelf: { value: new THREE.Color('#62858a') },
         uFoam: { value: new THREE.Color('#f3f8f6') },
-        uWet: { value: new THREE.Color('#474d52') },
+        uWet: { value: new THREE.Color('#3e444a') },
         uRocks: {
           value: Array.from({ length: 6 }, (_, i) => {
             const r = IN_THE_SEA[i];
@@ -352,7 +369,7 @@ function Spray() {
 /** Seconds for the lamp to turn once. It has two beams, so one crosses the board in half this. */
 export const BEAM_TURN = 14;
 const BEAM_LENGTH = 9.6;
-const BEAM_WIDTH = 3.3;
+const BEAM_WIDTH = 2.5;
 
 /** A soft round glow, white, fading from the middle. */
 function glowTexture(): THREE.Texture {
@@ -387,7 +404,7 @@ function beamTexture(): THREE.Texture {
         const v = Math.abs((y / (h - 1)) * 2 - 1);
         const half = 0.05 + 0.92 * u;
         const across = 1 - Math.min(1, Math.max(0, (v - half * 0.25) / (half * 0.75)));
-        const along = Math.pow(1 - u, 1.5) * Math.min(1, u / 0.03);
+        const along = Math.pow(1 - u, 1.25) * Math.min(1, u / 0.03);
         const a = across * across * (3 - 2 * across) * along;
         data.set([255, 255, 255, Math.round(a * 255)], (y * w + x) * 4);
       }
@@ -410,11 +427,12 @@ function Beam() {
   const small = useRef<THREE.MeshBasicMaterial | null>(null);
   const tick = useMemo(
     () => (t: number) => {
-      const a = (t / BEAM_TURN) * Math.PI * 2;
+      // It starts where a still picture of the board shows it best: just coming on to the far end.
+      const a = (t / BEAM_TURN) * Math.PI * 2 + 2.24;
       if (turn.current) turn.current.rotation.y = a;
       // The halo swells as either beam comes round to the board.
       const c = Math.cos(a - TO_BOARD);
-      if (halo.current) halo.current.opacity = 0.34 + 0.4 * Math.pow(c * c, 6);
+      if (halo.current) halo.current.opacity = 0.3 + 0.45 * Math.pow(c * c, 6);
       // The harbour light keeps its own slow time: on, on, off.
       const s = Math.sin(t * 0.9) * 0.5 + 0.5;
       if (small.current) small.current.opacity = 0.12 + 0.4 * s * s * (3 - 2 * s);
@@ -433,10 +451,10 @@ function Beam() {
             <mesh position={[BEAM_LENGTH / 2 + 0.16, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
               <planeGeometry args={[BEAM_LENGTH, BEAM_WIDTH]} />
               <meshBasicMaterial
-                color="#ffefc0"
+                color="#ffdc96"
                 map={beam}
                 transparent
-                opacity={0.42}
+                opacity={0.72}
                 depthWrite={false}
                 blending={THREE.AdditiveBlending}
                 side={THREE.DoubleSide}
@@ -446,7 +464,7 @@ function Beam() {
         ))}
       </group>
       <mesh position={[LAMP[0], LAMP[1] + 0.03, LAMP[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
-        <planeGeometry args={[1.9, 1.9]} />
+        <planeGeometry args={[1.25, 1.25]} />
         <meshBasicMaterial ref={halo} color="#ffe9a8" map={glow} transparent opacity={0.4} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <mesh position={[HARBOUR_LAMP[0], HARBOUR_LAMP[1] + 0.02, HARBOUR_LAMP[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
@@ -464,12 +482,28 @@ function Beam() {
  * wall. `ax` and `az` are how far it slides about its place. The last
  * two are sitting down: one on the pots, one on a rock in the sea.
  */
-const GULLS: { x: number; y: number; z: number; ax: number; az: number; sits?: true }[] = [
-  { x: -3.2, y: 1.78, z: -1.5, ax: 0.07, az: 0.75 },
-  { x: 3.22, y: 1.7, z: 1.1, ax: 0.07, az: 0.9 },
-  { x: 1.6, y: 0.95, z: -8.15, ax: 0.9, az: 0.22 },
-  { x: -1.2, y: 0.8, z: -8.5, ax: 0.75, az: 0.2 },
+export const GULLS: { x: number; y: number; z: number; ax: number; az: number; sits?: true }[] = [
+  { x: -3.0, y: 1.72, z: -2.2, ax: 0.05, az: 0.8 },
+  { x: 3.0, y: 1.68, z: -0.9, ax: 0.05, az: 0.8 },
+  { x: 2.0, y: 0.95, z: -8.2, ax: 0.6, az: 0.2 },
+  { x: -0.9, y: 0.8, z: -8.45, ax: 0.8, az: 0.18 },
+  ...perches(),
 ];
+
+/** The two that are sitting: found from the theme's props, so they move if the props do. */
+function perches(): { x: number; y: number; z: number; ax: number; az: number; sits: true }[] {
+  const props = ARENA_THEMES.lighthouse.props;
+  const pots = props.find((p) => p.kind === 'creels' && p.x > 0);
+  const rock = props.find((p) => p.kind === 'seaRock' && p.z < -8 && Math.abs(p.x) < 3.5 && p.x > 0);
+  const out: { x: number; y: number; z: number; ax: number; az: number; sits: true }[] = [];
+  if (pots) out.push({ x: pots.x + 0.03, y: 0.6 * (pots.scale ?? 1), z: pots.z + 0.02, ax: 0, az: 0, sits: true });
+  if (rock) out.push({ x: rock.x, y: 0.47 * (rock.scale ?? 1), z: rock.z, ax: 0, az: 0, sits: true });
+  return out;
+}
+
+/** How big a gull is drawn, and how far a wing tip reaches from its middle at that size. */
+const GULL_SCALE = 1.1;
+export const GULL_REACH = 0.44 * GULL_SCALE;
 
 /** A gull's joints, built once and posed for each bird in turn; never drawn itself. */
 function gullRig() {
@@ -485,7 +519,7 @@ function gullRig() {
   neck.position.set(0, 0.022, 0.125);
   root.add(neck);
   const white = [
-    piece(root, [0, 0, 0], [0.058, 0.05, 0.155]),
+    piece(root, [0, 0, 0], [0.062, 0.052, 0.16]),
     piece(neck, [0, 0.012, 0.04], [0.042, 0.04, 0.048]),
     piece(root, [0, 0.004, -0.18], [0.05, 0.012, 0.075]),
   ];
@@ -498,15 +532,16 @@ function gullRig() {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.04, 0.022, 0.035);
     root.add(shoulder);
-    grey.push(piece(shoulder, [side * 0.085, 0, 0], [0.17, 0.013, 0.105]));
+    grey.push(piece(shoulder, [side * 0.09, 0, 0], [0.19, 0.014, 0.135]));
     const elbow = new THREE.Group();
-    elbow.position.set(side * 0.165, 0, 0.005);
+    elbow.position.set(side * 0.175, 0, 0.012);
     shoulder.add(elbow);
-    grey.push(piece(elbow, [side * 0.085, 0, 0], [0.17, 0.011, 0.08]));
-    dark.push(piece(elbow, [side * 0.195, 0, -0.004], [0.07, 0.012, 0.052]));
+    grey.push(piece(elbow, [side * 0.09, 0, 0], [0.19, 0.012, 0.105]));
+    dark.push(piece(elbow, [side * 0.215, 0, -0.006], [0.085, 0.013, 0.075]));
     shoulders.push(shoulder);
     elbows.push(elbow);
   }
+  root.scale.setScalar(GULL_SCALE);
   return { root, neck, white, beak, grey, dark, shoulders, elbows };
 }
 
@@ -596,6 +631,136 @@ function Gulls() {
   );
 }
 
+/* ── the wind ─────────────────────────────────────────────────────── */
+
+/** Where the signal mast stands: on the point's far right corner, beside the jail. */
+export const MAST: readonly [number, number] = [3.16, -6.75];
+
+/**
+ * The station's signal mast: a white pole with a navy truck, stayed to
+ * the ground, and a long pennant streaming from it on the wind that
+ * comes off the sea. The pennant is four lengths hinged end to end, so
+ * a ripple can run down it; it never hangs still. It is blown out flat,
+ * which is also how this camera, looking down, can see it at all.
+ */
+function Mast() {
+  const hinges = useRef<(THREE.Group | null)[]>([]);
+  const tick = useMemo(
+    () => (t: number) => {
+      for (let i = 0; i < 4; i++) {
+        const h = hinges.current[i];
+        if (!h) continue;
+        // The first length sets the way it streams; the rest ripple after it.
+        const ripple = Math.sin(t * 2.2 - i * 1.1) * (0.16 + i * 0.07);
+        h.rotation.set(
+          (i === 0 ? 0.14 : 0) + ripple * 0.8,
+          (i === 0 ? 0.25 * Math.sin(t * 0.4) : 0) + ripple * 0.5,
+          i === 0 ? 0.35 + 0.25 * Math.sin(t * 0.9) : 0.12 * Math.sin(t * 1.7 - i),
+        );
+      }
+    },
+    [],
+  );
+  useSceneryTick(tick);
+  useLayoutEffect(() => tick(0), [tick]);
+  const length = [0.27, 0.25, 0.23, 0.2];
+  const width = [0.17, 0.14, 0.11, 0.08];
+  const cloth = ['#f1f2ee', '#27344a', '#f1f2ee', '#27344a'];
+  // Each length hangs from the end of the one before, out along +z, downwind.
+  const tail = (i: number): React.ReactNode =>
+    i >= 4 ? null : (
+      <group
+        ref={(g) => {
+          hinges.current[i] = g;
+        }}
+        position={[0, 0, i === 0 ? 0.03 : length[i - 1]]}
+      >
+        <mesh position={[0, 0, length[i] / 2]}>
+          <boxGeometry args={[width[i], 0.012, length[i] + 0.01]} />
+          <meshStandardMaterial color={cloth[i]} roughness={0.9} />
+        </mesh>
+        {tail(i + 1)}
+      </group>
+    );
+  return (
+    <group position={[MAST[0], 0, MAST[1]]}>
+      <mesh position={[0, 0.9, 0]}>
+        <cylinderGeometry args={[0.022, 0.035, 1.8, 7]} />
+        <meshStandardMaterial color="#eef0ee" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.83, 0]}>
+        <sphereGeometry args={[0.045, 8, 6]} />
+        <meshStandardMaterial color="#27344a" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.05, 0]}>
+        <cylinderGeometry args={[0.1, 0.13, 0.1, 8]} />
+        <meshStandardMaterial color="#8d9094" roughness={0.95} />
+      </mesh>
+      {/* Two stays, to pegs in the turf. */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.2, 0.62, -0.18]} rotation={[0.27, 0, side * 0.31]}>
+          <cylinderGeometry args={[0.006, 0.006, 1.34, 4]} />
+          <meshStandardMaterial color="#3a3f46" roughness={0.7} />
+        </mesh>
+      ))}
+      <group position={[0, 1.66, 0]}>{tail(0)}</group>
+    </group>
+  );
+}
+
+/* ── on the near posts ────────────────────────────────────────────── */
+
+const { innerWidth, innerDepth, wallHeight, wallThickness } = TUNING.tray;
+/** The top of the capped post at each near corner of the tray (ThemedArena's NearCornerPost). */
+const POST = { x: innerWidth / 2 + wallThickness, y: wallHeight + 0.25, z: innerDepth / 2 + wallThickness };
+
+/**
+ * What the keeper left on the two posts by the retreat, both low and
+ * small: a storm lantern, lit, on the left one; on the right one a
+ * heaving line coiled flat the way a sailor leaves it, in a neat spiral.
+ */
+function PostThings() {
+  const glow = glowTexture();
+  return (
+    <group>
+      <group position={[-POST.x - 0.06, POST.y, POST.z + 0.04]}>
+        <mesh position={[0, 0.015, 0]}>
+          <cylinderGeometry args={[0.075, 0.085, 0.03, 10]} />
+          <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.085, 0]}>
+          <cylinderGeometry args={[0.052, 0.06, 0.11, 10]} />
+          <meshBasicMaterial color="#ffdc96" />
+        </mesh>
+        <mesh position={[0, 0.165, 0]}>
+          <coneGeometry args={[0.08, 0.055, 10]} />
+          <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.2, 0]}>
+          <torusGeometry args={[0.04, 0.008, 4, 10]} />
+          <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+          <planeGeometry args={[0.62, 0.62]} />
+          <meshBasicMaterial color="#ffd27a" map={glow} transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      </group>
+      <group position={[POST.x + 0.04, POST.y, POST.z + 0.02]} rotation={[0, 0.7, 0]}>
+        {[0.215, 0.15, 0.085].map((r, i) => (
+          <mesh key={r} position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, i * 1.3]}>
+            <torusGeometry args={[r, 0.032, 6, 22, Math.PI * 2 - (i === 0 ? 0.35 : 0)]} />
+            <meshStandardMaterial color={i % 2 ? '#cdbf98' : '#dccfa6'} roughness={1} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.03, 0]}>
+          <sphereGeometry args={[0.04, 8, 6]} />
+          <meshStandardMaterial color="#dccfa6" roughness={1} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /* ── the lot ──────────────────────────────────────────────────────── */
 
 export function LighthouseLife() {
@@ -606,6 +771,8 @@ export function LighthouseLife() {
       <Spray />
       <Beam />
       <Gulls />
+      <Mast />
+      <PostThings />
     </group>
   );
 }

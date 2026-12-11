@@ -1385,10 +1385,66 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
 
   /*
     Lighthouse Point's bump (Rumble & Rain, 11 Dec 2026): a coil of
-    thick rope. Skeleton: the heap, deepened below.
+    thick rope. ONE rope, wound from the floor up to the crown in six
+    turns that lie against each other, its three strands twisting along
+    it and the hollows between the turns in shadow. The end comes up
+    out of the middle, whipped with tarred twine, and is tucked back
+    into an eye. Everything a die can touch follows the dome: the rope's
+    middle runs a rope's thickness inside the sphere.
   */
   ropePile: (kit, look) => {
-    kit.mesh(domeGeometry(28, 10, 0, 0.95), kit.std(look.color, { rough: look.roughness }), [0, C, 0]);
+    const thick = 0.082;
+    const turns = 6.3;
+    const run = FIT_R - thick * 1.03;
+    const from = THETA_FLOOR - 0.045;
+    const to = 0.13;
+    const along = 300;
+    const round = 7;
+    const points: THREE.Vector3[] = [];
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120;
+      const polar = from + (to - from) * u;
+      const turn = u * turns * Math.PI * 2 + 0.6;
+      points.push(new THREE.Vector3(run * Math.sin(polar) * Math.cos(turn), C + run * Math.cos(polar), run * Math.sin(polar) * Math.sin(turn)));
+    }
+    const rope = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), along, thick, round, false);
+    // The lay of the rope: three strands, light and dark, winding along
+    // it; darker underneath, where each turn sits in the last one's shadow.
+    const normal = rope.getAttribute('normal');
+    const colors = new Float32Array(normal.count * 3);
+    const light = new THREE.Color(look.color);
+    const dark = mixed(look.color, '#7a6238', 0.55);
+    const shade = new THREE.Color();
+    for (let i = 0; i <= along; i++) {
+      for (let j = 0; j <= round; j++) {
+        const k = i * (round + 1) + j;
+        const strand = 0.5 + 0.5 * Math.sin((j / round) * Math.PI * 2 * 3 + i * 1.15);
+        const lit = 0.62 + 0.38 * Math.max(0, normal.getY(k) * 0.6 + 0.4);
+        shade.copy(dark).lerp(light, smooth(0.25, 0.75, strand)).multiplyScalar(lit);
+        colors[k * 3] = shade.r;
+        colors[k * 3 + 1] = shade.g;
+        colors[k * 3 + 2] = shade.b;
+      }
+    }
+    rope.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    kit.mesh(rope, kit.std('#ffffff', { painted: true, rough: look.roughness }));
+    // What shows between the turns: the dark inside of the coil.
+    kit.mesh(domeGeometry(24, 8, 0, 0.86), kit.std('#5e4f36', { rough: 1 }), [0, C, 0]);
+    // The end, standing out of the middle: whipped, and tucked into an eye.
+    const hemp = kit.std(look.color, { rough: look.roughness });
+    const twine = kit.std('#3a3f46', { rough: 0.8 });
+    kit.mesh(new THREE.CylinderGeometry(thick * 0.8, thick * 0.86, 0.2, 8), hemp, [0.03, MOUND_TOP + 0.05, -0.02], {
+      rot: [0.25, 0, -0.3],
+      flags: { crown: true },
+    });
+    kit.mesh(new THREE.CylinderGeometry(thick * 0.92, thick * 0.92, 0.075, 8), twine, [0.04, MOUND_TOP + 0.085, -0.028], {
+      rot: [0.25, 0, -0.3],
+      flags: { crown: true },
+    });
+    kit.mesh(new THREE.TorusGeometry(0.105, thick * 0.6, 6, 16), hemp, [0.1, MOUND_TOP + 0.2, -0.06], {
+      rot: [0.5, 0.7, 0.2],
+      flags: { crown: true },
+    });
   },
 };
 
@@ -2201,10 +2257,12 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
         });
       }
     }
+    // The corner blocks stand a little proud, with their inner corner exactly on the hole's.
+    const block = w + 0.035;
     for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       coping.push({
-        position: new THREE.Vector3(sx * (H + w / 2), 0.078, sz * (H + w / 2)),
-        scale: new THREE.Vector3(w + 0.035, 0.156, w + 0.035),
+        position: new THREE.Vector3(sx * (H + block / 2), 0.078, sz * (H + block / 2)),
+        scale: new THREE.Vector3(block, 0.156, block),
         color: mixed(stone, '#ffffff', 0.25),
       });
     }
@@ -2265,37 +2323,130 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       kit.mesh(ball(), kit.std('#2a2a22', { rough: 0.4 }), [fx + s * 0.036, 0.138, fz + 0.08], { scale: 0.0095, flags: { float: true } });
     }
 
-    // A pot of papyrus at one corner of the coping, a smaller pot opposite.
+    // A pot of papyrus on one corner block, a smaller pot on the block
+    // opposite. ON the coping and not beside it: the pool is in a new
+    // spot every battle, sometimes hard against a wall, and whatever
+    // stood out beyond the kerb would be standing inside the wall.
     const clay = kit.std('#b8623c', { rough: 0.9 });
-    const [px, pz] = [H + w + 0.16, -H - w - 0.08];
-    kit.mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.17, 10), clay, [px, 0.085, pz]);
-    kit.mesh(new THREE.CylinderGeometry(0.122, 0.118, 0.035, 10), clay, [px, 0.175, pz]);
+    const corner = H + block / 2;
+    const [px, pz] = [corner, -corner];
+    const seat = 0.156;
+    kit.mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.16, 10), clay, [px, seat + 0.08, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.112, 0.108, 0.035, 10), clay, [px, seat + 0.165, pz]);
     const stems: Item[] = [];
     const tufts: Item[] = [];
     for (let k = 0; k < 6; k++) {
-      const a = k * 1.13 + 0.3;
-      const lean = 0.12 + rand() * 0.2;
+      // Leaning out and away from the water, never over it.
+      const a = -Math.PI / 4 + (k - 2.5) * 0.5;
+      const lean = 0.1 + rand() * 0.22;
       const tall = 0.34 + rand() * 0.2;
       const up = new THREE.Vector3(Math.cos(a) * lean, 1, Math.sin(a) * lean).normalize();
-      const foot = new THREE.Vector3(px + Math.cos(a) * 0.04, 0.18, pz + Math.sin(a) * 0.04);
+      const foot = new THREE.Vector3(px + Math.cos(a) * 0.035, seat + 0.17, pz + Math.sin(a) * 0.035);
       stems.push({ position: foot.clone().addScaledVector(up, tall / 2), up, scale: new THREE.Vector3(1, tall, 1), color: '#5f9a4a' });
       tufts.push({ position: foot.clone().addScaledVector(up, tall), up, scale: new THREE.Vector3(0.07, 0.022, 0.07), color: k % 2 ? '#7cbf6a' : '#6bb05a' });
     }
     kit.scatter(new THREE.CylinderGeometry(0.008, 0.01, 1, 5), kit.std('#ffffff', { rough: 0.8 }), stems);
     kit.scatter(new THREE.SphereGeometry(1, 7, 5), kit.std('#ffffff', { rough: 0.8 }), tufts);
-    const [qx, qz] = [-H - w - 0.1, H + w + 0.12];
-    kit.mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.12, 10), clay, [qx, 0.06, qz]);
-    kit.mesh(new THREE.SphereGeometry(1, 8, 6), kit.std('#4f9a4a', { rough: 0.85 }), [qx, 0.15, qz], { scale: [0.085, 0.06, 0.085] });
-    kit.mesh(new THREE.SphereGeometry(0.03, 6, 5), kit.std('#e88aa8', { rough: 0.6 }), [qx + 0.03, 0.2, qz + 0.02]);
-    kit.mesh(new THREE.SphereGeometry(0.026, 6, 5), kit.std('#fff6ea', { rough: 0.6 }), [qx - 0.035, 0.195, qz - 0.01]);
+    const [qx, qz] = [-corner, corner];
+    kit.mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.12, 10), clay, [qx, seat + 0.06, qz]);
+    kit.mesh(new THREE.SphereGeometry(1, 8, 6), kit.std('#4f9a4a', { rough: 0.85 }), [qx, seat + 0.15, qz], { scale: [0.085, 0.06, 0.085] });
+    kit.mesh(new THREE.SphereGeometry(0.03, 6, 5), kit.std('#e88aa8', { rough: 0.6 }), [qx - 0.03, seat + 0.2, qz + 0.02]);
+    kit.mesh(new THREE.SphereGeometry(0.026, 6, 5), kit.std('#fff6ea', { rough: 0.6 }), [qx + 0.02, seat + 0.195, qz - 0.03]);
   },
 
   /*
     Lighthouse Point's rock pool (Rumble & Rain, 11 Dec 2026): real sea
-    water, drawn by the Pit component. Skeleton: the kerb, deepened below.
+    water (the Pit component draws it moving) in a ring of wet rock, no
+    two lumps alike and nothing cut square. On the water a slow swirl of
+    foam turns, on the shared clock. On the rocks: limpets in a huddle,
+    a clump of mussels, brown weed flopped over two of the stones, and
+    two dark red anemones at the water's edge.
   */
   rockPool: (kit, look) => {
-    cutStone(kit, 433, look.border?.color ?? '#5f666c', 0.12);
+    const stone = look.border?.color ?? '#5f666c';
+    lumps(kit, 433, [stone, '#4f565c', '#6d747a', '#565a5e'], 6, [0.15, 0.29], 0.15);
+    lumps(kit, 434, ['#484e54', stone], 2, [0.3, 0.38], 0.2);
+
+    // The swirl: two thin arms of foam winding in to the middle, turning slowly.
+    const swirl = kit.shader(
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(look.edge) } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          float hash1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), f.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), f.x), f.y);
+          }
+          void main() {
+            vec2 p = (vUv - 0.5) * 2.0;
+            float r = length(p);
+            float a = atan(p.y, p.x);
+            // The arms wind tighter toward the middle, and the whole turns.
+            float arm = fract((a * 2.0 + 13.0 * sqrt(r) - uTime * 0.5) / 6.2832);
+            float foam = smoothstep(0.0, 0.1, arm) * (1.0 - smoothstep(0.12, 0.42, arm));
+            // Broken into flecks, thinning toward the rim and the eye.
+            float fleck = smoothstep(0.3, 0.62, vnoise(vec2(a * 2.0 - uTime * 0.5, r * 9.0) * vec2(1.9, 1.0)));
+            float body = smoothstep(0.05, 0.16, r) * (1.0 - smoothstep(0.66, 0.98, r));
+            float eye = (1.0 - smoothstep(0.0, 0.08, r)) * 0.6;
+            float alpha = min(1.0, foam * body * (0.4 + 0.6 * fleck) * 0.95 + eye);
+            gl_FragColor = vec4(uColor, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const sheet = new THREE.PlaneGeometry(MOAT.size - 0.1, MOAT.size - 0.1);
+    sheet.rotateX(-Math.PI / 2);
+    kit.mesh(sheet, swirl, [0, 0.045, 0], { flags: { float: true } });
+
+    // Limpets, huddled on the rock at one corner.
+    const rand = rng(435);
+    const limpets: Item[] = [];
+    for (let i = 0; i < 9; i++) {
+      limpets.push({
+        position: new THREE.Vector3(-H - 0.2 + (rand() - 0.5) * 0.3, 0.13 + rand() * 0.04, -H - 0.2 + (rand() - 0.5) * 0.3),
+        scale: new THREE.Vector3(0.034 + rand() * 0.02, 0.03, 0.034 + rand() * 0.02),
+        color: rand() > 0.5 ? '#d8d3c2' : '#c2bba6',
+      });
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 7), kit.std('#ffffff', { rough: 0.9 }), limpets);
+    // Mussels in a clump: small dark blue-black shells, all pointing much the same way.
+    const mussels: Item[] = [];
+    for (let i = 0; i < 8; i++) {
+      mussels.push({
+        position: new THREE.Vector3(H + 0.2 + (rand() - 0.5) * 0.22, 0.14 + rand() * 0.03, H - 0.25 + (rand() - 0.5) * 0.34),
+        spin: 0.6 + (rand() - 0.5) * 0.7,
+        scale: new THREE.Vector3(0.03, 0.022, 0.06),
+        color: rand() > 0.4 ? '#2a3040' : '#3b4258',
+      });
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 7, 5), kit.std('#ffffff', { rough: 0.4 }), mussels);
+    // Weed flopped over the stones, away from the water.
+    const weed = kit.std('#6b6a3a', { rough: 0.8 });
+    for (const [x, z, turn] of [
+      [-H - 0.26, H - 0.5, 0.3],
+      [-H - 0.18, H - 0.2, -0.4],
+      [H - 0.55, -H - 0.24, 1.9],
+    ] as const) {
+      kit.mesh(new THREE.SphereGeometry(1, 7, 5), weed, [x, 0.14, z], { rot: [0, turn, 0], scale: [0.2, 0.035, 0.075] });
+      kit.mesh(new THREE.SphereGeometry(1, 6, 4), weed, [x - 0.12 * Math.cos(turn), 0.1, z + 0.12 * Math.sin(turn) + 0.06], { rot: [0, turn + 0.7, 0], scale: [0.13, 0.03, 0.05] });
+    }
+    // Two beadlet anemones on the rock at the water's edge.
+    const anemone = kit.std('#8a3a3c', { rough: 0.5 });
+    kit.mesh(new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), anemone, [0.3, 0.1, H + 0.17], { scale: [1, 0.8, 1] });
+    kit.mesh(new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), anemone, [0.44, 0.09, H + 0.21], { scale: [1, 0.8, 1] });
   },
 };
 

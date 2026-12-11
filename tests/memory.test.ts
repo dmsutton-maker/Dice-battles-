@@ -107,7 +107,7 @@ suite('memory · what a scene remount builds, it frees', () => {
   });
 
   test('every die effect frees its geometry, materials and textures', () => {
-    for (const name of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe']) {
+    for (const name of ['diceFire', 'diceButterfly','diceThunder', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe']) {
       const effect = code(`src/dice/${name}.ts`);
       assert(/dispose\(\): void \{/.test(effect), `${name} has no dispose()`);
       const body = effect.slice(effect.indexOf('dispose(): void {'));

@@ -8,6 +8,8 @@ import { DiceMoon } from './diceMoon';
 import { DiceOcean } from './diceOcean';
 import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
+import { DiceThunder } from './diceThunder';
+import { DiceButterfly } from './diceButterfly';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -64,6 +66,8 @@ export type DieEffectId =
   | 'ocean'
   // Season 1, Sugar & Snow (8 Nov 2026).
   | 'gingerbread' | 'snowglobe'
+  | 'thunder'
+  | 'butterfly'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -83,5 +87,9 @@ export function createDieEffect(
   // Season 1, Sugar & Snow (8 Nov 2026): crumbs and sugar; swirling snow.
   if (id === 'gingerbread') return new DiceGingerbread(dice);
   if (id === 'snowglobe') return new DiceSnowGlobe(dice);
+  // Rumble & Rain (11 Dec 2026): a flash on the forks and a cloud where it lands.
+  if (id === 'thunder') return new DiceThunder(dice);
+  // Wind & Wings (11 Dec 2026): wing dust, and two butterflies that fly off where it lands.
+  if (id === 'butterfly') return new DiceButterfly(dice);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

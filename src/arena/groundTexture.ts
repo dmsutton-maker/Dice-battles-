@@ -1264,22 +1264,26 @@ function glasshouseTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
   const grout: Rgb = mix(shade(p.b, 0.74), mix(p.accent, p.a, 0.4), line);
   c = mix(c, grout, inJoint);
   // Green in the joints along the damp edges, thinning toward the middle.
-  const damp = smoothstep(-26, -2, inner) * smoothstep(0.35, 0.7, fbm(x * 0.7 + 60, y * 0.7 + 21, SIZE));
+  // (Only worked out near the walls: it is nothing everywhere else, and the noise is the dear part.)
+  const damp = inner > -26 ? smoothstep(-26, -2, inner) * smoothstep(0.35, 0.7, fbm(x * 0.7 + 60, y * 0.7 + 21, SIZE)) : 0;
   c = mix(c, [112, 150, 92], inJoint * damp * 0.75);
   c = mix(c, [128, 160, 104], damp * (1 - inJoint) * smoothstep(-9, -1, inner) * 0.18);
   let h = 0.53 - inJoint * 0.1;
-  // The roof's light: slanted oblongs of sun, one for each pane, with
-  // the glazing bars' shade between them, lying in two broad swathes.
-  const su = x + y * 0.42;
-  const pu = ((su % 27) + 27) % 27;
-  const pv = ((y % 43) + 43) % 43;
-  const pane = smoothstep(1.2, 3.2, Math.min(pu, 27 - pu)) * smoothstep(1.2, 3.2, Math.min(pv, 43 - pv));
-  const across = y - x * 0.38;
-  const swath = Math.max(
-    smoothstep(52, 30, Math.abs(across - 58)),
-    smoothstep(40, 22, Math.abs(across - 152)) * 0.8,
-  );
-  c = mix(c, lift(c, 0.55), pane * swath * 0.2);
+  // The roof's light: where the sun comes through three of the roof
+  // lights it lies on the tiles as a slanted oblong, two panes wide and
+  // three long, with the shade of the glazing bars across it.
+  let sun = 0;
+  for (let k = 0; k < 3; k++) {
+    const dy = y - (k === 0 ? 152 : k === 1 ? 97 : 42);
+    const dx = x - (k === 0 ? 38 : k === 1 ? 76 : 43) + dy * 0.42;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax > 16 || ay > 23) continue;
+    const frame = smoothstep(0, 1.6, 16 - ax) * smoothstep(0, 1.6, 23 - ay);
+    const bars = Math.max(smoothstep(1.5, 0.5, ax), smoothstep(1.5, 0.5, Math.abs(ay - 7.67)));
+    sun = Math.max(sun, frame * (1 - bars * 0.8) * (k === 1 ? 1 : 0.85));
+  }
+  c = mix(c, lift(c, 0.6), sun * 0.2);
   // Petals and the odd leaf, mostly near the walls where the beds are.
   const cell = 13;
   const col = Math.floor(x / cell);

@@ -2396,7 +2396,8 @@ function GlasshouseWall() {
         const seed = run.id * 1000 + k * 7.13;
         for (const side of [-1, 1]) {
           const washed = h1(seed + side * 2.7) < 0.09;
-          const tint = washed ? '#ffffff' : h1(seed + side) > 0.5 ? '#dff3ee' : '#cfeae6';
+          // The slope that faces the board catches more of the sky than the one that faces away.
+          const tint = washed ? '#ffffff' : side < 0 ? (h1(seed + side) > 0.5 ? '#eefaf7' : '#e2f4f0') : h1(seed + side) > 0.5 ? '#cfe8ec' : '#c2e0e6';
           const vent = side === 1 && k > 0 && k < n - 1 && h1(seed + 3.1) < 0.15;
           if (!vent) {
             glass.push({
@@ -2442,9 +2443,9 @@ function GlasshouseWall() {
       }
 
       // The faces: glazing bars over a low course of pale stone. The
-      // inner face stands a centimetre proud and no more; the outer
-      // face is only ever seen on the wall nearest the camera.
-      const faces = run.id === 3 ? [-1, 1] : [-1];
+      // inner face stands a centimetre proud and no more. The far wall's
+      // outer face is behind the jail and gets none.
+      const faces = run.id === 2 ? [-1] : [-1, 1];
       const m = Math.round(run.len / 0.46);
       for (const f of faces) {
         const o = f * (wallThickness / 2 + 0.004);
@@ -2455,6 +2456,21 @@ function GlasshouseWall() {
         iron.push({ p: at(run.len / 2, o, 0.43), s: box(0.03, 0.05, run.len), c: IRON });
         solid.push({ p: at(run.len / 2, o - f * 0.002, 0.2), s: box(0.016, 0.4, run.len), c: '#ddd6c4' });
       }
+    }
+    // The two near corners are plain capped posts on every board. Here
+    // each gets what a glasshouse door has beside it: a clipped ball of
+    // box in a clay pot, low and small, and glazing bars down its face.
+    for (const sx of [-1, 1]) {
+      const cap = wallHeight + 0.25;
+      const face = OUT_Z + (wallThickness + 0.125) / 2 + 0.006;
+      pots.push({ p: [sx * OUT_X, cap + 0.075, OUT_Z], s: [0.13, 0.15, 0.13], c: CLAY[sx > 0 ? 0 : 2] });
+      // Round, so in the smooth mesh the finials are drawn with.
+      knobs.push({ p: [sx * OUT_X, cap + 0.26, OUT_Z], s: [0.17, 0.155, 0.17], c: sx > 0 ? '#3f8442' : '#4a9248' });
+      for (const dx of [-0.29, 0, 0.29]) {
+        iron.push({ p: [sx * OUT_X + dx, wallHeight / 2 + 0.2, face], s: [0.034, wallHeight - 0.42, 0.024], c: IRON });
+      }
+      iron.push({ p: [sx * OUT_X, 0.43, face], s: [0.62, 0.05, 0.03], c: IRON });
+      solid.push({ p: [sx * OUT_X, 0.2, face - 0.002], s: [0.63, 0.4, 0.016], c: '#ddd6c4' });
     }
     return { iron, knobs, glass, solid, pots, leaves, blooms };
   }, []);
@@ -2481,12 +2497,12 @@ function GlasshouseWall() {
         <meshStandardMaterial color="#ffffff" roughness={0.55} />
       </Instanced>
       <Instanced items={knobs}>
-        <sphereGeometry args={[1, 8, 6]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.5} />
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
       </Instanced>
       <Instanced items={glass} renderOrder={2}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.12} transparent opacity={0.42} depthWrite={false} />
+        <meshStandardMaterial color="#ffffff" roughness={0.12} transparent opacity={0.5} depthWrite={false} />
       </Instanced>
     </group>
   );
@@ -2494,19 +2510,19 @@ function GlasshouseWall() {
 
 /**
  * A far corner of the Butterfly House: a tall palm in a big clay pot,
- * standing on a pier of pale stone. Nine fronds, no two the same
+ * standing on a pier of pale stone. Eleven fronds, no two the same
  * length, each arching up from the crown and drooping at its tip, with
  * a paler rib down the middle; one instanced draw for all of them.
  */
 function GlasshouseCorner({ theme }: { theme: ArenaTheme }) {
-  const CROWN = 0.98;
+  const CROWN = 1.0;
   const fronds = useMemo(() => {
     const items: Inst[] = [];
-    const N = 9;
-    const WIDTH = [0.15, 0.13, 0.07];
+    const N = 11;
+    const WIDTH = [0.19, 0.17, 0.09];
     for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.45;
-      const reach = 0.42 + h1(i + 50) * 0.2;
+      const a = (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.4;
+      const reach = 0.5 + h1(i + 50) * 0.22;
       const droop = 0.03 + h1(i + 60) * 0.1;
       const pts: [number, number][] = [
         [0.02, 0],
@@ -2737,9 +2753,15 @@ function TallLight({ theme }: { theme: ArenaTheme }) {
   return (
     <group>
       {/* The bastion it stands on, and the rocks the sea has left round it. */}
-      <mesh position={[0, y0 / 2, 0]}>
-        <cylinderGeometry args={[0.6, 0.66, y0, 18]} />
-        <meshStandardMaterial color={theme.wall.color} roughness={0.95} />
+      {[0, 1, 2, 3].map((course) => (
+        <mesh key={course} position={[0, (y0 / 4) * (course + 0.5), 0]} rotation={[0, course * 0.4, 0]}>
+          <cylinderGeometry args={[0.648 - course * 0.014, 0.66 - course * 0.014, y0 / 4 - 0.012, 11]} />
+          <meshStandardMaterial color={WHITEWASH[(course * 3) % WHITEWASH.length]} roughness={0.95} flatShading />
+        </mesh>
+      ))}
+      <mesh position={[0, y0 / 2 - 0.02, 0]}>
+        <cylinderGeometry args={[0.6, 0.62, y0 - 0.04, 12]} />
+        <meshStandardMaterial color="#9a9c98" roughness={1} />
       </mesh>
       <mesh position={[0, y0 - 0.03, 0]}>
         <cylinderGeometry args={[0.63, 0.63, 0.07, 18]} />

@@ -72,6 +72,8 @@ suite('fire dice · the skin', () => {
       'ocean:ocean',
       // Sugar & Snow (8 Nov 2026): crumbs and sugar; swirling snow (9 Nov).
       'gingerbread:gingerbread', 'snowglobe:snowglobe',
+      'thunder:thunder',
+      'butterfly:butterfly',
       // Season dice with effects go ABOVE this comment, one line per season.
     ];
     const moving = DICE_SKINS.filter((s) => s.effect !== undefined).map((s) => `${s.id}:${s.effect}`);
@@ -198,8 +200,17 @@ suite('fire dice · it never hides the roll', () => {
       // Sugar & Snow (8 Nov 2026): the Gingerbread and Snow Globe dice, checked the same way.
       './diceGingerbread',
       './diceSnowGlobe',
+      // Rumble & Rain (11 Dec 2026): the Thunder dice, and the light on
+      // their shell, which the effect tells when a die rolls and lands.
+      './diceThunder',
+      './thunderGlow',
+      // Wind & Wings (11 Dec 2026): the Butterfly dice, and the picture
+      // of a butterfly their effect shares with their painter. That
+      // file imports nothing at all, and is checked below like the rest.
+      './diceButterfly',
+      './butterflyWing',
     ]);
-    for (const file of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceButterfly', 'butterflyWing','diceThunder', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

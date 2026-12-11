@@ -1491,11 +1491,15 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       butterflies everywhere while a gardener waters the beds
       (butterflyLife.tsx).
 
-      The strips beside the walls hold the long border beds at x ±3.05;
-      the gardener walks outside them.
+      The strips beside the walls hold the long border beds at x ±3.0,
+      built up against the wall; the gardener's path runs outside them
+      at ±3.36 and has to stay inside an iPhone's frame, so nothing in
+      a strip may stand further out than a bed does.
     */
     structure: 'ironGlass',
-    meadow: '#86b86c', hill: '#6fa45c', mountain: '#f1ead8', cloud: null,
+    // No mountain: the ground painter's accent (the daisies) is then the
+    // wall's white, and the shop picture draws no peaks behind a glasshouse.
+    meadow: '#86b86c', hill: '#6fa45c', mountain: null, cloud: null,
     floor: { a: '#c88a6a', b: '#b87a5c' },
     wall: { color: '#cfe6dc', cap: '#f4f6f2' },
     tower: { body: '#b8623c', roof: '#4f9a4a' },
@@ -1503,17 +1507,17 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     retreat: { padA: '#f1ede2', padB: '#e2dccb', post: '#eef0ea', canopy: '#e88aa8', pool: '#6fb7c4' },
     sky: { sun: { color: '#fffbe8', size: 1.6 }, stars: false, body: null },
     props: [
-      { kind: 'borderBed', x: -3.05, z: -4.6, scale: 1.0, color: '#e88aa8' },
-      { kind: 'hangingBasket', x: -3.05, z: -2.1, scale: 0.9, color: '#b9a0e0' },
-      { kind: 'borderBed', x: -3.05, z: 0.4, scale: 1.0, color: '#f3d98a' },
-      { kind: 'orchid', x: -3.05, z: 2.8, scale: 0.9 },
-      { kind: 'orchid', x: 3.05, z: -4.6, scale: 0.9 },
-      { kind: 'borderBed', x: 3.05, z: -2.1, scale: 1.0, color: '#f29a7a' },
-      { kind: 'hangingBasket', x: 3.05, z: 0.4, scale: 0.9, color: '#e88aa8' },
-      { kind: 'borderBed', x: 3.05, z: 2.8, scale: 1.0, color: '#b9a0e0' },
-      { kind: 'orchid', x: -2.5, z: -8.8, scale: 1.0 },
-      { kind: 'wateringCan', x: 0.1, z: -9.0, scale: 1.0 },
-      { kind: 'orchid', x: 2.5, z: -8.8, scale: 1.0 },
+      { kind: 'borderBed', x: -3.0, z: -4.6, scale: 1.0, color: '#e88aa8' },
+      { kind: 'hangingBasket', x: -3.0, z: -2.1, scale: 0.9, color: '#b9a0e0' },
+      { kind: 'borderBed', x: -3.0, z: 0.4, scale: 1.0, color: '#f3d98a' },
+      { kind: 'orchid', x: -3.0, z: 2.8, scale: 0.9 },
+      { kind: 'orchid', x: 3.0, z: -4.6, scale: 0.9 },
+      { kind: 'borderBed', x: 3.0, z: -2.1, scale: 1.0, color: '#f29a7a' },
+      { kind: 'wateringCan', x: 3.0, z: 0.4, scale: 0.9 },
+      { kind: 'borderBed', x: 3.0, z: 2.8, scale: 1.0, color: '#b9a0e0' },
+      { kind: 'orchid', x: -2.5, z: -8.8, scale: 1.15 },
+      { kind: 'hangingBasket', x: 0.1, z: -9.0, scale: 1.1, color: '#e88aa8' },
+      { kind: 'orchid', x: 2.5, z: -8.8, scale: 1.15, color: '#f6ecc0' },
       { kind: 'hangingBasket', x: -3.95, z: -9.15, scale: 1.0, color: '#f29a7a' },
       { kind: 'borderBed', x: 3.95, z: -9.15, scale: 1.0, color: '#e88aa8' },
     ],
@@ -1572,8 +1576,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'seaRock', x: 3.95, z: -9.15, scale: 1.1 },
     ],
     look: look(
-      { kind: 'ropePile', color: '#d8c9a0', roughness: 0.95, metalness: 0 },
-      { kind: 'rockPool', water: true, depths: '#12303a', surface: '#4f8f98', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
+      { kind: 'ropePile', color: '#dcc792', roughness: 0.95, metalness: 0 },
+      { kind: 'rockPool', water: true, depths: '#10262e', surface: '#3f7582', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
         edge: '#eef6f4', border: { kind: 'stone', color: '#5f666c' } },
       'rock pool', 'rope pile', 'Splash! A die washed into the rock pool!',
     ),

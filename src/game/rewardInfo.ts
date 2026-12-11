@@ -74,6 +74,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                     ? 'Iced gingerbread dice that shed crumbs as they roll.'
                     : effect === 'snowglobe'
                       ? 'Glass dice with a village inside and snow swirling around.'
+                      : effect === 'thunder'
+                        ? 'Storm cloud dice that crackle with lightning as they roll.'
+                      : effect === 'butterfly'
+                        ? 'Dice with butterflies on them. Two fly off when they land.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';
