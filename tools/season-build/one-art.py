@@ -25,6 +25,11 @@ tid = sys.argv[1]
 out = sys.argv[2] if len(sys.argv) > 2 else f'{ROOT}/assets/arenas'
 
 src = open(f'{ROOT}/assets/arenas/make-themed-art.py').read()
+# The generator names the published checkout itself. Point it at the same
+# copy this tool works on, or a battlefield that exists only in a second
+# working copy is looked up in the published game and not found.
+import re
+src = re.sub(r"^ROOT = '.*'$", 'ROOT = %r' % ROOT, src, count=1, flags=re.M)
 cut = src.index('\nfor tid in IDS:')
 scope = {}
 exec(compile(src[:cut], 'make-themed-art.py', 'exec'), scope)
