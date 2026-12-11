@@ -1,16 +1,18 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { DiceSkin, STORE_SKINS } from '../game/diceSkins';
 import { ARENA_PRICES, STORE_ARENAS, arenaKey } from '../game/loadout';
 import { ARENAS } from '../arena/arenas';
 import { ARENA_ART } from '../arena/arenaArt';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { recallScroll, rememberScroll } from './menuScroll';
-import { SHAPE, THEME, TYPE } from '../ui/theme';
+import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { Wallet } from '../game/currency';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
 import { CoinLabel } from './GoldCoin';
+import { DailyChestCard } from './DailyChest';
 import { DiceSwatch } from './DiceSwatch';
 import { MoneyShelf } from './MoneyShelf';
 import type { PreviewTarget } from '../game/itemPreview';
@@ -53,6 +55,8 @@ interface StoreScreenProps {
   onPreviewArena: (arenaId: (typeof STORE_ARENAS)[number]) => void;
   /** A die or battlefield included in a money purchase, on the real board. */
   onPreviewItem: (target: PreviewTarget) => void;
+  /** The free daily chest was tapped while it was ready (DailyChest.tsx). */
+  onOpenChest?: () => void;
   /**
    * Glide down to the Gold Pass. A counter rather than a flag, so every
    * tap of "Get the Gold Pass" on the Cups tab moves it on and is
@@ -70,6 +74,7 @@ export function StoreScreen({
   onPreviewItem,
   hidden = false,
   focusGold = 0,
+  onOpenChest,
 }: StoreScreenProps) {
   const scrollRef = useRef<ScrollView>(null);
   /*
@@ -102,13 +107,17 @@ export function StoreScreen({
     hundred cards each time — 15ms on a desktop, several times that on a
     phone — for a page nobody could see, through every battle.
   */
-  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought });
-  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought };
+  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest });
+  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest };
   // The money shelf's, the same way.
   const bought = useCallback(() => opens.current.onBought?.(), []);
   const previewItem = useCallback((target: PreviewTarget) => opens.current.onPreviewItem(target), []);
   const goldLayout = useCallback((y: number, height: number) => {
     gold.current = { y, height };
+  }, []);
+  const openChestCard = useCallback(() => {
+    playClick();
+    opens.current.onOpenChest?.();
   }, []);
   const openDie = useCallback((id: string) => {
     playClick();
@@ -229,19 +238,16 @@ export function StoreScreen({
           contentH.current = h;
         }}
       >
+        {/*
+          Free coins, first thing on the page (David, 9 Dec 2026: "Add a
+          free coins thing at the top of the shop").
+        */}
+        <DailyChestCard hidden={hidden} onOpen={openChestCard} />
         <Text style={styles.note}>
-          Everything here is decoration. Nothing you buy changes the dice,
-          the battlefield or your opponent — so nothing here can win you a
-          battle.
+          New dice and battlefields look different but play the same.
         </Text>
 
         <Text style={styles.sectionTitle}>PATTERNED DICE</Text>
-        <Text style={styles.sectionNote}>
-          Tap any dice to see them on the battlefield before you spend a
-          coin — that is where you buy them too. Only the shell changes: the
-          six colors on the faces are the same on every set, so a match is
-          always a match.
-        </Text>
         {/*
           There was a third paragraph here explaining where coins come
           from — the exact payout for an Easy win, for a Hard win, and
@@ -264,11 +270,6 @@ export function StoreScreen({
         </View>
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-        <Text style={styles.sectionNote}>
-          Whole new places to battle. Tap one to stand in it and look
-          around before you spend anything — every battlefield plays
-          exactly the same, only the view changes.
-        </Text>
         <View style={styles.grid}>
           {STORE_ARENAS.map((id) => (
             <StoreArenaCard
@@ -282,6 +283,13 @@ export function StoreScreen({
           ))}
         </View>
 
+        {/*
+          The real-money shelf is LAST, below every die and battlefield.
+          It was moved under the free chest in v1.192.0 because App Review
+          could not find it, and David moved it back the same day: "I
+          don't like the real money purchases at the top because it feels
+          like we're being money hungry, move them back down" (11 Dec 2026).
+        */}
         <Text style={styles.sectionTitle}>WITH REAL MONEY</Text>
         <View
           onLayout={(e) => {
@@ -437,30 +445,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     marginBottom: 10,
   },
-  title: { color: THEME.ink, ...TYPE.title },
+  title: PAGE_TITLE,
   scroll: { paddingHorizontal: 16, paddingBottom: 16 },
-  note: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  sectionTitle: {
-    color: THEME.inkFaint,
-    ...TYPE.label,
-    letterSpacing: 2,
-    marginTop: 16,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  sectionNote: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 10,
-    marginLeft: 4,
-  },
+  note: { ...GROUND_NOTE, marginBottom: 2, marginLeft: 4 },
+  sectionTitle: { ...GROUND_SECTION, marginTop: 18, marginBottom: 4, marginLeft: 4 },
+  sectionNote: { ...GROUND_NOTE, marginBottom: 10, marginLeft: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: {
     // width comes from useGridCardWidth() at the call site — see grid.ts.
@@ -469,8 +458,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   cardOwned: { borderColor: THEME.good },
   /*
@@ -496,8 +485,8 @@ const styles = StyleSheet.create({
   comingSoon: {
     backgroundColor: THEME.tile,
     borderRadius: SHAPE.radius,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     padding: 14,
     gap: 6,
   },

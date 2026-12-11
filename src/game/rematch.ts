@@ -44,7 +44,7 @@ export function rematchAskLine(name: string): string {
 
 /** The waiting room, once they have left or the ten minutes are up. */
 export function goneLine(name: string): string {
-  return `${name} has gone`;
+  return `${name} can't play again right now`;
 }
 
 export const REMATCH_ACCEPT = 'Accept';

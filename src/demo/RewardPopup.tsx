@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SHAPE, THEME } from '../ui/theme';
 import { ItemIcon, ItemPicture } from './ItemIcon';
 
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
     top: SHAPE.drop,
     bottom: -SHAPE.drop,
     borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.ink,
+    backgroundColor: THEME.edge,
   },
   card: {
     alignItems: 'center',
@@ -87,14 +88,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 26,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   kicker: {
     color: THEME.inkSoft,
     fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 1.6,
+    letterSpacing: 0.5,
     marginBottom: 14,
   },
   // The one place gold gets to be loud: the reward moment.
@@ -104,9 +105,9 @@ const styles = StyleSheet.create({
     borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,210,31,0.30)',
+    backgroundColor: THEME.goldWash,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
   name: {
     color: THEME.ink,
@@ -127,8 +128,8 @@ const styles = StyleSheet.create({
     marginTop: 22,
     alignSelf: 'stretch',
     backgroundColor: THEME.gold,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
     borderRadius: SHAPE.radiusLg,
     paddingVertical: 14,
     alignItems: 'center',

@@ -40,7 +40,7 @@ export const MODES: Record<ModeId, ModeDef> = {
   skirmish: {
     id: 'skirmish',
     name: 'Skirmish',
-    rules: 'ONE shared jail! Grab prisoners before your opponent — most wins!',
+    rules: 'ONE shared jail! Grab more prisoners than your opponent to win!',
   },
   colorwar: {
     id: 'colorwar',

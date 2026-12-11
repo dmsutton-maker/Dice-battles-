@@ -115,8 +115,8 @@ const trophyWord = (n: number) => (n === 1 ? 'trophy' : 'trophies');
 /** "You will lose 3 to 8 trophies", "You will lose 2 trophies", or null. */
 export function trophyLine(cost: RewardRange | null): string | null {
   if (!cost) return null;
-  if (cost.min === cost.max) return `You will lose ${cost.max} ${trophyWord(cost.max)}`;
-  return `You will lose ${cost.min} to ${cost.max} trophies`;
+  if (cost.min === cost.max) return `You'll lose ${cost.max} ${trophyWord(cost.max)}`;
+  return `You'll lose ${cost.min} to ${cost.max} trophies`;
 }
 
 /** A cup run a loss right now would end. */
@@ -198,7 +198,7 @@ export function leaveWords(ctx: LeaveContext): LeaveWords {
   if (ctx.kind === 'practice') {
     return {
       title: 'Leave practice?',
-      lines: ['Practice battles never move trophies.'],
+      lines: ["Practice battles don't change your trophies."],
       stayLabel: 'Keep playing',
       leaveLabel: 'Leave',
     };
@@ -210,12 +210,12 @@ export function leaveWords(ctx: LeaveContext): LeaveWords {
       // Not "counts as a loss" on its own: a friendly moves no trophies
       // (finishRound), so the thing that actually happens is that the
       // friend is told they won — and that is what is said.
-      lines: [`Leaving gives ${who} the win.`, 'Friendly battles never move trophies.'],
+      lines: [`Leaving gives ${who} the win.`, "Friendly battles don't change your trophies."],
       stayLabel: 'Keep playing',
       leaveLabel: `Leave (${who} wins)`,
     };
   }
-  const lines = ['Leaving now counts as a loss.'];
+  const lines = ['Leaving now counts as a loss. No coins or XP.'];
   const trophies = trophyLine(
     ctx.difficulty ? trophyCost(ctx.trophies ?? 0, ctx.difficulty) : null,
   );

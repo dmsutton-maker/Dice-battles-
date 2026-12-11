@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { AudioSettings } from '../audio/settings';
 import { clockWords, formatClock, shownSeconds } from '../game/battleTimer';
@@ -234,15 +235,15 @@ const styles = StyleSheet.create({
     top: SHAPE.drop,
     bottom: -SHAPE.drop,
     borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.ink,
+    backgroundColor: THEME.edge,
   },
   panel: {
     width: '100%',
     maxHeight: '100%',
     backgroundColor: THEME.surface,
     borderRadius: SHAPE.radiusLg,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     paddingTop: 16,
     overflow: 'hidden',
   },
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     color: THEME.inkFaint,
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 2,
+    letterSpacing: 0.6,
     marginTop: 20,
     marginBottom: 8,
   },
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(29,26,46,0.15)',
-    backgroundColor: THEME.ground,
+    backgroundColor: THEME.tile,
   },
   footerText: {
     color: THEME.inkSoft,

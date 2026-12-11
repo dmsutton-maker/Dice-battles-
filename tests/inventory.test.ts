@@ -254,7 +254,7 @@ suite('inventory · the Records tab opens every ladder reward', () => {
       });
       if (tier.at > 0) {
         assertEqual(below.kind, 'locked', `${tier.name} below its rung`);
-        assertEqual(actionLabel(below), '1 more trophies to go', `${tier.name} below its rung`);
+        assertEqual(actionLabel(below), '1 more trophy to go', `${tier.name} below its rung`);
         assert(!isActionPressable(below), `${tier.name} can be taken from the ladder`);
       }
       const reached = previewAction({
@@ -298,14 +298,15 @@ suite('inventory · the screen draws the rule', () => {
     assert(!/cardLocked|passTag|paidSkinWhere|Win it in a cup/.test(source), 'a locked card is back');
   });
 
-  test('equipped markers and tap-to-see are kept', () => {
+  test('equipped markers are kept, and nothing tells you to tap a card', () => {
     assert((source.match(/EQUIPPED/g) ?? []).length >= 2, 'an EQUIPPED marker is gone');
-    assert((source.match(/Tap to see/g) ?? []).length >= 2, 'a "Tap to see" is gone');
+    // 10 Dec 2026: "Tap to see" under every card and a sentence under
+    // every heading saying what the heading had just said. A card looks
+    // like a card; the screen stopped explaining itself.
+    assert(!/Tap to see|Tap a set|Tap one/.test(source), 'the cupboard is explaining how to tap again');
   });
 
   test('the notes describe a cupboard', () => {
-    assert(/Every set you own/.test(source), 'the dice note does not say these are yours');
-    assert(/Every battlefield you own/.test(source), 'the battlefield note does not say these are yours');
     assert(/onlyStarters\(/.test(source), 'nothing says where to get more');
   });
 });

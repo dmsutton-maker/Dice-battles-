@@ -169,11 +169,11 @@ export function actionLabel(action: PreviewAction): string {
     case 'buy':
       return `Buy for ${action.price}`;
     case 'unaffordable':
-      return `${action.short} more coins to go`;
+      return `${action.short} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
     case 'in-store':
       return `In the Shop for ${action.price}`;
     case 'locked':
-      return `${action.short} more trophies to go`;
+      return `${action.short} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
     case 'prize':
       return 'Win it in a cup';
     case 'pass':

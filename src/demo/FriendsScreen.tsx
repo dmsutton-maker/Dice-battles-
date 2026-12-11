@@ -7,10 +7,11 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
+import { plainServerError } from '../game/serverWords';
 import { Popup } from './Popup';
 import { playClick } from '../audio/sounds';
 import { Card, PrimaryButton, SecondaryButton } from '../ui/Card';
@@ -51,7 +52,8 @@ import {
   ProfilePeek,
   pushProfile,
 } from '../game/friendsApi';
-import { refreshName, replaceFriendCode } from '../game/playerIdentity';
+import { refreshName, replaceFriendCode, setOwnName } from '../game/playerIdentity';
+import { checkTypedName, NAME_MAX } from '../game/nameFilter';
 import { nextPollDelay, sameList } from '../game/friendsPoll';
 import { recallFriends, rememberFriends } from '../game/friendsCache';
 import { loadFriends } from '../game/friendsLoad';
@@ -94,13 +96,13 @@ function explain(error: string): { text: string; retryable: boolean } {
   if (/wrong secret/i.test(error)) {
     return {
       text:
-        'This phone was set up fresh, so it cannot get back into the ' +
-        'profile it had before. Your new code is above — ask your friends ' +
-        'to add you with it, and everything you have unlocked is still here.',
+        "This phone was set up fresh, so it couldn't get your old profile back. " +
+        'Your new code is above. Ask your friends to add you with it. ' +
+        "Everything you've unlocked is still here.",
       retryable: false,
     };
   }
-  return { text: error, retryable: true };
+  return { text: plainServerError(error), retryable: true };
 }
 
 /** Everything a profile shows about me. Gathered by the caller, which
@@ -116,6 +118,7 @@ export function FriendsScreen({
   onAnswer,
   invite,
   onInviteHandled,
+  onIdentity,
 }: {
   me: Identity;
   stats: MyStats;
@@ -149,6 +152,8 @@ export function FriendsScreen({
   invite?: string | null;
   /** Said once the question has been asked, so it is not asked twice. */
   onInviteHandled?: () => void;
+  /** Told when the player types themselves a new name. */
+  onIdentity?: (who: Identity) => void;
 }) {
   /*
     My own identity, held here rather than read from the prop.
@@ -160,6 +165,32 @@ export function FriendsScreen({
     never heard of.
   */
   const [who, setWho] = useState<Identity>(me);
+  /*
+    Typing your own name (11 Dec 2026). Only for a player Game Center has
+    not named, which is every Android player: an iPhone signed into Game
+    Center shows Apple's alias and has nothing to type here.
+  */
+  const [naming, setNaming] = useState(false);
+  const [typedName, setTypedName] = useState('');
+  const [nameProblem, setNameProblem] = useState<string | null>(null);
+  const saveName = useCallback(async () => {
+    const checked = checkTypedName(typedName);
+    if (!checked.ok) {
+      setNameProblem(checked.problem);
+      return;
+    }
+    const next = await setOwnName(checked.name);
+    if (!next) {
+      setNameProblem('Your name comes from Game Center on this phone.');
+      return;
+    }
+    playClick();
+    setWho(next);
+    setNaming(false);
+    setNameProblem(null);
+    onIdentity?.(next);
+    void pushProfile(next, stats);
+  }, [typedName, stats, onIdentity]);
   /** False until the first poll cycle has been set up. See below. */
   const started = useRef(false);
   /** True while refresh() is in flight, so a poll cannot overtake it. */
@@ -372,12 +403,12 @@ export function FriendsScreen({
   const search = async () => {
     const clean = normaliseFriendCode(code);
     if (!clean) {
-      setSearchNote('A code is eight letters and numbers.');
+      setSearchNote('Friend codes have 8 letters and numbers.');
       setFound(null);
       return;
     }
     if (clean === who.friendCode) {
-      setSearchNote('That is your own code!');
+      setSearchNote("That's your own code!");
       setFound(null);
       return;
     }
@@ -386,11 +417,11 @@ export function FriendsScreen({
     const result = await findByCode(clean);
     setSearching(false);
     if (!result.ok) {
-      setSearchNote(result.error);
+      setSearchNote(plainServerError(result.error));
       return;
     }
     if (!result.profile) {
-      setSearchNote('Nobody has that code.');
+      setSearchNote('No one has that code.');
       setFound(null);
       return;
     }
@@ -401,7 +432,7 @@ export function FriendsScreen({
     const result = await actOnFriend(who, otherId, action);
     if (!result.ok) {
       setProblem(result.error);
-      setActionError(result.error);
+      setActionError(plainServerError(result.error));
       return;
     }
     /*
@@ -411,7 +442,7 @@ export function FriendsScreen({
       was no other confirmation coming.
     */
     setSearchNote(
-      action === 'request' ? 'Asked! They will see it next time they play.' : null,
+      action === 'request' ? "Request sent! They'll see it next time they play." : null,
     );
     setFound(null);
     setCode('');
@@ -498,21 +529,21 @@ export function FriendsScreen({
         if (alive) inviteHandled.current?.();
       };
       if (!clean) {
-        setInviteNote('That invite link was not a friend code.');
+        setInviteNote("That invite link didn't have a friend code in it.");
         return done();
       }
       if (clean === who.friendCode) {
-        setInviteNote('That link has your own code in it! Send it to somebody else.');
+        setInviteNote('That link has your own code in it! Send it to someone else.');
         return done();
       }
       const result = await findByCode(clean);
       if (!alive) return;
       if (!result.ok) {
-        setInviteNote(result.error);
+        setInviteNote(plainServerError(result.error));
         return done();
       }
       if (!result.profile) {
-        setInviteNote('Nobody has that code. Ask them to share it again.');
+        setInviteNote('No one has that code. Ask them to share it again.');
         return done();
       }
       /*
@@ -551,17 +582,17 @@ export function FriendsScreen({
   const ASK_COPY = {
     remove: {
       title: (n: string) => `Remove ${n}?`,
-      body: 'They come off your list and you come off theirs. Either of you can ask again afterwards.',
+      body: "You'll both come off each other's lists. Either of you can ask again later.",
       confirm: 'Yes, remove them',
     },
     block: {
       title: (n: string) => `Block ${n}?`,
-      body: 'They cannot ask to be your friend again, and they are not told. You can undo this from the blocked list at the bottom of this page.',
+      body: "They won't be able to ask to be your friend again, and they won't know you blocked them. You can undo this in the blocked list at the bottom of the Friends page.",
       confirm: 'Yes, block them',
     },
     unblock: {
       title: (n: string) => `Unblock ${n}?`,
-      body: 'They will be able to ask to be your friend again. They were never told they were blocked.',
+      body: "They'll be able to ask to be your friend again. They never knew they were blocked.",
       confirm: 'Yes, unblock them',
     },
   } as const;
@@ -583,7 +614,7 @@ export function FriendsScreen({
       )}
       {actionError && (
         <Tell
-          title="That did not go through"
+          title="That didn't go through"
           body={actionError}
           dismissLabel="Close"
           onDismiss={() => setActionError(null)}
@@ -601,7 +632,7 @@ export function FriendsScreen({
       {inviting && (
         <Confirm
           title={`Add ${inviting.name}?`}
-          body={`${inviting.name} shared their code with you. They will show up on your friends list once they say yes.`}
+          body={`${inviting.name} shared their code with you. They'll show up on your friends list once they say yes.`}
           confirmLabel="Yes, ask to be friends"
           cancelLabel="No thanks"
           onCancel={() => setInviting(null)}
@@ -746,8 +777,8 @@ export function FriendsScreen({
           <Card style={styles.recoveredCard} background={THEME.sunk} drop={0}>
             <Text style={styles.recoveredTitle}>Welcome back</Text>
             <Text style={styles.recoveredBody}>
-              This phone had your profile from before, so your friend code
-              is the same one and your friends are still your friends.
+              This phone remembered you. Your friend code is the same
+              and your friends are all still here.
             </Text>
           </Card>
         )}
@@ -794,7 +825,7 @@ export function FriendsScreen({
         {challenges.outgoing && (
           <>
             <Text style={styles.sectionTitle}>WAITING ON THEM</Text>
-            <Card style={styles.rowCard}>
+            <Card background={THEME.tile} style={styles.rowCard}>
               <Text style={styles.note}>
                 Asked {challenges.outgoing.who?.name ?? 'them'} for a{' '}
                 {MODES[challenges.outgoing.mode].name} battle.{' '}
@@ -810,8 +841,62 @@ export function FriendsScreen({
           </>
         )}
 
+        {!who.signedIn && (
+          <Card background={THEME.tile} style={styles.meCard}>
+            <Text style={styles.meLabel}>YOUR NAME</Text>
+            {naming ? (
+              <>
+                <TextInput
+                  style={[styles.input, styles.nameInput]}
+                  value={typedName}
+                  onChangeText={(text) => {
+                    setTypedName(text);
+                    setNameProblem(null);
+                  }}
+                  onSubmitEditing={() => void saveName()}
+                  placeholder="Type your name"
+                  placeholderTextColor={THEME.inkFaint}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  autoFocus
+                  maxLength={NAME_MAX}
+                  returnKeyType="done"
+                />
+                {nameProblem && <Text style={styles.nameProblem}>{nameProblem}</Text>}
+                <View style={styles.nameButtons}>
+                  <SecondaryButton
+                    style={styles.smallButton}
+                    onPress={() => {
+                      setNaming(false);
+                      setNameProblem(null);
+                    }}
+                  >
+                    <Text style={styles.smallSecondaryText}>Cancel</Text>
+                  </SecondaryButton>
+                  <PrimaryButton style={styles.smallButton} onPress={() => void saveName()}>
+                    <Text style={styles.shareText}>Save</Text>
+                  </PrimaryButton>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.myName}>{who.name}</Text>
+                <SecondaryButton
+                  style={styles.changeButton}
+                  onPress={() => {
+                    setTypedName(who.name === 'New Player' ? '' : who.name);
+                    setNaming(true);
+                  }}
+                >
+                  <Text style={styles.smallSecondaryText}>Change name</Text>
+                </SecondaryButton>
+              </>
+            )}
+          </Card>
+        )}
+
         {/* Your own code, big enough to read out to somebody. */}
-        <Card style={styles.meCard}>
+        <Card background={THEME.tile} style={styles.meCard}>
           <Text style={styles.meLabel}>YOUR FRIEND CODE</Text>
           <Text style={styles.meCode} selectable>
             {formatFriendCode(who.friendCode)}
@@ -823,8 +908,7 @@ export function FriendsScreen({
               a secret kept on this phone, so it cannot follow you to
               another one whoever you are signed in as. Saying so.
             */}
-            Give this to someone so they can add you. It lives on this
-            phone.
+            Give this to someone so they can add you.
           </Text>
           {/*
             Reading eight characters down a phone line still works and
@@ -850,7 +934,7 @@ export function FriendsScreen({
         </Card>
 
         <Text style={styles.sectionTitle}>ADD A FRIEND</Text>
-        <Card style={styles.addCard}>
+        <Card background={THEME.tile} style={styles.addCard}>
           <TextInput
             style={styles.input}
             value={code}
@@ -897,7 +981,7 @@ export function FriendsScreen({
             {list.requests
               .filter((r) => r.incoming)
               .map((r) => (
-                <Card key={r.playerId} style={styles.rowCard}>
+                <Card background={THEME.tile} key={r.playerId} style={styles.rowCard}>
                   <Text style={styles.rowName}>{r.name}</Text>
                   <View style={styles.rowActions}>
                     <PrimaryButton
@@ -924,7 +1008,7 @@ export function FriendsScreen({
             {list.requests
               .filter((r) => !r.incoming)
               .map((r) => (
-                <Card key={r.playerId} style={styles.rowCard}>
+                <Card background={THEME.tile} key={r.playerId} style={styles.rowCard}>
                   <Text style={styles.rowName}>{r.name}</Text>
                   <SecondaryButton
                     style={styles.smallButton}
@@ -941,7 +1025,7 @@ export function FriendsScreen({
         {loading ? (
           <ActivityIndicator color={THEME.ink} style={styles.spinner} />
         ) : problem ? (
-          <Card style={styles.rowCard}>
+          <Card background={THEME.tile} style={styles.rowCard}>
             <Text style={styles.note}>{explain(problem).text}</Text>
             {explain(problem).retryable && (
               <SecondaryButton style={styles.smallButton} onPress={() => void refresh(true)}>
@@ -950,9 +1034,9 @@ export function FriendsScreen({
             )}
           </Card>
         ) : list.friends.length === 0 ? (
-          <Card style={styles.emptyCard}>
+          <Card background={THEME.tile} style={styles.emptyCard}>
             <Text style={styles.emptyText}>
-              Nobody yet. Give someone your code and they can add you.
+              No friends yet. Give someone your code and they can add you.
             </Text>
           </Card>
         ) : (
@@ -960,7 +1044,7 @@ export function FriendsScreen({
             challenging?.playerId === friend.playerId ? (
               pickerFor(friend)
             ) : (
-              <Card
+              <Card background={THEME.tile}
                 key={friend.playerId}
                 style={styles.friendCard}
                 onPress={() => setShowing(friend)}
@@ -1006,10 +1090,10 @@ export function FriendsScreen({
           <>
             <Text style={styles.sectionTitle}>BLOCKED</Text>
             <Text style={styles.blockedNote}>
-              They cannot ask to be your friend, and they were never told.
+              They can&apos;t ask to be your friend, and they don&apos;t know they&apos;re blocked.
             </Text>
             {list.blocked.map((b) => (
-              <Card key={b.playerId} style={styles.rowCard}>
+              <Card background={THEME.tile} key={b.playerId} style={styles.rowCard}>
                 <Text style={styles.rowName}>{b.name}</Text>
                 <SecondaryButton
                   style={styles.smallButton}
@@ -1068,10 +1152,10 @@ function BattlePicker({
 }) {
   const missing = MODE_ORDER.filter((m) => !canBattleFriend(m));
   return (
-    <Card style={styles.pickerCard}>
+    <Card background={THEME.tile} style={styles.pickerCard}>
       <Text style={styles.rowName}>Battle {friend.name}</Text>
       <Text style={styles.note}>
-        A friendly battle. No trophies and no coins either way — see who wins.
+        A friendly battle, just to see who wins. No trophies or coins.
       </Text>
 
       <Text style={styles.sectionTitle}>MODE</Text>
@@ -1098,11 +1182,11 @@ function BattlePicker({
       </View>
       {missing.map((id) => (
         <Text key={id} style={styles.pickerWhy}>
-          {MODES[id].name} is not here yet. {MODE_NOT_READY[id]}
+          {MODES[id].name} isn&apos;t in friend battles yet. {MODE_NOT_READY[id]}
         </Text>
       ))}
 
-      <Text style={styles.sectionTitle}>BATTLEFIELD</Text>
+      <Text style={styles.sectionTitle}>DIFFICULTY</Text>
       <View style={styles.pickerRow}>
         {(Object.keys(AI_DIFFICULTIES) as AiDifficultyId[]).map((id) => {
           const on = id === difficulty;
@@ -1210,7 +1294,7 @@ function ProfileView({
           <Text style={styles.backText}>‹ Friends</Text>
         </Pressable>
 
-        <Card style={styles.profileHead}>
+        <Card background={THEME.tile} style={styles.profileHead}>
           <DiceSwatch skin={skinById(profile.favouriteDie)} size={72} />
           <Text style={styles.profileName}>{profile.name}</Text>
           <View style={styles.trophyRow}>
@@ -1222,22 +1306,22 @@ function ProfileView({
         {battle}
 
         <Text style={styles.sectionTitle}>BATTLES WON</Text>
-        <Card style={styles.statCard}>
+        <Card background={THEME.tile} style={styles.statCard}>
           <Stat label="All together" value={totalWins} />
           <Stat label="Against Easy" value={profile.wins?.easy ?? 0} />
           <Stat label="Against Medium" value={profile.wins?.medium ?? 0} />
           <Stat label="Against Hard" value={profile.wins?.hard ?? 0} />
         </Card>
 
-        <Text style={styles.sectionTitle}>WAYS THEY PLAY</Text>
-        <Card style={styles.statCard}>
+        <Text style={styles.sectionTitle}>WINS BY MODE</Text>
+        <Card background={THEME.tile} style={styles.statCard}>
           {MODE_ORDER.map((mode) => (
             <Stat key={mode} label={MODES[mode].name} value={profile.modeWins?.[mode] ?? 0} />
           ))}
         </Card>
 
         <Text style={styles.sectionTitle}>WHAT THEY HAVE</Text>
-        <Card style={styles.statCard}>
+        <Card background={THEME.tile} style={styles.statCard}>
           <Stat label="Dice sets" value={profile.diceOwned} />
           <Stat label="Battlefields" value={profile.arenasOwned} />
           <Stat label="Favorite battlefield" text={arena?.name ?? 'Castle Courtyard'} />
@@ -1252,7 +1336,7 @@ function ProfileView({
           </SecondaryButton>
         </View>
         <Text style={styles.blockNote}>
-          Blocking is quiet. They are not told, and they cannot ask again.
+          They won&apos;t know you blocked them, and they can&apos;t ask again.
         </Text>
       </ScrollView>
     </>
@@ -1316,7 +1400,7 @@ const styles = StyleSheet.create({
     fontSize: 34,
     color: THEME.ink,
     marginTop: 6,
-    letterSpacing: 2,
+    letterSpacing: 0.6,
   },
   meNote: { ...TYPE.small, color: THEME.inkSoft, textAlign: 'center', marginTop: 8 },
   // Full width of the card, because it is the thing on this card
@@ -1333,11 +1417,16 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   addCard: { padding: 14 },
+  nameInput: { alignSelf: 'stretch', marginTop: 8, letterSpacing: 0.5 },
+  nameProblem: { ...TYPE.small, color: THEME.inkSoft, textAlign: 'center', marginBottom: 8 },
+  nameButtons: { flexDirection: 'row', gap: 10 },
+  myName: { ...TYPE.cardTitle, fontSize: 22, color: THEME.ink, marginVertical: 8, textAlign: 'center' },
+  changeButton: { paddingVertical: 10, paddingHorizontal: 22 },
   input: {
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     color: THEME.ink,
     fontSize: 17,
     fontWeight: '700',
@@ -1370,8 +1459,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: SHAPE.radius - 6,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
     backgroundColor: THEME.gold,
   },
   battleButtonText: { color: THEME.ink, fontSize: 13, fontWeight: '800' },
@@ -1383,8 +1472,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 9,
     borderRadius: SHAPE.radius - 6,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
   },
   pickerChipOn: { backgroundColor: THEME.gold },

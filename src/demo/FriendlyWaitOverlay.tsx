@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { THEME, TYPE } from '../ui/theme';
 import { SecondaryButton } from '../ui/Card';
 import { playClick } from '../audio/sounds';
@@ -99,7 +100,7 @@ export function FriendlyWaitOverlay({
           {opponent.name}
         </Text>
         <Text style={styles.tag}>
-          {kind === 'match' ? 'Online battle · trophies count' : 'Friendly battle · no trophies'}
+          {kind === 'match' ? 'Online battle, trophies count' : 'Friendly battle, no trophies'}
         </Text>
       </View>
 

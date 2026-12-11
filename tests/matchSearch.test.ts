@@ -267,14 +267,14 @@ suite('matchmaking · it does not pretend', () => {
     const shown = rendered();
     assert(shown.includes('SEARCHING FOR AN OPPONENT'), 'the search does not say "Searching for an opponent"');
     assert(/secondsLeft\(elapsed\)/.test(shown), 'no countdown on the search');
-    assert(shown.includes("If nobody is free, you'll play a rival instead."), 'the search does not say what happens if nobody comes');
+    assert(shown.includes("If no one's around, you'll play a rival instead."), 'the search does not say what happens if nobody comes');
     assert(shown.includes('Cancel'), 'a search nobody can leave');
   });
 
   test('a bot after a search says nobody was free', () => {
     const shown = rendered();
-    assert(shown.includes("Nobody free right now — here's a rival."), 'a rival after a search is not explained');
-    assert(shown.includes("Your opponent didn't make it — here's a rival."), 'a no-show is not explained');
+    assert(shown.includes("No one's around right now. Here's a rival!"), 'a rival after a search is not explained');
+    assert(shown.includes("Your opponent didn't make it. Here's a rival!"), 'a no-show is not explained');
   });
 
   test('nothing on screen claims a bot is a person', () => {

@@ -76,9 +76,9 @@ suite('battle menu · what it says', () => {
   test('the trophy cost is the loss band applyMatchResult rolls from, never more than you hold', () => {
     const band = TROPHY_STAKES.easy.loss;
     assertEqual(JSON.stringify(trophyCost(500, 'easy')), JSON.stringify(band), 'full band');
-    assertEqual(trophyLine(trophyCost(500, 'easy')), `You will lose ${band.min} to ${band.max} trophies`, 'line');
+    assertEqual(trophyLine(trophyCost(500, 'easy')), `You'll lose ${band.min} to ${band.max} trophies`, 'line');
     assertEqual(JSON.stringify(trophyCost(5, 'hard')), JSON.stringify({ min: 5, max: 5 }), 'only what you have');
-    assertEqual(trophyLine(trophyCost(1, 'medium')), 'You will lose 1 trophy', 'one trophy');
+    assertEqual(trophyLine(trophyCost(1, 'medium')), "You'll lose 1 trophy", 'one trophy');
     assertEqual(trophyCost(0, 'hard'), null, 'nothing to lose');
     // And the real loss lands inside what was promised, at every difficulty.
     for (const difficulty of ['easy', 'medium', 'hard'] as const) {
@@ -98,8 +98,8 @@ suite('battle menu · what it says', () => {
   test('a computer leave says it is a loss, with the trophies', () => {
     const w = leaveWords({ kind: 'computer', trophies: 300, difficulty: 'medium', runs: [] });
     assertEqual(w.title, 'Leave the battle?', 'title');
-    assertEqual(w.lines[0], 'Leaving now counts as a loss.', 'the loss line');
-    assertEqual(w.lines[1], 'You will lose 9 to 18 trophies.', 'the trophy line');
+    assertEqual(w.lines[0], 'Leaving now counts as a loss. No coins or XP.', 'the loss line');
+    assertEqual(w.lines[1], "You'll lose 9 to 18 trophies.", 'the trophy line');
     assertEqual(w.stayLabel, 'Keep playing', 'stay');
     assertEqual(w.leaveLabel, 'Leave (counts as a loss)', 'leave');
     const broke = leaveWords({ kind: 'computer', trophies: 0, difficulty: 'easy', runs: [] });
@@ -117,7 +117,7 @@ suite('battle menu · what it says', () => {
     assertEqual(runsALossEnds(cups, {}, { mode: 'classic', difficulty: 'easy' }).length, 0, 'no run, nothing to end');
     assertEqual(runsALossEnds(cups, states, { mode: 'skirmish', difficulty: 'easy' }).length, 0, 'other mode');
     const w = leaveWords({ kind: 'computer', trophies: 100, difficulty: 'easy', runs });
-    assertEqual(w.lines[1], 'You will lose 3 to 8 trophies, and your run of 3 in The Gauntlet ends.', 'both');
+    assertEqual(w.lines[1], "You'll lose 3 to 8 trophies, and your run of 3 in The Gauntlet ends.", 'both');
     const noTrophies = leaveWords({ kind: 'computer', trophies: 0, difficulty: 'easy', runs });
     assertEqual(noTrophies.lines[1], 'Your run of 3 in The Gauntlet ends.', 'run alone');
   });
@@ -125,7 +125,7 @@ suite('battle menu · what it says', () => {
   test('a friend leave gives the friend the win and moves no trophies', () => {
     const w = leaveWords({ kind: 'friend', friendName: 'Marc' });
     assertEqual(w.lines[0], 'Leaving gives Marc the win.', 'friend line');
-    assert(!w.lines.some((l) => /You will lose/.test(l)), 'a friendly never costs trophies');
+    assert(!w.lines.some((l) => /You'll lose/.test(l)), 'a friendly never costs trophies');
     assertEqual(w.leaveLabel, 'Leave (Marc wins)', 'leave label');
   });
 
@@ -170,13 +170,17 @@ suite('battle menu · the screen', () => {
 
   test('the rival and the clock pause while the menu is open, against the computer only', () => {
     assert(
-      /const battleLive = appActive && !\(battleMenu && pausesBattle\(menuKind\)\)/.test(screen),
-      'battleLive is not appActive plus the menu',
+      /const battleLive = appActive && !\(battleMenu && pausesBattle\(menuKind\) && !rolling\)/.test(screen),
+      'battleLive is not appActive plus the menu, once the dice have landed',
     );
+    // The pause exploit, 10 Dec 2026: what is left of the rival's wait
+    // is kept across a pause, not started again from the top.
+    assert(/aiWaitRef\.current = Math\.max\(0, dueAt - Date\.now\(\)\)/.test(screen), 'a pause no longer keeps the rival\'s wait');
+    assert(/let dueAt = Date\.now\(\) \+ \(aiWaitRef\.current \?\? rollIntervalMs\)/.test(screen), 'Resume starts the rival\'s wait from the top');
     // Practice from Settings is a computer battle too, and pauses like one.
     assert(/const menuKind: BattleMenuKind = friendly \? 'friend' : practice \? 'practice' : 'computer'/.test(screen), 'menu kind');
     assert(
-      /if \(phase !== 'battle'\) return;\s*if \(!battleLive\) return;\s*if \(friendlyRef\.current\) return;\s*const \{ rollIntervalMs \}/.test(screen),
+      /if \(phase !== 'battle'\) \{\s*aiWaitRef\.current = null;\s*return;\s*\}\s*if \(!battleLive\) return;\s*if \(friendlyRef\.current\) return;\s*const \{ rollIntervalMs \}/.test(screen),
       'the rival keeps rolling under the menu',
     );
     assert(/\}, \[phase, battleLive, difficulty, finishRound, moveUnit, showCallout\]\);/.test(screen), 'the rival is not restarted on Resume');

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { AI_DIFFICULTIES } from '../game/ai';
 import { playClick } from '../audio/sounds';
 import { MODES } from '../game/modes';
@@ -17,7 +18,7 @@ import {
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { PrimaryButton } from '../ui/Card';
 import { TrophyIcon } from '../ui/Icon';
-import { SHAPE, THEME, TYPE } from '../ui/theme';
+import { GROUND_NOTE, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { GoldCoin } from './GoldCoin';
 import { ItemIcon, pictureOfItem } from './ItemIcon';
 import { SeasonPassCard } from './SeasonPassCard';
@@ -88,17 +89,14 @@ export function TournamentScreen({
       >
         <SeasonPassCard state={season} quest={quest} onChooseQuest={onChooseQuest} gold={gold} onGetGold={onGetGold} onPreview={onPreview} />
         <Text style={styles.note}>
-          A cup is a run of wins in one way of playing, and they are meant to
-          be hard. Win them in a row and the prize is yours — coins, trophies,
-          and sometimes something for the cupboard. Lose one and you start the
-          run again; a draw leaves it where it is.
+          Win battles in a row to take a cup. Lose once and you start over.
         </Text>
 
         {showing.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>
-              No cups are running just now — a new one turns up every Monday.
-              The season pass above keeps counting every battle meanwhile.
+              No cups right now. A new one starts every Monday.
+              Your battles still count toward the season pass above.
             </Text>
           </View>
         )}
@@ -252,7 +250,7 @@ const MONTHS = [
 export function prettyDate(stamp: string): string {
   const [y, m, d] = stamp.split('-').map((n) => Number(n));
   if (!y || !m || !d || m < 1 || m > 12) return stamp;
-  return `${d} ${MONTHS[m - 1]}`;
+  return `${MONTHS[m - 1]} ${d}`;
 }
 
 const styles = StyleSheet.create({
@@ -265,18 +263,13 @@ const styles = StyleSheet.create({
     paddingTop: 100,
   },
   header: { paddingHorizontal: 22, marginBottom: 10 },
-  title: { color: THEME.ink, ...TYPE.title },
+  title: PAGE_TITLE,
   scroll: { paddingHorizontal: 22, paddingBottom: 24 },
-  note: {
-    color: THEME.inkSoft,
-    fontSize: 13.5,
-    fontWeight: '600',
-    lineHeight: 19,
-  },
+  note: { ...GROUND_NOTE },
   empty: {
     backgroundColor: THEME.tile,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     padding: 16,
   },
@@ -289,8 +282,8 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     padding: 16,
     marginBottom: 14,
@@ -298,7 +291,7 @@ const styles = StyleSheet.create({
   // A cup already won keeps its ink line and takes the gold wash the
   // league card and the current rung use, so "yours" looks the same
   // wherever the game says it.
-  cardWon: { backgroundColor: 'rgba(255,210,31,0.30)' },
+  cardWon: { backgroundColor: THEME.goldWash },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconWell: {
     width: 42,
@@ -322,7 +315,7 @@ const styles = StyleSheet.create({
     color: THEME.ink,
     fontSize: 11,
     fontWeight: '900',
-    letterSpacing: 1.2,
+    letterSpacing: 0.5,
   },
   closing: {
     color: THEME.inkFaint,
@@ -357,7 +350,7 @@ const styles = StyleSheet.create({
   },
   // The item is the prize worth playing for, so it wears the ink line
   // the coins and trophies do not.
-  prizeChipItem: { borderColor: THEME.ink, backgroundColor: THEME.surface },
+  prizeChipItem: { borderColor: THEME.edge, backgroundColor: THEME.surface },
   prizeText: { color: THEME.ink, fontSize: 12.5, fontWeight: '800' },
 
   pipRow: {
@@ -375,7 +368,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(29,26,46,0.35)',
     backgroundColor: THEME.tile,
   },
-  pipWon: { backgroundColor: THEME.good, borderColor: THEME.ink },
+  pipWon: { backgroundColor: THEME.good, borderColor: THEME.goodLip },
   pipCount: {
     color: THEME.inkSoft,
     fontSize: 12,

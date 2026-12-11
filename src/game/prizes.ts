@@ -67,7 +67,9 @@ export function resolveItem(item: PrizeItem): ResolvedItem | null {
       walletKey: skin.id,
       // A season-pass die has no shelf price, and somebody who bought one
       // on the day it was sold still has to be paid SOMETHING at its level.
-      coins: skin.price ?? (skin.pass ? SEASON_ITEM_WORTH : 0),
+      // The same for the one cup-prize die: the cup that pays it comes
+      // round again, and "you got coins for it instead" has to be true.
+      coins: skin.price ?? (skin.pass || skin.prize ? SEASON_ITEM_WORTH : 0),
     };
   }
   if (!(item.id in ARENAS)) return null;

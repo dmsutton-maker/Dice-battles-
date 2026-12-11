@@ -91,19 +91,230 @@ All on David's personal accounts. Never employer-linked.
 `/admin/automation` · What runs on its own, and what it has actually done
 `/admin/activity` · Full history
 
-## The game's look — Paper & Ink (since v1.32.0, 24 Aug 2026)
+## The game's look — Game Night (since v1.184.0, 9 Dec 2026)
 
-David chose "Paper & Ink", **light mode only, no dark mode**, from
-side-by-side mockups (`design-concept/`). Everything the interface is
-made of lives in `src/ui/`: `theme.ts` (the only place colours, shapes
-and type sizes are decided), `Icon.tsx` (icons drawn with Views — no
-react-native-svg, it would need a native build), `Card.tsx` (outline +
-drawn hard shadow). White cards, 2px ink outlines, warm paper ground;
-emoji stay only where they are content (arenas, cups, tiers, tutorial
-art, news). The launch title card is deliberately still ink-dark — the
-bundled paper-ship mark is the light-on-dark variant. A custom typeface
-is the one part not shipped: font files ride in the binary, so it waits
-for the next native build.
+v1.184.0 went out as update group `b237dc0a`, v1.185.0 (the fixes below
+and the free chest) as `24498313`, v1.186.0 (the chest's midnight) as
+`fcb33105`, v1.187.0 (the 3D chest) as `4ff3cfc4`, v1.188.0 (every
+player-facing sentence reworded: contractions, no long dashes, American
+usage; the restore button is "Restore purchases") as `067e6d7b`,
+v1.189.0 (the lettering, the score-sheet Records, trimmed menus, the
+pause and walk-out cheats closed, ladder items kept, split-screen
+touches) as `6972db7b`, v1.190.0 (no white card behind the studio's
+logo on the loading screen; the reversed ship) as `a6841369`, v1.191.0
+(split screen: v1.189.0's one-handler touch code threw nothing on a
+clean tap on a phone, because the plain view over each 3D canvas was
+flattened away and the canvas's own touch layer took the touch; fixed
+with `collapsable={false}`, the canvas's `pointerEvents="none"` and
+walking `changedTouches`) as `f2398e3a`, all runtime 4.0.0. A plain
+`<View style={absoluteFill} />` over a Canvas does NOT exist on a
+phone: give it a handler or `collapsable={false}`. To go back to the
+old look: `eas update:republish` of group `6149c83b` (v1.183.0).
+
+David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
+a human." He chose direction A of three mock-ups
+(https://claude.ai/artifact/183SpTEMKsp9hMdfELKYiA) and asked for the
+equipped battlefield and dice behind the home screen and for every
+existing icon to stay. It replaced Paper & Ink (v1.32.0, 24 Aug 2026:
+cream ground, 2px ink outline, hard black shadow, burnt-orange button),
+which is exactly the style he meant.
+
+- **Where it is decided.** `src/ui/theme.ts` (colours, shapes, type, and
+  the on-ground text styles `PAGE_TITLE`, `GROUND_SECTION`, `GROUND_NOTE`),
+  `src/ui/Card.tsx` (a face and a lip in a darker shade of its own colour,
+  `lipOf`), `src/ui/Icon.tsx` (unchanged: ink, for light backgrounds).
+- **The rules of it.** Deep blue ground. Nothing outlined: a lip instead,
+  never black. Cards white with dark text, so the icons keep working (the bottom bar
+  is the one blue surface with icons on it, and draws their line white). The
+  primary button green. Text written straight on the ground is
+  `onGround` / `onGroundSoft`, never `ink`. A button that sits ON a white
+  card is the pale `tile` colour, or it has no visible edge.
+  `tests/look.test.ts` holds these.
+- **v1.185.0, the same day, after David saw it on his phone:** the bottom
+  bar is blue (icons unchanged, drawn in a white line there); the name is
+  white with a black outline and no tilt; a tap on the board behind the
+  menu no longer starts a battle (it did: see CHANGELOG).
+- **The free chest** (v1.185.0; v1.186.0 made it one per NEW YORK DAY,
+  turning at midnight there, David: "it should be from midnight est"):
+  top of the Shop, 25 / 50 / 75 / 100 / 250 coins at 50 / 30 / 14 / 5 / 1
+  in a hundred, three taps to open. Since v1.187.0 the chest is a 3D
+  model drawn to six pictures (`tools/chest-art`, `assets/chest/`,
+  `src/ui/ChestArt.tsx`), after David: "more 3d and less AI". `src/game/dailyChest.ts`, `src/demo/DailyChest.tsx`. Free by
+  rule; the last-opened time is on the phone only.
+- **The home screen is the board** (`src/demo/HomeMenu.tsx`): the live
+  canvas draws behind the Battle tab at twenty frames a second on demand,
+  the dice are set out in one of five arrangements
+  (`src/game/menuScenes.ts`), drawn 1.5 times as big and with the picture
+  slid down the screen (`menuCamera` in `cameraFit.ts`). All of that is
+  undone for a preview or a battle.
+- **Still the old paper colour: the native splash, the root view and the
+  Android icon background.** They are in app.json, which is in the binary.
+  `NATIVE_GROUND` in theme.ts is that colour, the launch card glides from
+  it to blue, and three tests hold app.json to it. AT THE NEXT BUILD:
+  change app.json's three `#fdf6ec` to `THEME.ground` and `NATIVE_GROUND`
+  with them.
+- **The lettering is Lilita One since v1.189.0** (10 Dec 2026), for
+  anything at weight 800 or 900 and 13 points or more; sentences, the
+  clock and small tags stay in the phone's font. `src/ui/gameFont.ts`
+  loads it through `ExpoFontLoader`, looked up with
+  `requireOptionalNativeModule` (never import `expo-font`: it throws at
+  module scope); `src/ui/Text.tsx` is the game's Text and adds the font
+  only once it has loaded; `src/ui/lettering.ts` is the rule. NOT YET
+  SEEN ON A PHONE: if a phone shows the old font, the loader failed
+  safely and the reason needs finding; `GAME_FONT_ON = false` turns it
+  off. Records is a ruled score sheet, not stat tiles, and the menus no
+  longer carry a sentence under every heading.
+- **Not done yet.**
+  The store screenshots: three of the six show the old menus and must be
+  redone before the next App Store or Play submission
+  (`tools/store-shots`). Nobody had seen v1.184.0 on a phone when it
+  shipped; it was checked in a browser.
+- **Looking at it.** `tools/screen-preview/look.tsx` draws every menu page
+  and the common popups, one phone-sized picture each
+  (`look-shoot.js`); `tools/arena-preview` with `?menu=pair` (or `stack`,
+  `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
+  it, and that picture can be put behind the `home` frame with `Q=bg=`.
+
+## The five unbuilt seasons: being BUILT (resumed 11 Dec 2026)
+
+David, 10 Dec 2026: "Build every dice and arena for every season that
+hasn't been built yet and use Fable 5.2 Ultracode", and an hour later:
+"I want you to stop and pause all the dice and arena building at exactly
+11:30 PM EST tonight". It was stopped at 11:30:00. On 11 Dec he said
+"Continue working now", and the two workflows were started again against
+the second working copy. **Nothing from it is published, and nothing is
+to be until all twenty items are built, reviewed and wired in, the whole
+suite passes, and David has seen the pictures.**
+
+- **What is to be built:** Rumble & Rain, Shield & Scale, Wind & Wings,
+  Bamboo & Blossom and Big Top & Boardwalk, two dice and two battlefields
+  each, all specified in `docs/seasons-3-to-8.md`.
+- **What existed at the pause: nothing finished.** After one hour four
+  items were mid-build, none reviewed: Lighthouse Point (an early
+  skeleton), Butterfly House (well along: tiled floor, glass walls, lily
+  pool, flower bed, butterflies), and the Thunder and Butterfly dice
+  (written and copied into the tree, not yet checked). The resumed
+  builders were told to carry on from those. How far it has got since is
+  in the commits of `season-build`, one checkpoint an hour or so.
+- **Where it is:** commit `b80dc3f` on this branch is the snapshot. The
+  commit after it puts `src`, `assets` and `tests` back to v1.191.0, so
+  THIS checkout is the published game and passes its tests. The work
+  itself is on the local branch `season-build`, checked out in a second
+  working copy at `<scratchpad>/season-wt` with its own `node_modules`
+  (the picture tools' `react-dom` and `react-native-web` are installed
+  there and nowhere else).
+- **Why a second working copy.** The build was started in this checkout
+  and that was a mistake: every turn ends with the whole suite being run
+  here, and a half-built battlefield fails it for hours. A season is
+  built in the second copy and brought over when it is green.
+- **The playbooks and tools** are in `tools/season-build/`: how to build
+  one die and one battlefield, step by step, proven on Sugar & Snow; a
+  tool that pictures a die rolling, landing and at rest (nothing in the
+  repo could); the two workflow scripts that are running (`workflows/`,
+  the resumed versions: they point at the second working copy, tell
+  every builder that its shell starts in THIS checkout and must never
+  work here, and tell the builders of the four items above that somebody
+  was cut off partway). The playbooks still carry the scratch paths they
+  were proven with; `prepare-season-tools.sh` copies them and re-points
+  them at the second working copy (proved: a battlefield picture, a die
+  sheet and a test file all ran from there).
+- **If it stops again** (a new container, a limit): the work is in the
+  latest commit of `season-build`. If the container is new and that
+  branch is gone, the last copy that reached GitHub is whichever
+  `season-build` commit this branch last recorded (see "Kept safe"
+  below). `git worktree add <dir> -b season-build <that commit>`,
+  `npm ci` there, then `npm i --no-save --legacy-peer-deps
+  react-dom@19.1.0 react-native-web@0.19.13` there; run
+  `prepare-season-tools.sh`; start the two workflows again against that
+  copy with the finished items taken out of their lists.
+- **Kept safe:** a scratch folder does not survive a new container, so
+  at each checkpoint this branch records the tip of `season-build` with
+  `git merge -s ours` (a merge that changes no file here) and is pushed.
+  The season's commits are then on GitHub, reachable from this branch,
+  while this checkout stays the published game.
+- **To bring it home when it is done:** NOT with a merge. This branch
+  already holds the season's commits (the first snapshot, then the
+  recorded checkpoints) and deliberately none of their files, so a merge
+  would say "already up to date" and bring nothing. Copy the finished
+  tree over instead: `git checkout season-build -- src assets tests`
+  (the season touches nothing else; check with `git diff --stat
+  HEAD season-build`, and leave `tools/season-build` alone, which is
+  newer here), then run everything here before committing. If a game
+  update shipped from this branch in the meantime, merge this branch
+  into `season-build` first so the season is built on top of it.
+- **Decided without David, to tell him:** the month order (February
+  Rumble & Rain, March Shield & Scale, April Wind & Wings, May Bamboo &
+  Blossom, Big Top & Boardwalk in July, after Sun & Moon); no new sounds
+  (no Bamboo "tok", no drum-roll); "armor" in the Knight blurb; tall
+  landmarks fitted to what the camera shows; "reacts when a die lands"
+  becomes a timed cycle.
+- **Found on the way:** the Snow Globe's shop card draws its corner
+  cottages and trees upside down (shipped; not yet fixed).
+
+## The launch plan, 11 Dec 2026
+
+David asked for everything in the launch plan (Docs artifact "Dice
+Battles launch plan") to be done.
+
+- **Featuring nomination for Fire & Ice: SUBMITTED** 11 Dec 2026 through
+  the App Store Connect API (`POST /v1/nominations`, NEW_CONTENT, publish
+  1 Jan 2027 05:00 UTC), id `2191a9c8-3ed4-45ea-9679-606116cb8d7d`. The
+  API works with the existing key; asc.py has no command for it yet.
+  The February season's nomination is due about 10 Jan.
+- **v1.192.0 shipped the three fixes** (update group `d3a13db2-a70a-49bf-a7da-5287edc3395e`): Easy rival 3 s, typed names for
+  players Game Center has not named, real-money shelf under the chest.
+  **v1.193.0 put the real-money shelf back at the bottom** (David: "it
+  feels like we're being money hungry", update group
+  `bfe6d5b8-c0e1-48ab-9a6a-9e67e31ef71e`). Keep it last.
+- **Subtitle and keywords** are changed in `store/` and wait for the next
+  App Store version (no editable version exists; 1.60.0 is the live one).
+  That is a submission, so the full test on Fable comes first.
+- **Fire & Ice In-App Event: DRAFT** (id `6846191513`, 1 to 31 Jan 2027,
+  USA, pictures from the game's own renders made in the scratch copy).
+  Not yet submitted for review; waiting on David to see the pictures.
+- **Post drafts** are in the Docs artifact "Dice Battles post drafts".
+- **Not done by Claude, needs a person:** filming clips, posting in
+  family and parent groups, sending press emails, the Product Hunt day.
+  Claude drafts; David or Marc posts and sends.
+- Still open from the same list: quitting mid-battle escapes a loss; the
+  server should run the same name filter once `hq/` can deploy.
+
+## Found on 10 Dec 2026, waiting on David
+
+v1.189.0 (update group in the look section above) fixed what was plainly
+broken. These were found by the same read-through and NOT changed,
+because each one changes what the game is:
+
+- **FIXED in v1.192.0 (Easy's rival now 3 s).** Easy is not easier than Medium. The rival rolls every 2 s on every
+  difficulty (deliberate: ai.ts), and the hill barely slows anybody, so
+  only Hard's pit matters. A simulation with the game's own physics gave
+  an attentive player 47% wins on Easy AND on Medium, and somebody who
+  takes most of a second to tap again (a five-year-old, a grandparent)
+  33%: they lose Easy more often than they win. Medium pays 25 to 45
+  trophies for the same odds as Easy's 10 to 20. A slower rival on Easy
+  only would fix it; it was David's rule that pace is the same.
+- **Swiping the app away mid-battle escapes a loss** against the
+  computer (only online matches are written down as pending), so
+  "8 in a row" can be "8 wins, quit when losing". Charging a loss at the
+  next launch would also charge a crash or a phone call.
+- **Online: two phones can trade wins**, and switching apps for about 40
+  seconds can turn a loss into a win for both. Server work (hq/).
+- **Seven of the ten cups cannot realistically be won in their week**
+  (8 in a row on Hard is about 500 battles at even odds). By design so
+  far; the number is one field per cup.
+- **FIXED in v1.192.0 (typed names, nameFilter.ts).** Android players were all called "New Player" and cannot change it
+  (names come from Game Center). Needs a decision about names.
+- **Android: a Gold Pass bought before a reinstall cannot be restored**
+  (it is consumed there). Needs a decision, not wording.
+- **Moving the phone's clock forward** opens chests, repeats quests and
+  starts future seasons; moving it back afterwards can wipe a season's
+  XP. A "latest time ever seen" stamp would close most of it.
+- **Dice are counted while visibly tilted** on 13 to 23% of Medium rolls
+  (propped on the hill). David accepted "count what's on top" on 10 Sep;
+  the rate is the new information.
+- A throw still in the air at 0:00 does not count; each phone in an
+  online battle has its own obstacle layout; a win because the other
+  player left says only "Victory!".
 
 ## The App Store listing, as of 30 Aug 2026
 
@@ -182,6 +393,27 @@ and the same day the listing was brought up to date:
   status bar blurred, game sound kept, 24.7 s. Uploaded 8 Nov 2026 as
   the iPhone 6.7" preview (set `IPHONE_67`, poster frame at 6 s), state COMPLETE.
 
+## The battle songs are the length of a battle (v1.183.0, 8 Dec 2026)
+
+David: "Make sure all the songs fit the game length". The three battle
+tracks were 42 to 51 second loops; each is now one 2:30 piece (the two
+renders of each, plain and hot, the same length) that starts with the
+battle clock, stops with it and does not loop (`setBattleMusicClock` in
+`src/audio/sounds.ts`; generator in `tools/music`, `BATTLE_SECONDS`).
+
+- **If `BATTLE_TIME_MS` ever changes, the music has to be re-rendered**
+  to the new length. `tests/music.test.ts` fails until it is.
+- The search for an opponent keeps the lobby music; the countdown has
+  only the announcer; the song starts at "BATTLE!".
+- Cost: all the sound is 6.5 MB, 3.3 MB more than before, with the six
+  battle files at 48 kbps. `tests/downloadSize.test.ts` carries the new
+  limits and why. If David wants the download back down, 40 kbps saves
+  another 0.9 MB.
+- **Nobody had heard it on a phone when it shipped.** It was checked by
+  measurement (length, loudness by section, no gaps). David was sent
+  the three files to listen to. Roll back with `eas update:republish`
+  of group `7d617481` (v1.182.0) if it sounds wrong.
+
 ## TestFlight-only features: the `testflight` channel (8 Dec 2026)
 
 David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
@@ -201,11 +433,27 @@ David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
   built with `--profile production`, as before.
 - First feature behind it: the **target spot** (v1.181.0,
   `src/game/targetSpot.ts`), only in battles against the computer and in
-  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) is the
-  first `testflight` build, for the internal "Family" group.
+  practice. Build 21 (EAS `4bcdde60-135f-41c8-9cbb-97c77bb311e5`) was
+  REFUSED by Apple (ITMS-90186/90062): version 1.60.0 is approved and
+  its train is closed, so every new binary needs a higher marketing
+  version. `app.json` is now **1.61.0** (runtime still 4.0.0); build 22
+  is the first `testflight` build that reaches TestFlight. The next App
+  Store version record must be 1.61.0 or higher too.
 - To make it an App Store feature: drop the `isTestFlightBuild()` check
   at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
   over-the-air update. No build needed.
+
+## HOLD WEBSITE DEPLOYS until Vector Faces 1.2 is released (8 Dec 2026)
+
+PR #24 (Vector Faces page: free with six faces, Unlock Every Face $1.99)
+was merged into claude/game-development-51x4zl on 8 Dec at David's word,
+but Vector Faces 1.2 was still WAITING_FOR_REVIEW and the App Store still
+sells the app at $1.99 with every face. Any `vercel deploy --prod` from
+this branch now publishes the "free" wording. Do not deploy the site until
+1.2 is live and the price is set to Free (release-day order: price to
+Free, release 1.2, then deploy). If a Dice Battles site change must ship
+first, deploy it from a branch without PR #24 and say so in chat. Delete
+this section once the site has been deployed after 1.2's release.
 
 ## LIVE ON BOTH STORES (2 Dec 2026)
 

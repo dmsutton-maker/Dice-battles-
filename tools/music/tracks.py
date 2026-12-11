@@ -30,6 +30,44 @@ def seq(mix, notes, start, beat, inst, pan=0.0, bus='main', gain=1.0, transpose=
     return t
 
 
+# ======================================================================
+# THE BATTLE TRACKS ARE AS LONG AS A BATTLE: two and a half minutes.
+#
+# David, 8 Dec 2026: "Make sure all the songs fit the game length". They
+# used to be 42 to 51 second loops, heard three and a half times in a
+# battle that went the distance and cut off wherever the clock found them.
+# Each is now ONE piece of exactly BATTLE_SECONDS (BATTLE_TIME_MS in
+# src/game/tuning.ts): an intro, the same tunes the family chose, a quiet
+# middle, and an ending that lands as the clock reaches 0:00. Nothing new
+# was composed for it: every section is one of the track's own, and the
+# thin ones (IN, DN) are its A section with instruments taken out.
+#
+# The tempo is whatever makes a whole number of bars fill the time:
+# Pixel Rush 100 bars at 160, Brass Chase 84 at 134.4 (it was 132), Neon
+# Sprint 94 at 150.4 (it was 150). Fanfares and stings keep the old tempo.
+# ======================================================================
+BATTLE_SECONDS = 150.0
+
+VARIANTS = {'IN': ('A', {'thin', 'nomel'}), 'DN': ('A', {'thin', 'soft'})}
+
+
+def unpack(label, kind):
+    """A plan label -> (section name, flags). IN (the intro) and DN (the
+    quiet middle) are the A section thinned out. The built-up render fills
+    them back in: one rescue from the end is no time for a breakdown."""
+    name, flags = VARIANTS.get(label, (label, set()))
+    flags = set(flags)
+    if kind == 'intense':
+        flags -= {'thin', 'soft'}
+    return name, flags
+
+
+def check_length(plan, bar):
+    bars = sum(len(p) for _, p in plan)
+    assert abs(bars * bar - BATTLE_SECONDS) < 1e-6, (bars, bars * bar)
+    return bars
+
+
 def write_wav(path, stereo):
     data = np.clip(stereo.T, -1, 1)
     pcm = (data * 32767).astype('<i2')
@@ -50,8 +88,11 @@ def track_a(kind='loop'):
     prog_a = ['D', 'A', 'Bm', 'G'] * 2
     prog_b = ['Em', 'G', 'D', 'A', 'Em', 'G', 'A', 'A']
     prog_br = ['G', 'A', 'Bm', 'A']
-    plan = [('A', prog_a), ('B', prog_b), ('A2', prog_a), ('BR', prog_br)]
-    bars = sum(len(p) for _, p in plan)
+    plan = [('IN', prog_a[:4]), ('A', prog_a), ('B', prog_b), ('A2', prog_a), ('BR', prog_br),
+            ('B', prog_b), ('A2', prog_a), ('DN', prog_a), ('BR', prog_br),
+            ('A', prog_a), ('B', prog_b), ('A2', prog_a), ('BR', prog_br),
+            ('A2', prog_a), ('OUT', ['G', 'A', 'D', 'D'])]
+    bars = check_length(plan, bar)
     mix = Mix(bars * bar)
 
     @lru_cache(None)
@@ -137,39 +178,69 @@ def track_a(kind='loop'):
         return m - d
 
     t0 = 0.0
-    for name, prog in plan:
+    for label, prog in plan:
+        name, flags = unpack(label, kind)
+        thin = 'thin' in flags
         start = t0
         for i, ch in enumerate(prog):
             bt = start + i * bar
             r = ROOT[ch]
-            # Bass: driving eighths, root and octave.
-            for e in range(8):
-                mix.place(bass(r + (12 if e % 2 else 0) + 12, round(beat / 2, 4)), bt + e * beat / 2, 0.0, 'bass')
+            sec, k = name, i
+            if name == 'OUT':
+                if i >= 2:
+                    if i == 2:
+                        # The ending: one last D, hit by everybody and left to ring.
+                        mix.place(lead(86, round(4 * beat, 4)), bt, -0.1, 'lead')
+                        mix.place(harm(81, round(4 * beat, 4)), bt, 0.25, 'lead')
+                        mix.place(harm(78, round(4 * beat, 4)), bt, 0.25, 'lead')
+                        mix.place(bass(50, round(4 * beat, 4)), bt, 0.0, 'bass')
+                        mix.place(kick(), bt, 0, 'drums')
+                        mix.place(snare, bt, 0.05, 'drums')
+                        for j, m in enumerate([74, 78, 81, 86, 90, 86, 81, 78]):
+                            mix.place(arp(m, round(beat / 4, 4)), bt + j * beat / 4, 0.35, 'arp')
+                    continue
+                # Its first two bars are the end of the break: the roll at its tightest.
+                sec, k = 'BR', i + 2
+            if thin:
+                # Bass: two long notes a bar, so the tune has room.
+                for e in range(2):
+                    mix.place(bass(r + 12, round(2 * beat, 4)), bt + e * 2 * beat, 0.0, 'bass', 0.8)
+            else:
+                # Bass: driving eighths, root and octave.
+                for e in range(8):
+                    mix.place(bass(r + (12 if e % 2 else 0) + 12, round(beat / 2, 4)), bt + e * beat / 2, 0.0, 'bass')
             # Arpeggio: sixteenths up and down the chord, an octave up.
             tones = [c + 12 for c in CHORDS[ch]]
             cyc = tones + [tones[0] + 12] + tones[::-1][1:]
             for s in range(16):
                 m = cyc[s % len(cyc)]
-                if name == 'BR':
-                    m += 12 if i >= 2 else 0
+                if sec == 'BR':
+                    m += 12 if k >= 2 else 0
                 mix.place(arp(m, round(beat / 4, 4)), bt + s * beat / 4, 0.35, 'arp')
-            # Drums.
+            # Drums. A thin section keeps only the hats.
             for b in range(4):
-                if b in (0, 2) or (b == 1 and name != 'A'):
-                    if not (name == 'BR' and i == 3 and b > 0):
-                        mix.place(kick(), bt + b * beat + (beat / 2 if b == 1 else 0), 0, 'drums')
-                if b in (1, 3) and name != 'BR':
-                    mix.place(snare, bt + b * beat, 0.05, 'drums')
+                if not thin:
+                    if b in (0, 2) or (b == 1 and sec != 'A'):
+                        if not (sec == 'BR' and k == 3 and b > 0):
+                            mix.place(kick(), bt + b * beat + (beat / 2 if b == 1 else 0), 0, 'drums')
+                    if b in (1, 3) and sec != 'BR':
+                        mix.place(snare, bt + b * beat, 0.05, 'drums')
                 for h in range(2):
                     mix.place(hatc, bt + b * beat + h * beat / 2, -0.3, 'drums', 0.8 if h else 1.0)
-            if name == 'BR':
-                # A snare roll that tightens into the loop.
-                div = 4 if i < 2 else 8
+            if sec == 'BR':
+                # A snare roll that tightens into the next section.
+                div = 4 if k < 2 else 8
                 for s in range(div):
-                    mix.place(snare, bt + s * bar / div, 0.05, 'drums', 0.55 + 0.45 * (i * div + s) / (4 * 8))
+                    mix.place(snare, bt + s * bar / div, 0.05, 'drums', 0.55 + 0.45 * (k * div + s) / (4 * 8))
         # Melody.
         if name == 'A':
-            seq(mix, M1, start, beat, lead, -0.1, 'lead')
+            if 'soft' in flags:
+                # The quiet middle: the tune an octave down on the soft pulse.
+                seq(mix, M1, start, beat, harm, 0.0, 'lead', 1.0, transpose=-12)
+            elif 'nomel' not in flags:
+                seq(mix, M1, start, beat, lead, -0.1, 'lead')
+        elif name == 'OUT':
+            seq(mix, [(86, 4), (85, 2), (88, 2)], start, beat, lead, -0.1, 'lead')
         elif name == 'B':
             seq(mix, M2, start, beat, lead, -0.1, 'lead')
         elif name == 'A2':
@@ -184,10 +255,13 @@ def track_a(kind='loop'):
         # One rescue from the end: kick on every beat, sixteenth hats, the
         # arpeggio doubled an octave up and the tune doubled above itself.
         t0 = 0.0
-        for name, prog in plan:
+        for label, prog in plan:
+            name, flags = unpack(label, kind)
             for i, ch in enumerate(prog):
                 bt = t0 + i * bar
-                last = name == 'BR' and i == 3
+                if name == 'OUT' and i >= 2:
+                    continue
+                last = (name == 'BR' and i == 3) or (name == 'OUT' and i == 1)
                 for b in (1, 3):
                     if not last:
                         mix.place(kick(), bt + b * beat, 0, 'drums', 0.85)
@@ -199,26 +273,31 @@ def track_a(kind='loop'):
                 for s16 in range(16):
                     mix.place(arp(cyc[s16 % len(cyc)], round(beat / 4, 4)), bt + s16 * beat / 4, -0.35, 'arp', 0.6)
                 mix.place(snare, bt + 3.5 * beat, -0.05, 'drums', 0.45)
-            if name in ('A', 'A2'):
+            if name in ('A', 'A2') and 'nomel' not in flags:
                 seq(mix, M1, t0, beat, harm, 0.3, 'lead', 0.8, transpose=12)
             elif name == 'B':
                 seq(mix, M2, t0, beat, harm, 0.3, 'lead', 0.8, transpose=12)
             t0 += len(prog) * bar
-    return mix.render({'lead': (1.0, 0.18), 'arp': (1.0, 0.15), 'bass': (1.0, 0.0), 'drums': (1.0, 0.05)})
+    return mix.render({'lead': (1.0, 0.18), 'arp': (1.0, 0.15), 'bass': (1.0, 0.0), 'drums': (1.0, 0.05)},
+                      loop='full')
 
 
 # ======================================================================
 # B · BRASS CHASE — funk, 132 BPM, D dorian
 # ======================================================================
 def track_b(kind='loop'):
-    bpm = 132
+    # 84 bars in two and a half minutes; the fanfare keeps the tempo it was written at.
+    bpm = 134.4 if kind in ('loop', 'intense') else 132
     beat = 60 / bpm
     bar = 4 * beat
     s16 = beat / 4
     prog_a = ['Dm7', 'G7'] * 4
     prog_b = ['Bbmaj7', 'C', 'Am7', 'Dm7'] * 2
-    plan = [('A', prog_a), ('B', prog_b), ('A2', prog_a), ('BRK', ['Dm7', 'Dm7', 'G7', 'G7'])]
-    bars = sum(len(p) for _, p in plan)
+    brk = ['Dm7', 'Dm7', 'G7', 'G7']
+    plan = [('IN', prog_a[:4]), ('A', prog_a), ('B', prog_b), ('A2', prog_a), ('BRK', brk),
+            ('B', prog_b), ('A2', prog_a), ('DN', prog_a[:4]), ('BRK', brk),
+            ('A2', prog_a), ('B', prog_b), ('A2', prog_a), ('OUT', ['Dm7', 'G7', 'Dm7', 'Dm7'])]
+    bars = check_length(plan, bar) if kind in ('loop', 'intense') else 0
     mix = Mix(bars * bar)
 
     @lru_cache(None)
@@ -305,48 +384,74 @@ def track_b(kind='loop'):
              (81, 2), (84, 1), (86, 1), (84, 3), (None, 1), (88, 2), (86, 1), (84, 1), (86, 4)]
 
     t0 = 0.0
-    for name, prog in plan:
+    for label, prog in plan:
+        name, flags = unpack(label, kind)
+        thin = 'thin' in flags
         start = t0
         for i, ch in enumerate(prog):
             bt = start + i * bar
             r = ROOT[ch]
-            brk = name == 'BRK'
+            sec, k = name, i
+            if name == 'OUT':
+                if i >= 2:
+                    if i == 2:
+                        # The ending: the whole band lands on D minor and lets it ring.
+                        mix.place(stab(ch, round(3 * beat, 4)), bt, 0.0, 'keys', 1.6)
+                        mix.place(sbass(r + 12, round(beat, 4)), bt, 0.0, 'bass')
+                        mix.place(horn(86, round(3 * beat, 4)), bt, 0.15, 'lead')
+                        mix.place(horn(81, round(3 * beat, 4)), bt, -0.15, 'lead', 0.7)
+                        mix.place(kick, bt, 0, 'drums')
+                        mix.place(snare, bt, 0.05, 'drums')
+                        mix.place(clp, bt, -0.05, 'drums', 0.7)
+                    continue
+                # Its first two bars are the busy half of the break.
+                sec, k = 'BRK', i + 2
+            brk = sec == 'BRK'
             for pos, iv, ln in BASS:
-                if brk and i < 2 and pos > 8:
+                if brk and k < 2 and pos > 8:
                     continue
                 mix.place(sbass(r + iv + 12, round(ln * s16, 4)), bt + pos * s16, 0.0, 'bass')
             # Drums: kick on 1, the "and" of 2 and 3; snare 2 and 4; sixteenth hats.
-            if not (brk and i < 2):
+            # A thin section keeps the bass line, the hats and a kick on 1.
+            if thin or (brk and k < 2):
+                mix.place(kick, bt, 0, 'drums')
+            else:
                 for pos in (0, 6, 10):
                     mix.place(kick, bt + pos * s16, 0, 'drums')
-            else:
-                mix.place(kick, bt, 0, 'drums')
-            for pos in (4, 12):
-                mix.place(snare, bt + pos * s16, 0.05, 'drums')
-                if name in ('B', 'A2'):
-                    mix.place(clp, bt + pos * s16, -0.05, 'drums', 0.6)
+            if not thin:
+                for pos in (4, 12):
+                    mix.place(snare, bt + pos * s16, 0.05, 'drums')
+                    if name in ('B', 'A2'):
+                        mix.place(clp, bt + pos * s16, -0.05, 'drums', 0.6)
             for pos in range(16):
-                if pos == 14 and name != 'BRK':
+                if pos == 14 and sec != 'BRK':
                     mix.place(ho, bt + pos * s16, 0.3, 'drums', 0.7)
                 elif pos != 15:
                     mix.place(hc, bt + pos * s16, 0.3, 'drums', 0.9 if pos % 2 == 0 else 0.55)
             # Harmony.
-            if name in ('A', 'A2'):
-                for pos in (6, 12):
-                    mix.place(stab(ch, round(2 * s16, 4)), bt + pos * s16, 0.0, 'keys')
-                for pos in (2, 9, 13):
-                    mix.place(clav(ch, round(s16, 4)), bt + pos * s16, -0.35, 'keys')
-            elif name == 'B':
+            if sec in ('A', 'A2'):
+                if not thin:
+                    for pos in (6, 12):
+                        mix.place(stab(ch, round(2 * s16, 4)), bt + pos * s16, 0.0, 'keys')
+                if not thin or 'soft' in flags or i >= 2:
+                    # The intro brings the clav in half way; the quiet middle keeps it.
+                    for pos in (2, 9, 13):
+                        mix.place(clav(ch, round(s16, 4)), bt + pos * s16, -0.35, 'keys')
+            elif sec == 'B':
                 mix.place(pad(ch, round(bar, 4)), bt, 0.0, 'keys')
                 for pos in (3, 7, 11, 15):
                     mix.place(clav(ch, round(s16, 4)), bt + pos * s16, -0.35, 'keys')
-            elif brk and i >= 2:
+            elif brk and k >= 2:
                 for pos in (0, 3, 6, 10, 12, 14):
                     mix.place(stab(ch, round(1.5 * s16, 4)), bt + pos * s16, 0.0, 'keys', 1.15)
         if name == 'A2':
             seq(mix, RIFF + RIFF, start, beat, horn, 0.15, 'lead')
         elif name == 'B':
             seq(mix, BLINE, start, beat, horn, 0.15, 'lead')
+        elif name == 'OUT':
+            # The riff's answer, climbing into the last chord.
+            seq(mix, RIFF[14:23] + [(81, .5), (83, .5), (84, 1), (81, .5), (83, .5), (84, .5), (85, .5)],
+                start, beat, horn, 0.15, 'lead')
         t0 += len(prog) * bar
 
     if kind == 'intense':
@@ -355,26 +460,31 @@ def track_b(kind='loop'):
         # the beat and claps throughout.
         t0 = 0.0
         bell = S.tom(88, 0.09) * 0.35
-        for name, prog in plan:
+        for label, prog in plan:
+            name, flags = unpack(label, kind)
             for i, ch in enumerate(prog):
                 bt = t0 + i * bar
+                if name == 'OUT' and i >= 2:
+                    continue
                 for pos in range(16):
                     mix.place(hc, bt + pos * s16, -0.4, 'drums', 0.5)
                 for b in range(4):
                     mix.place(bell, bt + b * beat, 0.45, 'drums')
-                if name != 'BRK':
+                if name not in ('BRK', 'OUT'):
                     mix.place(kick, bt + 14 * s16, 0, 'drums', 0.8)
                     for pos in (4, 12):
                         mix.place(clp, bt + pos * s16, -0.05, 'drums', 0.6)
                 if name == 'B':
                     for pos in (6, 12):
                         mix.place(stab(ch, round(2 * s16, 4)), bt + pos * s16, 0.0, 'keys', 0.9)
-            if name == 'A':
-                seq(mix, RIFF + RIFF, t0, beat, horn, 0.15, 'lead')
+            if name == 'A' and 'nomel' not in flags:
+                # One riff to every four bars, so a four-bar section gets one.
+                seq(mix, RIFF * (len(prog) // 4), t0, beat, horn, 0.15, 'lead')
             if name == 'A2':
                 seq(mix, RIFF + RIFF, t0, beat, horn, -0.2, 'lead', 0.5, transpose=-12)
             t0 += len(prog) * bar
-    return mix.render({'lead': (1.0, 0.22), 'keys': (1.0, 0.2), 'bass': (1.0, 0.0), 'drums': (1.0, 0.06)})
+    return mix.render({'lead': (1.0, 0.22), 'keys': (1.0, 0.2), 'bass': (1.0, 0.0), 'drums': (1.0, 0.06)},
+                      loop='full')
 
 
 # ======================================================================
@@ -522,12 +632,16 @@ def track_c(kind='loop'):
 # D · NEON SPRINT — synth-pop / electro, 150 BPM, A minor
 # ======================================================================
 def track_d(kind='loop'):
-    bpm = 150
+    # 94 bars in two and a half minutes; the fanfare keeps the tempo it was written at.
+    bpm = 150.4 if kind in ('loop', 'intense') else 150
     beat = 60 / bpm
     bar = 4 * beat
     prog = ['Am', 'F', 'C', 'G']
-    plan = [('A', prog * 2), ('B', prog * 2), ('A2', prog * 2), ('BUILD', prog)]
-    bars = sum(len(p) for _, p in plan)
+    plan = [('IN', prog), ('A', prog * 2), ('B', prog * 2), ('A2', prog * 2), ('BUILD', prog),
+            ('B', prog * 2), ('A2', prog * 2), ('DN', prog), ('BUILD', prog),
+            ('A', prog * 2), ('B', prog * 2), ('A2', prog * 2), ('BUILD', prog),
+            ('A2', prog * 2), ('OUT', ['Am', 'Am'])]
+    bars = check_length(plan, bar) if kind in ('loop', 'intense') else 0
     mix = Mix(bars * bar)
 
     @lru_cache(None)
@@ -592,15 +706,33 @@ def track_d(kind='loop'):
     HOOK2 = HOOK[:-4] + [(83, .5), (84, .5), (86, 1), (88, 2)]
 
     t0 = 0.0
-    for name, chords in plan:
+    for label, chords in plan:
+        name, flags = unpack(label, kind)
+        thin = 'thin' in flags
         start = t0
         for i, ch in enumerate(chords):
             bt = start + i * bar
             r = ROOT[ch]
-            build = name == 'BUILD'
-            mix.place(chord(ch, round(bar, 4)), bt, 0.0, 'synth', 0.7 if build else 1.0)
+            if name == 'OUT':
+                if i == 0:
+                    # The ending: one A minor chord from everybody, left to ring.
+                    mix.place(chord(ch, round(3 * beat, 4)), bt, 0.0, 'synth', 1.4)
+                    mix.place(bass(r + 12, round(beat, 4)), bt, 0.0, 'bass')
+                    mix.place(lead(81, round(3 * beat, 4)), bt, 0.0, 'lead')
+                    mix.place(kick, bt, 0, 'drums')
+                    mix.place(clp, bt, 0.0, 'drums', 0.8)
+                    for j, m in enumerate([81, 84, 88, 93] * 2):
+                        mix.place(spark(m, round(beat / 4, 4)), bt + j * beat / 4, 0.4 if j % 2 else -0.4, 'arp')
+                continue
+            # BUILD has no drums but its claps. A thin section keeps the chords,
+            # the bass and the sparkle; the intro has the quiet hats as well.
+            build = name == 'BUILD' or thin
+            mix.place(chord(ch, round(bar, 4)), bt, 0.0, 'synth', 0.7 if name == 'BUILD' else 1.0)
+            if thin and 'nomel' in flags:
+                for s in range(16):
+                    mix.place(hc, bt + s * beat / 4, -0.25, 'drums', 0.5 if s % 2 else 0.3)
             # Rolling octave bass, sixteenths.
-            if not build or i < 2:
+            if thin or not build or i < 2:
                 for s in range(16):
                     mix.place(bass(r + 12 + (12 if s % 2 else 0), round(beat / 4, 4)), bt + s * beat / 4, 0.0, 'bass')
             # Sparkle arpeggio.
@@ -618,7 +750,7 @@ def track_d(kind='loop'):
                 for h in range(4):
                     if not build:
                         mix.place(hc, bt + b * beat + h * beat / 4, -0.25, 'drums', 0.5 if h % 2 else 0.3)
-            if build:
+            if build and not thin:
                 # Claps double up into the drop.
                 div = 4 * (2 ** min(i, 2))
                 for s in range(div):
@@ -630,13 +762,21 @@ def track_d(kind='loop'):
             seq(mix, HOOK + HOOK2, start, beat, lead, 0.2, 'lead', 0.5, transpose=-12)
         elif name == 'BUILD':
             seq(mix, [(69, 4), (72, 4), (76, 4), (79, 2), (81, 2)], start, beat, lead, 0.0, 'lead', 0.9)
+        elif 'soft' in flags:
+            # The quiet middle: the hook on its own over the chords.
+            seq(mix, HOOK, start, beat, lead, 0.0, 'lead', 0.6)
         t0 += len(chords) * bar
 
     if kind == 'intense':
         # The hook from the very first bar, doubled an octave up, louder
         # sixteenth hats, the sparkle doubled, and a clap fill every four bars.
         t0 = 0.0
-        for name, chords in plan:
+        for label, chords in plan:
+            name, flags = unpack(label, kind)
+            if name == 'OUT':
+                continue
+            # A four-bar section gets the first half of the hook.
+            hook = HOOK + HOOK2 if len(chords) == 8 else HOOK
             for i, ch in enumerate(chords):
                 bt = t0 + i * bar
                 build = name == 'BUILD'
@@ -650,14 +790,14 @@ def track_d(kind='loop'):
                 for s16 in range(16):
                     mix.place(spark(tones[(s16 * 2 + 1) % len(tones)], round(beat / 4, 4)), bt + s16 * beat / 4,
                               -0.4 if s16 % 2 else 0.4, 'arp', 0.7)
-            if name == 'A':
-                seq(mix, HOOK + HOOK2, t0, beat, lead, 0.0, 'lead', 0.85)
-            if name in ('A', 'B', 'A2'):
-                seq(mix, HOOK + HOOK2, t0, beat, lead, -0.25, 'lead', 0.35, transpose=12)
+            if name == 'A' and 'nomel' not in flags:
+                seq(mix, hook, t0, beat, lead, 0.0, 'lead', 0.85)
+            if name in ('A', 'B', 'A2') and 'nomel' not in flags:
+                seq(mix, hook, t0, beat, lead, -0.25, 'lead', 0.35, transpose=12)
             t0 += len(chords) * bar
     return mix.render({'synth': (0.85, 0.18), 'lead': (1.45, 0.22), 'arp': (1.0, 0.25), 'bass': (1.0, 0.0),
                        'drums': (1.0, 0.04)},
-                      pump=(beat, 0.55, ('synth', 'bass')))
+                      pump=(beat, 0.55, ('synth', 'bass')), loop='full')
 
 
 

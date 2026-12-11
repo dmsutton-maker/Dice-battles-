@@ -1,10 +1,11 @@
 import React, { memo, useCallback, useEffect, useRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { recallScroll, rememberScroll } from './menuScroll';
-import { SHAPE, THEME, TYPE } from '../ui/theme';
+import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { PreviewTarget } from '../game/itemPreview';
 import { DiceSwatch } from './DiceSwatch';
 import { ARENAS, ArenaId } from '../arena/arenas';
@@ -123,11 +124,6 @@ export function InventoryScreen({
         scrollEventThrottle={64}
       >
         <Text style={styles.sectionTitle}>DICE</Text>
-        <Text style={styles.sectionNote}>
-          Every set you own. Tap one to see it on the board and use it. Only
-          the shell changes — the six face colors always stay the same, so
-          a match is always a match.
-        </Text>
         <View style={styles.grid}>
           {dice.map((skin) => (
             <DieCard
@@ -143,17 +139,12 @@ export function InventoryScreen({
           // Where more come from, in the words of the tabs a child can see
           // along the bottom — not a list of what they are missing.
           <Text style={styles.moreNote}>
-            More dice are won on the trophy ladder in Records, bought in the
-            Shop, and earned on the season pass in Cups.
+            Get more dice from the trophy ladder in Records, the Shop,
+            and the season pass in Cups.
           </Text>
         )}
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-        <Text style={styles.sectionNote}>
-          Every battlefield you own. Tap one to stand on it and use it. They
-          all play exactly the same — only the view changes. Hills and moats
-          come from the difficulty you pick, not from the battlefield.
-        </Text>
         <View style={styles.grid}>
           {arenas.map((id) => (
             <ArenaCard key={id} id={id} equipped={arenaId === id} width={cardWidth} onOpen={open} />
@@ -161,8 +152,8 @@ export function InventoryScreen({
         </View>
         {onlyStarters(arenas, STARTING_ARENAS) && (
           <Text style={styles.moreNote}>
-            More battlefields are won on the trophy ladder in Records, bought
-            in the Shop, and earned on the season pass in Cups.
+            Get more battlefields from the trophy ladder in Records, the
+            Shop, and the season pass in Cups.
           </Text>
         )}
       </ScrollView>
@@ -199,11 +190,7 @@ const DieCard = memo(function DieCard({
       {/* The real shell, same painter as the dice in play. */}
       <DiceSwatch skin={skin} size={58} />
       <Text style={styles.cardName}>{skin.name}</Text>
-      {equipped ? (
-        <Text style={styles.equippedTag}>EQUIPPED</Text>
-      ) : (
-        <Text style={styles.tapTag}>Tap to see</Text>
-      )}
+      {equipped && <Text style={styles.equippedTag}>EQUIPPED</Text>}
     </Pressable>
   );
 });
@@ -235,11 +222,7 @@ const ArenaCard = memo(function ArenaCard({
         accessibilityIgnoresInvertColors
       />
       <Text style={styles.cardName}>{arena.name}</Text>
-      {equipped ? (
-        <Text style={styles.equippedTag}>EQUIPPED</Text>
-      ) : (
-        <Text style={styles.tapTag}>Tap to see</Text>
-      )}
+      {equipped && <Text style={styles.equippedTag}>EQUIPPED</Text>}
     </Pressable>
   );
 });
@@ -265,10 +248,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     marginBottom: 14,
   },
-  title: {
-    color: THEME.ink,
-    ...TYPE.title,
-  },
+  title: PAGE_TITLE,
   trophies: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -283,18 +263,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 20,
   },
-  sectionTitle: {
-    color: THEME.inkFaint,
-    ...TYPE.label,
-    letterSpacing: 2,
-    marginTop: 14,
-    marginBottom: 10,
-    marginLeft: 4,
-  },
+  sectionTitle: { ...GROUND_SECTION, marginTop: 14, marginBottom: 8, marginLeft: 4 },
   sectionNote: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
+    ...GROUND_NOTE,
     marginBottom: 10,
     marginLeft: 4,
     marginTop: -4,
@@ -311,13 +282,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   cardEquipped: {
     // A gold wash under the same ink outline — the BottomNav's selected
     // treatment, so "chosen" looks the same everywhere.
-    backgroundColor: 'rgba(255,210,31,0.30)',
+    backgroundColor: THEME.goldWash,
   },
   /*
     The battlefield's picture. `overflow: hidden` matters: the art is a
@@ -364,10 +335,7 @@ const styles = StyleSheet.create({
   // Under a section holding only what everybody starts with: where more
   // come from. Quieter than the note above it — a pointer, not a nag.
   moreNote: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 17,
+    ...GROUND_NOTE,
     marginTop: 10,
     marginLeft: 4,
   },

@@ -15,14 +15,29 @@ owned completely by us so it needs to be original."
 
 | Script name | In the game | What it is |
 | --- | --- | --- |
-| `A` | `music-pixel.m4a`, `music-pixel-hot.m4a`, `fanfare-pixel.m4a` | Pixel Rush — chiptune, 160 BPM, 42.0 s loop |
-| `B` | `music-brass.m4a`, `music-brass-hot.m4a`, `fanfare-brass.m4a` | Brass Chase — funk, 132 BPM, 50.9 s loop |
-| `D` | `music-neon.m4a`, `music-neon-hot.m4a`, `fanfare-neon.m4a` | Neon Sprint — synth-pop, 150 BPM, 44.8 s loop |
+| `A` | `music-pixel.m4a`, `music-pixel-hot.m4a`, `fanfare-pixel.m4a` | Pixel Rush — chiptune, 160 BPM, 100 bars, 2:30 |
+| `B` | `music-brass.m4a`, `music-brass-hot.m4a`, `fanfare-brass.m4a` | Brass Chase — funk, 134.4 BPM, 84 bars, 2:30 |
+| `D` | `music-neon.m4a`, `music-neon-hot.m4a`, `fanfare-neon.m4a` | Neon Sprint — synth-pop, 150.4 BPM, 94 bars, 2:30 |
 | `L` | `music-lobby.m4a` | Pixel Rush slowed for the menus, 104 BPM, 64.6 s loop |
 | `A-sting` | `startup.m4a` | The title-card sting |
 | `purchase.py` | `purchase.m4a` | The purchase sound: a coin ding-ding, a glittering run up D major, a bell shimmer (1.6 s) |
 | `cheer.py` | `cheer.m4a` | The rescue cheer: synthesised applause, a rising whistle and a short ta-da (1.7 s) |
 | `equip.py` | `equip.wav` | The equip bloop: two rounded bubble pops sliding up to D5 and A5 (0.42 s, mono 22.05 kHz WAV, so it plays the instant it is tapped) |
+
+**The battle tracks are as long as a battle.** David, 8 Dec 2026: "Make
+sure all the songs fit the game length". Until then they were loops of 42
+to 51 seconds. Each is now one piece of exactly `BATTLE_SECONDS` (150,
+the same as `BATTLE_TIME_MS` in `src/game/tuning.ts`; a test holds the
+two together): an intro, the track's own sections, a quiet middle and an
+ending. The game starts it with the battle clock and it does not loop
+(`setBattleMusicClock` in `src/audio/sounds.ts`). Nothing was composed
+for the longer form: `IN` and `DN` in a plan are the track's A section
+with instruments taken out, and `OUT` is the end of its break plus one
+last chord. The tempo is whatever makes a whole number of bars fill the
+time, which moved Brass Chase from 132 to 134.4 and Neon Sprint from 150
+to 150.4. The fanfares and stings keep the old tempos and were not
+re-rendered. If the battle clock ever changes, change `BATTLE_SECONDS`,
+make the plans add up again (`check_length` refuses otherwise) and render.
 
 `C` is a fourth track that was written and not chosen; the script still
 renders it so nothing is lost.
@@ -41,8 +56,11 @@ at the same playback position without a seam (`src/audio/sounds.ts`,
 - `tracks.py` — the music itself: chord tables, the note sequences and the
   arrangement of every track, and the `loop`, `intense`, `fanfare` and
   `sting` renders of each. Writes 44.1 kHz stereo WAV.
-- `master.sh` — EQ (rumble cut, softer top) and loudness normalisation with
-  ffmpeg's `loudnorm`, in place on the WAVs in `out/`.
+- `master.sh` — EQ (rumble cut, softer top) and loudness, in place on the
+  WAVs in `out/`: it measures the file and applies ONE gain for the whole
+  of it, with a limiter for the peaks. Not ffmpeg's one-pass `loudnorm`,
+  which rides the level as it goes and would pull an intro or a quiet
+  middle up to match the rest.
 - `oneshots.py` — the same EQ for the fanfares and stings, then trims the
   silent tail, adds a short fade and sets their level.
 - `purchase.py` — the purchase sound, built from the same instrument
@@ -73,16 +91,17 @@ python3 analyse.py A A-intense L   # optional: check what came out
 ```
 
 Then encode for the game as mono AAC, which is what the phone speaker hears
-and what the download-size test expects (music at 64 kbps, the one-shots a
-little higher):
+and what the download-size test expects. The six battle files are 48 kbps
+(two and a half minutes each, twice over, is a lot of music); the lobby
+loop is 64 kbps and the one-shots a little higher:
 
 ```sh
-ffmpeg -i out/A.wav -ac 1 -c:a aac -b:a 64k ../../assets/sounds/music-pixel.m4a
-ffmpeg -i out/A-intense.wav -ac 1 -c:a aac -b:a 64k ../../assets/sounds/music-pixel-hot.m4a
+ffmpeg -i out/A.wav -ac 1 -c:a aac -b:a 48k ../../assets/sounds/music-pixel.m4a
+ffmpeg -i out/A-intense.wav -ac 1 -c:a aac -b:a 48k ../../assets/sounds/music-pixel-hot.m4a
 ffmpeg -i out/A-fanfare.wav -ac 1 -c:a aac -b:a 96k ../../assets/sounds/fanfare-pixel.m4a
 ```
 
-and the same for `B` (brass), `D` (neon), `L` (`music-lobby.m4a`) and
+and the same for `B` (brass) and `D` (neon); `L` (`music-lobby.m4a`, 64k) and
 `A-sting` (`startup.m4a`). The synthesiser is seeded (`synth.py`, `rng`), so
 a render is the same every time.
 

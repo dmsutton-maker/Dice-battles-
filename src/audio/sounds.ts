@@ -62,11 +62,19 @@ const purchaseSource = require('../../assets/sounds/purchase.m4a');
  * energetic and exciting and owned completely by us so it needs to be
  * original" ... "Not just endgame music, all music for the game".
  *
- * Three battle tracks, each in two renders: the plain loop and a `hot`
+ * Three battle tracks, each in two renders: the plain one and a `hot`
  * one with more layers, sample-for-sample the same length and timing, so
  * the game can switch between them mid-bar without a seam. Each has its
  * own victory fanfare. They take turns, one per battle, in this order
  * (src/game/musicRotation.ts).
+ *
+ * EACH IS AS LONG AS A BATTLE. David, 8 Dec 2026: "Make sure all the
+ * songs fit the game length". They were 42 to 51 second loops; each is
+ * now one piece of exactly two and a half minutes (BATTLE_TIME_MS), with
+ * an intro, a quiet middle and an ending, and it keeps step with the
+ * battle clock: it starts when the clock starts, stops when the clock is
+ * stopped, and its last chord lands as the clock runs out
+ * (`setBattleMusicClock`). It does not loop.
  */
 const battleSources: Record<
   BattleTrackId,
@@ -121,7 +129,7 @@ export const MIX = {
 } as const;
 
 /**
- * The build-up: how long the plain loop takes to hand over to the hot one,
+ * The build-up: how long the plain render takes to hand over to the hot one,
  * and in how many steps. 80 ms a step is below what anyone hears as a
  * stair; the curve is equal-power (cosine/sine), so the loudness holds
  * steady through the middle instead of dipping.
@@ -131,9 +139,22 @@ export const CROSSFADE_STEPS = 15;
 /**
  * If the hot player's seek never reports back (it should within a few
  * tens of milliseconds for a file on the phone), start the fade anyway
- * after this long rather than leaving the battle on the plain loop.
+ * after this long rather than leaving the battle on the plain render.
  */
 const SEEK_FALLBACK_MS = 1000;
+/**
+ * How far the music may be from the battle clock before it is moved to
+ * match. Starting a player takes a moment and nobody hears a third of a
+ * second; a pocketed phone coming back to a friend's battle is seconds
+ * out, and that is put right.
+ */
+export const CLOCK_DRIFT_MS = 350;
+/**
+ * A stopped clock pauses the music after this long, not at once: the
+ * clock is stopped and started again in the same breath when a friend's
+ * phone corrects it, and that must not be heard.
+ */
+const CLOCK_HOLD_MS = 80;
 
 /** What the screen on top wants to hear. */
 export type MusicScene = 'lobby' | 'battle' | 'none';
@@ -158,7 +179,18 @@ interface Battle {
   /** `cool` until the trigger; `warming` through the fade; `hot` after it. */
   heat: 'cool' | 'warming' | 'hot';
   timer: ReturnType<typeof setInterval> | null;
+  /** The players are playing: lets a start be told from a carry-on. */
+  sounding: boolean;
 }
+
+/**
+ * Where the battle clock is, as the screen last said: so many
+ * milliseconds into the battle at that moment, and running since.
+ * Null while the clock is stopped — the countdown, a paused battle,
+ * the phone in a pocket.
+ */
+let battleClock: { elapsedMs: number; at: number } | null = null;
+let clockHold: ReturnType<typeof setTimeout> | null = null;
 
 let throwPool: Voice[] = [];
 let clackPool: Voice[] = [];
@@ -373,13 +405,41 @@ function syncMusic(): void {
       const angle = (b.fade * Math.PI) / 2;
       b.player.volume = base * Math.cos(angle);
       if (b.hot) b.hot.volume = base * Math.sin(angle);
-      const on = scene === 'battle' && level > 0;
+      // The battle's music runs with the battle clock, and only with it.
+      const on = scene === 'battle' && level > 0 && battleClock !== null;
       if (on) {
+        // Starting (or starting again): put it where the clock is first.
+        if (!b.sounding) alignToClock(b);
+        b.sounding = true;
         b.player.play();
         if (b.hot && b.hotReady) b.hot.play();
       } else {
+        b.sounding = false;
         b.player.pause();
         if (b.hot) b.hot.pause();
+      }
+    } catch {
+      // ignore — see initSounds
+    }
+  }
+}
+
+/**
+ * Move the battle's music to where the battle clock is, if it has
+ * wandered more than CLOCK_DRIFT_MS. The plain and hot renders are the
+ * same length, so one position means the same bar in both.
+ */
+function alignToClock(b: Battle): void {
+  const clock = battleClock;
+  if (!clock) return;
+  const target = Math.max(0, clock.elapsedMs + (Date.now() - clock.at)) / 1000;
+  for (const player of [b.player, b.hot]) {
+    if (!player) continue;
+    try {
+      const at = player.currentTime;
+      const known = Number.isFinite(at) && at >= 0;
+      if (!known || Math.abs(at - target) * 1000 > CLOCK_DRIFT_MS) {
+        player.seekTo(target).catch(() => {});
       }
     } catch {
       // ignore — see initSounds
@@ -431,10 +491,12 @@ function endLobby(): void {
 }
 
 /**
- * A fresh battle: the next track in the rotation, loaded now and started
- * plain. The position is written down at once so the next launch carries
- * on from here. A muted music slider still selects a track, so raising
- * it mid-battle starts the music at once.
+ * A fresh battle: the next track in the rotation, loaded now — during the
+ * countdown, so it is ready — and started plain when the battle clock
+ * starts (`setBattleMusicClock`). The position is written down at once so
+ * the next launch carries on from here. A muted music slider still
+ * selects a track, so raising it mid-battle starts the music at once, at
+ * the place the clock has reached.
  */
 function beginBattle(): void {
   battleBegun = true;
@@ -448,7 +510,8 @@ function beginBattle(): void {
   }
   try {
     const player = createAudioPlayer(battleSources[track].normal);
-    player.loop = true;
+    // One piece the length of the battle, with its own ending: no loop.
+    player.loop = false;
     player.volume = volumeOf('music', MIX.music);
     battle = {
       track,
@@ -458,6 +521,7 @@ function beginBattle(): void {
       fade: 0,
       heat: 'cool',
       timer: null,
+      sounding: false,
     };
   } catch {
     battle = null;
@@ -470,6 +534,9 @@ function beginBattle(): void {
  */
 function endBattle(): void {
   battleBegun = false;
+  battleClock = null;
+  if (clockHold) clearTimeout(clockHold);
+  clockHold = null;
   const b = battle;
   if (!b) return;
   battle = null;
@@ -486,9 +553,11 @@ function endBattle(): void {
 }
 
 /**
- * Tell the music what is on screen. The home screen and every menu are
- * the `lobby`; the countdown and the fight are the `battle`; the result
- * screens, and anything else, are `none`. Saying the same thing twice
+ * Tell the music what is on screen. The home screen, every menu and the
+ * search for an opponent are the `lobby`; the countdown and the fight are
+ * the `battle` (silent through the countdown: the track starts with the
+ * clock, see `setBattleMusicClock`); the result screens, and anything
+ * else, are `none`. Saying the same thing twice
  * changes nothing, so a screen can say it on every render it likes —
  * and resuming the same battle after a pause never draws a new track.
  */
@@ -496,6 +565,35 @@ export function setMusicScene(next: MusicScene): void {
   if (next === scene) return;
   scene = next;
   refreshMusic();
+}
+
+/**
+ * Tell the music where the battle clock is. `elapsedMs` is how far into
+ * the battle the clock has run — 0 as "BATTLE!" comes up, 150,000 at
+ * 0:00 — and saying it means the clock is running from there; `null`
+ * means the clock has stopped (a paused battle, the phone put away).
+ *
+ * The battle track is as long as the battle, so keeping it on the clock
+ * is what makes its ending arrive with the end. David, 8 Dec 2026: "Make
+ * sure all the songs fit the game length".
+ */
+export function setBattleMusicClock(elapsedMs: number | null): void {
+  if (clockHold) clearTimeout(clockHold);
+  clockHold = null;
+  if (elapsedMs === null) {
+    // Not at once: see CLOCK_HOLD_MS.
+    clockHold = setTimeout(() => {
+      clockHold = null;
+      battleClock = null;
+      syncMusic();
+    }, CLOCK_HOLD_MS);
+    return;
+  }
+  const from = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  battleClock = { elapsedMs: from, at: Date.now() };
+  // Already sounding: only move it if the clock has jumped.
+  if (battle && battle.sounding) alignToClock(battle);
+  syncMusic();
 }
 
 /**
@@ -524,7 +622,7 @@ export function setMusicIntensity(hot: boolean): void {
   b.heat = 'warming';
   try {
     const hotPlayer = createAudioPlayer(battleSources[b.track].hot);
-    hotPlayer.loop = true;
+    hotPlayer.loop = false;
     hotPlayer.volume = 0;
     b.hot = hotPlayer;
 
@@ -565,7 +663,7 @@ export function setMusicIntensity(hot: boolean): void {
 
     /*
       Land on the plain player's position. A seek takes a moment, and the
-      plain loop keeps moving while it does, so the first seek is used to
+      plain render keeps moving while it does, so the first seek is used to
       measure that moment and a second one leads by it. Both renders are
       the same length, so the position means the same thing in each.
     */
@@ -585,7 +683,7 @@ export function setMusicIntensity(hot: boolean): void {
       .then(start, start);
     setTimeout(start, SEEK_FALLBACK_MS);
   } catch {
-    // The plain loop simply carries on; the build-up is garnish.
+    // The plain render simply carries on; the build-up is garnish.
     b.hot = null;
     b.heat = 'hot';
   }

@@ -37,6 +37,14 @@ itself, which esbuild cannot parse. The web entry is the same renderer.
 to do with the jail: the figures are the score, and a bar or a roof
 that hides one only shows up with a figure there to hide.
 
+`QUERY=menu=pair` (or `stack`, `tipped`, `apart`, `diamonds`) draws the
+board the way the HOME SCREEN shows it since 9 Dec 2026: the picture slid
+down the screen (`menuCamera`), and the two dice set out in that
+arrangement at their home-screen size (`src/game/menuScenes.ts`).
+`&skin=<id>` picks the dice, `&seed=<n>` which faces are up, and
+`&hazards=1` puts the hill and the pond in to be avoided. Put the result
+behind the menu with `tools/screen-preview/look.tsx`.
+
 `MODE` matters for anything to do with the retreat row. The pads are
 painted with the colours of the round being played (David, 20 Sep
 2026), and with no `MODE` there is no round, so the arena falls back to

@@ -3,17 +3,24 @@ import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GestureResponderEvent,
-  PanResponder,
+  PanResponderGestureState,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { ARENAS, ArenaId } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
 import { FLIGHT_SECONDS } from '../game/flight';
 import { playCue } from '../audio/announcer';
-import { playCheer, playFanfare, playThrow, setMusicIntensity, setMusicScene } from '../audio/sounds';
+import {
+  playCheer,
+  playFanfare,
+  playThrow,
+  setBattleMusicClock,
+  setMusicIntensity,
+  setMusicScene,
+} from '../audio/sounds';
 import { oneFromWinning } from '../game/musicIntensity';
 import { ColorDef, PRISONER_COLORS } from '../game/colors';
 import { makeUnits, MODES, ModeId, PrisonerUnit } from '../game/modes';
@@ -27,14 +34,19 @@ import {
   Zone,
 } from '../game/splitRules';
 import { generateObstacleLayout, ObstacleLayout } from '../game/obstacles';
+import { flickFromGesture, velocityFromSamples } from '../game/aim';
 import {
-  flickFromGesture,
-  TouchSample,
-  velocityFromSamples,
-} from '../game/aim';
+  changedTouchesOf,
+  createSplitTouches,
+  sampleOf,
+  wholeVelocity,
+  zoneAt,
+} from '../game/splitTouch';
 import { DiceScene, SceneControls } from './DiceScene';
+import { useResultGuard } from './resultGuard';
 import { useAppActive } from '../game/useAppActive';
 import {
+  clockElapsed,
   clockLeft,
   newClock,
   pauseClock,
@@ -170,15 +182,8 @@ function ZoneView({
   onRematch,
   onExitToMenu,
 }: ZoneViewProps) {
-  // See the note in src/game/aim.ts: PanResponder's own vx/vy averages the
-  // whole gesture and collapses if the finger hesitates before lifting.
-  const samples = useRef<TouchSample[]>([]);
-  const sample = (event: GestureResponderEvent) => {
-    const { pageX, pageY, timestamp } = event.nativeEvent;
-    samples.current.push({ x: pageX, y: pageY, t: timestamp });
-    if (samples.current.length > 12) samples.current.shift();
-  };
-
+  // The loser is still tapping when the result lands (resultGuard.ts).
+  const guard = useResultGuard(phase === 'over');
   /*
     When this board needs drawing between the phase changes. The same
     two things the main screen watches (DiceDemoScreen: `rolling` and
@@ -236,36 +241,17 @@ function ZoneView({
   // rule in DiceDemoScreen.
   const waterIdle = appActive && phase === 'battle';
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      // Neither zone may have its throw stolen mid-flick.
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (event) => {
-        // The throw waits for release so the flick carries the gesture.
-        // 'over': the round-over buttons decide what happens next.
-        samples.current = [];
-        sample(event);
-      },
-      onPanResponderMove: sample,
-      // Lifting the finger throws, carrying the flick.
-      onPanResponderRelease: (event, gesture) => {
-        sample(event);
-        if (phaseRef.current !== 'battle') return;
-        const velocity = velocityFromSamples(samples.current);
-        controlsRef.current?.throwAll(
-          flickFromGesture(gesture, { rotated, velocity }) ?? undefined,
-        );
-        samples.current = [];
-      },
-    }),
-  ).current;
-
   return (
     <View style={[styles.zone, rotated && styles.rotated]}>
       <Canvas
         style={styles.canvas}
+        /*
+          The canvas's own touch layer is switched off. Nothing in the
+          scene is tapped (throws are read by the screen), and left on it
+          claims every touch that reaches it before the screen is asked
+          (see the note on the view over the canvas, below).
+        */
+        pointerEvents="none"
         /*
           TWO canvases are on screen here, one per player, and until now
           both ran flat out the whole time the split screen was open —
@@ -324,7 +310,24 @@ function ZoneView({
           waterIdle={waterIdle}
         />
       </Canvas>
-      <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
+      {/*
+        Over the canvas, so a touch on the board is not taken by the 3D
+        view. It answers nothing itself: the one touch handler for both
+        halves is on the screen that holds them (see splitTouch.ts).
+
+        `collapsable={false}` IS THE POINT OF IT (11 Dec 2026). A view
+        with nothing but a position is not really made on a phone: React
+        Native leaves it out ("view flattening"). So in v1.189.0 this
+        view was not there, the touch fell through to the 3D canvas, and
+        the canvas has a touch handler of its own that claims every
+        touch before anything above it is asked (r3f's
+        onStartShouldSetPanResponderCapture). The screen's handler only
+        got a touch once the finger had moved. A clean tap threw
+        nothing, which David saw as the two players not being able to
+        throw together. The single-player screen never had this: its
+        view over the canvas carries handlers, so it is always made.
+      */}
+      <View style={StyleSheet.absoluteFill} collapsable={false} />
 
       {/* Zone score strip */}
       <View pointerEvents="none" style={styles.zoneHud}>
@@ -346,7 +349,7 @@ function ZoneView({
           {myColor ? `Rescue ${myColor.label}` : modeName} ·{' '}
           {phase === 'battle' ? '' : `${difficultyName} · `}
           {score} / {target}
-          {oppScore > score ? '  — catch up!' : ''}
+          {oppScore > score ? '  Catch up!' : ''}
         </Text>
       </View>
 
@@ -362,11 +365,11 @@ function ZoneView({
         <View style={styles.zoneOverlay}>
           {endedOnTime && <Text style={styles.zoneTimeUp}>Time's up!</Text>}
           <Text style={styles.zoneBig}>
-            {won === null ? "It's a draw" : won ? 'You win!' : 'Defeat'}
+            {won === null ? "It's a tie!" : won ? 'You win!' : 'Defeat'}
           </Text>
           {/* One set per zone, so each player has upright buttons. */}
           <View style={styles.endButtons}>
-            <Pressable style={styles.playAgainButton} onPress={onRematch}>
+            <Pressable style={styles.playAgainButton} onPress={guard(onRematch)}>
               <Text style={styles.playAgainText}>Play again</Text>
             </Pressable>
             {/* The winner's half only: `share` is null for the other. */}
@@ -381,7 +384,7 @@ function ZoneView({
                 <Text style={styles.shareWinText}>Share your win</Text>
               </Pressable>
             )}
-            <Pressable style={styles.homeButton} onPress={onExitToMenu}>
+            <Pressable style={styles.homeButton} onPress={guard(onExitToMenu)}>
               <Text style={styles.homeText}>Home</Text>
             </Pressable>
           </View>
@@ -611,10 +614,13 @@ export function TwoPlayerScreen({
   useEffect(() => {
     if (phase !== 'battle' || !appActive) return;
     clockRef.current = runClock(clockRef.current, Date.now());
+    // The music is as long as the battle: it runs, and stops, with the clock.
+    setBattleMusicClock(clockElapsed(clockRef.current, Date.now()));
     const id = setTimeout(endOnTime, clockLeft(clockRef.current, Date.now()));
     return () => {
       clearTimeout(id);
       clockRef.current = pauseClock(clockRef.current, Date.now());
+      setBattleMusicClock(null);
     };
   }, [phase, appActive, endOnTime]);
 
@@ -724,8 +730,69 @@ export function TwoPlayerScreen({
         }
       : null;
 
+  /*
+    ONE TOUCH HANDLER FOR BOTH HALVES, every finger followed on its own
+    (src/game/splitTouch.ts has the why). The throw waits for the finger
+    to lift so the flick carries the gesture, as it always did.
+  */
+  const touches = useRef(createSplitTouches()).current;
+  const frame = useRef({ top: 0, height: 0 });
+  const containerRef = useRef<View>(null);
+  /*
+    EVERY finger the event is about, not just the first: two fingers
+    landing or lifting in the same instant come as ONE event
+    (changedTouchesOf in splitTouch.ts has the why).
+  */
+  const touchStart = (event: GestureResponderEvent) => {
+    const { top, height } = frame.current;
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      touches.start(touch.identifier, sampleOf(touch), zoneAt(touch.pageY, top, height));
+    }
+  };
+  const touchMove = (event: GestureResponderEvent) => {
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      touches.move(touch.identifier, sampleOf(touch));
+    }
+  };
+  const touchEnd = (event: GestureResponderEvent) => {
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      const done = touches.end(touch.identifier, sampleOf(touch));
+      // 'over': the round-over buttons decide what happens next.
+      if (!done || phaseRef.current !== 'battle') continue;
+      const rotated = done.zone === 0;
+      const controls = rotated ? controlsB : controlsA;
+      const whole = wholeVelocity(done.samples) as PanResponderGestureState;
+      controls.current?.throwAll(
+        flickFromGesture(whole, { rotated, velocity: velocityFromSamples(done.samples) }) ?? undefined,
+      );
+    }
+  };
+
   return (
-    <View style={styles.container}>
+    <View
+      ref={containerRef}
+      style={styles.container}
+      onLayout={(event) => {
+        // Where the middle is ON THE SCREEN, which is what a touch reports.
+        frame.current = { top: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height };
+        containerRef.current?.measureInWindow((_x, y, _w, height) => {
+          if (height > 0) frame.current = { top: y, height };
+        });
+      }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      // Neither player may have a throw stolen mid-flick.
+      onResponderTerminationRequest={() => false}
+      // Grant and Release are the first finger down and the last one up;
+      // Start and End are every finger. Both pairs are handled, and a
+      // touch counted twice is the same touch (splitTouch.ts).
+      onResponderGrant={touchStart}
+      onResponderStart={touchStart}
+      onResponderMove={touchMove}
+      onResponderEnd={touchEnd}
+      onResponderRelease={touchEnd}
+      onResponderTerminate={() => touches.clear()}
+    >
       {/* Player 2 zone (top, rotated to face them) */}
       <ZoneView
         rotated
@@ -839,8 +906,8 @@ const styles = StyleSheet.create({
     top: 20,
     right: 14,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -853,7 +920,7 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
   zoneScore: {
     color: THEME.ink,
@@ -864,7 +931,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(253,246,236,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.85)',
   },
   zoneBig: {
     color: THEME.ink,
@@ -898,8 +965,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   shareWinButton: {
     minHeight: MIN_TAP,
@@ -907,8 +974,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     justifyContent: 'center',
   },
   shareWinText: {
@@ -926,8 +993,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   homeText: {
     color: THEME.ink,
@@ -943,8 +1010,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -955,7 +1022,7 @@ const styles = StyleSheet.create({
   },
   readyOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     justifyContent: 'space-between',
     paddingVertical: 60,
     paddingHorizontal: 24,

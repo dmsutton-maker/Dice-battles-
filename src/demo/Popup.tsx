@@ -1,5 +1,6 @@
 import React from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { CloseIcon } from '../ui/Icon';
 import { SHAPE, THEME, TYPE } from '../ui/theme';
@@ -100,15 +101,15 @@ const styles = StyleSheet.create({
     top: SHAPE.drop,
     bottom: -SHAPE.drop,
     borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.ink,
+    backgroundColor: THEME.edge,
   },
   panel: {
     width: '100%',
     maxHeight: '100%',
     backgroundColor: THEME.surface,
     borderRadius: SHAPE.radiusLg,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     paddingTop: 14,
     paddingBottom: 16,
     overflow: 'hidden',
@@ -131,8 +132,9 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    // Pale, not white: it sits on the white panel and has no outline.
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
 });

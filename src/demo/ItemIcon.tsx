@@ -85,6 +85,6 @@ function Centre({ size, children }: { size: number; children: React.ReactNode })
 const styles = StyleSheet.create({
   art: {
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
 });

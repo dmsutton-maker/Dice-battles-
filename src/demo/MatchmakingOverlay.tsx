@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { SecondaryButton } from '../ui/Card';
 import { playClick } from '../audio/sounds';
@@ -37,8 +38,8 @@ import {
 
 /** The line under a rival who was picked because no person could be. */
 function botFooter(state: MatchFlowState): string {
-  if (state.kind === 'bot' && state.reason === 'nobody-found') return "Nobody free right now — here's a rival.";
-  if (state.kind === 'bot' && state.reason === 'no-show') return "Your opponent didn't make it — here's a rival.";
+  if (state.kind === 'bot' && state.reason === 'nobody-found') return "No one's around right now. Here's a rival!";
+  if (state.kind === 'bot' && state.reason === 'no-show') return "Your opponent didn't make it. Here's a rival!";
   if (state.kind === 'bot' && state.reason === 'practice') return PRACTICE_RESULT_LINE;
   return 'Get ready to battle!';
 }
@@ -227,7 +228,7 @@ export function MatchmakingOverlay({
           </Text>
         </View>
 
-        <Text style={styles.footer}>{"If nobody is free, you'll play a rival instead."}</Text>
+        <Text style={styles.footer}>{"If no one's around, you'll play a rival instead."}</Text>
 
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${searchProgress(elapsed) * 100}%` }]} />
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
     color: THEME.onInk,
     fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 1.2,
+    letterSpacing: 0.5,
     marginBottom: 20,
   },
   card: {
@@ -332,8 +333,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   cardFound: {
     backgroundColor: THEME.gold,
@@ -343,7 +344,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
     overflow: 'hidden',
-    backgroundColor: 'rgba(253,246,236,0.30)',
+    backgroundColor: 'rgba(255,255,255,0.30)',
   },
   fill: {
     height: '100%',

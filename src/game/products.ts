@@ -43,6 +43,8 @@ export interface Product {
   name: string;
   /** One plain sentence, written for whoever is holding the phone. */
   blurb: string;
+  /** The thank-you after buying, where "<name> is yours." reads wrongly. */
+  thanks?: string;
   /**
    * The whole story, shown when the card is tapped (David, 14 Oct 2026:
    * "add the ability to click on any of the real money purchases to see
@@ -107,7 +109,8 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'No more ads',
     details:
-      "No more ads after games, ever. Works on all your devices.",
+      "No more ads after games, ever. To turn it on for your other devices, tap Restore purchases there.",
+    thanks: 'Ads are off for good.',
     blurb: 'No more ads, ever.',
     usd: 3.99,
     grants: [REMOVE_ADS],
@@ -164,8 +167,9 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Starter pack',
     details:
-      "1,500 coins and the Supporter die. Only in your first 48 hours.",
-    blurb: '1,500 coins and a special die.',
+      "1,500 coins and the Supporter dice. Only in your first 48 hours.",
+    blurb: '1,500 coins and special dice.',
+    thanks: '1,500 coins and the Supporter dice are yours.',
     usd: 4.99,
     coins: 1500,
     grants: ['supporter'],
@@ -202,8 +206,9 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Neon dice',
     details:
-      "Black dice with light chasing round their glowing tubes, and a trail of light behind them. Yours to keep.",
+      "Black dice with glowing tubes that light up and leave a trail. Yours to keep.",
     blurb: 'Glowing dice with a light trail.',
+    thanks: 'The Neon dice are yours.',
     usd: 0.99,
     grants: ['neon'],
     available: true,
@@ -222,7 +227,7 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Dino Valley',
     details:
-      "Dinosaurs roam round a tar pit while you play. Plays like any battlefield. Yours to keep.",
+      "Dinosaurs roam around a tar pit while you play. Plays like any other battlefield. Yours to keep.",
     blurb: 'A battlefield full of dinosaurs.',
     usd: 2.99,
     grants: ['dino'],
@@ -289,8 +294,9 @@ export const PRODUCTS: Product[] = [
     kind: 'season',
     name: 'Gold Pass',
     details:
-      "This season's Gold row: three of its new dice and battlefields, and coins at every level. Lasts until the season ends.",
+      "Unlocks this season's Gold row: 3 new dice and battlefields, plus coins along the way. Lasts until the season ends.",
     blurb: "This season's extra prizes.",
+    thanks: 'The Gold Pass is yours.',
     usd: 2.99,
     // Grants nothing but itself — see GOLD_PASS in seasonPass.ts.
     available: true,

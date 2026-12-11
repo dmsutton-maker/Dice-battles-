@@ -98,7 +98,7 @@ suite('iPhone Duo · nothing in the top band is pinned to y52 any more', () => {
     // the lane is what carries the frame's shift now.
     assert(/styles\.scoreboardLane, \{ top: 54 \+ hud\.shift \}/.test(screen), 'the scoreboard');
     assert(/styles\.calloutWrap, \{ top: 150 \+ hud\.shift \}/.test(screen), 'the callout');
-    assert(/paddingTop: 100 \+ hud\.shift/.test(screen), 'the battle picker');
+    assert(/top=\{96 \+ hud\.shift\}/.test(screen), 'the battle picker');
     assert(/paddingTop: MENU_PAGE_TOP \+ useHudFrame\(\)\.shift/.test(src('src/demo/BottomNav.tsx')), 'the menu pages');
     assert(/paddingTop: 54 \+ hud\.shift/.test(src('src/demo/ChallengeBanner.tsx')), 'the challenge banner');
     assert(/marginTop: 46 \+ hud\.shift/.test(src('src/demo/ItemPreviewBar.tsx')), 'the preview bar');

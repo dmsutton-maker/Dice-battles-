@@ -6,6 +6,7 @@ import { MAX_DEVICE_LENGTH, prepareBugReport } from './bugReportValidation';
 /** Long enough for a slow phone, short enough not to feel broken. */
 const TIMEOUT_MS = 8000;
 import { GAME_VERSION } from '../game/version';
+import { plainServerError } from '../game/serverWords';
 
 /**
  * Sends a bug report to the family HQ.
@@ -79,16 +80,16 @@ export async function sendBugReport(message: string): Promise<BugReportResult> {
     if (!res.ok) {
       return {
         ok: false,
-        message: body.error ?? 'Could not send that. Please try again.',
+        message: body.error ? plainServerError(String(body.error)) : "Couldn't send that. Please try again.",
       };
     }
-    return { ok: true, message: 'Sent! Thank you — it goes straight to the list of bugs to fix.' };
+    return { ok: true, message: "Sent! Thank you. We'll take a look." };
   } catch {
     // No internet, or the HQ is briefly unreachable — never let this
     // crash the game the report is trying to help fix.
     return {
       ok: false,
-      message: 'Could not reach the server. Check your connection and try again.',
+      message: "Couldn't connect. Check your internet and try again.",
     };
   } finally {
     clearTimeout(timer);

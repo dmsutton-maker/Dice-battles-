@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { THEME } from '../src/ui/theme';
+import { GLASS, NATIVE_GROUND, THEME } from '../src/ui/theme';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { ARENAS, ArenaId } from '../src/arena/arenas';
@@ -771,63 +771,77 @@ suite('screen · nothing shows through the title card', () => {
   });
 });
 
-suite('screen · solid on the home screen, glass after a game', () => {
+suite('screen · the board behind the home screen, glass after a game', () => {
   const source = readFileSync('src/demo/DiceDemoScreen.tsx', 'utf8');
+  const home = readFileSync('src/demo/HomeMenu.tsx', 'utf8');
 
-  /** The declared background of one style in DiceDemoScreen. */
-  function background(styleName: string): string {
-    const at = source.indexOf(`  ${styleName}: {`);
-    assert(at > 0, `${styleName} is gone from DiceDemoScreen`);
-    const block = source.slice(at, source.indexOf('\n  },', at));
-    const bg = /backgroundColor:\s*(?:'([^']+)'|THEME\.(\w+))/.exec(block);
+  /** The declared background of one style in a file. */
+  function background(styleName: string, from: string = source): string {
+    const at = from.indexOf(`  ${styleName}: {`);
+    assert(at > 0, `${styleName} is gone`);
+    const block = from.slice(at, from.indexOf('\n  },', at));
+    const bg = /backgroundColor:\s*(?:'([^']+)'|THEME\.(\w+)|(GLASS))/.exec(block);
     assert(bg !== null, `${styleName} sets no background`);
+    if (bg![3]) return GLASS;
     return bg![1] ?? (THEME as Record<string, string>)[bg![2]];
   }
 
-  test('the home screen is solid paper', () => {
-    // David, 24 Aug 2026. The board ghosting through made the home screen
-    // read as an unfinished transparency rather than a page.
-    const bg = background('overlay');
-    assert(
-      !bg.startsWith('rgba'),
-      `the home screen is see-through (${bg}) — the board shows through it`,
-    );
+  test('the home screen is the board, and every word on it stands on something solid', () => {
+    /*
+      David, 8 Dec 2026: "Make the background be whatever dice and arena
+      you have selected." That reverses his call of 24 Aug, when a pale
+      wash over the board "made the home screen read as transparent".
+      The difference that has to hold is that nothing here is a wash:
+      the controls are on a SOLID panel, and the one line over the board
+      itself, the game's name, is drawn with an outline round it.
+    */
+    const bg = background('panel', home);
+    assert(!bg.startsWith('rgba'), `the home panel is see-through (${bg})`);
+    assertEqual(bg, THEME.ground, 'the home panel is not the ground colour');
+    assert(/<Outlined size=\{nameSize\}/.test(home), 'the name over the board lost its outline');
+    assert(!/\n  overlay: \{/.test(source), 'the solid page over the board is back');
+    assert(/<HomeMenu\b/.test(source), 'the home screen is not drawn by HomeMenu');
   });
 
-  test('the screen after a game is not', () => {
+  test('the dice are set out behind it, and put back before anything else uses them', () => {
+    const scene = readFileSync('src/demo/DiceScene.tsx', 'utf8');
+    assert(/pose=\{menuPose\}/.test(source), 'the board is not handed the home screen arrangement');
+    assert(
+      /const menuPose = phase === 'pick' && preview === null \?/.test(source),
+      'the arrangement outlives the home screen: a preview and a battle want the dice on their spots',
+    );
+    assert(/body\.position\.set\(startX, startY, startZ\)/.test(scene), 'a posed die is never put back');
+    assert(/body\.sleep\(\)/.test(scene), 'a posed die is left to the physics, and the tipped one falls over');
+    assert(/<CameraRig menu=\{pose !== null\} \/>/.test(scene), 'the camera does not follow the home screen');
+  });
+
+  test('the screen after a game is glass', () => {
     /*
-      David, 25 Aug 2026: "make the screen after each game transparent, it
-      should only be solid on the Home Screen." The home screen is a page
-      you are ON; the result screen is a note laid over the battle you just
-      finished, and hiding the final board behind solid paper threw away
-      the thing the player wants to look at.
+      David, 25 Aug 2026: "make the screen after each game transparent".
+      The result screen is a note laid over the battle you just finished,
+      and hiding the final board threw away the thing the player wants to
+      look at.
     */
     const bg = background('roundOver');
     assert(
       bg.startsWith('rgba'),
-      `the result screen is solid again (${bg}) — the final board is hidden behind it`,
+      `the result screen is solid again (${bg}): the final board is hidden behind it`,
     );
     for (const phase of ['won', 'tie']) {
       const at = source.indexOf(`{phase === '${phase}' && (`);
       assert(at > 0, `the ${phase} screen is gone`);
       assert(
         source.slice(at, at + 120).includes('styles.roundOver'),
-        `the ${phase} screen is back on the solid home-screen style`,
+        `the ${phase} screen is not on the glass`,
       );
     }
   });
 
   test('every word on that glass is still readable, on every arena', () => {
     /*
-      The reason the wash is 0.62 and not lower. The SPACE arena's sky is
-      #0a0e2a — nearly black — so text there has far less to work with than
-      on the blue, dusk or jungle boards, and it is the only one that ever
-      binds.
-
-      Two compositing steps, both of which matter: the paper wash over the
-      arena, and then the text over THAT. THEME.inkSoft is ink at 70%, so
-      it composites twice and lands at 3.6:1 on space — which is why the
-      result screen paints its body text in full ink instead.
+      The glass is a wash of the dark ground with WHITE text on it, so
+      the board that binds is the palest one, not space as it was when
+      the wash was paper. The wash over the arena, then white over that.
     */
     const srgb = (c: number) => {
       const v = c / 255;
@@ -857,14 +871,19 @@ suite('screen · solid on the home screen, glass after a game', () => {
     const wash = parse(glass);
     const alpha = alphaOf(glass);
     assert(alpha < 1, 'the result screen stopped being glass');
+    assert(/onGlass: \{\s*color: THEME\.onGround,/.test(source), 'the words on the glass are not the on-ground white');
 
     let worst = Infinity;
     let worstWhere = '';
-    for (const [id, arena] of Object.entries(ARENAS)) {
-      const paper = over(wash, parse(arena.skyColor), alpha);
-      // Full ink, which is what `onGlass` paints every line in.
-      const ratio = contrast(over(parse(THEME.ink), paper, 1), paper);
-      note(`${id}: ink on the result glass ${ratio.toFixed(2)}:1`);
+    // Pure white as well as every sky: a snow board is whiter than its sky.
+    const grounds: [string, string][] = [
+      ...Object.entries(ARENAS).map(([id, arena]) => [id, arena.skyColor] as [string, string]),
+      ['white', '#ffffff'],
+    ];
+    for (const [id, colour] of grounds) {
+      const behind = over(wash, parse(colour), alpha);
+      const ratio = contrast(parse(THEME.onGround), behind);
+      note(`${id}: white on the result glass ${ratio.toFixed(2)}:1`);
       if (ratio < worst) {
         worst = ratio;
         worstWhere = id;
@@ -872,17 +891,8 @@ suite('screen · solid on the home screen, glass after a game', () => {
     }
     assert(
       worst >= 4.5,
-      `on ${worstWhere} the result screen reads at ${worst.toFixed(2)}:1 — the wash is too thin`,
+      `on ${worstWhere} the result screen reads at ${worst.toFixed(2)}:1: the wash is too thin`,
     );
-
-    // And the reason the body text is not inkSoft. If somebody puts it
-    // back, this is the number they will be undoing.
-    const space = ARENAS.space;
-    if (space) {
-      const paper = over(wash, parse(space.skyColor), alpha);
-      const soft = contrast(over(parse(THEME.inkSoft), paper, 0.7), paper);
-      note(`space: inkSoft would read ${soft.toFixed(2)}:1 — below 4.5, hence onGlass`);
-    }
   });
 });
 
@@ -1181,51 +1191,54 @@ suite('screen · the menu does not jump', () => {
    * Any text whose CONTENT depends on a selection has to reserve its
    * height, or the menu moves under your thumb between taps.
    */
-  const source = readFileSync('src/demo/DiceDemoScreen.tsx', 'utf8');
+  const screen = readFileSync('src/demo/DiceDemoScreen.tsx', 'utf8');
+  const home = readFileSync('src/demo/HomeMenu.tsx', 'utf8');
+  /*
+    Since 8 Dec 2026 the home screen is its own file (HomeMenu.tsx), so
+    the mode rules and the difficulty hint are read there; the
+    next-unlock line that is left in DiceDemoScreen is the one on the
+    victory screen.
+  */
+  const SLOTS: [string, string][] = [
+    ['rules', home],
+    ['hint', home],
+    ['trophyNext', screen],
+  ];
 
-  const styleBlock = (name: string): string => {
+  const styleBlock = (name: string, source: string): string => {
     const at = source.indexOf(`  ${name}: {`);
     assert(at !== -1, `no style called ${name}`);
     return source.slice(at, source.indexOf('},', at));
   };
 
-  for (const name of ['modeRules', 'difficultyHint', 'trophyNext']) {
+  for (const [name, source] of SLOTS) {
     test(`${name} reserves its height without clipping bigger text`, () => {
       /*
         A FLOOR, not a ceiling. These were hard `height`s, which held
         the menu still at the default text size and cut the line off
-        half way down a letter at any larger one — the reserved slots
-        were the one thing on the home screen that got worse when a
-        grandparent turned the system text size up. minHeight keeps the
+        half way down a letter at any larger one. minHeight keeps the
         menu still where it can and reflows where it cannot, and the
         scaling cap on each Text keeps the reflow small.
       */
-      const block = styleBlock(name);
+      const block = styleBlock(name, source);
       const height = /minHeight:\s*(\d+)/.exec(block);
       const lineHeight = /lineHeight:\s*(\d+)/.exec(block);
       assert(
         !/\n\s*height:\s*\d/.test(block),
-        `${name} has a hard height again — bigger text will be clipped`,
+        `${name} has a hard height again: bigger text will be clipped`,
       );
-      assert(height !== null, `${name} reserves no height — it will shift the menu`);
+      assert(height !== null, `${name} reserves no height: it will shift the menu`);
       assert(lineHeight !== null, `${name} has no lineHeight, so its height is a guess`);
       const lines = Number(height![1]) / Number(lineHeight![1]);
       assert(
         Number.isInteger(lines) && lines >= 1 && lines <= 3,
-        `${name} reserves ${height![1]}px at ${lineHeight![1]}px a line — not a whole number of lines`,
+        `${name} reserves ${height![1]}px at ${lineHeight![1]}px a line, not a whole number of lines`,
       );
     });
   }
 
   test('every reserved slot caps how far its text may grow', () => {
-    /*
-      minHeight without a cap is the other failure: at the largest
-      accessibility sizes the mode rules would push the difficulty row
-      and the Start button off the bottom of the screen. Each of these
-      either caps the multiplier or shrinks to fit, and one of the two
-      has to be true of every use.
-    */
-    for (const name of ['modeRules', 'difficultyHint', 'trophyNext']) {
+    for (const [name, source] of SLOTS) {
       const tags = [
         ...source.matchAll(
           new RegExp(`<Text\\s+style=\\{(?:styles\\.${name}|\\[styles\\.${name}[^\\]]*\\])\\}[^>]*>`, 'g'),
@@ -1243,22 +1256,13 @@ suite('screen · the menu does not jump', () => {
 
   test('every reserved line also caps how many lines it may take', () => {
     // A fixed height without numberOfLines clips mid-wrap instead of
-    // ellipsising, which looks broken rather than tidy.
-    for (const name of ['modeRules', 'difficultyHint', 'trophyNext']) {
-      /*
-        Read the WHOLE opening tag, not just the style attribute — the
-        first version of this test matched `style={styles.x}` as a prefix
-        of `style={styles.x} numberOfLines={2}` and failed on correct
-        code.
-
-        `\s+` rather than a literal space for the same class of reason:
-        a tag that grew enough props to be wrapped over several lines
-        stopped matching at all, and "no matches" was read as "not used
-        anywhere". A formatting change must not be able to fail a
-        behaviour test, in either direction.
-      */
+    // ellipsising, which looks broken rather than tidy. `\s+` and the
+    // whole opening tag, so a re-wrapped tag cannot fail (or pass) this.
+    for (const [name, source] of SLOTS) {
       const tags = [
-        ...source.matchAll(new RegExp(`<Text\\s+style=\\{styles\\.${name}\\}[^>]*>`, 'g')),
+        ...source.matchAll(
+          new RegExp(`<Text\\s+style=\\{(?:styles\\.${name}|\\[styles\\.${name}[^\\]]*\\])\\}[^>]*>`, 'g'),
+        ),
       ];
       assert(tags.length > 0, `${name} is not used anywhere`);
       for (const [tag] of tags) {
@@ -1270,78 +1274,19 @@ suite('screen · the menu does not jump', () => {
     }
   });
 
-  /**
-   * The `trophyNext` slot renders one of three things: the "Next unlock"
-   * line, the family-tester banner, or nothing — and only the "Next
-   * unlock" line was ever measured against real content (the widest
-   * arena name). It has `numberOfLines={1}` but no `adjustsFontSizeToFit`,
-   * unlike `twoPlayerText` a few lines below it in the same file, which
-   * got that fallback specifically because "Color Rush · Med…" reads as
-   * broken — the same risk applies here, just unmeasured.
-   *
-   * There is no font-shading engine in this Node process (see
-   * coinLabelLayout.test.ts), so this cannot assert a hard pixel width.
-   * What it CAN assert is relative: the tester banner must not be the
-   * widest thing this slot has ever had to hold, using the same
-   * deliberately-generous per-glyph estimate coinLabelLayout.test.ts uses
-   * elsewhere in this suite. If it is wider than every "Next unlock" line
-   * across the whole tier ladder — including the ones with a wide emoji
-   * and a long arena name — the one message this update exists to show
-   * ("test ads only") is the one most likely to be the part that gets
-   * clipped by the ellipsis on a real phone.
-   */
-  test('the family-tester banner is not the widest line this slot has held', () => {
-    const EMOJI_EM = 1.25;
-    const DIGIT_EM = 0.65;
-    const SPACE_EM = 0.35;
-    const LETTER_EM = 0.62;
-    const isEmoji = (ch: string) =>
-      /\p{Extended_Pictographic}|\p{Emoji_Presentation}/u.test(ch);
-    const estimateTextWidth = (text: string, fontSize: number): number => {
-      let width = 0;
-      for (const ch of Array.from(text)) {
-        if (isEmoji(ch)) width += EMOJI_EM * fontSize;
-        else if (ch === ' ') width += SPACE_EM * fontSize;
-        else if (/[0-9]/.test(ch)) width += DIGIT_EM * fontSize;
-        else width += LETTER_EM * fontSize;
-      }
-      return width;
-    };
-
-    const fontSize = 13.5; // trophyNext's fontSize, read from the style block above.
-    const nextUnlockWidths = TIERS.map((t) =>
-      estimateTextWidth(`Next unlock: ${t.name} at ${t.at} trophies`, fontSize),
-    );
-    const widestShipped = Math.max(...nextUnlockWidths);
-
-    const bannerMatch = /Family tester mode — [^<]+(?=<\/Text>)/.exec(source);
-    assert(bannerMatch !== null, 'the family-tester banner text moved or was removed');
-    const bannerWidth = estimateTextWidth(bannerMatch![0].trim(), fontSize);
-
+  test('the family-tester banner shrinks rather than losing its last words', () => {
     /*
-      Two ways to be safe, and either will do: keep the line no wider
-      than the widest thing this slot has already shipped, or let it
-      shrink like `twoPlayerText` does. What is NOT allowed is the
-      combination — a record-breaking line with only an ellipsis to fall
-      back on. So the shrink check is scoped to the banner's own <Text>,
-      not the whole file, or the prop on some other element would excuse
-      this one.
+      The banner's tail, "no ads", is how a tester confirms they are not
+      loading real ads, and it is the longest line its slot ever holds.
+      It is one line, so the only safe fallback is to shrink.
     */
-    const openTag = source.lastIndexOf('<Text', source.indexOf('Family tester mode'));
-    const bannerElement = source.slice(openTag, source.indexOf('Family tester mode'));
-    const shrinks = /adjustsFontSizeToFit/.test(bannerElement);
-
-    note(
-      `tester banner ~${bannerWidth.toFixed(1)}pt vs widest Next-unlock line ` +
-        `~${widestShipped.toFixed(1)}pt; shrink-to-fit ${shrinks ? 'on' : 'off'}`,
-    );
-    assert(
-      bannerWidth <= widestShipped || shrinks,
-      `the tester banner (~${bannerWidth.toFixed(1)}pt) is wider than any "Next unlock" ` +
-        `line this slot has shipped (~${widestShipped.toFixed(1)}pt) but has no ` +
-        `adjustsFontSizeToFit — on a small phone "test ads only" is the likely part to ` +
-        `be cut by the ellipsis, which is the one thing this banner was added to say`,
-    );
+    const banner = /tester=\{unlockAll \? '(Family tester mode: [^']+)' : null\}/.exec(screen);
+    assert(banner !== null, 'the family-tester banner text moved or was removed');
+    assert(/no ads$/.test(banner![1]), 'the banner no longer ends by saying there are no ads');
+    const tag = /<Text\s+style=\{styles\.tester\}[^>]*>/.exec(home);
+    assert(tag !== null, 'the home screen does not draw the tester line');
+    assert(/numberOfLines=\{1\}/.test(tag![0]), 'the tester line may wrap and push the menu');
+    assert(/adjustsFontSizeToFit/.test(tag![0]), 'the tester line is cut off rather than shrunk');
   });
 });
 
@@ -1415,7 +1360,7 @@ suite('release · the version number is real', () => {
       'SENT BACK!',
       'IS ALREADY OUT',
       'IS NOT YOUR COLOR',
-      'NOBODY FREED',
+      'NO ONE FREED',
     ]) {
       assert(
         screen.includes(note),
@@ -1693,7 +1638,7 @@ suite('screen · the tabs belong to the home screen', () => {
     for (const phase of ['won', 'lost', 'tie']) {
       const at = source.indexOf(`phase === '${phase}' && (`);
       assert(at > 0, `no ${phase} screen`);
-      const block = source.slice(at, at + 1400);
+      const block = source.slice(at, at + 2400);
       assert(
         block.includes('roundOverButtons'),
         `the ${phase} screen has no buttons now that the tab bar is gone`,
@@ -1726,20 +1671,20 @@ suite('screen · the launch does not flash', () => {
 
   test('the native splash is the same colour as the card that follows it', () => {
     /*
-      BootSplash paints THEME.ground — paper, since 30 Sep 2026, when the
-      card took the Paper & Ink logo (it was ink before). Whatever the
-      native splash is, it has to be that too, or the very first thing
-      anyone sees when they open the game is a colour nobody chose.
+      The native splash is baked into the binary and is still the old
+      paper colour (NATIVE_GROUND); the game is blue since 8 Dec 2026. So
+      the card that follows it STARTS in the splash's colour and glides
+      to the ground, and the very first frame is still not a jump.
     */
     assert(
-      /backgroundColor: THEME\.ground/.test(boot),
-      'the title card no longer paints THEME.ground — the splash below needs to follow it',
+      /outputRange: \[NATIVE_GROUND, THEME\.ground\]/.test(boot),
+      'the title card does not start in the native splash colour and end on the ground',
     );
     const bg = String(splashConfig().backgroundColor ?? '').toLowerCase();
     assertEqual(
       bg,
-      THEME.ground.toLowerCase(),
-      'the native splash and the title card are different colours, so the app flashes on launch',
+      NATIVE_GROUND.toLowerCase(),
+      'the native splash and the start of the title card are different colours, so the app flashes on launch',
     );
   });
 
@@ -1755,8 +1700,8 @@ suite('screen · the launch does not flash', () => {
     const root = String(app.backgroundColor ?? '').toLowerCase();
     assertEqual(
       root,
-      THEME.ground.toLowerCase(),
-      'app.json backgroundColor is not THEME.ground, so launch shows a third colour',
+      NATIVE_GROUND.toLowerCase(),
+      'app.json backgroundColor is not the native splash colour, so launch shows a third colour',
     );
   });
 

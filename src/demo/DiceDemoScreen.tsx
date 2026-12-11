@@ -25,12 +25,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { ArenaId, ARENAS } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
 import {
@@ -66,6 +66,7 @@ import {
   playFanfare,
   playPurchase,
   playThrow,
+  setBattleMusicClock,
   setMusicIntensity,
   setMusicScene,
 } from '../audio/sounds';
@@ -134,7 +135,7 @@ import { inventoryDice } from '../game/inventoryRules';
 import { warmAllArenaTextures } from '../arena/warmArenas';
 import { useAppActive } from '../game/useAppActive';
 import { oneFromWinning } from '../game/musicIntensity';
-import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
+import { GLASS, GROUND_TITLE, MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { GAME_VERSION } from '../game/version';
 import { FLIGHT_SECONDS } from '../game/flight';
 import { flickFromGesture, isGraze, TouchSample, velocityFromSamples } from '../game/aim';
@@ -205,7 +206,15 @@ import { BugReportModal } from '../debug/BugReportModal';
 import { MatchmakingOverlay } from './MatchmakingOverlay';
 import { opponentDisplayName } from '../game/onlineMatch';
 import { joinWaitOver } from '../game/matchFlow';
-import { battleKindOf, paysNothing, PRACTICE_RESULT_LINE, stakesFor } from '../game/stakes';
+import {
+  battleKindOf,
+  FRIENDLY_RESULT_LINE,
+  paysNothing,
+  PRACTICE_RESULT_LINE,
+  stakesFor,
+} from '../game/stakes';
+import { plainServerError } from '../game/serverWords';
+import { useResultGuard } from './resultGuard';
 import { FORFEIT_LINE, forgetMatch, rememberMatch, settleUnfinishedMatch } from '../game/pendingMatch';
 import { FriendlyWaitOverlay } from './FriendlyWaitOverlay';
 import { rangeLabel } from '../game/rewards';
@@ -232,6 +241,7 @@ import {
   FRIENDLY_VERDICT_WAIT_MS,
   friendlyVerdict,
   newClock,
+  clockElapsed,
   pauseClock,
   runClock,
   syncClock,
@@ -240,6 +250,10 @@ import {
   type ClockState,
 } from '../game/battleTimer';
 import { TIME_UP_PAUSE_MS } from '../game/tuning';
+import { DailyChestPopup } from './DailyChest';
+import { loadChest } from '../game/dailyChest';
+import { DifficultyPicker, HomeMenu } from './HomeMenu';
+import { pickMenuScene, type MenuScene } from '../game/menuScenes';
 import { TierIcon } from './TierIcon';
 import { PreviewLoading } from './PreviewLoading';
 import { FirstFrame } from './FirstFrame';
@@ -412,6 +426,8 @@ export function DiceDemoScreen() {
       // loading screen need not paint them again.
       loadShelfPictures(),
       loadKeptTextures(),
+      // When the free chest was last opened (dailyChest.ts).
+      loadChest(),
     ])
       .then(async ([audio, saved, progress, purse, cb, tutorialSeen, lastSeenVersion]) => {
         /*
@@ -438,11 +454,11 @@ export function DiceDemoScreen() {
             ...queue,
             {
               picture: { kind: 'trophy' as const },
-              name: 'Your progress is restored',
+              name: 'Your progress is back!',
               kicker: 'WELCOME BACK',
               note:
-                'Your trophies, coins and items are back, just as you left them. ' +
-                'Anything bought with real money comes back with "Bought before? Put it back" at the bottom of the Shop.',
+                'Your trophies, coins and items are back, just like you left them. ' +
+                'To get back anything you paid for, tap Restore purchases at the bottom of the Shop.',
             },
           ]);
         }
@@ -491,8 +507,8 @@ export function DiceDemoScreen() {
               name: `${skinById(id).name} dice`,
               kicker: 'COINS BACK',
               note:
-                `The ${skinById(id).name} dice has been retired from the game, so the ` +
-                `${RETIRED_DICE_REFUNDS[id].toLocaleString()} coins you paid for it are back in your wallet.`,
+                `We took the ${skinById(id).name} dice out of the game, so you got your ` +
+                `${RETIRED_DICE_REFUNDS[id].toLocaleString()} coins back.`,
             })),
           ]);
         }
@@ -506,8 +522,8 @@ export function DiceDemoScreen() {
               name: ARENAS[id].name,
               kicker: 'STILL YOURS',
               note:
-                'This battlefield is a season pass reward now. You had already ' +
-                'earned it, so it stays in your Inventory.',
+                'This battlefield is a season pass reward now. You already ' +
+                'earned it, so you get to keep it.',
             })),
           ]);
         }
@@ -596,6 +612,8 @@ export function DiceDemoScreen() {
 
   const controlsRef = useRef<SceneControls | null>(null);
   const [phase, setPhase] = useState<Phase>('pick');
+  // Play again, Home and the difficulty chips wait a beat (resultGuard.ts).
+  const resultGuard = useResultGuard(phase === 'won' || phase === 'lost' || phase === 'tie');
   /*
     SHARE YOUR WIN (Marc, 5 Nov 2026). The board's renderer, kept from
     the Canvas so a win can photograph the board the moment it happens
@@ -769,12 +787,23 @@ export function DiceDemoScreen() {
     in the two places that pause for a pocket — the rival's rolls and the
     clock — so the two pauses cannot differ. Against a friend nothing
     pauses (pausesBattle), because the other phone does not.
+
+    NOT WHILE YOUR OWN DICE ARE IN THE AIR (10 Dec 2026). The menu used to
+    stop the rival and the clock at once while a throw already made went
+    on tumbling and was counted, so throw, menu, resume, throw won every
+    battle without the rival rolling once. Now the pause waits for the
+    dice to land: the clock and the rival run until they have.
   */
+  const [rolling, setRolling] = useState(false);
   const [battleMenu, setBattleMenu] = useState(false);
   const battleMenuRef = useRef(false);
+  /** What was left of the rival's wait when the battle last stopped. */
+  const aiWaitRef = useRef<number | null>(null);
+  /** Set by Leave battle for the one finishRound that follows it. */
+  const walkedOutRef = useRef(false);
   battleMenuRef.current = battleMenu;
   const menuKind: BattleMenuKind = friendly ? 'friend' : practice ? 'practice' : 'computer';
-  const battleLive = appActive && !(battleMenu && pausesBattle(menuKind));
+  const battleLive = appActive && !(battleMenu && pausesBattle(menuKind) && !rolling);
   /*
     THE WAITING ROOM (friendlyBattle.ts, JOIN_WAIT_MS). David, 1 Nov
     2026: "Fix the versus against friends because it doesn't connect".
@@ -1011,6 +1040,8 @@ export function DiceDemoScreen() {
   const [cups, setCups] = useState<TournamentDef[]>(TOURNAMENTS);
 
   const [wallet, setWallet] = useState(getWallet());
+  /** The free chest's own screen is up (DailyChest.tsx). */
+  const [chestUp, setChestUp] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   // Players this phone's iCloud knows, offered to a new iPhone (icloudAccount.ts).
   const [accountOffer, setAccountOffer] = useState<CarriedAccount[] | null>(null);
@@ -1319,7 +1350,6 @@ export function DiceDemoScreen() {
   const previewRef = useRef<PreviewTarget | null>(null);
   const [showBugReport, setShowBugReport] = useState(false);
   const [rolledFaces, setRolledFaces] = useState<ColorDef[] | null>(null);
-  const [rolling, setRolling] = useState(false);
   const [units, setUnits] = useState<PrisonerUnit[]>(() =>
     makeUnits('classic', PRISONER_COLORS, null, null),
   );
@@ -1410,9 +1440,9 @@ export function DiceDemoScreen() {
     for (const level of claimed.reached) {
       const paid = payPrize(asPrize(goldRewardFor(level)));
       const what = paid.item
-        ? `The ${paid.item.name} — yours to keep.`
+        ? `You got the ${paid.item.name}!`
         : paid.insteadOf
-          ? `You already had the ${paid.insteadOf.name}, so it came as ${paid.coins} coins instead.`
+          ? `You already had the ${paid.insteadOf.name}, so you got ${paid.coins} coins instead.`
           : `${paid.coins} coins.`;
       setRewards((queue) => [
         ...queue,
@@ -1508,18 +1538,6 @@ export function DiceDemoScreen() {
   const [clockEpoch, setClockEpoch] = useState(0);
   const readClock = useCallback(() => clockLeft(clockRef.current, Date.now()), []);
   const timeUpAtRef = useRef(0);
-
-  // Whether the start screen's content is taller than the screen itself.
-  const pickHeights = useRef({ viewport: 0, content: 0 });
-  const [pickOverflows, setPickOverflows] = useState(false);
-  const measurePick = useCallback(
-    (next: { viewport?: number; content?: number }) => {
-      pickHeights.current = { ...pickHeights.current, ...next };
-      const { viewport, content } = pickHeights.current;
-      setPickOverflows(viewport > 0 && content > viewport + 1);
-    },
-    [],
-  );
 
   const setPhaseBoth = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -1705,7 +1723,7 @@ export function DiceDemoScreen() {
       // Tester mode also lends everything that costs money: tell the shelf
       // and the Gold card to look again (purchases.ts).
       noteTesterModeChanged();
-      setCodeFeedback('Everything unlocked — have fun testing!');
+      setCodeFeedback('Everything unlocked. Have fun testing!');
       playFanfare();
     } else if (action?.kind === 'coins') {
       const coins = writeCoins(action.amount);
@@ -1724,7 +1742,7 @@ export function DiceDemoScreen() {
       setLoadout({ ...equipSkin(DEFAULT_SKIN_ID) });
       setCodeFeedback(
         removed === 0
-          ? 'Nothing bought yet — the Shop is already untouched.'
+          ? "Nothing to clear. You haven't bought anything yet."
           : `${removed} bought ${removed === 1 ? 'item' : 'items'} cleared. Coins kept.`,
       );
       playClick();
@@ -1742,7 +1760,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
       }
@@ -1753,7 +1771,7 @@ export function DiceDemoScreen() {
       setUnlockAll(false);
       // Back to the real record of what was bought (purchases.ts).
       noteTesterModeChanged();
-      setCodeFeedback('Tester mode off — back to earning unlocks.');
+      setCodeFeedback('Tester mode off. Back to earning things the normal way.');
     } else if (typed.trim()) {
       setCodeFeedback("Hmm, that's not the secret code…");
     }
@@ -1964,7 +1982,19 @@ export function DiceDemoScreen() {
       const record = notePlayed(difficultyRef.current, modeRef.current);
       setPlayed(record.played);
       setModePlayed(record.modePlayed);
-      const coins = awardCoins(outcome, difficultyRef.current);
+      /*
+        WALKING OUT PAYS NOTHING (10 Dec 2026). Leave battle is an
+        ordinary loss, and a loss pays a few coins and some experience,
+        so starting a Hard battle and leaving in the countdown was the
+        fastest way in the game to earn both: about ten seconds a go,
+        free below the trophy floor. A battle walked out of still costs
+        its trophies and ends a cup run and a winning streak; it earns no
+        coins and no experience and does not count as a battle played
+        for today's quest.
+      */
+      const walkedOut = walkedOutRef.current;
+      walkedOutRef.current = false;
+      const coins = walkedOut ? 0 : awardCoins(outcome, difficultyRef.current);
       setWallet({ ...getWallet() });
       setLastCoins(coins);
 
@@ -2019,7 +2049,7 @@ export function DiceDemoScreen() {
         const won = paid.item
           ? `${paid.coins} coins, ${paid.trophies} trophies and the ${paid.item.name}.`
           : paid.insteadOf
-            ? `${paid.coins} coins and ${paid.trophies} trophies — you already had the ${paid.insteadOf.name}, so its price came in coins instead.`
+            ? `${paid.coins} coins and ${paid.trophies} trophies. You already had the ${paid.insteadOf.name}, so you got coins for it instead.`
             : `${paid.coins} coins and ${paid.trophies} trophies.`;
         setRewards((queue) => [
           ...queue,
@@ -2036,7 +2066,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
         playFanfare();
@@ -2050,7 +2080,7 @@ export function DiceDemoScreen() {
         return, for the same reason the coins are: a friendly battle
         against your brother fills nobody's pass.
       */
-      const xp = battleXp(outcome, difficultyRef.current);
+      const xp = walkedOut ? 0 : battleXp(outcome, difficultyRef.current);
       /*
         TODAY'S QUEST (quests.ts), counted here for the same reason: below
         the friendly-battle return, so a friendly never moves one. A
@@ -2063,6 +2093,7 @@ export function DiceDemoScreen() {
         mode: modeRef.current,
         freed: warRef.current ? warRetreatCount(warRef.current.player.id) : retreatCount(),
         splashed: splashedRef.current,
+        forfeit: walkedOut,
       });
       if (quested.state && quested.state !== getProgress().quest) {
         setQuestState(quested.state);
@@ -2082,9 +2113,9 @@ export function DiceDemoScreen() {
         setWallet({ ...getWallet() });
         setTrophies(getProgress().trophies);
         const what = paid.item
-          ? `The ${paid.item.name} — yours to keep.`
+          ? `You got the ${paid.item.name}!`
           : paid.insteadOf
-            ? `You already had the ${paid.insteadOf.name}, so it came as ${paid.coins} coins instead.`
+            ? `You already had the ${paid.insteadOf.name}, so you got ${paid.coins} coins instead.`
             : paid.coins > 0
               ? `${paid.coins} coins.`
               : `${paid.trophies} trophies.`;
@@ -2102,7 +2133,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
         if (paid.item) playFanfare();
@@ -2128,7 +2159,7 @@ export function DiceDemoScreen() {
             picture: { kind: 'tier' as const, id: tier.id },
             name: tier.name,
             kicker: 'NEW REWARD UNLOCKED',
-            note: 'Put it on in the Inventory whenever you like.',
+            note: "It's in your Inventory. Use it anytime.",
           })),
         ]);
       }
@@ -2169,7 +2200,7 @@ export function DiceDemoScreen() {
           );
         }
       } else {
-        showCallout(`Oh no — ${opponentRef.current?.name ?? 'your rival'} wins!`, 'lose');
+        showCallout(`Oh no! ${opponentRef.current?.name ?? 'Your rival'} wins!`, 'lose');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
           () => {},
         );
@@ -2450,14 +2481,13 @@ export function DiceDemoScreen() {
   */
   useEffect(() => {
     if (twoPlayer) return;
-    if (phase === 'pick') {
+    if (phase === 'pick' || phase === 'matching') {
+      // Looking for an opponent is still the lobby. The battle track is as
+      // long as the battle and starts with its clock (David, 8 Dec 2026:
+      // "Make sure all the songs fit the game length"), so it cannot also
+      // play through a search of anything up to fifteen seconds.
       setMusicScene('lobby');
-    } else if (
-      phase === 'matching' ||
-      phase === 'arm' ||
-      phase === 'go' ||
-      phase === 'battle'
-    ) {
+    } else if (phase === 'arm' || phase === 'go' || phase === 'battle') {
       setMusicScene('battle');
     } else {
       setMusicScene('none');
@@ -2506,7 +2536,11 @@ export function DiceDemoScreen() {
   // The AI opponent: fair virtual rolls on a fixed cadence while battling.
   // What a match DOES depends on the mode.
   useEffect(() => {
-    if (phase !== 'battle') return;
+    if (phase !== 'battle') {
+      // A new battle starts the rival's wait from the top.
+      aiWaitRef.current = null;
+      return;
+    }
     /*
       And not while the phone is in a pocket. A setInterval keeps firing
       through a lock screen, so the opponent used to carry on rolling —
@@ -2527,7 +2561,7 @@ export function DiceDemoScreen() {
     */
     if (friendlyRef.current) return;
     const { rollIntervalMs } = AI_DIFFICULTIES[difficulty];
-    const id = setInterval(() => {
+    const rivalRolls = () => {
       // The interval outlives the winning roll by a tick: it is cleared
       // in the effect cleanup, which runs after the commit. Without this
       // a tick landing between the player's winning settle and that
@@ -2565,11 +2599,11 @@ export function DiceDemoScreen() {
         if (ac === PRISONER_COLORS.length) {
           finishRound('lost');
         } else if (ac === PRISONER_COLORS.length - 1) {
-          showCallout('He needs only ONE more — hurry!', 'hurry');
+          showCallout('They need just ONE more. Hurry!', 'hurry');
         } else if (ac === pc && pc > 0) {
           showCallout(`${opponentRef.current?.name} ties it up ${ac}–${pc}!`, 'lookout');
         } else if (ac === pc + 1) {
-          showCallout(`${opponentRef.current?.name} freed ${a.label} — you're falling behind!`, 'lookout');
+          showCallout(`${opponentRef.current?.name} freed ${a.label}. You're falling behind!`, 'lookout');
         } else {
           showCallout(`${opponentRef.current?.name} freed ${a.label}!`, 'lookout');
         }
@@ -2609,12 +2643,34 @@ export function DiceDemoScreen() {
       if (ac >= 3) {
         finishRound('lost');
       } else if (ac === 2) {
-        showCallout(`${opponentRef.current?.name} has 2 of 3 — hurry!`, 'hurry');
+        showCallout(`${opponentRef.current?.name} has 2 of 3. Hurry!`, 'hurry');
       } else {
         showCallout(`${opponentRef.current?.name} rescued a ${war.ai.label}!`, 'lookout');
       }
-    }, rollIntervalMs);
-    return () => clearInterval(id);
+    };
+    /*
+      THE RIVAL'S WAIT SURVIVES A PAUSE. This was a setInterval started
+      afresh every time the battle came back to life, so each Resume
+      handed the player a full interval before the rival's next roll, and
+      opening and closing the menu often enough meant it never rolled.
+      Now what was left of the wait when the battle stopped is what is
+      left when it starts again, the way the clock already works.
+    */
+    let dueAt = Date.now() + (aiWaitRef.current ?? rollIntervalMs);
+    aiWaitRef.current = null;
+    let id: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      id = setTimeout(() => {
+        dueAt = Date.now() + rollIntervalMs;
+        arm();
+        rivalRolls();
+      }, Math.max(0, dueAt - Date.now()));
+    };
+    arm();
+    return () => {
+      clearTimeout(id);
+      aiWaitRef.current = Math.max(0, dueAt - Date.now());
+    };
   }, [phase, battleLive, difficulty, finishRound, moveUnit, showCallout]);
 
   /*
@@ -2686,10 +2742,13 @@ export function DiceDemoScreen() {
   useEffect(() => {
     if (phase !== 'battle' || !battleLive) return;
     clockRef.current = runClock(clockRef.current, Date.now());
+    // The music is as long as the battle: it runs, and stops, with the clock.
+    setBattleMusicClock(clockElapsed(clockRef.current, Date.now()));
     const id = setTimeout(endOnTime, clockLeft(clockRef.current, Date.now()));
     return () => {
       clearTimeout(id);
       clockRef.current = pauseClock(clockRef.current, Date.now());
+      setBattleMusicClock(null);
     };
   }, [phase, battleLive, clockEpoch, endOnTime]);
 
@@ -2740,6 +2799,7 @@ export function DiceDemoScreen() {
     if (!menuShowsIn(phaseRef.current)) return;
     countdownTimers.current.forEach(clearTimeout);
     countdownTimers.current = [];
+    walkedOutRef.current = true;
     finishRound('lost');
   }, [quitToMenu, finishRound]);
 
@@ -2867,11 +2927,11 @@ export function DiceDemoScreen() {
         if (n === PRISONER_COLORS.length) {
           finishRound('won');
         } else if (n === PRISONER_COLORS.length - 1) {
-          showCallout(`${color.label} rescued — one more to win!`, 'gogogo');
+          showCallout(`${color.label} rescued! One more to win!`, 'gogogo');
         } else if (n === ac && ac > 0) {
-          showCallout(`${color.label} rescued — you're tied ${n}–${ac}!`, countCue(n));
+          showCallout(`${color.label} rescued! You're tied ${n}–${ac}!`, countCue(n));
         } else if (n === ac + 1) {
-          showCallout(`${color.label} rescued — you take the lead!`, countCue(n));
+          showCallout(`${color.label} rescued! You take the lead!`, countCue(n));
         } else {
           showCallout(`${color.label} rescued!`, countCue(n));
         }
@@ -2912,7 +2972,7 @@ export function DiceDemoScreen() {
         });
         showCallout(
           color.id === war.ai.id
-            ? `That's your opponent's color — hands off!`
+            ? `That's your opponent's color. Hands off!`
             : `${color.label} isn't your color!`,
         );
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -2930,7 +2990,7 @@ export function DiceDemoScreen() {
       if (n >= 3) {
         finishRound('won');
       } else if (n === 2) {
-        showCallout(`Two down — one more ${war.player.label}!`, 'gogogo');
+        showCallout(`Two down! One more ${war.player.label}!`, 'gogogo');
       } else {
         showCallout(`${war.player.label} rescued!`, countCue(n));
       }
@@ -2974,7 +3034,15 @@ export function DiceDemoScreen() {
         sample(event);
         touchedAt.current = event.nativeEvent.timestamp;
         if (previewRef.current !== null) return;
-        if (phaseRef.current === 'pick') startCountdown('casual');
+        /*
+          NOTHING on the home screen. A touch here used to start a battle
+          ("tap anywhere to play"), which was harmless while a solid page
+          covered the board and nobody could reach it. Since v1.184.0 the
+          home screen IS the board, and David, 9 Dec 2026: "Whenever I
+          click on the background of the Home Screen it tries to load me
+          into a battle but I don't want that." The BATTLE! button starts
+          a battle; the picture behind it does not.
+        */
         // battle: the throw waits for release, so a flick can carry the
         // player's own direction and speed into the dice. arm/go: inputs
         // locked during the ritual. won/lost/tie: the buttons decide.
@@ -3109,6 +3177,29 @@ export function DiceDemoScreen() {
     for the WaterClock prop it feeds.
   */
   const waterIdle = appActive && phase === 'battle';
+  /*
+    THE HOME SCREEN IS THE BOARD, since 8 Dec 2026. David: "Make the
+    background be whatever dice and arena you have selected and make a
+    couple different scenes or positions that the dice can be in."
+
+    So the board draws behind the Battle tab: the equipped battlefield,
+    the equipped dice, set out in one of a handful of arrangements
+    (src/game/menuScenes.ts), a new one each time you come back to the
+    tab or home from a battle. It draws the way it does between rolls,
+    twenty frames a second on demand, so the water and the torches move
+    and the phone is not asked for sixty. Every other tab is a solid
+    page, and the board stops again behind those.
+  */
+  const homeBoard = phase === 'pick' && preview === null && tab === 'play';
+  const homeIdle = appActive && homeBoard;
+  const [menuScene, setMenuScene] = useState<MenuScene | null>(null);
+  useEffect(() => {
+    if (!homeBoard) return;
+    setMenuScene((last) => pickMenuScene(layout, Math.random, last?.id ?? null));
+  }, [homeBoard, layout]);
+  // Held through the other tabs too (the board is hidden there), and
+  // dropped for a preview or a battle, which want the dice on their spots.
+  const menuPose = phase === 'pick' && preview === null ? menuScene?.dice ?? null : null;
   const [drawnToken, setDrawnToken] = useState('');
   /*
     The board's first frames, drawn under the title card: the shaders
@@ -3273,7 +3364,7 @@ export function DiceDemoScreen() {
       setBanner(null);
       const result = await answerChallenge(who, inviteId, action);
       if (!result.ok) {
-        showCallout(result.error, 'lookout');
+        showCallout(plainServerError(result.error), 'lookout');
         return;
       }
       if (action === 'accept' && result.battle) {
@@ -3329,7 +3420,7 @@ export function DiceDemoScreen() {
     if (!result.ok) {
       setRematchWait(null);
       rematchWaitRef.current = null;
-      showCallout(result.error, 'lookout');
+      showCallout(plainServerError(result.error), 'lookout');
       return;
     }
     if (result.battle) {
@@ -3453,7 +3544,7 @@ export function DiceDemoScreen() {
           (pulse.theyDropped || (pulse.over && pulse.winner === me.playerId)) &&
           phaseRef.current === 'battle'
         ) {
-          showCallout(`${friendly.opponentName} has gone — you win!`, 'congrats');
+          showCallout(`${friendly.opponentName} left. You win!`, 'congrats');
           finishRound('won');
           return;
         }
@@ -3575,7 +3666,7 @@ export function DiceDemoScreen() {
               key: preview.id,
               picture: { kind: 'die' as const, id: preview.id },
               name: `${skinById(preview.id).name} dice`,
-              note: 'Tap it again to put it on.',
+              note: 'Tap it again to use it.',
             };
       const result = buyWithCoins(bought.key, action.price);
       if (!result.ok) return;
@@ -3616,91 +3707,6 @@ export function DiceDemoScreen() {
     rolledFaces.length === 2 &&
     rolledFaces[0].id === rolledFaces[1].id;
 
-  const modeRow = (
-    <View style={styles.modeBlock}>
-      <View style={styles.modeGrid}>
-        {MODE_ORDER.map((id) => (
-          <Pressable
-            key={id}
-            onPress={() => {
-              modeRef.current = id;
-              playClick();
-              setMode(id);
-            }}
-            style={[styles.modeButton, mode === id && styles.difficultyButtonActive]}
-          >
-            <View style={styles.modeLabel}>
-              {/*
-                The icon is always ink, in both states, because the
-                selected chip is GOLD and its text is ink too — there is
-                no reversed-out version of this chip to match.
-              */}
-              {React.createElement(MODE_ICONS[id], { size: 21 })}
-              <Text
-                style={[
-                  styles.modeText,
-                  mode === id && styles.difficultyTextActive,
-                ]}
-              >
-                {MODES[id].name}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-      {/*
-        Two lines' worth of height is always reserved. Color War's rules
-        fit on one line where the others take two, so picking it used to
-        pull the whole screen up by a line and push it back down again on
-        the next tap.
-      */}
-      <Text style={styles.modeRules} numberOfLines={2} maxFontSizeMultiplier={1.5}>
-        {MODES[mode].rules}
-      </Text>
-    </View>
-  );
-
-  const difficultyRow = (
-    <View style={styles.difficultyBlock}>
-      <View style={styles.difficultyRow}>
-      {Object.values(AI_DIFFICULTIES).map((d) => (
-        <Pressable
-          key={d.id}
-          onPress={() => {
-            difficultyRef.current = d.id;
-            playClick();
-            setDifficulty(d.id);
-          }}
-          style={[
-            styles.difficultyButton,
-            difficulty === d.id && styles.difficultyButtonActive,
-          ]}
-        >
-          <Text
-            style={[
-              styles.difficultyText,
-              difficulty === d.id && styles.difficultyTextActive,
-            ]}
-          >
-            {d.label}
-          </Text>
-        </Pressable>
-      ))}
-      </View>
-      {/*
-        Two lines' worth of height always. Easy's hint wraps to two where
-        Medium's and Hard's fit on one, so picking a difficulty shifted
-        the stakes line and everything under it — the same fault the mode
-        rules had.
-      */}
-      <Text style={styles.difficultyHint} numberOfLines={2} maxFontSizeMultiplier={1.5}>
-        {obstacleHint(difficulty, obstacleLook(arenaId).words)}
-      </Text>
-      <Text style={styles.stakesText}>
-        Win +{rangeLabel(stakes.win)} · Lose {rangeLabel(stakes.loss)} trophies
-      </Text>
-    </View>
-  );
 
   // Every round ends with an explicit choice — one more battle, or back to
   // the menu to change mode, difficulty or arena. Tapping the result screen
@@ -3710,13 +3716,22 @@ export function DiceDemoScreen() {
     What a won or lost result screen says was paid: the trophies and the
     coins, or in practice that nothing changed (stakes.ts).
   */
+  const pickDifficulty = (id: AiDifficultyId) => {
+    difficultyRef.current = id;
+    playClick();
+    setDifficulty(id);
+  };
+  const stakesLine = `Win +${rangeLabel(stakes.win)}, lose ${rangeLabel(stakes.loss)} trophies`;
   const paidLines = (delta: string) =>
     practice ? (
       <Text style={styles.trophyLine}>{PRACTICE_RESULT_LINE}</Text>
+    ) : rematch?.kind === 'friend' ? (
+      // A friendly moves nothing, so "+0 trophies" would be noise.
+      <Text style={styles.trophyLine}>{FRIENDLY_RESULT_LINE}</Text>
     ) : (
       <>
         <Text style={styles.trophyLine}>
-          {delta} trophies → {trophies}
+          {delta} {lastDelta !== null && Math.abs(lastDelta) === 1 ? 'trophy' : 'trophies'} → {trophies}
         </Text>
         <Text style={[styles.coinLine, styles.onGlass]}>
           +{lastCoins} coins → {wallet.coins}
@@ -3784,16 +3799,16 @@ export function DiceDemoScreen() {
   const roundOverButtons = (between: React.ReactNode = null) => (
     <View style={styles.endButtons}>
       {rematch ? (
-        <Pressable style={styles.playAgainButton} onPress={() => void askForRematch()}>
+        <Pressable style={styles.playAgainButton} onPress={resultGuard(() => void askForRematch())}>
           <Text style={styles.playAgainText}>{rematchButtonLabel(rematch.opponentName)}</Text>
         </Pressable>
       ) : (
-        <Pressable style={styles.playAgainButton} onPress={() => startCountdown('again')}>
+        <Pressable style={styles.playAgainButton} onPress={resultGuard(() => startCountdown('again'))}>
           <Text style={styles.playAgainText}>Play again</Text>
         </Pressable>
       )}
       {between}
-      <Pressable style={styles.homeButton} onPress={quitToMenu}>
+      <Pressable style={styles.homeButton} onPress={resultGuard(quitToMenu)}>
         <Text style={styles.homeText}>Home</Text>
       </Pressable>
     </View>
@@ -3819,7 +3834,23 @@ export function DiceDemoScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      {/*
+        The clock and battery, in whichever of white or black reads. A
+        menu page and the wash over a result are dark blue; the board
+        itself is its battlefield's sky, pale over the castle and black
+        over the space station.
+      */}
+      <StatusBar
+        style={
+          menuTab !== null ||
+          phase === 'won' ||
+          phase === 'lost' ||
+          phase === 'tie' ||
+          isDark(ARENAS[sceneArenaId].skyColor)
+            ? 'light'
+            : 'dark'
+        }
+      />
       {/*
         Not until the equipped die and battlefield are painted (see
         boardMayMount) — behind the title card, so nobody sees it wait.
@@ -3857,7 +3888,7 @@ export function DiceDemoScreen() {
               phase === 'go' ||
               (phase === 'battle' && (rolling || boardBusy || burning)))
               ? 'always'
-              : waterIdle
+              : waterIdle || homeIdle
                 ? 'demand'
                 : 'never'
           }
@@ -3902,7 +3933,8 @@ export function DiceDemoScreen() {
             onMoatSink={handleMoatSink}
             units={units}
             shakeSignal={shakeSignal}
-            waterIdle={waterIdle}
+            waterIdle={waterIdle || homeIdle}
+            pose={menuPose}
           />
           <FirstFrame token={sceneToken} onDrawn={setDrawnToken} />
         </Canvas>
@@ -4079,13 +4111,13 @@ export function DiceDemoScreen() {
                   {matchNote
                     ? matchNote.text
                     : isMatch
-                      ? `${rolledFaces[0].label.toUpperCase()} — NOBODY FREED`
+                      ? `${rolledFaces[0].label.toUpperCase()}: NO ONE FREED`
                       : `${rolledFaces[0].label} · ${rolledFaces[1].label}`}
                 </Text>
               </>
             ) : (
               <Text style={styles.hint}>
-                {rolling ? 'Rolling…' : 'Tap to roll · flick to throw'}
+                {rolling ? 'Rolling…' : 'Tap to roll, swipe to throw'}
               </Text>
             )}
           </View>
@@ -4106,98 +4138,33 @@ export function DiceDemoScreen() {
         opening one is to see the item and nothing else.
       */}
       {phase === 'pick' && preview === null && (
-        <View style={styles.overlay}>
-          {/* The floating gear moved to the bottom bar. */}
-          {/*
-            Scrolling is enabled only when the content genuinely overflows.
-            On most phones everything fits, and a screen that rubber-bands
-            with nothing to scroll to feels broken — but a small screen
-            (iPhone SE) still has to be able to reach the START button.
-          */}
-          <ScrollView
-            contentContainerStyle={[styles.pickScroll, { paddingTop: 100 + hud.shift, paddingBottom: 64 + navHeight }]}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-            scrollEnabled={pickOverflows}
-            onLayout={(e) => measurePick({ viewport: e.nativeEvent.layout.height })}
-            onContentSizeChange={(_w, h) => measurePick({ content: h })}
-          >
-            {/* The whole name, the way the rule says — on two lines because
-                "Dice Battles: Color Rush" at 34pt/900 is about 470pt wide
-                and would wrap wherever it felt like. */}
-            <Text style={styles.overlayTitle}>Dice Battles{'\n'}Color Rush</Text>
-            <Text style={styles.tagline}>
-              Race other players to free your prisoners!
-            </Text>
-            {unlockAll ? (
-              <Text
-                style={styles.trophyNext}
-                numberOfLines={1}
-                // Longer than any "Next unlock" line this slot has ever
-                // held — and the tail, "test ads only", is the half that
-                // matters: it is how a tester confirms they are not
-                // loading real ads. Ellipsising it would hide exactly
-                // the word they came to check, so shrink instead.
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                Family tester mode — everything unlocked, no ads
-              </Text>
-            ) : (
-              upNext && (
-                /*
-                  David, 10 Sep 2026: "it has an emoji to represent the
-                  item but it should be the drawn icons instead."
-
-                  The picture is the ITEM — the painted die or the
-                  battlefield's own art — drawn by the same component
-                  the ladder uses, so the two screens cannot disagree
-                  about what Ruby Dice looks like. A row rather than a
-                  character inside the sentence, because a picture in a
-                  line of text has to be a real view.
-                */
-                <View style={styles.trophyNextRow}>
-                  <TierIcon tier={upNext} size={22} />
-                  <Text
-                    style={styles.trophyNext}
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.5}
-                  >
-                    Next unlock: {upNextLabel!.name} at {upNext.at} trophies
-                  </Text>
-                </View>
-              )
-            )}
-            {modeRow}
-            {difficultyRow}
-            <Pressable style={styles.startButton} onPress={() => startCountdown('casual')}>
-              <Text style={styles.startText}>Start battle</Text>
-            </Pressable>
-            <Pressable
-              style={styles.twoPlayerButton}
-              onPress={() => {
-                playClick();
-                setTwoPlayer(true);
-              }}
-            >
-              {/* The mode AND the difficulty picked above both carry into
-                  split screen — the courtyard obstacles are the difficulty,
-                  and they apply just as well to a human opponent. */}
-              <Text
-                style={styles.twoPlayerText}
-                numberOfLines={1}
-                // Naming both the mode and the difficulty makes this the
-                // longest label on the screen. Shrink it rather than
-                // ellipsising it on a small phone — "Color Rush · Med…"
-                // is worse than the same words a point smaller.
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                2 Players · {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}
-              </Text>
-            </Pressable>
-          </ScrollView>
-        </View>
+        <HomeMenu
+          // Under the trophy and coin pills (y52 to y90 on a phone with
+          // a status bar), wherever the system has put them.
+          top={96 + hud.shift}
+          bottom={navHeight}
+          mode={mode}
+          difficulty={difficulty}
+          onMode={(id) => {
+            modeRef.current = id;
+            playClick();
+            setMode(id);
+          }}
+          onDifficulty={pickDifficulty}
+          hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+          stakes={stakesLine}
+          onStart={() => startCountdown('casual')}
+          onTwoPlayer={() => {
+            playClick();
+            setTwoPlayer(true);
+          }}
+          next={
+            upNext
+              ? { tier: upNext, name: upNextLabel!.name, at: upNext.at, trophies }
+              : null
+          }
+          tester={unlockAll ? 'Family tester mode: everything unlocked, no ads' : null}
+        />
       )}
       {/*
         A friendly shows the FRIEND and waits for their phone (David,
@@ -4245,7 +4212,7 @@ export function DiceDemoScreen() {
           {paidLines(`${lastDelta !== null && lastDelta >= 0 ? `+${lastDelta}` : lastDelta}`)}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
           {upNext && (
@@ -4262,9 +4229,16 @@ export function DiceDemoScreen() {
           )}
           <Text style={[styles.overlayBody, styles.onGlass]}>
             {MODES[mode].name} victory!{'\n'}
-            You {playerScore} — {opponent.name} {aiScore}.
+            You {playerScore}, {opponent.name} {aiScore}.
           </Text>
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {/* The share button is here and nowhere else: a win's picture only. */}
           {roundOverButtons(shareWinButton)}
         </View>
@@ -4273,7 +4247,7 @@ export function DiceDemoScreen() {
         <View style={styles.roundOver}>
           <Text style={styles.overlayTitle}>It's a tie!</Text>
           <Text style={[styles.overlayBody, styles.onGlass]}>
-            {playerScore}–{aiScore} — nobody loses trophies.{'\n'}Settle it in a
+            {playerScore}–{aiScore}. No one loses trophies.{'\n'}Settle it with a
             rematch!
           </Text>
           {practice ? (
@@ -4285,10 +4259,17 @@ export function DiceDemoScreen() {
           )}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {roundOverButtons()}
         </View>
       )}
@@ -4320,6 +4301,7 @@ export function DiceDemoScreen() {
           // A die or battlefield inside a money purchase: the same real
           // board, so a $0.99 die is seen the way a 450-coin one is.
           onPreviewItem={(target) => showPreview(target)}
+          onOpenChest={() => setChestUp(true)}
           focusGold={goldFocus}
         />
       )}
@@ -4352,11 +4334,12 @@ export function DiceDemoScreen() {
           stats={friendStats}
           invite={invite}
           onInviteHandled={() => setInvite(null)}
+          onIdentity={setMe}
           challenges={challenges}
           onAnswer={(id, action) => void answerBattle(id, action)}
           onChallenge={async (friend, m, d) => {
             const result = await sendChallenge(me, friend.playerId, m, d);
-            if (!result.ok) return result.error;
+            if (!result.ok) return plainServerError(result.error);
             /*
               Shown straight away rather than waiting for the next poll.
               Five seconds of a screen that looks like nothing happened
@@ -4506,6 +4489,17 @@ export function DiceDemoScreen() {
           pictureHeight={340}
           onShare={() => void shareNow()}
           onClose={() => setShareSheet(null)}
+        />
+      )}
+
+      {/*
+        The free chest, opened from the top of the Shop. Its coins are in
+        the wallet the moment it opens, so the pills are told to look.
+      */}
+      {chestUp && phase === 'pick' && (
+        <DailyChestPopup
+          onOpened={() => setWallet({ ...getWallet() })}
+          onClose={() => setChestUp(false)}
         />
       )}
 
@@ -4666,7 +4660,7 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Colorblind mode</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  Every color gets its own shape, on the dice and the
+                  Adds a shape to every color, on the dice and the
                   prisoners.
                 </Text>
               </View>
@@ -4697,8 +4691,8 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Practice against a bot</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}. Nothing counts: no
-                  trophies, coins or XP either way.
+                  {MODES[mode].name} · {AI_DIFFICULTIES[difficulty].label}. Just for fun: no
+                  trophies, coins or XP.
                 </Text>
               </View>
             </Pressable>
@@ -4740,10 +4734,10 @@ export function DiceDemoScreen() {
                     </View>
                     <Text style={styles.toggleNote}>
                       {push === 'on'
-                        ? 'You will get a note when a new version is ready.'
+                        ? "We'll let you know when there's a new version."
                         : push === 'off'
-                          ? 'Turned off. You can switch it back on in the phone’s own Settings, under Dice Battles.'
-                          : 'One note when a new version is ready. Nothing else, ever.'}
+                          ? 'Turned off. You can turn it back on in your phone’s Settings, under Dice Battles.'
+                          : "We'll only tell you when there's a new version. Nothing else."}
                     </Text>
                   </View>
                   <View style={[styles.toggleBox, push === 'on' && styles.toggleBoxOn]}>
@@ -4771,7 +4765,8 @@ export function DiceDemoScreen() {
                   <Text style={styles.toggleLabel}>Rate Dice Battles</Text>
                 </View>
                 <Text style={styles.toggleNote}>
-                  Enjoying it? A rating on the App Store helps other families find the game.
+                  Enjoying it? A rating on {Platform.OS === 'android' ? 'Google Play' : 'the App Store'} helps
+                  other families find the game.
                 </Text>
               </View>
             </Pressable>
@@ -4799,7 +4794,7 @@ export function DiceDemoScreen() {
             </View>
             <View style={styles.settingsDividerLine} />
             <Text style={styles.settingsStats}>
-              {trophies} trophies{'\n'}Easy ×{wins.easy}   Medium ×
+              {trophies} {trophies === 1 ? 'trophy' : 'trophies'}{'\n'}Easy ×{wins.easy}   Medium ×
               {wins.medium}   Hard ×{wins.hard}
             </Text>
             {/*
@@ -4925,14 +4920,21 @@ export function DiceDemoScreen() {
           {paidLines(`${lastDelta}`)}
           {lastXp > 0 && (
             <Text style={[styles.coinLine, styles.onGlass]}>
-              +{lastXp} XP · season level {levelFor(season?.xp ?? 0)}
+              +{lastXp} XP, season level {levelFor(season?.xp ?? 0)}
             </Text>
           )}
           <Text style={[styles.overlayBody, styles.onGlass]}>
             {opponent.name} wins this {MODES[mode].name} battle {aiScore}–{playerScore}.{'\n'}
             Avenge your prisoners!
           </Text>
-          {difficultyRow}
+          <View style={styles.roundOverPicker}>
+            <DifficultyPicker
+              difficulty={difficulty}
+              onDifficulty={resultGuard(pickDifficulty)}
+              hint={obstacleHint(difficulty, obstacleLook(arenaId).words)}
+              stakes={stakesLine}
+            />
+          </View>
           {roundOverButtons()}
         </View>
       )}
@@ -4970,11 +4972,23 @@ export function DiceDemoScreen() {
 }
 
 /*
- * No text shadows anywhere on this screen any more. Everything that
- * floats over the live board sits on its own solid paper chip instead —
- * a shadow under white text was the dark theme's way of surviving an
- * unknown background, and Paper & Ink's way is to bring the paper.
+ * Words that float over the live board sit on their own solid white
+ * chip (the callout, the countdown, the roll result), and the result
+ * screens on a dark wash, so no line depends on which battlefield is
+ * behind it.
  */
+
+/** Whether a "#rrggbb" colour is dark enough to want white on it. */
+function isDark(hex: string): boolean {
+  const n = parseInt(hex.replace('#', ''), 16);
+  if (Number.isNaN(n)) return false;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  // Perceived brightness, 0 to 255. The halfway mark is a little low on
+  // purpose: black on a mid sky reads better than white on one.
+  return 0.299 * r + 0.587 * g + 0.114 * b < 120;
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -5006,8 +5020,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     // Tightened from 14 / 10 / 8 on 1 Nov 2026 to make room for the
     // battle clock where "vs" was, so the row is barely wider than
@@ -5070,7 +5084,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
     textAlign: 'center',
-    backgroundColor: 'rgba(253,246,236,0.94)',
+    backgroundColor: 'rgba(255,255,255,0.94)',
     overflow: 'hidden',
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 14,
@@ -5106,39 +5120,13 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  twoPlayerButton: {
-    marginTop: 12,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-  },
-  twoPlayerText: {
-    color: THEME.ink,
-    fontSize: 15,
-    fontWeight: '800',
-    // Fixed, so shrinking the font to fit cannot change the button's
-    // height and shift everything below it.
-    lineHeight: 20,
-  },
-  tagline: {
-    color: THEME.inkSoft,
-    fontSize: 14.5,
-    fontWeight: '600',
-    marginTop: 8,
-    textAlign: 'center',
-  },
   trophyLine: {
-    color: THEME.ink,
+    color: THEME.onGround,
     fontSize: 24,
     fontWeight: '900',
     marginTop: 10,
@@ -5182,12 +5170,6 @@ const styles = StyleSheet.create({
     minHeight: 18,
     marginTop: 4,
   },
-  stakesText: {
-    color: THEME.inkSoft,
-    fontSize: 12.5,
-    fontWeight: '700',
-    marginTop: 6,
-  },
   // The Color War scoreboard's two colour squares (the opponent's last
   // roll used to flash here too; David, 1 Nov 2026: "Get rid of ghost
   // rolls." — see the scoreboard).
@@ -5215,9 +5197,9 @@ const styles = StyleSheet.create({
     color: THEME.ink,
     fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 0.5,
     marginTop: 6,
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     overflow: 'hidden',
     borderRadius: 9,
     paddingHorizontal: 10,
@@ -5227,7 +5209,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 30,
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: SHAPE.radiusSm,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -5262,85 +5244,36 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // SOLID paper, David's call (24 Aug 2026): the board ghosting through
-    // the wash made the home screen read as transparent. This is the HOME
-    // screen only now — see `roundOver` below, which he asked on 25 Aug to
-    // go back to glass.
-    backgroundColor: THEME.ground,
-    paddingHorizontal: 28,
-  },
   /**
-   * The screen after a game: paper you can see the board through.
+   * The screen after a game: a wash of the ground you can see the board
+   * through.
    *
-   * David, 25 Aug 2026: "make the screen after each game transparent, it
-   * should only be solid on the Home Screen." Which is the right split —
-   * the home screen is a page you are ON, and the result screen is a note
-   * laid over the battle you just played. Hiding the final board behind
-   * solid paper threw away the thing the player wants to look at.
+   * David, 25 Aug 2026: "make the screen after each game transparent".
+   * The result screen is a note laid over the battle you just played,
+   * and hiding the final board threw away the thing the player wants to
+   * look at.
    *
-   * 0.62 is solved, not picked. The worst case is the SPACE arena, whose
-   * sky is #0a0e2a — nearly black — so text on this wash has far less to
-   * work with there than on the blue or jungle boards:
-   *
-   *     alpha   classic   dusk   jungle   space
-   *      0.50     12.28  10.29    13.00    4.47   <- fails
-   *      0.62     13.05  11.48    13.66    6.36
-   *      0.76     14.01  12.92    14.40    9.23
-   *
-   * 0.55 is the true floor for 4.5:1 on space; 0.62 keeps headroom while
-   * still letting well over a third of the board through. Anything that
-   * makes this MORE transparent has to re-solve that column.
+   * The wash is dark and the words on it are white (GLASS in theme.ts),
+   * so the board that decides how thick it must be is the PALEST one:
+   * at 0.72 white still reads 4.7:1 over pure white, which is whiter
+   * than the snow. Anything that makes this more transparent has to pass
+   * the test in tests/screen.test.ts that works that out for every sky.
    */
   roundOver: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(253,246,236,0.62)',
+    backgroundColor: GLASS,
     paddingHorizontal: 28,
   },
-  /**
-   * Text sitting on `roundOver` rather than on solid paper.
-   *
-   * THEME.inkSoft is ink at 70%, so on a translucent wash it composites
-   * twice and the space arena drags it to 3.6:1 — under the bar for body
-   * text, and the smallest line here is 13.5pt. Full ink costs nothing on
-   * a result screen, which has no dense hierarchy to hold apart.
-   */
-  onGlass: {
-    color: THEME.ink,
-  },
-  pickScroll: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 100, the same top inset every other menu page uses — the coin and
-    // trophy pills sit at y52-90, and at 64 the title ran under them the
-    // moment the content grew tall enough to overflow. A no-op when it
-    // fits, since justifyContent centres inside flexGrow.
-    paddingTop: 100,
-    // Clear of the bottom bar, or START BATTLE sits behind it.
-    // paddingBottom is applied at render, for the same reason.
-    paddingHorizontal: 4,
-  },
-  startButton: {
-    marginTop: 24,
+  /** Text sitting on `roundOver`: the white that is written on the ground. */
+  /** The difficulty picker on a result screen: full width, a little air above. */
+  roundOverPicker: {
     alignSelf: 'stretch',
-    backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-    borderRadius: SHAPE.radiusLg,
-    paddingVertical: 15,
-    alignItems: 'center',
+    marginTop: 14,
   },
-  startText: {
-    color: THEME.onAccent,
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+  onGlass: {
+    color: THEME.onGround,
   },
   /*
    * Settings is a page of its own now, not a card floating over the game.
@@ -5403,9 +5336,9 @@ const styles = StyleSheet.create({
   // them now, so it should not look like a leftover dialog.
   settingsSectionTitle: {
     color: THEME.inkFaint,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   settingsDividerLine: {
@@ -5431,8 +5364,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingVertical: 12,
     borderRadius: 16,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
   },
   bugReportButtonText: {
@@ -5462,10 +5396,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayTitle: {
-    color: THEME.ink,
-    fontSize: 34,
+    ...GROUND_TITLE,
+    fontSize: 38,
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
     textAlign: 'center',
   },
   overlayBody: {
@@ -5490,7 +5425,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 2,
     textAlign: 'center',
-    backgroundColor: 'rgba(253,246,236,0.94)',
+    backgroundColor: 'rgba(255,255,255,0.94)',
     overflow: 'hidden',
     borderRadius: SHAPE.radius,
     paddingHorizontal: 18,
@@ -5500,90 +5435,7 @@ const styles = StyleSheet.create({
     color: THEME.accent,
     fontSize: 52,
   },
-  modeBlock: {
-    alignItems: 'center',
-    marginTop: 16,
-    alignSelf: 'stretch',
-  },
-  modeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    alignSelf: 'stretch',
-  },
-  modeButton: {
-    width: '46%',
-    paddingVertical: 10,
-    borderRadius: SHAPE.radius,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-    alignItems: 'center',
-  },
   /** The icon and the name, side by side, centred in the chip. */
-  modeLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  modeText: {
-    color: THEME.ink,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  modeRules: {
-    color: THEME.inkSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    // Two lines at the default text size — see the note at the usage
-    // site. minHeight rather than height so a grandparent's larger text
-    // grows the box instead of being cut off half way down a letter.
-    minHeight: 36,
-    marginTop: 8,
-    textAlign: 'center',
-    paddingHorizontal: 10,
-  },
-  difficultyBlock: {
-    alignItems: 'center',
-    marginTop: 22,
-  },
-  difficultyRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  difficultyHint: {
-    color: THEME.inkSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    // Two lines at the default text size — see the note at the usage
-    // site. minHeight for the same reason as modeRules above.
-    minHeight: 36,
-    marginTop: 10,
-    textAlign: 'center',
-  },
-  difficultyButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: SHAPE.radiusLg,
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
-  },
-  difficultyButtonActive: {
-    backgroundColor: THEME.gold,
-    borderColor: THEME.ink,
-  },
-  difficultyText: {
-    color: THEME.ink,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  difficultyTextActive: {
-    color: THEME.onGold,
-  },
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -5619,15 +5471,15 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 9,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   toggleBoxOn: {
     backgroundColor: THEME.good,
-    borderColor: THEME.ink,
+    borderColor: THEME.goodLip,
   },
   toggleTick: {
     color: '#ffffff',
@@ -5651,8 +5503,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.gold,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
   },
   codeGoText: {
     color: THEME.onGold,
@@ -5674,8 +5526,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   /** Share your win: paper with an ink line, beside the accent Play again. */
   shareWinButton: {
@@ -5684,8 +5536,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     justifyContent: 'center',
   },
   shareWinText: {
@@ -5704,8 +5556,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
   homeText: {
     color: THEME.ink,

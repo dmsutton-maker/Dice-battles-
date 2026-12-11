@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useBottomInset, useHudFrame } from '../game/safeArea';
 import { CloseIcon } from '../ui/Icon';
 import { SHAPE, THEME } from '../ui/theme';
@@ -70,7 +71,7 @@ export function ItemPreviewBar({
           </Text>
         </View>
         {/* Balances the ✕ so the name sits centred rather than shunted. */}
-        <View style={styles.back} />
+        <View style={styles.backSpacer} />
       </View>
 
       <View style={[styles.bottom, { marginBottom: inset + 16 }]}>
@@ -103,10 +104,10 @@ export function ItemPreviewBar({
           {action.kind === 'in-store'
             ? // The one dead button that has somewhere to send you, so it
               // says where rather than only that you cannot do it here.
-              'Dice are bought on the Shop tab, not in the Inventory.'
+              'You can buy this one in the Shop.'
             : pressable
               ? 'Tap ✕ to go back without changing anything.'
-              : 'This is what it looks like on the board.'}
+              : "Here's how it looks on the board."}
         </Text>
       </View>
     </Animated.View>
@@ -138,19 +139,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: SHAPE.radius,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
+  // On the white bar, so it is the pale tile colour: a white button on a
+  // white card has no edge now that nothing is outlined.
   back: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
+  /** The same footprint with nothing in it, to keep the name centred. */
+  backSpacer: { width: 34, height: 34 },
   titleBlock: { flex: 1 },
   name: {
     color: THEME.ink,
@@ -180,8 +185,8 @@ const styles = StyleSheet.create({
     borderRadius: SHAPE.radiusLg,
     alignItems: 'center',
     backgroundColor: THEME.gold,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
   },
   actionEquipped: { backgroundColor: THEME.good },
   // Solid white with soft ink text: the button that says how many
@@ -201,7 +206,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
     // The board is behind this, so the words need their own backing.
-    backgroundColor: 'rgba(253,246,236,0.92)',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 10,
     overflow: 'hidden',
     paddingHorizontal: 10,
