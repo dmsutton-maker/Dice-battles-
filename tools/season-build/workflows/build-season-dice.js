@@ -8,19 +8,21 @@ export const meta = {
   ],
 }
 
-const S = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons'
+const S = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons-wt'
+const REPO = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/season-wt'
+const OLD = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons'
 const PB = `${S}/dice-playbook.md`
 
 const LANES = [
   [
-    { id: 'thunder', name: 'Thunder dice', season: 'Rumble & Rain', level: 12, row: 'Gold' },
+    { id: 'thunder', name: 'Thunder dice', season: 'Rumble & Rain', level: 12, row: 'Gold', resume: true },
     { id: 'raindrop', name: 'Raindrop dice', season: 'Rumble & Rain', level: 20, row: 'Free' },
     { id: 'knight', name: 'Knight dice', season: 'Shield & Scale', level: 12, row: 'Gold' },
     { id: 'dragon', name: 'Dragon dice', season: 'Shield & Scale', level: 20, row: 'Free' },
     { id: 'kite', name: 'Kite dice', season: 'Wind & Wings', level: 12, row: 'Gold' },
   ],
   [
-    { id: 'butterfly', name: 'Butterfly dice', season: 'Wind & Wings', level: 20, row: 'Free' },
+    { id: 'butterfly', name: 'Butterfly dice', season: 'Wind & Wings', level: 20, row: 'Free', resume: true },
     { id: 'bamboo', name: 'Bamboo dice', season: 'Bamboo & Blossom', level: 12, row: 'Gold' },
     { id: 'lotus', name: 'Lotus dice', season: 'Bamboo & Blossom', level: 20, row: 'Free' },
     { id: 'circus', name: 'Big Top dice', season: 'Big Top & Boardwalk', level: 12, row: 'Gold' },
@@ -30,14 +32,18 @@ const LANES = [
 
 const HOUSE_RULES = `
 HOW THIS SESSION IS RUN (read carefully; these override the playbook only where they say so):
-- Repo: /home/user/Dice-battles-. THREE OTHER BUILDERS are working in this checkout right now: one more dice builder and two battlefield builders (the battlefield builders leave src/arena half-built for long stretches). So build the way section 2 of the playbook calls "the safest way, PROVEN": in a PRIVATE COPY of the repo (name it ${S}/dice-copy-<your die id>), get the die completely right there, then port it into the real repo in one short sitting: copy your own new files in, make the one-or-two-line shared edits at the playbook's stable anchors with small Edits (read the file immediately before each edit; never Write or reformat a shared file whole), and run the playbook's checks once more against the real repo.
+- THE WORKING COPY IS ${REPO}. That folder is what "the repo", "the real repo" and "this checkout" mean everywhere below and in the playbook, and every path in the playbook already points at it. Your shell does NOT start there: it starts in /home/user/Dice-battles-, which is the PUBLISHED game, and an automatic check runs the whole test suite on it at any moment. NEVER edit, create or render anything under /home/user/Dice-battles-/, and never run a typecheck, a test or a picture tool from it. Begin EVERY shell command with \`cd ${REPO} && ...\` (a cd does not carry over to your next command), and give the Read, Edit, Write, Grep and Glob tools full paths that start with ${REPO}/ (or ${S}/ for the tools and the pictures). If you ever find you changed something under /home/user/Dice-battles-/, put it back at once (for a file that already existed: \`git -C /home/user/Dice-battles- checkout -- <that one file>\`, allowed for this purpose only; delete a file you created there) and say so in your result.
+- THREE OTHER BUILDERS are working in this working copy right now: one more dice builder and two battlefield builders (the battlefield builders leave src/arena half-built for long stretches). So build the way section 2 of the playbook calls "the safest way, PROVEN": in a PRIVATE COPY of the repo (name it ${S}/dice-copy-<your die id>), get the die completely right there, then port it into the real repo in one short sitting: copy your own new files in, make the one-or-two-line shared edits at the playbook's stable anchors with small Edits (read the file immediately before each edit; never Write or reformat a shared file whole), and run the playbook's checks once more against the real repo.
 - If a typecheck, bundle or test in the REAL repo fails on a file or an id that is not yours (anything under src/arena, another die), another builder is mid-edit. Do not touch it. Wait a minute and run again; judge your own work by whether YOUR files and blocks are clean. Only if something next to your own lines is still broken after ten minutes and is clearly a slip may you make the smallest possible repair, and you must say so in your result.
-- NEVER run: the full test suite (npx tsx tests/run.ts), npx expo export, eas, npm install/uninstall, or any git command that changes state in the real repo (commit, add, checkout, stash, reset, restore, clean, push, merge, rebase). git log / show / diff / status are fine. A periodic checkpoint commit is made by the session that started you; ignore it.
+- NEVER run: the full test suite (npx tsx tests/run.ts), npx expo export, eas, npm install/uninstall, or any git command that changes state in the real repo (commit, add, checkout, stash, reset, restore, clean, push, merge, rebase, worktree). git log / show / diff / status are fine. A periodic checkpoint commit is made by the session that started you; ignore it.
 - Do NOT touch: src/game/version.ts, CHANGELOG.md, STATE.md, AGENTS.md, src/game/news.ts, src/game/seasonPass.ts, app.json, package.json, docs/seasons-3-to-8.md, tools/die-preview/entry.tsx, or anything under hq/. Wiring the season into the calendar is somebody else's step; the two tests that wait for it (seasonRotation "pass-only but on no season" and seasonPass "the pass has the wrong number of dice") are EXPECTED to fail for your die and must be left failing.
 - Use the scratch tools the playbook names (${S}/dice-shot.sh and ${S}/dice-tool/), always with USER_TAG set as told below so your bundles never collide with anybody else's. Pictures land in ${S}/proof/dice/.
 - NO NEW SOUNDS, and an effect file may not import audio: the Bamboo "tok" and the circus drum-roll in the plan are left out. Player-facing words are American English ("armor"), short and plain, no long dashes. No emoji anywhere. Nothing scary: some players are five.
 - David, who owns the game, deleted a season die the day it shipped because, in his words, he had "no idea what that even is". The test of a die is whether somebody who has not been told its name can say what it is from the picture at phone size. He has also said three times this week that he does not want anything to look "made by AI" (generic, evenly spaced, symmetrical, the same motif stamped six times) and that he wants things "more 3D". A die should have one clear idea, a pattern that really flows over the edges, and a rolling and a landing effect that can actually be SEEN on both a pale and a dark board at phone size (the playbook notes that two shipped effects are too faint: do not repeat that).
 - Nothing may hide the colour on a face once the die has landed. That colour is how the game is played.`
+
+const RESUME = (d) => `   THIS DIE WAS STARTED YESTERDAY AND ITS BUILDER WAS CUT OFF PARTWAY, with no report. It had written the die in a private copy and had already ported it into the working copy, unchecked: its own files (search src/dice and tests for "${d.id}") and its lines in the shared files (\`cd ${REPO} && git grep -n -i ${d.id} -- src tests tools\`). The old private copy is still at ${OLD}/dice-copy-${d.id}. It was made from a different checkout and the tools no longer point at it, so do NOT build, test or render in it; but compare this die's own files there with the ones in the working copy first (diff them) and bring over anything newer that the port missed. The old pictures are in ${OLD}/proof/dice/ (die-${d.id}-*.png): look at them to see how far it got, then render your own. Do NOT start again from nothing unless what is there is unusable. Go down the playbook's checklist and mark what exists, what is half done and what is missing, then take it all the way to "done". Because the die already lives in the working copy and its own files are nobody else's, you may finish it there directly instead of in a private copy; make a fresh private copy as the playbook describes only if you decide to rework it heavily. Hold what the first builder wrote to the same standard as your own work: it was never checked or reviewed, so expect slips, and change whatever is not good enough.
+`
 
 const BUILD_SCHEMA = {
   type: 'object',
@@ -100,8 +106,8 @@ const FIX_SCHEMA = {
 const buildPrompt = (d) => `You are building ONE new season-pass die for the game Dice Battles: Color Rush: the **${d.name}** (skin id \`${d.id}\`), the level ${d.level} ${d.row}-row reward of the season "${d.season}".
 
 1. Read the playbook, ALL of it, before writing anything: ${PB}. It was written yesterday from how the shipped season dice were built, its checklist was proven by building a throwaway die end to end, and it has the anchors, the rules with the test that checks each, the past mistakes, the particle-kind numbers reserved for your die (section 0), and a suggested technique for your die. Follow it step by step.
-2. Your specification is the section "### ${d.name}" of /home/user/Dice-battles-/docs/seasons-3-to-8.md: the shell colour, the pattern, what it does while rolling, what it does where it lands, the colour notes and the blurb. David approved that plan. Build what it says; where it cannot be done as written, do the nearest thing that keeps its idea and report the deviation.
-3. USER_TAG for every picture command: \`${d.id}\`.
+2. Your specification is the section "### ${d.name}" of ${REPO}/docs/seasons-3-to-8.md: the shell colour, the pattern, what it does while rolling, what it does where it lands, the colour notes and the blurb. David approved that plan. Build what it says; where it cannot be done as written, do the nearest thing that keeps its idea and report the deviation.
+${d.resume ? RESUME(d) : ''}3. USER_TAG for every picture command: \`${d.id}\`.
 ${HOUSE_RULES}
 
 WHAT "DONE" MEANS:
@@ -116,7 +122,7 @@ const reviewPrompt = (d, built) => `You are the independent REVIEWER of a new se
 
 STEP ZERO, BEFORE YOU READ ANYTHING ELSE ABOUT THIS DIE: render it and look. Run the picture tool described in section 5 of ${PB} (read only that section for now) with USER_TAG=review-${d.id} for the views "phone" and "table" of skin \`${d.id}\`, Read the PNGs, and write down in one sentence what this die looks like to somebody who has not been told what it is. That sentence is your "blind_guess". The owner deleted a previous season die the day it shipped because he had "no idea what that even is"; this is the test that would have caught it. Do not look at the plan or the die's name in the docs until you have written it.
 
-Then read: the whole playbook ${PB} (sections 4 "The rules", 6 "Looking at the pictures", 7 "What went wrong before" and 9 especially), and the specification: this die is the **${d.name}** of the season "${d.season}", the section "### ${d.name}" of /home/user/Dice-battles-/docs/seasons-3-to-8.md.
+Then read: the whole playbook ${PB} (sections 4 "The rules", 6 "Looking at the pictures", 7 "What went wrong before" and 9 especially), and the specification: this die is the **${d.name}** of the season "${d.season}", the section "### ${d.name}" of ${REPO}/docs/seasons-3-to-8.md.
 
 The builder reported: ${JSON.stringify({ done: built.done, own_files: built.own_files, shared_files_touched: built.shared_files_touched, technique: built.technique, shell_color_check: built.shell_color_check, deviations_from_plan: built.deviations_from_plan, known_weaknesses: built.known_weaknesses, summary: built.summary })}
 Treat that as claims to check, not as facts.
@@ -133,7 +139,7 @@ Report findings with a severity: "must-fix" (breaks a rule or a test, hides or i
 
 const fixPrompt = (d, review) => `You are fixing a new season-pass die in Dice Battles: Color Rush after an independent review: the **${d.name}** (skin id \`${d.id}\`), season "${d.season}".
 
-Read first: the playbook it was built from, ${PB}, and the specification, the section "### ${d.name}" of /home/user/Dice-battles-/docs/seasons-3-to-8.md. Then look at the current pictures in ${S}/proof/dice/ (die-${d.id}-*.png) so you know what you are starting from.
+Read first: the playbook it was built from, ${PB}, and the specification, the section "### ${d.name}" of ${REPO}/docs/seasons-3-to-8.md. Then look at the current pictures in ${S}/proof/dice/ (die-${d.id}-*.png) so you know what you are starting from.
 
 The reviewer's verdict was "${review.verdict}". Shown the die without being told what it is, the reviewer wrote: "${review.blind_guess}". If that is not what the plan says the die is, making it readable is the first job. What the reviewer said is good and must not be broken: ${review.what_is_good}
 

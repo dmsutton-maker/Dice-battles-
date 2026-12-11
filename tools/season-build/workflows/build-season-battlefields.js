@@ -8,19 +8,21 @@ export const meta = {
   ],
 }
 
-const S = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons'
+const S = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons-wt'
+const REPO = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/season-wt'
+const OLD = '/tmp/claude-0/-home-user-Dice-battles-/e5070910-a4c9-5052-b188-05edc16ca70e/scratchpad/seasons'
 const PB = `${S}/arena-playbook.md`
 
 const LANES = [
   [
-    { id: 'lighthouse', name: 'Lighthouse Point', season: 'Rumble & Rain', level: 6, pitMode: 16 },
+    { id: 'lighthouse', name: 'Lighthouse Point', season: 'Rumble & Rain', level: 6, pitMode: 16, resume: true },
     { id: 'rainforest', name: 'Rainforest Falls', season: 'Rumble & Rain', level: 30, pitMode: 17 },
     { id: 'joust', name: 'Jousting Field', season: 'Shield & Scale', level: 6, pitMode: 18 },
     { id: 'dragonpeak', name: "Dragon's Peak", season: 'Shield & Scale', level: 30, pitMode: 19 },
     { id: 'kitehill', name: 'Kite Hill', season: 'Wind & Wings', level: 6, pitMode: 20 },
   ],
   [
-    { id: 'butterflyhouse', name: 'Butterfly House', season: 'Wind & Wings', level: 30, pitMode: 21 },
+    { id: 'butterflyhouse', name: 'Butterfly House', season: 'Wind & Wings', level: 30, pitMode: 21, resume: true },
     { id: 'pandagrove', name: 'Panda Grove', season: 'Bamboo & Blossom', level: 6, pitMode: 22 },
     { id: 'lotuspond', name: 'Lotus Pond', season: 'Bamboo & Blossom', level: 30, pitMode: 23 },
     { id: 'bigtop', name: 'Big Top', season: 'Big Top & Boardwalk', level: 6, pitMode: 24 },
@@ -30,14 +32,18 @@ const LANES = [
 
 const HOUSE_RULES = `
 HOW THIS SESSION IS RUN (read carefully; these override the playbook only where they say so):
-- Repo: /home/user/Dice-battles-. You work in this one checkout. THREE OTHER BUILDERS are working in it right now: one more battlefield builder and two dice builders. The playbook's rules for sharing the checkout are not optional: own files first, a compile-clean skeleton early, small Edits to shared files read immediately before each edit, never Write or reformat a shared file whole, insert at the playbook's stable anchors.
+- THE WORKING COPY IS ${REPO}. That folder is what "the repo", "the real repo" and "this checkout" mean everywhere below and in the playbook, and every path in the playbook already points at it. Your shell does NOT start there: it starts in /home/user/Dice-battles-, which is the PUBLISHED game, and an automatic check runs the whole test suite on it at any moment. NEVER edit, create or render anything under /home/user/Dice-battles-/, and never run a typecheck, a test or a picture tool from it. Begin EVERY shell command with \`cd ${REPO} && ...\` (a cd does not carry over to your next command), and give the Read, Edit, Write, Grep and Glob tools full paths that start with ${REPO}/ (or ${S}/ for the tools and the pictures). If you ever find you changed something under /home/user/Dice-battles-/, put it back at once (for a file that already existed: \`git -C /home/user/Dice-battles- checkout -- <that one file>\`, allowed for this purpose only; delete a file you created there) and say so in your result.
+- You work in this one working copy. THREE OTHER BUILDERS are working in it right now: one more battlefield builder and two dice builders. The playbook's rules for sharing the checkout are not optional: own files first, a compile-clean skeleton early, small Edits to shared files read immediately before each edit, never Write or reformat a shared file whole, insert at the playbook's stable anchors.
 - If a typecheck, bundle or test fails on a file or an id that is not yours, another builder is mid-edit. Do not touch it. Wait a minute and run again. Only if it is still broken after ten minutes and is clearly a slip (a missing comma next to their block) may you make the smallest possible repair, and you must say so in your result.
-- NEVER run: the full test suite (npx tsx tests/run.ts), npx expo export, eas, npm install/uninstall, or any git command that changes state (commit, add, checkout, stash, reset, restore, clean, push, merge, rebase). git log / show / diff / status are fine. A periodic checkpoint commit is made by the session that started you; ignore it.
+- NEVER run: the full test suite (npx tsx tests/run.ts), npx expo export, eas, npm install/uninstall, or any git command that changes state (commit, add, checkout, stash, reset, restore, clean, push, merge, rebase, worktree). git log / show / diff / status are fine. A periodic checkpoint commit is made by the session that started you; ignore it.
 - Do NOT touch: src/game/version.ts, CHANGELOG.md, STATE.md, AGENTS.md, src/game/news.ts, src/game/seasonPass.ts, app.json, package.json, docs/seasons-3-to-8.md, or anything under hq/. Wiring the season into the calendar is somebody else's step; the one test that waits for it (seasonRotation, "pass-only but on no season") is EXPECTED to fail for your item and must be left failing.
 - Use the scratch tools the playbook names (${S}/arena-shot.sh and friends), always with USER_TAG set as told below, so your bundles never collide with anybody else's. Pictures land in ${S}/proof/.
 - No new sounds. Player-facing words are American English, short and plain, no long dashes, nothing scary (some players are five), nothing tied to one religion. No emoji anywhere.
 - David, who owns the game, has said three times this week that he does not want anything to look "made by AI": he means generic, symmetrical, evenly spaced, everything the same size and the same roundness, flat boxes standing in for things. He wants it to look like a person designed a specific place. He also asked for things to be "more 3D". A battlefield should have one clear idea you can name from the picture in two seconds, a landmark, uneven hand-placed props, and small specific details from that place.
 - The game camera decides. Where the plan and the camera disagree (tall landmarks at the far end are cropped, scenery cannot react to the dice), follow section 7 of the playbook: fit the landmark to what the camera shows, and make "reacts when a die lands" a timed cycle.`
+
+const RESUME = (a) => `   THIS BATTLEFIELD WAS STARTED YESTERDAY AND ITS BUILDER WAS CUT OFF PARTWAY, with no report. What it wrote is in the working copy already: its own files (search src/arena, assets/arenas and tests for "${a.id}") and its blocks in the shared files (\`cd ${REPO} && git grep -n -i ${a.id} -- src tests tools\`). Its last pictures are in ${OLD}/proof/ (arena-${a.id}-*.png): look at them to see how far it got, but they are old, so render your own before judging anything. Do NOT start again from nothing unless what is there is unusable. First go down the playbook's checklist and mark what exists, what is half done and what is missing; make the typecheck clean for this id; then carry on from there and take it all the way to "done". Hold what the first builder wrote to the same standard as your own work: it was never checked or reviewed, so expect slips, and change whatever is not good enough.
+`
 
 const BUILD_SCHEMA = {
   type: 'object',
@@ -98,8 +104,8 @@ const FIX_SCHEMA = {
 const buildPrompt = (a) => `You are building ONE new season-pass battlefield for the game Dice Battles: Color Rush: **${a.name}** (arena id \`${a.id}\`), the level ${a.level} Gold reward of the season "${a.season}".
 
 1. Read the playbook, ALL of it, before writing anything: ${PB}. It was written yesterday from how the last season was built, every command in it was run and proven, and it has the checklist, the anchors, the rules with the test that checks each, the past mistakes and the size guide. Follow it step by step.
-2. Your specification is the section "### ${a.name} · battlefield" of /home/user/Dice-battles-/docs/seasons-3-to-8.md: the look (floor, walls, towers, jail, retreat) with its colours, the props, the life file, the two hazards with the exact message, the lighting and the blurb. David approved that plan. Build what it says; where it cannot be done as written, do the nearest thing that keeps its idea and report the deviation.
-3. USER_TAG for every picture command: \`${a.id}\`. If, and only if, no existing pit shader mode can draw your pit and you add a new entry to PIT_MODES, its number must be exactly ${a.pitMode} (numbers are reserved per battlefield so two builders cannot pick the same one).
+2. Your specification is the section "### ${a.name} · battlefield" of ${REPO}/docs/seasons-3-to-8.md: the look (floor, walls, towers, jail, retreat) with its colours, the props, the life file, the two hazards with the exact message, the lighting and the blurb. David approved that plan. Build what it says; where it cannot be done as written, do the nearest thing that keeps its idea and report the deviation.
+${a.resume ? RESUME(a) : ''}3. USER_TAG for every picture command: \`${a.id}\`. If, and only if, no existing pit shader mode can draw your pit and you add a new entry to PIT_MODES, its number must be exactly ${a.pitMode} (numbers are reserved per battlefield so two builders cannot pick the same one).
 ${HOUSE_RULES}
 
 WHAT "DONE" MEANS:
@@ -113,7 +119,7 @@ Your final answer goes through the structured output and must be short and hones
 
 const reviewPrompt = (a, built) => `You are the independent REVIEWER of a new season-pass battlefield in Dice Battles: Color Rush: **${a.name}** (arena id \`${a.id}\`), season "${a.season}". Another engineer has just built it. You did not build it and you owe it nothing: your job is to find what is wrong with it before the game's owner sees it. Do NOT edit any file in the repository; you report, a fixer acts.
 
-Read first: the playbook the builder followed, ${PB} (sections 4 "The rules", 6 "What went wrong before", 7 and 9 especially), and the specification, the section "### ${a.name} · battlefield" of /home/user/Dice-battles-/docs/seasons-3-to-8.md.
+Read first: the playbook the builder followed, ${PB} (sections 4 "The rules", 6 "What went wrong before", 7 and 9 especially), and the specification, the section "### ${a.name} · battlefield" of ${REPO}/docs/seasons-3-to-8.md.
 
 The builder reported: ${JSON.stringify({ done: built.done, own_files: built.own_files, shared_files_touched: built.shared_files_touched, new_names: built.new_names, deviations_from_plan: built.deviations_from_plan, known_weaknesses: built.known_weaknesses, summary: built.summary })}
 Treat that as claims to check, not as facts.
@@ -130,7 +136,7 @@ Report findings with a severity: "must-fix" (breaks a rule or a test, looks brok
 
 const fixPrompt = (a, review) => `You are fixing a new season-pass battlefield in Dice Battles: Color Rush after an independent review: **${a.name}** (arena id \`${a.id}\`), season "${a.season}".
 
-Read first: the playbook it was built from, ${PB}, and the specification, the section "### ${a.name} · battlefield" of /home/user/Dice-battles-/docs/seasons-3-to-8.md. Then look at the current pictures in ${S}/proof/ (arena-${a.id}-*.png) so you know what you are starting from.
+Read first: the playbook it was built from, ${PB}, and the specification, the section "### ${a.name} · battlefield" of ${REPO}/docs/seasons-3-to-8.md. Then look at the current pictures in ${S}/proof/ (arena-${a.id}-*.png) so you know what you are starting from.
 
 The reviewer's verdict was "${review.verdict}". What the reviewer said is good and must not be broken: ${review.what_is_good}
 

@@ -175,22 +175,27 @@ which is exactly the style he meant.
   `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
   it, and that picture can be put behind the `home` frame with `Q=bg=`.
 
-## The five unbuilt seasons: build PAUSED, 10 Dec 2026, 11:30 PM Eastern
+## The five unbuilt seasons: being BUILT (resumed 11 Dec 2026)
 
 David, 10 Dec 2026: "Build every dice and arena for every season that
 hasn't been built yet and use Fable 5.2 Ultracode", and an hour later:
 "I want you to stop and pause all the dice and arena building at exactly
-11:30 PM EST tonight". It was stopped at 11:30:00. **Do not resume until
-David says so.**
+11:30 PM EST tonight". It was stopped at 11:30:00. On 11 Dec he said
+"Continue working now", and the two workflows were started again against
+the second working copy. **Nothing from it is published, and nothing is
+to be until all twenty items are built, reviewed and wired in, the whole
+suite passes, and David has seen the pictures.**
 
 - **What is to be built:** Rumble & Rain, Shield & Scale, Wind & Wings,
   Bamboo & Blossom and Big Top & Boardwalk, two dice and two battlefields
   each, all specified in `docs/seasons-3-to-8.md`.
-- **What exists: nothing finished.** After one hour four items were
-  mid-build, none reviewed: Lighthouse Point (an early skeleton),
-  Butterfly House (well along: tiled floor, glass walls, lily pool,
-  flower bed, butterflies), and the Thunder and Butterfly dice (written
-  and copied into the tree, not yet checked).
+- **What existed at the pause: nothing finished.** After one hour four
+  items were mid-build, none reviewed: Lighthouse Point (an early
+  skeleton), Butterfly House (well along: tiled floor, glass walls, lily
+  pool, flower bed, butterflies), and the Thunder and Butterfly dice
+  (written and copied into the tree, not yet checked). The resumed
+  builders were told to carry on from those. How far it has got since is
+  in the commits of `season-build`, one checkpoint an hour or so.
 - **Where it is:** commit `b80dc3f` on this branch is the snapshot. The
   commit after it puts `src`, `assets` and `tests` back to v1.191.0, so
   THIS checkout is the published game and passes its tests. The work
@@ -205,22 +210,38 @@ David says so.**
 - **The playbooks and tools** are in `tools/season-build/`: how to build
   one die and one battlefield, step by step, proven on Sugar & Snow; a
   tool that pictures a die rolling, landing and at rest (nothing in the
-  repo could); the two workflow scripts that were running
-  (`workflows/`). They still carry the scratch paths they were proven
-  with; `prepare-season-tools.sh` copies them and re-points them at the
-  second working copy (proved: a battlefield picture, a die sheet and a
-  test file all ran from there).
-- **To resume:** if the container is new, `git worktree add <dir> -b
-  season-build b80dc3f`, `npm ci` there, then `npm i --no-save
-  --legacy-peer-deps react-dom@19.1.0 react-native-web@0.19.13` there;
-  run `prepare-season-tools.sh`; start the two workflows again against
-  that copy, telling the builders of the four items above that somebody
-  was cut off partway and to carry on from what exists.
-- **To bring it home when it is done:** on this branch, `git revert` the
-  parking commit (the one after `b80dc3f`) FIRST, then merge
-  `season-build`. A plain merge would silently leave out everything in
-  the snapshot, because this branch already holds it and then removed
-  it.
+  repo could); the two workflow scripts that are running (`workflows/`,
+  the resumed versions: they point at the second working copy, tell
+  every builder that its shell starts in THIS checkout and must never
+  work here, and tell the builders of the four items above that somebody
+  was cut off partway). The playbooks still carry the scratch paths they
+  were proven with; `prepare-season-tools.sh` copies them and re-points
+  them at the second working copy (proved: a battlefield picture, a die
+  sheet and a test file all ran from there).
+- **If it stops again** (a new container, a limit): the work is in the
+  latest commit of `season-build`. If the container is new and that
+  branch is gone, the last copy that reached GitHub is whichever
+  `season-build` commit this branch last recorded (see "Kept safe"
+  below). `git worktree add <dir> -b season-build <that commit>`,
+  `npm ci` there, then `npm i --no-save --legacy-peer-deps
+  react-dom@19.1.0 react-native-web@0.19.13` there; run
+  `prepare-season-tools.sh`; start the two workflows again against that
+  copy with the finished items taken out of their lists.
+- **Kept safe:** a scratch folder does not survive a new container, so
+  at each checkpoint this branch records the tip of `season-build` with
+  `git merge -s ours` (a merge that changes no file here) and is pushed.
+  The season's commits are then on GitHub, reachable from this branch,
+  while this checkout stays the published game.
+- **To bring it home when it is done:** NOT with a merge. This branch
+  already holds the season's commits (the first snapshot, then the
+  recorded checkpoints) and deliberately none of their files, so a merge
+  would say "already up to date" and bring nothing. Copy the finished
+  tree over instead: `git checkout season-build -- src assets tests`
+  (the season touches nothing else; check with `git diff --stat
+  HEAD season-build`, and leave `tools/season-build` alone, which is
+  newer here), then run everything here before committing. If a game
+  update shipped from this branch in the meantime, merge this branch
+  into `season-build` first so the season is built on top of it.
 - **Decided without David, to tell him:** the month order (February
   Rumble & Rain, March Shield & Scale, April Wind & Wings, May Bamboo &
   Blossom, Big Top & Boardwalk in July, after Sun & Moon); no new sounds
