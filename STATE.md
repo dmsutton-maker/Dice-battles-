@@ -101,8 +101,14 @@ usage; the restore button is "Restore purchases") as `067e6d7b`,
 v1.189.0 (the lettering, the score-sheet Records, trimmed menus, the
 pause and walk-out cheats closed, ladder items kept, split-screen
 touches) as `6972db7b`, v1.190.0 (no white card behind the studio's
-logo on the loading screen; the reversed ship) as `a6841369`, all
-runtime 4.0.0. To go back to the
+logo on the loading screen; the reversed ship) as `a6841369`, v1.191.0
+(split screen: v1.189.0's one-handler touch code threw nothing on a
+clean tap on a phone, because the plain view over each 3D canvas was
+flattened away and the canvas's own touch layer took the touch; fixed
+with `collapsable={false}`, the canvas's `pointerEvents="none"` and
+walking `changedTouches`) as `f2398e3a`, all runtime 4.0.0. A plain
+`<View style={absoluteFill} />` over a Canvas does NOT exist on a
+phone: give it a handler or `collapsable={false}`. To go back to the
 old look: `eas update:republish` of group `6149c83b` (v1.183.0).
 
 David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
