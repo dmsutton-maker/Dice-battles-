@@ -261,7 +261,7 @@ Battles launch plan") to be done.
   1 Jan 2027 05:00 UTC), id `2191a9c8-3ed4-45ea-9679-606116cb8d7d`. The
   API works with the existing key; asc.py has no command for it yet.
   The February season's nomination is due about 10 Jan.
-- **v1.192.0 shipped the three fixes:** Easy rival 3 s, typed names for
+- **v1.192.0 shipped the three fixes** (update group `d3a13db2-a70a-49bf-a7da-5287edc3395e`): Easy rival 3 s, typed names for
   players Game Center has not named, real-money shelf under the chest.
 - **Subtitle and keywords** are changed in `store/` and wait for the next
   App Store version (no editable version exists; 1.60.0 is the live one).
