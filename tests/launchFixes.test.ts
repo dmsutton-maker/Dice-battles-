@@ -53,13 +53,15 @@ suite('launch fixes · typed names', () => {
 });
 
 suite('launch fixes · the Shop', () => {
-  test('the real-money shelf is under the chest and above the dice', () => {
+  test('the real-money shelf stays last, below the dice and battlefields', () => {
+    // v1.192.0 moved it under the chest; David moved it back the same day
+    // ("it feels like we're being money hungry").
     const shop = read('src/demo/StoreScreen.tsx');
     const chest = shop.indexOf('<DailyChestCard');
     const money = shop.indexOf('>WITH REAL MONEY<');
     const dice = shop.indexOf('>PATTERNED DICE<');
-    assert(chest > 0 && money > 0 && dice > 0, 'a section is missing');
-    assert(chest < money, 'the shelf is above the free chest');
-    assert(money < dice, 'the shelf is still below the dice');
+    const fields = shop.indexOf('>BATTLEFIELDS<');
+    assert(chest > 0 && money > 0 && dice > 0 && fields > 0, 'a section is missing');
+    assert(money > dice && money > fields, 'the real-money shelf is above the coin shelves again');
   });
 });

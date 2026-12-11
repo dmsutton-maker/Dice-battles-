@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.193.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.192.0: "I don't like the real money purchases
+at the top because it feels like we're being money hungry, move them back
+down". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The Shop's WITH REAL MONEY shelf is back at the bottom**, below the
+  dice and battlefields, exactly where it was before v1.192.0. The test
+  now keeps it there.
+
 ## v1.192.0 — 2026-12-11 · requested by David
 
 David, 11 Dec 2026, from the launch plan ("Three fixes so new players

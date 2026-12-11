@@ -263,9 +263,15 @@ Battles launch plan") to be done.
   The February season's nomination is due about 10 Jan.
 - **v1.192.0 shipped the three fixes** (update group `d3a13db2-a70a-49bf-a7da-5287edc3395e`): Easy rival 3 s, typed names for
   players Game Center has not named, real-money shelf under the chest.
+  **v1.193.0 put the real-money shelf back at the bottom** (David: "it
+  feels like we're being money hungry"). Keep it last.
 - **Subtitle and keywords** are changed in `store/` and wait for the next
   App Store version (no editable version exists; 1.60.0 is the live one).
   That is a submission, so the full test on Fable comes first.
+- **Fire & Ice In-App Event: DRAFT** (id `6846191513`, 1 to 31 Jan 2027,
+  USA, pictures from the game's own renders made in the scratch copy).
+  Not yet submitted for review; waiting on David to see the pictures.
+- **Post drafts** are in the Docs artifact "Dice Battles post drafts".
 - **Not done by Claude, needs a person:** filming clips, posting in
   family and parent groups, sending press emails, the Product Hunt day.
   Claude drafts; David or Marc posts and sends.

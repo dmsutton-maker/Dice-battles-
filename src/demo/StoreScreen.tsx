@@ -243,29 +243,6 @@ export function StoreScreen({
           free coins thing at the top of the shop").
         */}
         <DailyChestCard hidden={hidden} onOpen={openChestCard} />
-
-        {/*
-          The real-money shelf sits under the free chest, above the coin
-          shelves (David, 11 Dec 2026, from the launch plan: "Move the
-          Shop higher on the screen, because even Apple's reviewer
-          couldn't find it"). It used to be last, below every die and
-          battlefield, and App Review could not find the purchases.
-        */}
-        <Text style={styles.sectionTitle}>WITH REAL MONEY</Text>
-        <View
-          onLayout={(e) => {
-            shelfY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <QuietShelf
-            onBought={bought}
-            familyPreview={familyPreview}
-            onGoldLayout={goldLayout}
-            goldGlow={goldGlow}
-            onPreview={previewItem}
-          />
-        </View>
-
         <Text style={styles.note}>
           New dice and battlefields look different but play the same.
         </Text>
@@ -306,6 +283,27 @@ export function StoreScreen({
           ))}
         </View>
 
+        {/*
+          The real-money shelf is LAST, below every die and battlefield.
+          It was moved under the free chest in v1.192.0 because App Review
+          could not find it, and David moved it back the same day: "I
+          don't like the real money purchases at the top because it feels
+          like we're being money hungry, move them back down" (11 Dec 2026).
+        */}
+        <Text style={styles.sectionTitle}>WITH REAL MONEY</Text>
+        <View
+          onLayout={(e) => {
+            shelfY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <QuietShelf
+            onBought={bought}
+            familyPreview={familyPreview}
+            onGoldLayout={goldLayout}
+            goldGlow={goldGlow}
+            onPreview={previewItem}
+          />
+        </View>
       </ScrollView>
 
       {/*
