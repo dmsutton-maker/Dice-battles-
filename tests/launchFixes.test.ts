@@ -1,0 +1,65 @@
+/**
+ * The three fixes from the launch plan, 11 Dec 2026 (David): Easy's
+ * slower rival, a name an Android player can type, and the real-money
+ * shelf moved up the Shop. Easy's pace is checked in game.test.ts.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { assert, assertEqual, suite, test } from './harness';
+import { checkTypedName, NAME_MAX } from '../src/game/nameFilter';
+
+const root = join(__dirname, '..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+
+suite('launch fixes · typed names', () => {
+  test('ordinary names are kept as typed', () => {
+    for (const n of ['Marc', 'Grandma Sue', 'Bob', 'José', 'Mary-Kate', "O'Neil", 'AJ 2']) {
+      const r = checkTypedName(n);
+      assert(r.ok, `${n} was refused`);
+      if (r.ok) assertEqual(r.name, n, 'the name was changed');
+    }
+  });
+
+  test('names that merely contain a short blocked word are not refused', () => {
+    for (const n of ['Cassie', 'Hellen', 'Dickens', 'Essex', 'Hancock', 'Arsenal', 'Grape', 'Spice', 'Scott', 'Basset']) {
+      assert(checkTypedName(n).ok, `${n} was refused`);
+    }
+  });
+
+  test('rude words are refused, disguised or not', () => {
+    for (const n of ['sh1t', 'S.H.I.T', 'shiiiit', 'big ass', 'Kill Bill', 'f u c k']) {
+      assert(!checkTypedName(n).ok, `${n} got through`);
+    }
+  });
+
+  test('the shape of a name is checked', () => {
+    assert(!checkTypedName('x').ok, 'one letter got through');
+    assert(!checkTypedName('a'.repeat(NAME_MAX + 1)).ok, 'an over-long name got through');
+    assert(!checkTypedName('1234').ok, 'a name with no letters got through');
+    assert(!checkTypedName('New Player').ok, 'the default name was accepted as typed');
+    assert(!checkTypedName('<script>').ok, 'markup got through');
+    const r = checkTypedName('  Amy   Lou ');
+    assert(r.ok && r.name === 'Amy Lou', 'spaces are not tidied');
+  });
+
+  test('only a player Game Center has not named can type one', () => {
+    const id = read('src/game/playerIdentity.ts');
+    assert(/if \(me\.signedIn\) return null;/.test(id), 'a Game Center name can be overwritten');
+    assert(/checkTypedName\(typed\)/.test(id), 'the name is saved without being checked');
+    const fs = read('src/demo/FriendsScreen.tsx');
+    assert(/\{!who\.signedIn && \(/.test(fs), 'the name box shows for signed-in players');
+    assert(/void pushProfile\(next, stats\)/.test(fs), 'a new name never reaches friends');
+  });
+});
+
+suite('launch fixes · the Shop', () => {
+  test('the real-money shelf is under the chest and above the dice', () => {
+    const shop = read('src/demo/StoreScreen.tsx');
+    const chest = shop.indexOf('<DailyChestCard');
+    const money = shop.indexOf('>WITH REAL MONEY<');
+    const dice = shop.indexOf('>PATTERNED DICE<');
+    assert(chest > 0 && money > 0 && dice > 0, 'a section is missing');
+    assert(chest < money, 'the shelf is above the free chest');
+    assert(money < dice, 'the shelf is still below the dice');
+  });
+});

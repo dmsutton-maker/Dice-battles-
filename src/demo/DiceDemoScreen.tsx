@@ -4334,6 +4334,7 @@ export function DiceDemoScreen() {
           stats={friendStats}
           invite={invite}
           onInviteHandled={() => setInvite(null)}
+          onIdentity={setMe}
           challenges={challenges}
           onAnswer={(id, action) => void answerBattle(id, action)}
           onChallenge={async (friend, m, d) => {

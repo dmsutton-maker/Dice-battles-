@@ -251,13 +251,34 @@ suite passes, and David has seen the pictures.**
 - **Found on the way:** the Snow Globe's shop card draws its corner
   cottages and trees upside down (shipped; not yet fixed).
 
+## The launch plan, 11 Dec 2026
+
+David asked for everything in the launch plan (Docs artifact "Dice
+Battles launch plan") to be done.
+
+- **Featuring nomination for Fire & Ice: SUBMITTED** 11 Dec 2026 through
+  the App Store Connect API (`POST /v1/nominations`, NEW_CONTENT, publish
+  1 Jan 2027 05:00 UTC), id `2191a9c8-3ed4-45ea-9679-606116cb8d7d`. The
+  API works with the existing key; asc.py has no command for it yet.
+  The February season's nomination is due about 10 Jan.
+- **v1.192.0 shipped the three fixes:** Easy rival 3 s, typed names for
+  players Game Center has not named, real-money shelf under the chest.
+- **Subtitle and keywords** are changed in `store/` and wait for the next
+  App Store version (no editable version exists; 1.60.0 is the live one).
+  That is a submission, so the full test on Fable comes first.
+- **Not done by Claude, needs a person:** filming clips, posting in
+  family and parent groups, sending press emails, the Product Hunt day.
+  Claude drafts; David or Marc posts and sends.
+- Still open from the same list: quitting mid-battle escapes a loss; the
+  server should run the same name filter once `hq/` can deploy.
+
 ## Found on 10 Dec 2026, waiting on David
 
 v1.189.0 (update group in the look section above) fixed what was plainly
 broken. These were found by the same read-through and NOT changed,
 because each one changes what the game is:
 
-- **Easy is not easier than Medium.** The rival rolls every 2 s on every
+- **FIXED in v1.192.0 (Easy's rival now 3 s).** Easy is not easier than Medium. The rival rolls every 2 s on every
   difficulty (deliberate: ai.ts), and the hill barely slows anybody, so
   only Hard's pit matters. A simulation with the game's own physics gave
   an attentive player 47% wins on Easy AND on Medium, and somebody who
@@ -274,7 +295,7 @@ because each one changes what the game is:
 - **Seven of the ten cups cannot realistically be won in their week**
   (8 in a row on Hard is about 500 battles at even odds). By design so
   far; the number is one field per cup.
-- **Android players are all called "New Player"** and cannot change it
+- **FIXED in v1.192.0 (typed names, nameFilter.ts).** Android players were all called "New Player" and cannot change it
   (names come from Game Center). Needs a decision about names.
 - **Android: a Gold Pass bought before a reinstall cannot be restored**
   (it is consumed there). Needs a decision, not wording.

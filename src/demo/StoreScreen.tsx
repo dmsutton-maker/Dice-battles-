@@ -243,6 +243,29 @@ export function StoreScreen({
           free coins thing at the top of the shop").
         */}
         <DailyChestCard hidden={hidden} onOpen={openChestCard} />
+
+        {/*
+          The real-money shelf sits under the free chest, above the coin
+          shelves (David, 11 Dec 2026, from the launch plan: "Move the
+          Shop higher on the screen, because even Apple's reviewer
+          couldn't find it"). It used to be last, below every die and
+          battlefield, and App Review could not find the purchases.
+        */}
+        <Text style={styles.sectionTitle}>WITH REAL MONEY</Text>
+        <View
+          onLayout={(e) => {
+            shelfY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <QuietShelf
+            onBought={bought}
+            familyPreview={familyPreview}
+            onGoldLayout={goldLayout}
+            goldGlow={goldGlow}
+            onPreview={previewItem}
+          />
+        </View>
+
         <Text style={styles.note}>
           New dice and battlefields look different but play the same.
         </Text>
@@ -283,20 +306,6 @@ export function StoreScreen({
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>WITH REAL MONEY</Text>
-        <View
-          onLayout={(e) => {
-            shelfY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <QuietShelf
-            onBought={bought}
-            familyPreview={familyPreview}
-            onGoldLayout={goldLayout}
-            goldGlow={goldGlow}
-            onPreview={previewItem}
-          />
-        </View>
       </ScrollView>
 
       {/*

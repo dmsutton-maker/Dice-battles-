@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { stripEmoji } from './noEmoji';
+import { checkTypedName } from './nameFilter';
 import { localPlayer } from './gameCenter';
 import { makeFriendCode } from './friendCodes';
 import { vaultGet, vaultSet } from './deviceVault';
@@ -116,8 +117,8 @@ export function isLocalId(playerId: string): boolean {
  *
  * Deliberately not "Player 1" or a random word: the friend code is the
  * thing that identifies them, so the name only has to be harmless and
- * recognisable, and NOT a blank that a child would want to fill in with
- * free text this game has nowhere to moderate.
+ * recognisable. Since 11 Dec 2026 a player Game Center has not named can
+ * replace it with one they type (setOwnName, checked by nameFilter.ts).
  */
 export const ANONYMOUS_NAME = 'New Player';
 
@@ -315,6 +316,31 @@ export async function refreshName(): Promise<Identity> {
   const name = stripEmoji(apple?.name ?? '').trim();
   if (!name || (name === me.name && me.signedIn)) return me;
   cached = { ...me, name, signedIn: true };
+  return cached;
+}
+
+/**
+ * Keep a name the player typed for themselves.
+ *
+ * David, 11 Dec 2026: Android players were all "New Player" with no way
+ * to change it, because names only ever came from Game Center. Now a
+ * player Game Center has NOT named can type one; it is checked by
+ * nameFilter.ts first, and refused (returning null) while Game Center is
+ * naming them, because the next launch would put Apple's alias back
+ * anyway. Never throws: a name that fails to save is kept for this
+ * session and saved again next time.
+ */
+export async function setOwnName(typed: string): Promise<Identity | null> {
+  const me = cached ?? (await loadIdentity());
+  if (me.signedIn) return null;
+  const checked = checkTypedName(typed);
+  if (!checked.ok) return null;
+  cached = { ...me, name: checked.name };
+  try {
+    await AsyncStorage.setItem(NAME_KEY, checked.name);
+  } catch {
+    // Kept in memory for this session.
+  }
   return cached;
 }
 

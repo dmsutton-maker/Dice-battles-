@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.192.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, from the launch plan ("Three fixes so new players
+stick around"), asking for everything in it to be done. JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Easy's computer rival rolls every 3 seconds instead of 2.** A
+  simulation with the game's own physics gave a slow tapper (a
+  five-year-old, a grandparent) only a third of Easy games. Medium and
+  Hard keep the human 2-second pace, so online play and friend battles
+  are untouched. The Easy cups get easier with it.
+- **A player Game Center has not named can type a name** (every Android
+  player, and an iPhone not signed into Game Center). Friends tab, new
+  YOUR NAME card, "Change name". Checked by `src/game/nameFilter.ts`:
+  2 to 16 letters, digits, spaces and `.'-`, and a short list of words a
+  family game should not show, with the usual disguises (5h1t, s.h.i.t)
+  undone. The server still only trims names (`hq/` deploys are on hold),
+  so the filter lives in the game for now.
+- **The Shop's WITH REAL MONEY shelf is under the free chest**, above
+  the dice and battlefields. It was last on the page, and App Review
+  could not find the purchases.
+
+### Store listing (not in this update)
+- `store/subtitle.txt` is "Family board game, 2 players" and
+  `store/keywords.txt` drops the words now in the name or subtitle for
+  ones families search. They go live with the next App Store version.
+
 ## v1.191.0 — 2026-12-11 · requested by David
 
 David, 11 Dec 2026, of v1.189.0 on his phone: "In split screen, both
