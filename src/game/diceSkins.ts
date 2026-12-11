@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -507,6 +507,72 @@ export const DICE_SKINS: DiceSkin[] = [
     effect: 'butterfly',
   },
 
+  /*
+    BAMBOO. The level 12 Gold die of the season "Bamboo & Blossom"
+    (docs/seasons-3-to-8.md, built 11 Dec 2026). A die bound round with
+    bamboo canes: each is a hoop round the whole die, with its joints,
+    and slim leaves lie across them (paintBamboo.ts, bambooLeaf.ts).
+    A few leaves spin off behind it as it rolls, and where it comes to
+    rest a ring of leaves settles round it (diceBamboo.ts).
+
+    Green-gold, as the plan gave it: a dull olive between the Green
+    face and the Yellow one and vivid as neither, 44 ΔLab from Green,
+    its nearest. Every colour sits in a dark ring, so no cane is
+    mistaken for a face.
+  */
+  {
+    id: 'bamboo',
+    name: 'Bamboo',
+    body: '#8a9a4a',
+    pattern: 'bamboo',
+    pass: true,
+    effect: 'bamboo',
+  },
+  /*
+    THE RAINDROP DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md).
+    Rain on a window: a pane of rain-grey blue glass with beads of water
+    on it, a big one on every corner and middling and small ones between,
+    and thin trickles that run from some of them over an edge to a smaller
+    bead (paintRaindrop.ts). A fine spray of drops flicks off it as it
+    rolls, and where it lands a ring of ripples spreads out on the floor
+    and two drops hop up (diceRaindrop.ts).
+
+    Rain-grey blue as the plan gave it, 73 ΔLab from the nearest face
+    (Purple, which is far paler and far more vivid). The water is a deeper
+    blue with a white glint, never one of the face colours.
+  */
+  {
+    id: 'raindrop',
+    name: 'Raindrop',
+    body: '#5f8fa8',
+    pattern: 'raindrop',
+    pass: true,
+    effect: 'raindrop',
+  },
+  /*
+    THE LOTUS DICE (built 11 Dec 2026): the free-row die at level 20 of
+    the season "Bamboo & Blossom" in David's plan (docs/seasons-3-to-8.md).
+    A lotus round every colour: a ring of gold stamens, then eight pale
+    petals in two layers, the edge petals reaching over the edge onto the
+    next side so the flowers are laced into one design, the three sides
+    round one corner wide open and the three round the other closing, and
+    a few drops of dew (paintLotus.ts, lotusPetal.ts). A few petals drift
+    off it as it rolls, and where it lands a lotus blooms open on the floor
+    beside it, lies there and fades (diceLotus.ts).
+
+    The palest petal pink, 76 ΔLab from the nearest face (Purple). The
+    roses are lighter and pinker than Red and the gold is neither Yellow
+    nor Orange; a deep rose ring circles every colour.
+  */
+  {
+    id: 'lotus',
+    name: 'Lotus',
+    body: '#f4e0e4',
+    pattern: 'lotus',
+    pass: true,
+    effect: 'lotus',
+  },
   /*
     WON, NEVER BOUGHT.
 

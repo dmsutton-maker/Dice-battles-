@@ -51,6 +51,10 @@ export type MoundKind =
   | 'mossyLog'
   // Bamboo & Blossom (11 Dec 2026): Panda Grove's heap of swept bamboo leaves, a chewed stalk left on top.
   | 'bambooLeaves'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's heap of round stepping stones, moss between them, a lotus bud on the top one.
+  | 'steppingStones'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's heap of loose hay, a knight's helmet dropped on top.
+  | 'hayPile'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -76,6 +80,10 @@ export type PitKind =
   | 'plungePool'
   // Bamboo & Blossom (11 Dec 2026): Panda Grove's stream, running between smooth river stones under a bamboo spout.
   | 'brook'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's koi pond, round river stones round it, two koi on the water.
+  | 'koiPond'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's horse trough, a timber frame round the water, an iron horseshoe on the rim.
+  | 'horseTrough'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

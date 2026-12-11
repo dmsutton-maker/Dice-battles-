@@ -1904,13 +1904,13 @@ const DESIGNS: Record<JailKind, Design> = {
         [2.56, -0.28, -0.26, 0.32, 4.7], [2.5, -0.4, 0.44, 0.28, 1.3],
       ];
       for (const [x, y, z, r, turn] of lumps) {
-        k.put('platform', new THREE.DodecahedronGeometry(r, 0), [x, y, z], [turn * 0.5, turn, turn * 0.8], [1.25, 0.9, 1]);
+        k.put('platform', new THREE.IcosahedronGeometry(r, 0), [x, y, z], [turn * 0.5, turn, turn * 0.8], [1.25, 0.9, 1]);
       }
       // Moss along its back and round its ends, and moss in two cracks.
-      for (const x of span(-2.1, 2.1, 6)) k.ball('moss', 0.2, [x + (jit(x * 3 + 50) - 0.5) * 0.3, -0.03, -0.97], [1.5, 0.34, 0.75], 8);
+      for (const x of span(-2.1, 2.1, 6)) k.ball('moss', 0.2, [x + (jit(x * 3 + 50) - 0.5) * 0.3, -0.03, -0.97], [1.5, 0.34, 0.75], 6);
       for (const s of [-1, 1]) {
-        k.ball('moss', 0.2, [s * 2.42, -0.03, -0.62], [0.9, 0.34, 1.5], 8);
-        k.ball('moss', 0.16, [s * 2.4, -0.03, 0.2], [0.9, 0.34, 1.3], 8);
+        k.ball('moss', 0.2, [s * 2.42, -0.03, -0.62], [0.9, 0.34, 1.5], 6);
+        k.ball('moss', 0.16, [s * 2.4, -0.03, 0.2], [0.9, 0.34, 1.3], 6);
       }
       const cracks: [number, number][][] = [
         [[-2.44, 0.3], [-2.0, 0.42], [-1.62, 0.36], [-1.42, 0.62], [-1.36, 0.94]],
@@ -1926,6 +1926,28 @@ const DESIGNS: Record<JailKind, Design> = {
       // Three flat stones let into the slab at the front, where the arches root.
       for (const [x, z, r, turn] of [[-1.44, 0.7, 0.16, 0.4], [0.02, 0.72, 0.19, 1.3], [1.46, 0.68, 0.15, 2.4]] as const) {
         k.put('liana', new THREE.CylinderGeometry(1, 1.06, 0.03, 7), [x, 0.012, z], [0, turn, 0], [r, 1, r * 0.72]);
+      }
+      // The top of the slab, which is what the camera sees: moss that has
+      // crept in across it in low cushions (thickest at the back and the
+      // ends, a few out in the middle where the rain stands), a few leaves
+      // and sticks come down on it. All of it lies under 0.05 high, as the
+      // floor under a figure's feet may.
+      const crept: [number, number, number, number, number][] = [
+        [-2.05, -0.58, 0.3, 1.5, 0.4], [-1.12, -0.7, 0.21, 1.9, 1.9], [0.4, -0.62, 0.33, 1.3, 2.8], [1.72, -0.66, 0.25, 1.7, 0.7],
+        [2.14, 0.14, 0.2, 1.2, 1.4], [-2.2, 0.3, 0.24, 1.6, 2.6], [-0.56, 0.52, 0.14, 1.4, 0.2], [0.96, 0.46, 0.16, 1.9, 3.4], [-0.1, -0.22, 0.13, 1.6, 1.1],
+      ];
+      // (The patch of new growth on each cushion and the leaves are flat
+      // discs, eight vertices each: the jail's whole budget is 8,000.)
+      for (const [x, z, r, long, turn] of crept) {
+        k.ball('moss', r, [x, 0, z], [long, 0.13, 1], 6, [0, turn, 0]);
+        k.put('pale', new THREE.CircleGeometry(r * 0.5, 6), [x + r * 0.3, r * 0.13 + 0.006, z - r * 0.2], [-PI / 2, 0, turn + 0.6], [long * 0.9, 0.8, 1]);
+      }
+      for (const [x, z, turn, big] of [[-1.62, 0.5, 0.5, 0.1], [0.62, 0.24, 2.0, 0.085], [1.2, -0.4, 4.1, 0.095], [-0.28, 0.66, 5.3, 0.08], [2.0, 0.6, 1.2, 0.09]] as const) {
+        k.put('gold', new THREE.CircleGeometry(big * 0.5, 6), [x, 0.012, z], [-PI / 2, 0, turn], [2.1, 0.8, 1]);
+        k.put('leaf', new THREE.CircleGeometry(big, 6), [x + 0.05, 0.016, z + 0.03], [-PI / 2, 0, turn + 1.0], [1.6, 0.7, 1]);
+      }
+      for (const [x, z, len, turn] of [[-0.9, 0.58, 0.3, 0.4], [1.55, -0.12, 0.26, 2.5], [-1.9, -0.28, 0.22, 1.2]] as const) {
+        k.box('liana', [len, 0.016, 0.03], [x, 0.008, z], [0, turn, 0]);
       }
 
       // The loop that hangs free from the right-hand end, drawn from where it hangs.
@@ -1970,6 +1992,21 @@ const DESIGNS: Record<JailKind, Design> = {
     }),
     build(k) {
       platform(k);
+      // The deck: canes laid side by side along the slab, no two the same
+      // green, thickness or length, and lashed down across with rope
+      // between the figures. All of it lower than a figure's base.
+      const deck = [PLATFORM_D / 2 - 0.07, -(PLATFORM_D / 2 - 0.07)];
+      const poles = 11;
+      for (let i = 0; i < poles; i++) {
+        const z = deck[1] + ((deck[0] - deck[1]) * (i + (jit(i + 40) - 0.5) * 0.3)) / (poles - 1);
+        const r = 0.05 + jit(i + 60) * 0.012;
+        const len = PLATFORM_W - 0.08 - jit(i + 80) * 0.07;
+        k.cyl(['bamboo', 'pale', 'gold', 'bamboo', 'pale'][Math.floor(jit(i + 20) * 5)], r, r, len, 6, [(jit(i + 100) - 0.5) * 0.06, -0.012, z], [0, 0, PI / 2]);
+      }
+      for (const x of [-2.2, 2.19]) {
+        k.box('gold', [0.07, 0.014, deck[0] - deck[1] + 0.12], [x, 0.054, 0]);
+        for (const z of [-0.5, 0.05, 0.56]) k.box('rope', [0.085, 0.016, 0.028], [x, 0.058, z + (jit(x + z * 9) - 0.5) * 0.1]);
+      }
       // A cane's cut end: a pale ring round the dark hollow.
       const cutEnd = (x: number, y: number, z: number, r: number) => {
         k.cyl('cut', r, r, 0.012, 8, [x, y + 0.004, z]);
@@ -2040,7 +2077,7 @@ const DESIGNS: Record<JailKind, Design> = {
         k.cyl('cut', 0.023, 0.023, 0.012, 6, [Math.cos(a) * 0.052, -0.125, Math.sin(a) * 0.052]);
       });
       k.cyl('rope', 0.005, 0.005, 0.36, 4, [0, -0.28, 0]);
-      k.cyl('shoot', 0.034, 0.034, 0.018, 8, [0, -0.3, 0]);
+      k.cyl('rope', 0.034, 0.034, 0.018, 8, [0, -0.3, 0]);
       k.box('cut', [0.06, 0.09, 0.006], [0, -0.5, 0]);
       k.in('base');
     },
@@ -2050,6 +2087,197 @@ const DESIGNS: Record<JailKind, Design> = {
         c.rotation.z = 0.09 * Math.sin(t * 1.2);
         c.rotation.x = 0.06 * Math.sin(t * 0.9 + 1);
       }
+    },
+  },
+
+  /*
+    Lotus Pond, Season 6 of the pass, Bamboo & Blossom (built 11 Dec
+    2026): a lantern cage on a pier. A cage of slim red-lacquer bars
+    across the back, and above them a band of glowing paper in a lattice,
+    like the side of a great lantern; four round posts, each ending in a
+    gold lotus bud, and a top beam that rises in the middle like the
+    ridge of a roof. Three paper lanterns hang from it on short cords,
+    each with a gold cap and a tassel, and sway. The sides are low rails
+    with a bar or two. The front is open and low, like every pen.
+  */
+  lanternCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      lacquer: { color: p.bars, rough: 0.4 },
+      gold: { color: '#d8ac52', rough: 0.35, metal: 0.45 },
+      paper: { color: '#ffdca0', unlit: true },
+      lamp: { color: '#f2683c', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // A lacquered frame round the slab, a hair proud of its top.
+      for (const z of [PLATFORM_D / 2 - 0.02, -PLATFORM_D / 2 + 0.02]) k.box('lacquer', [PLATFORM_W + 0.02, 0.082, 0.08], [0, -0.029, z]);
+      for (const s of [-1, 1]) k.box('lacquer', [0.08, 0.082, PLATFORM_D], [s * (PLATFORM_W / 2 - 0.02), -0.029, 0]);
+
+      const BZ = -0.84;
+      // The ridge of the top beam: low at the ends, rising in the middle.
+      const ridge = (x: number) => 1.02 + 0.12 * (1 - (x / 2.3) * (x / 2.3));
+      // Four posts, uneven, each ending in a lotus bud: a round base and a gold point.
+      const posts: [number, number][] = [[-2.3, 1.1], [-0.78, 0.94], [0.92, 0.98], [2.3, 1.1]];
+      for (const [x, h] of posts) {
+        k.cyl('lacquer', 0.065, 0.082, h, 10, [x, h / 2, BZ]);
+        k.cyl('gold', 0.1, 0.1, 0.05, 10, [x, 0.025, BZ]);
+        k.cyl('gold', 0.092, 0.092, 0.028, 10, [x, h - 0.12, BZ]);
+        k.ball('gold', 0.075, [x, h + 0.02, BZ], [1, 0.9, 1], 8);
+        k.cone('gold', 0.06, 0.17, 8, [x, h + 0.14, BZ]);
+      }
+      // The beam: short lengths that follow the ridge, a gold line along the top.
+      const cuts = span(-2.3, 2.3, 9);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const [x0, x1] = [cuts[i], cuts[i + 1]];
+        const [y0, y1] = [ridge(x0), ridge(x1)];
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const slope = Math.atan2(y1 - y0, x1 - x0);
+        k.box('lacquer', [len + 0.01, 0.09, 0.1], [(x0 + x1) / 2, (y0 + y1) / 2, BZ], [0, 0, slope]);
+        k.box('gold', [len, 0.012, 0.035], [(x0 + x1) / 2, (y0 + y1) / 2 + 0.05, BZ], [0, 0, slope]);
+      }
+      // Rails across: one under the paper and one near the floor.
+      k.box('lacquer', [4.6, 0.06, 0.07], [0, 0.7, BZ]);
+      k.box('lacquer', [4.6, 0.055, 0.07], [0, 0.2, BZ]);
+      // The paper: three panels between the posts, each as tall as the beam above it allows, with lattice ribs over it.
+      const panels: [number, number][] = [[-2.22, -0.86], [-0.7, 0.84], [1.0, 2.22]];
+      panels.forEach(([x0, x1], pi) => {
+        const xc = (x0 + x1) / 2;
+        const top = ridge(xc) - 0.07;
+        k.box('paper', [x1 - x0, top - 0.73, 0.014], [xc, (top + 0.73) / 2, BZ - 0.02]);
+        const ribs = 3 + (pi === 1 ? 1 : 0);
+        for (let r = 1; r <= ribs; r++) {
+          const x = x0 + ((x1 - x0) * (r + (jit(pi * 7 + r) - 0.5) * 0.25)) / (ribs + 1);
+          k.box('lacquer', [0.022, top - 0.73, 0.022], [x, (top + 0.73) / 2, BZ + 0.012]);
+        }
+        k.box('lacquer', [x1 - x0, 0.022, 0.022], [xc, 0.73 + (top - 0.73) * (0.45 + jit(pi + 3) * 0.2), BZ + 0.012]);
+      });
+      // The bars of the cage below, never two the same distance apart.
+      let bx = -2.14;
+      for (let i = 0; bx < 2.2; i++) {
+        const nearPost = posts.some(([px]) => Math.abs(px - bx) < 0.12);
+        if (!nearPost) k.cyl('lacquer', 0.019, 0.021, 0.7 - 0.2, 8, [bx, 0.45, BZ]);
+        bx += 0.23 + jit(i + 20) * 0.1;
+      }
+      // The sides: a rail at the top and the foot, a bar or two between, and a low post at the front.
+      for (const s of [-1, 1]) {
+        const x = s * 2.3;
+        const mid = (BZ + 0.5) / 2;
+        k.box('lacquer', [0.06, 0.06, 0.5 - BZ], [x, 0.62, mid]);
+        k.box('lacquer', [0.055, 0.055, 0.5 - BZ], [x, 0.2, mid]);
+        for (const z of [-0.46, -0.06, 0.28]) k.cyl('lacquer', 0.019, 0.021, 0.45, 8, [x, 0.4, z + s * 0.02]);
+        k.cyl('lacquer', 0.058, 0.07, 0.62, 10, [x, 0.31, 0.5]);
+        k.ball('gold', 0.07, [x, 0.65, 0.5], [1, 0.9, 1], 8);
+        k.cone('gold', 0.045, 0.12, 8, [x, 0.77, 0.5]);
+      }
+      // Three paper lanterns on cords from the beam, each its own size.
+      const hung: [number, number][] = [[-1.5, 0.13], [0.05, 0.17], [1.55, 0.12]];
+      hung.forEach(([x, r], i) => {
+        const top = ridge(x) - 0.06;
+        k.in(`lantern${i}`, [x, top, BZ + 0.15]);
+        k.cyl('gold', 0.007, 0.007, 0.1, 4, [0, -0.05, 0]);
+        k.cyl('gold', r * 0.55, r * 0.55, 0.03, 10, [0, -0.115, 0]);
+        k.ball('lamp', r, [0, -0.115 - r * 1.05, 0], [1, 1.12, 1], 10);
+        k.cyl('gold', r * 0.5, r * 0.5, 0.03, 10, [0, -0.115 - r * 2.1, 0]);
+        k.cyl('gold', 0.01, 0.01, 0.16, 4, [0, -0.115 - r * 2.1 - 0.09, 0]);
+        k.ball('gold', 0.026, [0, -0.115 - r * 2.1 - 0.19, 0], [1, 1.4, 1], 6);
+        k.in('base');
+      });
+    },
+    tick(t, live) {
+      for (let i = 0; i < 3; i++) {
+        const l = live.layers[`lantern${i}`];
+        if (l) {
+          l.rotation.z = 0.1 * Math.sin(t * 1.1 + i * 2.3);
+          l.rotation.x = 0.05 * Math.sin(t * 0.8 + i * 1.4);
+        }
+      }
+    },
+  },
+
+  /*
+    The Jousting Field, Season 4 of the pass, Shield & Scale (11 Dec
+    2026): a pair of wooden stocks, kept comic and gentle. Nobody is in
+    them. A long beam of oak lies across the back of the pen between two
+    stout posts, six round holes bored along it and a lid on a hinge
+    that someone has left unlatched, one end propped up a hand's width,
+    a padlock hanging open from its hasp. A string of little navy, cream
+    and gold flags is hung between the posts, as at any fair. The deck is
+    boards laid across, no two the same width. A bucket of sponges stands
+    at the front corner, with one sponge on the deck and one perched on
+    the lid, and straw is trodden into the planks. The figures stand in
+    front of the beam, never in it.
+  */
+  woodenStocks: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      deck: { color: '#94744c', rough: 0.95 },
+      wood: { color: p.bars, rough: 0.85 },
+      iron: { color: '#454a54', metal: 0.5, rough: 0.5 },
+      gold: { color: '#c9a23d', rough: 0.4, metal: 0.4 },
+      cream: { color: '#efe6cf', rough: 0.8 },
+      navy: { color: '#26345f', rough: 0.8 },
+      dark: { color: '#241c15', rough: 1 },
+      straw: { color: '#d6b45e', rough: 1 },
+    }),
+    build(k) {
+      platform(k);
+      // The deck: boards laid across the pen, alternating tones, none the same width or length.
+      [-0.88, -0.65, -0.41, -0.17, 0.07, 0.31, 0.55, 0.79].forEach((z, i) => {
+        const len = PLATFORM_W - 0.06 - jit(i + 9) * 0.14;
+        k.box(i % 2 ? 'deck' : 'platform', [len, 0.03, 0.205 + jit(i + 3) * 0.03], [(jit(i + 20) - 0.5) * 0.1, 0.015, z]);
+      });
+      // Straw trodden into the boards, flat.
+      for (const [x, z, a] of [[-2.15, -0.5, 0.4], [2.1, 0.25, 1.9], [1.4, 0.75, 0.9], [-0.95, 0.62, 2.6]] as const) {
+        for (let i = 0; i < 3; i++) k.box('straw', [0.22, 0.012, 0.016], [x + i * 0.03, 0.036, z + i * 0.024], [0, a + i * 0.5, 0]);
+      }
+      const BZ = -0.84;
+      // The two posts: stout, with an iron band round each at three heights, a cap and a gold ball.
+      for (const s of [-1, 1]) {
+        k.box('wood', [0.34, 0.16, 0.34], [s * 2.3, 0.08, BZ]);
+        k.box('wood', [0.26, 0.98, 0.26], [s * 2.3, 0.6, BZ]);
+        for (const y of [0.3, 0.62, 0.95]) k.box('iron', [0.285, 0.05, 0.285], [s * 2.3, y, BZ]);
+        k.box('wood', [0.32, 0.05, 0.32], [s * 2.3, 1.115, BZ]);
+        k.ball('gold', 0.065, [s * 2.3, 1.19, BZ], [1, 1, 1], 8);
+      }
+      // The fixed beam, and the holes bored along it, dark rings seen from the front.
+      k.box('wood', [4.34, 0.24, 0.22], [0, 0.56, BZ]);
+      for (const x of [-1.8, -1.08, -0.36, 0.36, 1.08, 1.8]) {
+        k.cyl('dark', 0.085, 0.085, 0.228, 12, [x, 0.68, BZ], [PI / 2, 0, 0]);
+      }
+      k.box('iron', [0.07, 0.26, 0.24], [-2.06, 0.56, BZ]);
+      k.box('iron', [0.07, 0.26, 0.24], [2.06, 0.56, BZ]);
+      // The lid, hinged at the right-hand post and propped open a hand's width at the other end.
+      k.in('lid', [2.17, 0.68, BZ], [0, 0, -0.035]);
+      k.box('wood', [4.34, 0.24, 0.22], [-2.17, 0.12, 0]);
+      k.box('iron', [0.07, 0.26, 0.24], [-0.11, 0.12, 0]);
+      k.box('iron', [0.55, 0.05, 0.235], [-0.3, 0.12, 0]);
+      k.box('iron', [0.07, 0.26, 0.24], [-4.23, 0.12, 0]);
+      // The hasp at the free end, and the padlock hanging open from it.
+      k.box('iron', [0.1, 0.09, 0.05], [-4.23, 0.06, 0.135]);
+      k.ring('iron', 0.032, 0.008, [-4.23, -0.02, 0.15], [0, 0, 0], PI * 2, 8);
+      k.box('iron', [0.075, 0.095, 0.045], [-4.23, -0.1, 0.15]);
+      // A sponge perched on the lid.
+      k.ball('straw', 0.07, [-3.3, 0.29, 0.0], [1.35, 0.8, 1.05], 8);
+      k.in('base');
+      // The bunting: a string from post to post, a little in front of the beam, a flag every hand's width.
+      const sag = (x: number) => 1.1 - 0.17 * (1 - (x / 2.3) * (x / 2.3));
+      k.tube('dark', [-2.3, -1.15, 0, 1.15, 2.3].map((x) => [x, sag(x), BZ + 0.2] as [number, number, number]), 0.006, 14);
+      const flags = ['navy', 'cream', 'gold', 'cream', 'navy', 'gold', 'cream', 'navy', 'gold', 'navy', 'cream'];
+      flags.forEach((mat, i) => {
+        const x = -2.0 + i * 0.4 + (jit(i + 50) - 0.5) * 0.06;
+        k.cone(mat, 0.09, 0.15, 3, [x, sag(x) - 0.085, BZ + 0.2], [PI, jit(i + 70) * 0.5, 0], [1, 1, 0.14]);
+      });
+      // The bucket of sponges at the front left corner, a quill standing in it.
+      k.cyl('wood', 0.145, 0.115, 0.2, 10, [-2.08, 0.13, 0.58]);
+      k.cyl('iron', 0.15, 0.15, 0.02, 10, [-2.08, 0.19, 0.58]);
+      k.cyl('iron', 0.123, 0.123, 0.02, 10, [-2.08, 0.07, 0.58]);
+      k.ball('straw', 0.085, [-2.12, 0.245, 0.56], [1.1, 0.85, 1], 8);
+      k.ball('straw', 0.075, [-2.03, 0.255, 0.62], [1, 0.9, 1.1], 8);
+      k.cyl('cream', 0.006, 0.006, 0.34, 4, [-2.05, 0.4, 0.55], [0.22, 0, -0.15]);
+      k.ball('cream', 0.03, [-2.0, 0.55, 0.52], [0.5, 2.2, 0.25], 6, [0.22, 0, -0.15]);
+      // One sponge on the boards beside it.
+      k.ball('straw', 0.07, [-1.78, 0.05, 0.74], [1.4, 0.7, 1.1], 8);
     },
   },
 };

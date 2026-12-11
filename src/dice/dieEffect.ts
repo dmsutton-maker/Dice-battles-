@@ -10,6 +10,9 @@ import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
 import { DiceThunder } from './diceThunder';
 import { DiceButterfly } from './diceButterfly';
+import { DiceBamboo } from './diceBamboo';
+import { DiceRaindrop } from './diceRaindrop';
+import { DiceLotus } from './diceLotus';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -68,6 +71,9 @@ export type DieEffectId =
   | 'gingerbread' | 'snowglobe'
   | 'thunder'
   | 'butterfly'
+  | 'bamboo'
+  | 'raindrop'
+  | 'lotus'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -91,5 +97,11 @@ export function createDieEffect(
   if (id === 'thunder') return new DiceThunder(dice);
   // Wind & Wings (11 Dec 2026): wing dust, and two butterflies that fly off where it lands.
   if (id === 'butterfly') return new DiceButterfly(dice);
+  // Bamboo & Blossom (11 Dec 2026): leaves that spin off, and a ring of them where it comes to rest.
+  if (id === 'bamboo') return new DiceBamboo(dice, moat);
+  // Rumble & Rain (11 Dec 2026): a spray of drops, and ripples on the floor where it lands.
+  if (id === 'raindrop') return new DiceRaindrop(dice, moat);
+  // Bamboo & Blossom (11 Dec 2026): petals that drift off, and a lotus that blooms on the floor where it lands.
+  if (id === 'lotus') return new DiceLotus(dice, moat);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

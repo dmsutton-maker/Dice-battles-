@@ -738,8 +738,13 @@ suite('thunder dice · the effect', () => {
       assert(Math.hypot(x, z) > HALF * 1.1, 'a puff is born under the die, or on it');
       assert(y < HALF * 0.6, 'a puff is born up the side of the die, in front of its colours');
     }
-    // SMALL: the whole cloud starts within a die's width of the die.
-    for (const [x, , z] of dark) assert(Math.hypot(x, z) < HALF * 1.3 + T.puffSize * 0.2 + 1e-6, 'a puff is born far from the die');
+    // SMALL: the whole cloud starts within a die's width of the die. The
+    // puffs have had one frame to drift out by the time they are read
+    // (they leave at 0.62 a second at the most), so that much is allowed:
+    // without it the very edge of the random spread failed one run in
+    // twelve.
+    const drift = 0.62 * FRAME * 1.5;
+    for (const [x, , z] of dark) assert(Math.hypot(x, z) < HALF * 1.3 + T.puffSize * 0.2 + drift, 'a puff is born far from the die');
     assert(T.puffSize <= 0.65 && BILLOWS <= 14, 'the cloud is not small');
     // While the cloud is out, and once the die is at rest, nothing may
     // sit over the face that is the roll; and coming to rest sheds

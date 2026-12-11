@@ -50,6 +50,8 @@ export type JailKind =
   | 'lobsterPot'    // lighthouse point: a giant lobster pot on a rock, bent hoops and netting, a float on a line
   | 'vineCage'      // rainforest falls: living vines woven over a mossy slab between two buttress roots, a bloom or two, a loop swinging
   | 'groveCage'     // panda grove: a lattice of crossed green bamboo tied with dark rope, a thatched ridge along its top, a bamboo wind chime swinging
+  | 'lanternCage'   // lotus pond: a barrel-vaulted cage of red lacquer ribs on a pier, glowing paper between them, lanterns and tassels swinging
+  | 'woodenStocks'  // jousting field: a wooden stocks frame across the back, bunting strung between its posts, a bucket of sponges
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -89,4 +91,6 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   lighthouse: 'lobsterPot',
   rainforest: 'vineCage',
   pandagrove: 'groveCage',
+  lotuspond: 'lanternCage',
+  joust: 'woodenStocks',
 };

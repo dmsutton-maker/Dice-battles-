@@ -18,6 +18,8 @@ import { LighthouseLife } from './lighthouseLife';
 import { ButterflyLife } from './butterflyLife';
 import { RainforestLife } from './rainforestLife';
 import { PandaLife } from './pandaLife';
+import { JoustLife } from './joustLife';
+import { LotusLife } from './lotusLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1587,6 +1589,9 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'ironGlass' && <ButterflyLife />}
       {/* Bamboo & Blossom (11 Dec 2026): two pandas munching bamboo, a cub tumbling between them, falling leaves and mist at Panda Grove. */}
       {theme.structure === 'bambooFence' && <PandaLife />}
+      {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
+      {theme.structure === 'listsFence' && <JoustLife />}
+      {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );
 }

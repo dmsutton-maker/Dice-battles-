@@ -450,6 +450,11 @@ const RUNS: Run[] = ([
 
 /** How far a log's top stands above the top of the wall it is the top course of. */
 const LOG_PROUD = 0.2;
+/**
+ * The sawn log set on each near corner post: nearly as wide as the post's
+ * 0.75 square cap (so no bare lime shows round it) and never wider.
+ */
+export const NEAR_LOG_R = 0.37;
 
 /**
  * Rainforest Falls' wall: big fallen logs laid end to end round the
@@ -477,6 +482,11 @@ export function LogWall() {
       const at = (s: number, o: number, y: number): V3 => [run.ax + run.tx * s + run.nx * o, y, run.az + run.tz * s + run.nz * o];
       let s = 0.02;
       let k = 0;
+      // The far wall is two logs long and the least wet of the four: it is
+      // given a little more moss, a stub on each log and a fern in its joint,
+      // or it looks unfinished next to the long walls it joins (the audit saw
+      // it dip to 7 against 126).
+      const far = run.id === 2;
       while (s < run.len - 0.05) {
         const seed = run.id * 100 + k * 7.13;
         let len = 1.35 + jit(seed, 1) * 1.5;
@@ -517,7 +527,7 @@ export function LogWall() {
           const across = off + (jit(seed + i, 8) - 0.5) * 0.18;
           const p = at(along, across, y + r * 0.9);
           const wet = Math.max(0, 1 - Math.hypot(p[0] + OUT_X, p[2] + OUT_Z) / 8);
-          if (jit(seed + i, 9) > 0.4 + wet * 0.55) continue;
+          if (jit(seed + i, 9) > 0.4 + wet * 0.55 + (far ? 0.3 : 0)) continue;
           const tone = Math.floor(jit(seed + i, 14) * MOSS.length);
           const lumps = 3 + Math.floor(jit(seed + i, 10) * 2.5);
           for (let m = 0; m < lumps; m++) {
@@ -532,7 +542,7 @@ export function LogWall() {
           }
         }
         // A sawn branch stub or two, standing up out of the log.
-        const nStubs = jit(seed, 15) > 0.45 ? (jit(seed, 16) > 0.6 ? 2 : 1) : 0;
+        const nStubs = far ? 1 + (jit(seed, 16) > 0.5 ? 1 : 0) : jit(seed, 15) > 0.45 ? (jit(seed, 16) > 0.6 ? 2 : 1) : 0;
         for (let i = 0; i < nStubs; i++) {
           const along = s + len * (0.22 + 0.5 * jit(seed + i * 3, 17));
           const o = off + (jit(seed + i, 18) - 0.5) * 0.16;
@@ -557,7 +567,7 @@ export function LogWall() {
           }
         }
         // A fern in the joint at the far end of this log, now and then.
-        if (jit(seed, 27) > 0.62 && s + len < run.len - 0.4) {
+        if (jit(seed, 27) > (far ? 0.05 : 0.62) && s + len < run.len - 0.4) {
           for (let i = 0; i < 4; i++) {
             const a = (i / 4) * Math.PI * 2 + jit(seed, 28) * 3;
             sprigs.push({
@@ -573,10 +583,13 @@ export function LogWall() {
       }
     }
     // The two near corners are plain capped posts (ThemedArena draws them
-    // for every board). Here each gets the sawn end of an upright log set
-    // on its cap, low and no wider than the post: rings, not a roof.
+    // for every board): a square cap 0.75 across, in the wall's lime. Each
+    // gets the sawn end of an upright log set on it, low and no wider than
+    // the post: rings, not a roof. A round log cannot fill a square, so the
+    // four corners it leaves bare are grown over with moss, and no lime
+    // square shows round it.
     for (const sx of [-1, 1]) {
-      const r = 0.3;
+      const r = NEAR_LOG_R;
       const high = 0.13;
       const y = wallHeight + 0.25;
       logs.push({ position: [sx * OUT_X, y + high / 2, OUT_Z], scale: [r, high, r], color: BARK[sx > 0 ? 1 : 3] });
@@ -589,6 +602,30 @@ export function LogWall() {
           scale: [0.08 - m * 0.012, 0.035, 0.065],
           color: MOSS[(m + (sx > 0 ? 1 : 0)) % MOSS.length],
         });
+      }
+      // The four corners of the cap: a cushion of two lumps in each, run over the edge.
+      let k = 0;
+      for (const cx of [-1, 1]) {
+        for (const cz of [-1, 1]) {
+          const seed = 500 + (sx + 1) * 20 + k * 7;
+          const bigR = 0.095 + jit(seed, 1) * 0.03;
+          const ax = sx * OUT_X + cx * (0.305 + jit(seed, 2) * 0.03);
+          const az = OUT_Z + cz * (0.305 + jit(seed, 3) * 0.03);
+          const top = y + 0.012;
+          moss.push({
+            position: [ax, top + 0.01, az],
+            rotation: [0, jit(seed, 4) * 3, 0],
+            scale: [bigR * 1.25, 0.05 + jit(seed, 5) * 0.02, bigR],
+            color: MOSS[Math.floor(jit(seed, 6) * 3)],
+          });
+          moss.push({
+            position: [ax - cx * 0.05, top + 0.035, az - cz * 0.04],
+            rotation: [0, jit(seed, 7) * 3, 0],
+            scale: [bigR * 0.7, 0.035, bigR * 0.6],
+            color: MOSS[1 + Math.floor(jit(seed, 8) * 3)],
+          });
+          k++;
+        }
       }
     }
     return { logs, ends, collars, moss, stubs, tops, fungus, sprigs };
@@ -875,7 +912,11 @@ export function StiltHut({ theme }: { theme: ArenaTheme }) {
     return fuse(parts);
   }, [thatch, post]);
   return (
-    <mesh geometry={geo} position={[0, 1.38, 0]}>
+    // Drawn 0.86 as wide as it was designed: the corner post beside it is a
+    // 0.75 square, and the hut's near edge is to stop short of it as far as
+    // a hut on a post this close can (and the far edge of the thatch is not
+    // cut by the frame of a phone, which is as wide as this board is).
+    <mesh geometry={geo} position={[0, 1.38, 0]} scale={[0.86, 1, 1]}>
       <meshStandardMaterial vertexColors roughness={0.95} side={THREE.DoubleSide} />
     </mesh>
   );

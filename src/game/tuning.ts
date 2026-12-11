@@ -631,6 +631,119 @@ export const TUNING = {
     farewell: 8,
   },
   /**
+   * The Bamboo dice (diceBamboo.ts), the level 12 Gold die of the season
+   * "Bamboo & Blossom", 11 Dec 2026: a few bamboo leaves spinning off
+   * behind a tumbling die, a handful kicked up where one lands, and a
+   * ring of leaves that settles round one where it comes to rest. Looks
+   * only, like the rest.
+   */
+  bamboo: {
+    /** Leaves there are to draw with, for both dice together: a fixed handful, the oldest used again. */
+    leaves: 44,
+    /** The length of a leaf, in world units (a die is 0.9 across). */
+    leafLength: 0.5,
+    /** Leaves a second spinning off a die tumbling at full speed. */
+    shedRate: 7,
+    /** The speed, in world units a second, at which a die sheds its full share of leaves; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a leaf that has spun off stays in the air before it has faded. */
+    shedSeconds: 0.85,
+    /** A die with its middle this near to where it lies at rest sheds low, from its trailing flank, so no leaf is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Leaves kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Leaves in the ring that settles round a die where it comes to rest. */
+    ringCount: 8,
+    /** How far out the ring lies, nearest and furthest, in die halves from the middle of the die. */
+    ringNear: 1.65,
+    ringFar: 2.15,
+    /** Seconds a leaf takes to come down into the ring. */
+    ringSettle: 0.55,
+    /** Seconds the ring lies there, and seconds it takes to fade. */
+    ringHold: 1.9,
+    ringFade: 0.6,
+    /** Leaves left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
+   * The Raindrop dice (diceRaindrop.ts), the free-row die of the season
+   * "Rumble & Rain", 11 Dec 2026: a fine spray of drops flicked off a
+   * tumbling die, and where one lands a ring of ripples that spreads out
+   * on the floor, a crown of small drops thrown out low, and two big
+   * drops that bounce up. Looks only, like the rest.
+   */
+  raindrop: {
+    particles: 460,
+    /** Drops a second flicked off a tumbling die at full speed. */
+    sprayRate: 76,
+    /** The speed, in world units a second, at which a die sheds its full share of spray; slower, less. */
+    sprayFullSpeed: 2.5,
+    /** How hard a drop is flicked out from the shell, in world units a second. */
+    sprayKick: 2.7,
+    /** A die with its middle this near to the floor sheds only from round its flanks, low, so no spray is above its top. */
+    sprayLow: 0.4,
+    /** The longest a drop of spray lasts, in seconds; it is gone sooner if it reaches the floor. */
+    sprayLife: 0.55,
+    /** Seconds for spray to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    sprayClear: 0.07,
+    /** Rings of ripples that spread from where a die lands, one after another. */
+    ripples: 3,
+    /** Seconds between one ring leaving and the next. */
+    rippleBeat: 0.13,
+    /** Seconds a ring takes to spread and fade. */
+    rippleSeconds: 0.9,
+    /** How far a ring spreads, in world units from the middle of the die (a die is 0.9 across). */
+    rippleReach: 1.6,
+    /** The rings that can be on the floor at once: three for each of two dice, and room for the small ones where a hop comes down. */
+    rings: 10,
+    /** Drops in the crown thrown out low round a die where it lands. */
+    crown: 12,
+    /** Big drops that bounce up off the floor where a die lands. */
+    hops: 2,
+    /** How fast a big drop leaves the floor, up, in world units a second. */
+    hopSpeed: 2.5,
+    /** How big a big drop is, in world units across. */
+    hopSize: 0.23,
+    /** Gravity on a drop, in world units a second a second. */
+    gravity: 9,
+    /** Drops thrown up when a die goes under. */
+    farewell: 8,
+  },
+  /**
+   * The Lotus dice (diceLotus.ts), "Bamboo & Blossom", 11 Dec 2026: a
+   * few petals drifting off a tumbling die, and where it lands a lotus
+   * that blooms open on the floor beside it, lies there and fades. Looks
+   * only.
+   */
+  lotus: {
+    /** Petals there are to drift with, for both dice together: a fixed handful, the oldest used again. */
+    petals: 30,
+    /** The length of a drifting petal, in world units (a die is 0.9 across). */
+    petalLength: 0.38,
+    /** Petals a second drifting off a die tumbling at full speed. */
+    shedRate: 9,
+    /** The speed, in world units a second, at which a die sheds its full share of petals; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a petal that has drifted off stays in the air before it has faded. */
+    shedSeconds: 1.5,
+    /** A die with its middle this near to where it lies at rest sheds low, so no petal is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Petals kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Flowers that can be out at once for each die. */
+    blooms: 2,
+    /** The length of the biggest petal of a flower, in world units: the flower is about twice this across. */
+    bloomLength: 0.46,
+    /** Seconds a flower takes to open, seconds it lies open, and seconds it takes to fade. */
+    bloomOpen: 0.5,
+    bloomHold: 1.7,
+    bloomFade: 0.7,
+    /** A flower this near to a die that has come to rest is the one beside it: no other is opened. */
+    bloomKeep: 1.5,
+    /** Petals left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

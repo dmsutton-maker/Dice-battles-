@@ -4,7 +4,8 @@ import { assert, assertEqual, note, suite, test } from './harness';
 import { ARENAS } from '../src/arena/arenas';
 import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { buildMound, buildPit, isWaterPit, MOUND_FOOT } from '../src/arena/hazardShapes';
-import { DROPS, MIST, RAIN_SLANT, RAIN_TOP, rainHome } from '../src/arena/rainforestLife';
+import { DROPS, FROG_LIME, MIST, PAD_COLORS, PAD_RIM, RAIN_SLANT, RAIN_TOP, rainHome } from '../src/arena/rainforestLife';
+import { NEAR_LOG_R } from '../src/arena/rainforestBoard';
 import {
   BOUGH,
   BUTTERFLIES,
@@ -141,6 +142,20 @@ suite(`${WHAT.name} · a pass battlefield with a kit of its own`, () => {
     const board = code(WHAT.boardFile);
     assert(/for \(const run of RUNS\)/.test(board), 'the logs are no longer laid by walking all four walls');
     assert(/parent\.position\.x < 0/.test(board), 'the corner no longer asks which side it is on: the two stumps would be twins');
+  });
+});
+
+suite(`${WHAT.name} · the corners`, () => {
+  test('the log on each near corner post covers the post, and is no wider than it', () => {
+    // The post's cap is a square wallThickness + 0.25 across (ThemedArena's NearCornerPost). A round
+    // log on it leaves four corners bare, and they were a flat lime tile that read as a coin on a box.
+    const cap = wallThickness + 0.25;
+    assert(NEAR_LOG_R * 2 <= cap + 0.001, 'the log is wider than the post it stands on');
+    assert(NEAR_LOG_R * 2 >= cap - 0.03, 'the log leaves a bare strip of the cap round it');
+    const board = readFileSync(WHAT.boardFile, 'utf8');
+    assert(/const r = NEAR_LOG_R;/.test(board), 'the near-corner log is not drawn at the size the test checks');
+    // And the cap's four corners are grown over: a cushion of moss at each, on each of the two posts.
+    assert(/The four corners of the cap/.test(board), 'nothing grows over the corners the round log leaves bare');
   });
 });
 
@@ -438,6 +453,25 @@ suite(`${WHAT.name} · the life`, () => {
       note(`${WHAT.name}, ${label}: the frogs reach ${(r * 100).toFixed(0)}% of the way to the frame's edge`);
       assert(r <= 0.97, `${label}: a frog hops out of the frame`);
     }
+  });
+
+  test('a frog can be told from the pad it sits on, and one of them is out in the open', () => {
+    // A lime frog on a pale green pad, behind a green lattice, was a smudge (review, 11 Dec 2026).
+    const lightness = (hex: string) => {
+      const hsl = { h: 0, s: 0, l: 0 };
+      return new THREE.Color(hex).getHSL(hsl).l;
+    };
+    const frog = lightness(FROG_LIME);
+    for (const pad of [...PAD_COLORS, PAD_RIM]) {
+      assert(frog - lightness(pad) >= 0.2, `a frog (${FROG_LIME}) is too near the lightness of a pad (${pad})`);
+    }
+    assert(FROG_SCALE >= 1.9, 'the frogs are too small to be told from the leaves at the size of a phone');
+    // The bay beside the jail's right end is clear of the jail's vines: a whole round of pads out there.
+    const bay = FROGS.filter((f) => f.pads.every((p) => LILY_PADS[p][0] >= 2.9));
+    assert(bay.length >= 1, 'no frog lives out in the bay where the camera sees it plainly');
+    // And what stands at the water's edge does not stand over it: no rushes on the bay's near bank.
+    const life = readFileSync(WHAT.lifeFile, 'utf8');
+    assert(!/\[3\.2, -7\.0, 1\.1\]/.test(life), 'a clump of rushes is back on the near bank of the bay, over the frog');
   });
 
   test('the butterflies rest beside a plant and never fly over the tray', () => {

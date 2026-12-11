@@ -20,7 +20,7 @@ import type { ArenaTheme } from './themeData';
   above first. A bamboo cane seen from above is its cut end, a pale ring
   round a dark hollow, so every post has one. A fence is three lines:
   the tops of the poles on its two faces and the rail lashed along the
-  middle, with a dark knot of rope at every post. A clump of bamboo is
+  middle, with a band of hemp at every post. A clump of bamboo is
   its leaves, in fans, with the canes leaning out from under them.
 
   Nothing is on a grid. Every pole has its own height, thickness and
@@ -50,6 +50,8 @@ export type V3 = [number, number, number];
 const CANE = ['#8fb055', '#7fa24a', '#9cba60', '#a6b85e', '#86a850', '#b3b864'];
 const GOLD = ['#d3bf7c', '#c9b46e', '#dcc98a'];
 const ROPE = '#3b2f26';
+/** The rope that ties the fence: weathered hemp, a middling brown, so it sits on the gold bamboo as a band and not as a hole. */
+const HEMP = '#7a6646';
 const THATCH = ['#c9a85a', '#b0903f', '#dcc07a'];
 const LEAF = ['#5f9a40', '#4f8a38', '#77ab4c', '#8cb858', '#6aa046', '#a3c268'];
 
@@ -143,8 +145,8 @@ export function caneGeometry(joints: readonly number[], sides: number, hollow: b
   add(1, 1, 1);
   if (hollow) {
     add(0.64, 1, 1.5);
-    add(0.6, 0.93, 0.2);
-    add(0.001, 0.93, 0.14);
+    add(0.6, 0.93, 0.36);
+    add(0.001, 0.93, 0.26);
   } else {
     add(0.001, 1, 1.4);
   }
@@ -239,14 +241,14 @@ const on = (run: Run, s: number, o: number, y: number): V3 => [run.ax + run.tx *
 
 /**
  * Where the posts stand, measured along each wall. Set out by hand: the
- * two long walls are not copies of each other, and no two gaps on a
- * wall are the same.
+ * two long walls are not copies of each other, and the gaps along a
+ * wall are never all alike.
  */
 const POSTS: readonly (readonly number[])[] = [
   [1.38, 2.92, 4.36, 5.88, 7.32, 8.86],
   [1.52, 2.84, 4.52, 5.76, 7.46, 8.7],
-  [0.86, 2.36, 3.82],
-  [0.8, 2.24, 3.74],
+  [0.74, 2.52, 3.66],
+  [0.62, 2.06, 3.38],
 ];
 /** How far out from the middle of the wall top the posts stand, and the top rail lies. */
 const POST_OUT = 0.07;
@@ -259,115 +261,119 @@ const HAT_POST: readonly [number, number] = [0, 4];
  * wall, each cut off at its own height; stout gold posts between them;
  * a rail of gold cane lashed along the top in lengths that overlap and
  * are bound where they do; a lighter rail from post to post beside it;
- * and at every post two turns of dark rope, a crossed lashing over the
- * rail and the two loose ends of the knot.
+ * and at every post a turn of hemp under the cap and another round the
+ * rail. (The first version had two turns of dark rope and a crossed
+ * lashing with its loose ends out: from above, every post read as a
+ * beetle. Hemp is a middling brown and nothing sticks out of it.)
  *
  * The poles on the inner faces stand two centimetres proud of the wall
  * the dice bounce off, no more. Everything else is on the wall top or
  * outside it.
  */
+export function fencePlacements() {
+  const screen: Placement[] = [];
+  const thick: Placement[] = [];
+  const rings: Placement[] = [];
+  const cords: Placement[] = [];
+  const lying = (run: Run): V3 => [0, Math.atan2(-run.tz, run.tx), -Math.PI / 2];
+  const around = (run: Run): V3 => [0, Math.atan2(run.tx, run.tz), 0];
+
+  for (const run of RUNS) {
+    const seed = run.id * 100 + 3;
+    // The screens: the inner face, then the outer.
+    for (const face of [-1, 1]) {
+      const inner = face < 0;
+      const from = run.long ? (inner ? wallThickness : 0) : inner ? 0 : -wallThickness;
+      const to = run.len - from;
+      const n = Math.round((to - from) / 0.135);
+      for (let k = 0; k < n; k++) {
+        const q = seed + face * 31 + k * 1.37;
+        const s = from + ((k + 0.5 + (jit(q, 1) - 0.5) * 0.3) * (to - from)) / n;
+        const r = 0.05 + jit(q, 2) * 0.012;
+        // One in twenty has been cut short, or has split and gone.
+        const top = jit(q, 3) > 0.95 ? WH - 0.03 : WH + (inner ? 0.05 + jit(q, 4) * 0.14 : 0.03 + jit(q, 4) * 0.11);
+        screen.push({
+          position: on(run, s, face * (wallThickness / 2 - 0.032), 0),
+          rotation: [(jit(q, 5) - 0.5) * 0.02, jit(q, 6) * 6, (jit(q, 7) - 0.5) * 0.02],
+          scale: [r, top, r],
+          color: CANE[Math.floor(jit(q, 8) * CANE.length)],
+        });
+      }
+    }
+
+    // The top rail, in lengths, each lying a little over the end of the last and bound to it.
+    let s = run.long ? 0.04 : -0.14;
+    const end = run.long ? run.len - 0.04 : run.len + 0.14;
+    for (let k = 0; s < end - 0.1; k++) {
+      const q = seed + 500 + k * 3.1;
+      let len = 1.7 + jit(q, 1) * 0.95;
+      if (end - s - len < 1.1) len = end - s;
+      const up = WH + 0.088 + (k % 2) * 0.014;
+      thick.push({
+        position: on(run, s - (k ? 0.16 : 0), RAIL_OUT + (k % 2 ? 0.012 : -0.008), up),
+        rotation: lying(run),
+        scale: [0.068 + jit(q, 2) * 0.008, len + (k ? 0.16 : 0), 0.068 + jit(q, 2) * 0.008],
+        color: GOLD[Math.floor(jit(q, 3) * GOLD.length)],
+      });
+      if (k) rings.push({ position: on(run, s - 0.08, RAIL_OUT, WH + 0.095), rotation: around(run), scale: 0.094, color: HEMP });
+      s += len;
+    }
+
+    // The posts, the lashing at each, and the light rail from post to post.
+    const posts = POSTS[run.id];
+    posts.forEach((ps, i) => {
+      const q = seed + 900 + i * 5.3;
+      const top = WH + 0.33 + jit(q, 1) * 0.13;
+      thick.push({
+        position: on(run, ps, POST_OUT, WH - 0.3),
+        rotation: [0, jit(q, 2) * 6, 0],
+        scale: [0.1, top - WH + 0.3, 0.1],
+        color: GOLD[Math.floor(jit(q, 3) * GOLD.length)],
+      });
+      // One turn of hemp snug round the post under its cap, and one round the rail where it meets it.
+      // Hemp, not the dark rope: from above a dark ring round a pale cap reads as a shell, and loose
+      // ends sticking out of it as legs. The loose ends are left off for the same reason.
+      rings.push({ position: on(run, ps, POST_OUT, WH + 0.125), rotation: [Math.PI / 2, 0, 0], scale: 0.107, color: HEMP });
+      rings.push({ position: on(run, ps + 0.02, RAIL_OUT, WH + 0.095), rotation: around(run), scale: 0.09, color: HEMP });
+      const next = i + 1 < posts.length ? posts[i + 1] : run.long ? run.len - 0.3 : run.len + 0.2;
+      const start = ps + 0.1;
+      thick.push({
+        position: on(run, start, POST_OUT + 0.01, WH + 0.052),
+        rotation: lying(run),
+        scale: [0.05, next - 0.1 - start, 0.05],
+        color: CANE[(i + run.id) % CANE.length],
+      });
+      if (i === 0) {
+        const first = run.long ? 0.3 : -0.2;
+        thick.push({ position: on(run, first, POST_OUT + 0.01, WH + 0.052), rotation: lying(run), scale: [0.05, ps - 0.1 - first, 0.05], color: CANE[run.id + 2] });
+      }
+    });
+  }
+
+  // The two near corners: a bamboo pole up each corner of the post, the
+  // cap covered with split canes and tied down across the middle.
+  for (const side of [-1, 1]) {
+    const cx = side * CX;
+    const capTop = WH + 0.25;
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const q = side * 17 + dx * 3 + dz * 5;
+      thick.push({ position: [cx + dx * 0.4, GROUND, CZ + dz * 0.4], rotation: [0, jit(q, 1) * 6, 0], scale: [0.062, capTop + 0.1 + jit(q, 2) * 0.1 - GROUND, 0.062], color: CANE[Math.floor(jit(q, 3) * 3)] });
+      rings.push({ position: [cx + dx * 0.4, capTop - 0.06, CZ + dz * 0.4], rotation: [Math.PI / 2, 0, 0], scale: 0.078, color: HEMP });
+    }
+    for (let i = 0; i < 5; i++) {
+      const z = CZ + (i - 2) * 0.142;
+      thick.push({ position: [cx - 0.36, capTop + 0.012, z], rotation: [0, 0, -Math.PI / 2], scale: [0.068, 0.72, 0.068], color: i % 2 ? GOLD[0] : GOLD[2] });
+    }
+    cords.push(strut([cx + side * 0.06, capTop + 0.075, CZ - 0.37], [cx + side * 0.06, capTop + 0.075, CZ + 0.37], 0.02, HEMP));
+  }
+  return { screen, thick, rings, cords };
+}
+
+/** The fence, drawn: what `fencePlacements` works out, as four instanced meshes, and the things hung on it. */
 export function BambooFence() {
   const pole = useBuilt(() => caneGeometry([0.37, 0.71], 5, false));
   const stout = useBuilt(() => caneGeometry([0.2, 0.5, 0.8], 8, true));
-  const { screen, thick, rings, cords } = useMemo(() => {
-    const screen: Placement[] = [];
-    const thick: Placement[] = [];
-    const rings: Placement[] = [];
-    const cords: Placement[] = [];
-    const lying = (run: Run): V3 => [0, Math.atan2(-run.tz, run.tx), -Math.PI / 2];
-    const around = (run: Run): V3 => [0, Math.atan2(run.tx, run.tz), 0];
-
-    for (const run of RUNS) {
-      const seed = run.id * 100 + 3;
-      // The screens: the inner face, then the outer.
-      for (const face of [-1, 1]) {
-        const inner = face < 0;
-        const from = run.long ? (inner ? wallThickness : 0) : inner ? 0 : -wallThickness;
-        const to = run.len - from;
-        const n = Math.round((to - from) / 0.135);
-        for (let k = 0; k < n; k++) {
-          const q = seed + face * 31 + k * 1.37;
-          const s = from + ((k + 0.5 + (jit(q, 1) - 0.5) * 0.3) * (to - from)) / n;
-          const r = 0.05 + jit(q, 2) * 0.012;
-          // One in twenty has been cut short, or has split and gone.
-          const top = jit(q, 3) > 0.95 ? WH - 0.03 : WH + (inner ? 0.05 + jit(q, 4) * 0.14 : 0.03 + jit(q, 4) * 0.11);
-          screen.push({
-            position: on(run, s, face * (wallThickness / 2 - 0.032), 0),
-            rotation: [(jit(q, 5) - 0.5) * 0.02, jit(q, 6) * 6, (jit(q, 7) - 0.5) * 0.02],
-            scale: [r, top, r],
-            color: CANE[Math.floor(jit(q, 8) * CANE.length)],
-          });
-        }
-      }
-
-      // The top rail, in lengths, each lying a little over the end of the last and bound to it.
-      let s = run.long ? 0.04 : -0.14;
-      const end = run.long ? run.len - 0.04 : run.len + 0.14;
-      for (let k = 0; s < end - 0.1; k++) {
-        const q = seed + 500 + k * 3.1;
-        let len = 1.7 + jit(q, 1) * 0.95;
-        if (end - s - len < 1.1) len = end - s;
-        const up = WH + 0.088 + (k % 2) * 0.014;
-        thick.push({
-          position: on(run, s - (k ? 0.16 : 0), RAIL_OUT + (k % 2 ? 0.012 : -0.008), up),
-          rotation: lying(run),
-          scale: [0.068 + jit(q, 2) * 0.008, len + (k ? 0.16 : 0), 0.068 + jit(q, 2) * 0.008],
-          color: GOLD[Math.floor(jit(q, 3) * GOLD.length)],
-        });
-        if (k) rings.push({ position: on(run, s - 0.08, RAIL_OUT, WH + 0.095), rotation: around(run), scale: 0.094, color: ROPE });
-        s += len;
-      }
-
-      // The posts, the lashing at each, and the light rail from post to post.
-      const posts = POSTS[run.id];
-      posts.forEach((ps, i) => {
-        const q = seed + 900 + i * 5.3;
-        const top = WH + 0.33 + jit(q, 1) * 0.13;
-        thick.push({
-          position: on(run, ps, POST_OUT, WH - 0.3),
-          rotation: [0, jit(q, 2) * 6, 0],
-          scale: [0.1, top - WH + 0.3, 0.1],
-          color: GOLD[Math.floor(jit(q, 3) * GOLD.length)],
-        });
-        for (const y of [0.135, 0.19]) rings.push({ position: on(run, ps, POST_OUT, WH + y), rotation: [Math.PI / 2, 0, 0], scale: 0.121, color: ROPE });
-        rings.push({ position: on(run, ps + 0.02, RAIL_OUT, WH + 0.095), rotation: around(run), scale: 0.09, color: ROPE });
-        // The lashing crosses over the rail to the post.
-        for (const d of [-1, 1]) {
-          cords.push(strut(on(run, ps - d * 0.085, RAIL_OUT - 0.05, WH + 0.12), on(run, ps + d * 0.06, POST_OUT - 0.04, WH + 0.2), 0.015, ROPE));
-        }
-        const next = i + 1 < posts.length ? posts[i + 1] : run.long ? run.len - 0.3 : run.len + 0.2;
-        const start = ps + 0.1;
-        thick.push({
-          position: on(run, start, POST_OUT + 0.01, WH + 0.052),
-          rotation: lying(run),
-          scale: [0.05, next - 0.1 - start, 0.05],
-          color: CANE[(i + run.id) % CANE.length],
-        });
-        if (i === 0) {
-          const first = run.long ? 0.3 : -0.2;
-          thick.push({ position: on(run, first, POST_OUT + 0.01, WH + 0.052), rotation: lying(run), scale: [0.05, ps - 0.1 - first, 0.05], color: CANE[run.id + 2] });
-        }
-      });
-    }
-
-    // The two near corners: a bamboo pole up each corner of the post, the
-    // cap covered with split canes and tied down across the middle.
-    for (const side of [-1, 1]) {
-      const cx = side * CX;
-      const capTop = WH + 0.25;
-      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-        const q = side * 17 + dx * 3 + dz * 5;
-        thick.push({ position: [cx + dx * 0.4, GROUND, CZ + dz * 0.4], rotation: [0, jit(q, 1) * 6, 0], scale: [0.062, capTop + 0.1 + jit(q, 2) * 0.1 - GROUND, 0.062], color: CANE[Math.floor(jit(q, 3) * 3)] });
-        rings.push({ position: [cx + dx * 0.4, capTop - 0.06, CZ + dz * 0.4], rotation: [Math.PI / 2, 0, 0], scale: 0.078, color: ROPE });
-      }
-      for (let i = 0; i < 5; i++) {
-        const z = CZ + (i - 2) * 0.142;
-        thick.push({ position: [cx - 0.36, capTop + 0.012, z], rotation: [0, 0, -Math.PI / 2], scale: [0.068, 0.72, 0.068], color: i % 2 ? GOLD[0] : GOLD[2] });
-      }
-      cords.push(strut([cx + side * 0.06, capTop + 0.075, CZ - 0.37], [cx + side * 0.06, capTop + 0.075, CZ + 0.37], 0.02, ROPE));
-    }
-    return { screen, thick, rings, cords };
-  }, []);
+  const { screen, thick, rings, cords } = useMemo(fencePlacements, []);
 
   const hat = on(RUNS[HAT_POST[0]], POSTS[HAT_POST[0]][HAT_POST[1]], POST_OUT, WH);
   return (
@@ -703,62 +709,65 @@ export function PandaPavilion({ theme }: { theme: ArenaTheme }) {
  *
  * `lean` is which way is away from the board: -1 or 1 along x.
  */
+export function clumpPlacements(seed: number, lean: number) {
+  const canes: Placement[] = [];
+  const leaves: Placement[] = [];
+  const n = 6 + Math.floor(jit(seed, 1) * 3);
+  for (let i = 0; i < n; i++) {
+    const q = seed + i * 9.7;
+    const a = jit(q, 2) * Math.PI * 2;
+    const off = 0.03 + jit(q, 3) * 0.13;
+    const foot: V3 = [Math.cos(a) * off, GROUND, Math.sin(a) * off];
+    const tall = 1.35 + jit(q, 4) * 1.0;
+    // Away from the tray, fanned out along the wall.
+    const way = (jit(q, 5) - 0.5) * 2.5;
+    const tip = 0.07 + jit(q, 6) * 0.2;
+    const dx = lean * Math.cos(way) * tip;
+    const dz = Math.sin(way) * tip;
+    const top: V3 = [foot[0] + dx * tall, GROUND + tall, foot[2] + dz * tall];
+    const tint = CANE[Math.floor(jit(q, 7) * CANE.length)];
+    canes.push(strut(foot, top, 0.028 + jit(q, 8) * 0.016, tint));
+    // Fans of leaves at four joints up the top half, and a spray at the tip.
+    const fans = 4;
+    for (let f = 0; f <= fans; f++) {
+      const up = f === fans ? 1 : 0.5 + (f / fans) * 0.48 + (jit(q + f, 9) - 0.5) * 0.05;
+      const at: V3 = [foot[0] + dx * tall * up, GROUND + tall * up, foot[2] + dz * tall * up];
+      const count = f === fans ? 6 : 4 + Math.floor(jit(q + f, 10) * 2.4);
+      const start = jit(q + f, 11) * 6;
+      for (let k = 0; k < count; k++) {
+        const s = q + f * 3.3 + k * 1.9;
+        const size = 0.25 + jit(s, 12) * 0.2;
+        leaves.push({
+          position: at,
+          // Lean it, then point it: out and a little down, or up and out at the tip.
+          rotation: [(jit(s, 13) - 0.5) * 0.5, start + (k / count) * Math.PI * 2 + (jit(s, 14) - 0.5) * 0.5, f === fans ? 0.35 + jit(s, 15) * 0.5 : -0.1 + jit(s, 15) * 0.45],
+          order: 'YXZ',
+          scale: [size, size, size * (0.8 + jit(s, 16) * 0.5)],
+          color: LEAF[Math.floor(jit(s, 17) * LEAF.length)],
+        });
+      }
+    }
+  }
+  // Where canes have been cut for the pandas: stumps, pale on top.
+  const cut = 1 + Math.floor(jit(seed, 20) * 2.4);
+  for (let i = 0; i < cut; i++) {
+    const a = jit(seed + i, 21) * 6.2;
+    const d = 0.19 + jit(seed + i, 22) * 0.1;
+    canes.push({
+      position: [Math.cos(a) * d, GROUND, Math.sin(a) * d],
+      rotation: [(jit(seed + i, 24) - 0.5) * 0.2, jit(seed + i, 26) * 6, (jit(seed + i, 25) - 0.5) * 0.2],
+      scale: [0.04 + jit(seed + i, 27) * 0.012, 0.16 + jit(seed + i, 23) * 0.16, 0.04 + jit(seed + i, 27) * 0.012],
+      color: i % 2 ? '#b9b468' : '#9aa85a',
+    });
+  }
+  return { canes, leaves };
+}
+
+/** A clump of bamboo, drawn: what `clumpPlacements` works out, as two instanced meshes, swaying. */
 export function BambooClump({ seed = 0, lean = 1 }: { seed?: number; lean?: number }) {
   const cane = useBuilt(() => caneGeometry([0.16, 0.34, 0.52, 0.69, 0.85], 5, false));
   const leaf = useBuilt(leafGeometry);
-  const { canes, leaves } = useMemo(() => {
-    const canes: Placement[] = [];
-    const leaves: Placement[] = [];
-    const n = 6 + Math.floor(jit(seed, 1) * 3);
-    for (let i = 0; i < n; i++) {
-      const q = seed + i * 9.7;
-      const a = jit(q, 2) * Math.PI * 2;
-      const off = 0.03 + jit(q, 3) * 0.13;
-      const foot: V3 = [Math.cos(a) * off, GROUND, Math.sin(a) * off];
-      const tall = 1.35 + jit(q, 4) * 1.0;
-      // Away from the tray, fanned out along the wall.
-      const way = (jit(q, 5) - 0.5) * 2.5;
-      const tip = 0.07 + jit(q, 6) * 0.2;
-      const dx = lean * Math.cos(way) * tip;
-      const dz = Math.sin(way) * tip;
-      const top: V3 = [foot[0] + dx * tall, GROUND + tall, foot[2] + dz * tall];
-      const tint = CANE[Math.floor(jit(q, 7) * CANE.length)];
-      canes.push(strut(foot, top, 0.028 + jit(q, 8) * 0.016, tint));
-      // Fans of leaves at four joints up the top half, and a spray at the tip.
-      const fans = 4;
-      for (let f = 0; f <= fans; f++) {
-        const up = f === fans ? 1 : 0.5 + (f / fans) * 0.48 + (jit(q + f, 9) - 0.5) * 0.05;
-        const at: V3 = [foot[0] + dx * tall * up, GROUND + tall * up, foot[2] + dz * tall * up];
-        const count = f === fans ? 6 : 4 + Math.floor(jit(q + f, 10) * 2.4);
-        const start = jit(q + f, 11) * 6;
-        for (let k = 0; k < count; k++) {
-          const s = q + f * 3.3 + k * 1.9;
-          const size = 0.25 + jit(s, 12) * 0.2;
-          leaves.push({
-            position: at,
-            // Lean it, then point it: out and a little down, or up and out at the tip.
-            rotation: [(jit(s, 13) - 0.5) * 0.5, start + (k / count) * Math.PI * 2 + (jit(s, 14) - 0.5) * 0.5, f === fans ? 0.35 + jit(s, 15) * 0.5 : -0.1 + jit(s, 15) * 0.45],
-            order: 'YXZ',
-            scale: [size, size, size * (0.8 + jit(s, 16) * 0.5)],
-            color: LEAF[Math.floor(jit(s, 17) * LEAF.length)],
-          });
-        }
-      }
-    }
-    // Where canes have been cut for the pandas: stumps, pale on top.
-    const cut = 1 + Math.floor(jit(seed, 20) * 2.4);
-    for (let i = 0; i < cut; i++) {
-      const a = jit(seed + i, 21) * 6.2;
-      const d = 0.19 + jit(seed + i, 22) * 0.1;
-      canes.push({
-        position: [Math.cos(a) * d, GROUND, Math.sin(a) * d],
-        rotation: [(jit(seed + i, 24) - 0.5) * 0.2, jit(seed + i, 26) * 6, (jit(seed + i, 25) - 0.5) * 0.2],
-        scale: [0.04 + jit(seed + i, 27) * 0.012, 0.16 + jit(seed + i, 23) * 0.16, 0.04 + jit(seed + i, 27) * 0.012],
-        color: i % 2 ? '#b9b468' : '#9aa85a',
-      });
-    }
-    return { canes, leaves };
-  }, [seed, lean]);
+  const { canes, leaves } = useMemo(() => clumpPlacements(seed, lean), [seed, lean]);
 
   const sway = useRef<THREE.Group | null>(null);
   const tick = useMemo(

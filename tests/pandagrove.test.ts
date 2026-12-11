@@ -6,6 +6,7 @@ import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { buildJail } from '../src/arena/jails';
 import { CUB_TIMING } from '../src/arena/pandaLife';
+import { caneGeometry, clumpPlacements, fencePlacements, leafGeometry } from '../src/arena/pandagroveBoard';
 import {
   BIG_PANDA,
   BRIDGE,
@@ -23,6 +24,7 @@ import {
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
+import { CORNER_TOWERS } from '../src/game/stations';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
 import { TUNING } from '../src/game/tuning';
 
@@ -342,5 +344,86 @@ suite(`${WHAT.name} · the life`, () => {
     }
     const board = code('src/arena/pandagroveBoard.tsx');
     assert(/water\.dispose\(\);\s*bed\.dispose\(\);/.test(board), "the stream's two ribbons are never freed");
+  });
+});
+
+suite(`${WHAT.name} · the fence, the bamboo and what they cost`, () => {
+  const fence = fencePlacements();
+
+  test('no post looks like a beetle: the lashing is hemp, and nothing sticks out of it', () => {
+    /*
+      The first fence tied every post with two rings of near-black rope and a
+      crossed lashing whose loose ends stuck out sideways. Seen from above that
+      is a pale shell, a dark body and legs, twenty-five times round the
+      board (review, 11 Dec 2026). The rope is a middling brown now, and the
+      only loose cords are the two straps over the near corners' caps.
+    */
+    const hsl = { h: 0, s: 0, l: 0 };
+    for (const list of [fence.rings, fence.cords]) {
+      for (const item of list) {
+        new THREE.Color(item.color).getHSL(hsl, THREE.SRGBColorSpace);
+        assert(hsl.l >= 0.3, `a ring or cord on the fence is nearly black (${item.color})`);
+      }
+    }
+    assert(fence.cords.length <= 2, `${fence.cords.length} loose cords on the fence: only the two straps over the near caps are meant`);
+  });
+
+  test('no gap between the near wall\'s posts is wide enough to leave it bare', () => {
+    // The wall audit found the near wall dipping where its first two posts stood 1.68 apart; the long walls and the far one pass it.
+    const src = code('src/arena/pandagroveBoard.tsx');
+    const table = /const POSTS[^=]*=\s*\[([\s\S]*?)\n\];/.exec(src);
+    assert(table !== null, 'the post table is not where this test looks');
+    const walls = [...table![1].matchAll(/\[([^\]]*)\]/g)].map((m) => m[1].split(',').map(Number));
+    assertEqual(walls.length, 4, 'a set of posts for each wall');
+    const near = walls[3];
+    const gaps = near.map((at, i) => at - (i ? near[i - 1] : 0));
+    gaps.push(TUNING.tray.innerWidth - near[near.length - 1]);
+    assert(Math.max(...gaps) <= 1.6, `the near wall has a gap of ${Math.max(...gaps).toFixed(2)} between posts`);
+    assert(new Set(gaps.map((g) => g.toFixed(2))).size === gaps.length, 'two gaps on the near wall are the same');
+  });
+
+  test('the bamboo and the fence stay within a budget, because split screen draws the whole board twice', () => {
+    /*
+      Nothing else measures what a board costs. These are today's numbers
+      with a tenth in hand: a clump is two draw calls, the fence is four,
+      and a leaf is twenty triangles. Raise them on purpose, having looked.
+    */
+    const pole = caneGeometry([0.37, 0.71], 5, false);
+    const stout = caneGeometry([0.2, 0.5, 0.8], 8, true);
+    const cane = caneGeometry([0.16, 0.34, 0.52, 0.69, 0.85], 5, false);
+    const leaf = leafGeometry();
+    const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+    let leaves = 0;
+    let canes = 0;
+    let clumps = 0;
+    let worst = 0;
+    for (const p of ARENA_THEMES[id].props) {
+      if (p.kind !== 'bambooClump') continue;
+      const c = clumpPlacements(p.x * 13 + p.z * 7, p.x < 0 ? -1 : 1);
+      clumps++;
+      leaves += c.leaves.length;
+      canes += c.canes.length;
+      worst = Math.max(worst, c.leaves.length);
+    }
+    const fenceTris = fence.screen.length * tris(pole) + fence.thick.length * tris(stout);
+    const bambooTris = leaves * tris(leaf) + canes * tris(cane);
+    note(
+      `${WHAT.name}: ${clumps} clumps of bamboo, ${leaves} leaves and ${canes} canes, ${bambooTris} triangles; the fence ${fence.screen.length + fence.thick.length + fence.rings.length + fence.cords.length} pieces, ${fenceTris} triangles; twice that in split screen`,
+    );
+    assert(clumps <= 8, `${clumps} clumps of bamboo`);
+    assert(worst <= 200, `one clump has ${worst} leaves`);
+    assert(leaves <= 1450, `${leaves} leaves across the board`);
+    assert(bambooTris <= 46000, `${bambooTris} triangles of bamboo`);
+    assert(fence.screen.length + fence.thick.length + fence.rings.length + fence.cords.length <= 620, 'the fence has too many pieces');
+    assert(fenceTris <= 69000, `${fenceTris} triangles of fence`);
+    for (const g of [pole, stout, cane, leaf]) g.dispose();
+  });
+
+  test('each watchtower finds out which corner it stands on from its parent, so the far corners must be where it looks', () => {
+    // WatchtowerCorner reads its parent's x. If the corner towers ever move or are renumbered, the left tower and the right swap places.
+    const far = CORNER_TOWERS.filter((t) => t.z < 0);
+    assertEqual(far.length, 2, 'the far corners');
+    assert(far.some((t) => t.x < 0) && far.some((t) => t.x > 0), 'the far corners are not one on each side');
+    assert(/parent\.position\.x < 0/.test(code('src/arena/pandagroveBoard.tsx')), "the tower no longer reads its corner's x");
   });
 });

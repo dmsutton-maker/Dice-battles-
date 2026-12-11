@@ -51,6 +51,10 @@ export const Kind = {
   Crackle: 32,
   // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
   WingDust: 55,
+  // Rumble & Rain (11 Dec 2026): the Raindrop dice's drop of rain water,
+  // and the glint that sits on it.
+  Rain: 35,
+  RainGlint: 36,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -410,6 +414,21 @@ export class ParticlePool {
         }
         a = Math.min(1, t / 0.1) * Math.pow(1 - t, 0.8) * (0.7 + 0.3 * Math.sin(time * 15 + this.seed[i] * 7));
         glow = 0.3;
+      } else if (k === Kind.Rain) {
+        // A drop of rain water off the Raindrop dice: a clear blue, deeper
+        // than the sky-blue floor it falls on and well off the Blue face,
+        // COVERING and hardly shining, which is what shows it on a pale
+        // floor; a little paler as it thins. The glint is its own kind.
+        r = lerp(0.16, 0.34, t); g = lerp(0.54, 0.72, t); b = lerp(0.78, 0.92, t);
+        a = Math.min(1, t / 0.05) * (1 - t * t * t) * 0.94;
+        glow = 0.1;
+      } else if (k === Kind.RainGlint) {
+        // The shine on a drop: a white a little blue, mostly light, so it
+        // glints on a dark floor and still shows against the drop's own
+        // blue on a pale one.
+        r = 0.94; g = 0.98; b = 1;
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 0.5);
+        glow = 0.55;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

@@ -156,7 +156,10 @@ const POND_FRAGMENT = `
     vec2 q = p - vec2(0.11, 0.025) * t;
     vec3 col = mix(uShallow, uDeep, smoothstep(0.03, 0.4, d));
     col = mix(col, uShallow, (0.5 + 0.5 * sin(q.x * 2.1 + t * 0.7 + sin(q.y * 3.0))) * 0.2);
-    col = mix(col, vec3(1.0), (1.0 - smoothstep(0.0, 0.1, cells(q * 2.4, t))) * 0.2);
+    // Long soft streaks of lighter water drawn out the way it runs, and
+    // only a faint glint where the ripples meet: a stream, not a net of cells.
+    col = mix(col, uShallow, smoothstep(0.48, 0.8, vnoise(vec2(q.x * 2.4, q.y * 11.0 + 3.0))) * 0.34);
+    col = mix(col, vec3(1.0), (1.0 - smoothstep(0.0, 0.08, cells(q * 2.4, t))) * 0.07);
 
     // The falls: white water where they land, and rings going out from it.
     float r = length(p - uPlunge);
@@ -205,6 +208,14 @@ function pondSheet(): THREE.BufferGeometry {
 }
 
 /**
+ * The lily pads' greens, deep and a little blue, and the darker rim every
+ * pad has: a frog is a bright lime and has to be the lighter thing on the
+ * water, which the pale greens the pads first had did not allow.
+ */
+export const PAD_COLORS = ['#2f6a3a', '#2b6240', '#35744a'] as const;
+export const PAD_RIM = '#1f4d30';
+
+/**
  * The lily pond: the water (one sheet, one shader), the pads on it, the
  * flowers on four of the pads, and what stands on its banks: stones,
  * and rushes in three clumps.
@@ -246,9 +257,11 @@ function LilyPond() {
   const pads = useMemo(() => {
     const out: Placement[] = [];
     LILY_PADS.forEach(([x, z, r, turn], i) => {
-      // A darker leaf a shade bigger under each, so the pad has an edge.
-      out.push({ position: [x, POND_Y + 0.012, z], rotation: [-Math.PI / 2, 0, turn], scale: r * 1.1, color: '#3d7a3c' });
-      out.push({ position: [x, POND_Y + 0.02, z], rotation: [-Math.PI / 2, 0, turn], scale: r, color: i % 3 === 0 ? '#6aa852' : i % 3 === 1 ? '#5d9a4a' : '#74b05a' });
+      // A darker leaf a shade bigger under each, so the pad has an edge. The
+      // pads are a deep blue-green, because a frog is a bright lime and has
+      // to be the lighter thing on the water.
+      out.push({ position: [x, POND_Y + 0.012, z], rotation: [-Math.PI / 2, 0, turn], scale: r * 1.1, color: PAD_RIM });
+      out.push({ position: [x, POND_Y + 0.02, z], rotation: [-Math.PI / 2, 0, turn], scale: r, color: PAD_COLORS[i % 3] });
     });
     return out;
   }, []);
@@ -285,7 +298,7 @@ function LilyPond() {
       if (i % 3 === 0) mossCushion(parts, x - size * 0.2, size * 0.66, z + size * 0.1, size * 0.6, 300 + i);
     });
     // Rushes at the water's edge, in clumps: thin blades standing, a few bent over.
-    const clumps: [number, number, number][] = [[-1.0, -8.42, 0], [2.5, -8.2, 2.2], [-4.36, -6.92, 4.1], [3.2, -7.0, 1.1]];
+    const clumps: [number, number, number][] = [[-1.0, -8.42, 0], [2.5, -8.2, 2.2], [-4.36, -6.92, 4.1], [3.1, -8.3, 1.1]];
     clumps.forEach(([x, z, turn], c) => {
       for (let k = 0; k < 9; k++) {
         const a = turn + k * 2.4;
@@ -324,7 +337,7 @@ export const MIST: readonly (readonly [number, number, number, number, number])[
   [-4.0, 0.4, -6.3, 1.2, 0.3],
   [-1.5, 0.32, -7.9, 1.5, 0.45],
   [1.3, 0.3, -8.1, 1.6, 0.5],
-  [3.1, 0.3, -7.6, 1.2, 0.35],
+  [3.3, 0.3, -8.45, 1.1, 0.3],
 ];
 
 /** A soft white puff, thinning from the middle. */
@@ -672,8 +685,9 @@ function Toucan() {
 /* ── frogs ────────────────────────────────────────────────────────── */
 
 /** A red-eyed tree frog, seen from above: lime back, orange toes, two red eyes on top of its head. */
+export const FROG_LIME = '#8fce3a';
 function frogGeometry(): THREE.BufferGeometry {
-  const lime = '#8fce3a';
+  const lime = FROG_LIME;
   const parts: Part[] = [];
   parts.push({ g: ball(1, 11, 7), p: [0, 0.045, 0], s: [0.07, 0.042, 0.095], c: lime });
   parts.push({ g: ball(1, 10, 6), p: [0, 0.052, 0.085], s: [0.06, 0.036, 0.052], c: '#9bd648' });
@@ -817,13 +831,13 @@ function Butterflies() {
         const shut = 1.38 - 0.16 * Math.max(0, Math.sin(t * 1.3 + ph));
         const beat = 0.3 + 0.8 * Math.sin(t * 9 + ph);
         const lift = shut + (beat - shut) * out;
-        for (let wing = 0; wing < 2; wing++) {
-          const side = wing === 0 ? -1 : 1;
+        for (let pair = 0; pair < 2; pair++) {
+          const side = pair === 0 ? -1 : 1;
           o.position.set(x, y, z);
           o.rotation.set(0, yaw, side * lift, 'YZX');
           o.scale.set(side, 1, 1);
           o.updateMatrix();
-          w.setMatrixAt(i * 2 + wing, o.matrix);
+          w.setMatrixAt(i * 2 + pair, o.matrix);
         }
         o.rotation.set(Math.PI / 2, yaw, 0, 'YXZ');
         o.scale.setScalar(1);

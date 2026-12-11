@@ -70,7 +70,7 @@ export const POND: readonly (readonly [number, number, number, number])[] = [
   [-3.2, -6.28, 1.04, 0.84],
   [-1.75, -7.74, 1.75, 0.6],
   [0.85, -7.98, 1.65, 0.7],
-  [2.75, -7.62, 1.05, 0.52],
+  [2.95, -7.55, 1.2, 0.68],
   [4.2, -7.28, 1.2, 0.3],
   [6.3, -7.05, 1.5, 0.26],
   [8.9, -7.3, 1.7, 0.28],
@@ -101,28 +101,35 @@ export const POND_BLEND = 9;
 /**
  * Lily pads: [x, z, radius, turn]. Hand placed: a raft of them in the
  * still water behind the jail, where this camera sees between the vines,
- * a few in the basin out of the falls' way, and a string of them down
- * the narrows.
+ * a few in the basin out of the falls' way, and the bay at the jail's
+ * right end, where it sees them plainly.
  */
 export const LILY_PADS: readonly (readonly [number, number, number, number])[] = [
   // The basin: three in the still water on the side away from the falls.
   [-3.78, -5.98, 0.2, 0.4],
   [-3.22, -5.9, 0.18, 2.2],
   [-3.48, -5.66, 0.17, 4.0],
-  // Behind the jail, left to right.
-  [-1.38, -7.6, 0.21, 1.1],
-  [-0.85, -7.9, 0.18, 3.3],
-  [-0.35, -7.7, 0.2, 5.2],
-  [0.2, -7.86, 0.18, 0.7],
+  // Behind the jail, left to right. Big enough for a frog to sit on with room round it.
+  [-1.38, -7.6, 0.23, 1.1],
+  [-0.85, -7.9, 0.22, 3.3],
+  [-0.35, -7.82, 0.22, 5.2],
+  [0.2, -7.86, 0.22, 0.7],
   [0.75, -7.6, 0.22, 2.9],
   [1.25, -8.15, 0.18, 4.6],
   [1.75, -7.75, 0.2, 1.8],
   [2.3, -7.98, 0.18, 3.9],
-  [2.8, -7.62, 0.19, 0.2],
-  [3.35, -7.5, 0.17, 5.6],
-  // Two more that no frog uses, for flowers.
+  // The bay beside the jail's right end, which the camera sees clear of
+  // the vines: 11 on its left, 12 out toward the edge of the frame (with
+  // the pink flower), and, after the two flowers below, 15 and 16, which
+  // make a frog's round with 11.
+  [3.0, -7.82, 0.23, 0.2],
+  [3.98, -7.28, 0.17, 5.6],
+  // Two for flowers, which no frog uses.
   [-2.75, -5.92, 0.16, 1.5],
   [2.05, -7.48, 0.14, 4.2],
+  // The rest of the bay's round.
+  [3.55, -7.5, 0.22, 2.4],
+  [3.15, -7.18, 0.2, 4.4],
 ];
 
 /** Which pads carry a flower, and of which colour. Never a pad a frog lands on. */
@@ -135,15 +142,18 @@ export const LILY_BLOOMS: readonly (readonly [number, string])[] = [
 
 /**
  * The frogs: each has a round of pads it hops between, by index into
- * LILY_PADS, and how long it sits on each. No two share a pad.
+ * LILY_PADS, and how long it sits on each. No two share a pad. The
+ * first two have the basin and the water behind the jail, where the
+ * vines and the stump leaves cover them half the time; the third has the
+ * bay, which is where a player actually sees a frog.
  */
 export const FROGS: readonly { pads: readonly number[]; sit: number; phase: number }[] = [
   { pads: [0, 1, 2], sit: 3.4, phase: 0.6 },
   { pads: [3, 4, 6, 5], sit: 2.9, phase: 1.9 },
-  { pads: [9, 10, 11], sit: 3.7, phase: 0.2 },
+  { pads: [11, 15, 16], sit: 3.7, phase: 0.2 },
 ];
 /** Bigger than life, so that a frog is a frog and not a speck at the top of a phone. */
-export const FROG_SCALE = 1.7;
+export const FROG_SCALE = 2.0;
 /** How long a hop takes, and how high it goes. */
 export const FROG_HOP = { seconds: 0.62, height: 0.34 } as const;
 

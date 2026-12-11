@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MOAT, MOUND } from '../game/obstacles';
 import type { MoundKind, ObstacleLook, PitKind } from './obstacleLooks';
 import { createPitMaterial, PitMode } from './pitShader';
+import { KOI_LENGTH, koiBodyGeometry, koiTailGeometry } from './lotusPlace';
 
 /**
  * The two traps, drawn as each board's own hazard.
@@ -1705,6 +1706,85 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     }));
     kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.7, side: THREE.DoubleSide }), fresh, { crown: true });
   },
+
+  /*
+    Lotus Pond's bump (Bamboo & Blossom, 11 Dec 2026): a heap of stepping
+    stones, the round flat ones that are laid across a pond to walk on,
+    piled up as they would be before anybody has laid them. Fourteen of
+    them in every size, grey and grey-green and one of warm sandstone,
+    lying on the mound at the slant of the ground under each, with dark
+    moss packed in the gaps and green at the edges of a few. A lotus bud
+    stands up out of the crack at the top, and a pink petal has dropped
+    on a stone beside it.
+  */
+  steppingStones: (kit, look) => {
+    const rand = rng(641);
+    const moss = paintVertices(domeGeometry(28, 10, 0, 0.93), (c) =>
+      mixed('#4f6f4a', '#2f4a3c', Math.min(1, Math.max(0, (c.y + C) * 0.5)) + rand() * 0.12),
+    );
+    kit.mesh(moss, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    // Stones, packed in by hand: each one is tried at a random place and kept if it does not sit on another.
+    const tones = [look.color, '#a3ad9e', '#7a8a80', '#98a090', '#c4b896', '#6f7c74', '#b0b4a6'];
+    const placed: { x: number; z: number; r: number }[] = [];
+    const stones: Item[] = [];
+    const caps: Item[] = [];
+    const sizes = [0.215, 0.19, 0.18, 0.165, 0.15, 0.14, 0.13, 0.12, 0.115, 0.105, 0.1, 0.095, 0.09, 0.085];
+    for (const r of sizes) {
+      for (let tries = 0; tries < 60; tries++) {
+        const d = Math.sqrt(rand()) * (0.82 - r * 0.6);
+        const a = rand() * Math.PI * 2;
+        const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+        if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r - 0.012)) continue;
+        placed.push({ x, z, r });
+        const { p, n } = onDome(d, a);
+        const flat = 0.3 + rand() * 0.14;
+        stones.push({
+          position: p.clone().addScaledVector(n, -r * flat * 0.2),
+          up: n,
+          spin: rand() * 6,
+          scale: new THREE.Vector3(r, r * flat, r * (0.86 + rand() * 0.2)),
+          color: tones[placed.length === 4 ? 4 : Math.floor(rand() * (tones.length - 1))],
+        });
+        // Moss at the edge of one in three, on the side away from the light.
+        if (rand() > 0.62) {
+          caps.push({
+            position: p.clone().addScaledVector(n, r * flat * 0.62).add(new THREE.Vector3(-r * 0.38, 0, r * 0.3)),
+            up: n,
+            spin: rand() * 6,
+            scale: new THREE.Vector3(r * 0.5, r * flat * 0.34, r * 0.34),
+            color: rand() > 0.5 ? '#5f8a4a' : '#4f7a42',
+          });
+        }
+        break;
+      }
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 0.88, 1, 11), kit.std('#ffffff', { rough: 0.9 }), stones);
+    kit.scatter(new THREE.SphereGeometry(1, 8, 5), kit.std('#ffffff', { rough: 0.95 }), caps);
+    // The bud: a stem, a green cup, and pink petals folded together to a point.
+    const top = MOUND_TOP - 0.03;
+    kit.mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.2, 6), kit.std('#5f8a4a', { rough: 0.8 }), [0.02, top + 0.09, -0.01], {
+      rot: [0.12, 0, -0.08],
+      flags: { crown: true },
+    });
+    const petals: Item[] = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      petals.push({
+        position: new THREE.Vector3(0.012 + Math.cos(a) * 0.026, top + 0.245, -0.025 + Math.sin(a) * 0.026),
+        up: new THREE.Vector3(-Math.cos(a) * 0.22, 1, -Math.sin(a) * 0.22).normalize(),
+        scale: new THREE.Vector3(0.036, 0.1, 0.036),
+        color: i % 2 ? '#f2b0c4' : '#f8c8d6',
+      });
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 5), kit.std('#ffffff', { rough: 0.55 }), petals, { crown: true });
+    kit.mesh(new THREE.SphereGeometry(0.036, 8, 5), kit.std('#5f8a4a', { rough: 0.8 }), [0.012, top + 0.19, -0.025], { scale: [1, 0.7, 1], flags: { crown: true } });
+    // A petal that has come off, lying on a stone.
+    const fall = onDome(0.34, 2.4);
+    kit.mesh(new THREE.SphereGeometry(1, 8, 5), kit.std('#f4bfce', { rough: 0.6 }), fall.p.clone().addScaledVector(fall.n, 0.012).toArray() as [number, number, number], {
+      rot: [0.1, 0.9, 0.1],
+      scale: [0.075, 0.008, 0.032],
+    });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -1823,6 +1903,7 @@ export const WATER_PITS: readonly PitKind[] = [
   'rockPool',
   'plungePool',
   'brook',
+  'koiPond',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -3007,6 +3088,81 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       }
     }
     kit.scatter(new THREE.ConeGeometry(1, 1, 4), kit.std('#ffffff', { rough: 0.8 }), rushes);
+  },
+
+  /*
+    Lotus Pond's pit (Bamboo & Blossom, 11 Dec 2026): a koi pond cut
+    into the deck. Real water (the Pit component draws it moving), in a
+    frame of red lacquer with a line of gold down the top of it, the
+    same lacquer as the rails round the deck, and a gold lotus bud on
+    each outside corner. Two flat stones, one at each of two corners,
+    where somebody has stepped. A white koi with red patches and a
+    golden one circle on the water, a lily pad with a pink blossom
+    floats on it, and a bamboo dipper has been left lying across one
+    corner of the frame.
+  */
+  koiPond: (kit, look) => {
+    const rand = rng(651);
+    const lacquer = kit.std('#8f3330', { rough: 0.38 });
+    const gold = kit.std('#d8ac52', { rough: 0.35, metal: 0.45 });
+    const wood = 0.2;
+    frame(kit, wood, 0.1, lacquer);
+    // A gold line down the middle of the top of each side.
+    const line = 0.026;
+    for (const [x, z, w, d] of [
+      [0, -(H + wood / 2), MOAT.size + wood * 2 - 0.1, line],
+      [0, H + wood / 2, MOAT.size + wood * 2 - 0.1, line],
+      [-(H + wood / 2), 0, line, MOAT.size],
+      [H + wood / 2, 0, line, MOAT.size],
+    ] as const) {
+      kit.mesh(new THREE.BoxGeometry(w, 0.006, d), gold, [x, 0.1, z]);
+    }
+    // A lotus bud on each outside corner: a round base and a point.
+    const corner = H + wood - 0.035;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      kit.mesh(new THREE.SphereGeometry(0.062, 10, 7), gold, [sx * corner, 0.12, sz * corner], { scale: [1, 0.85, 1] });
+      kit.mesh(new THREE.ConeGeometry(0.045, 0.12, 8), gold, [sx * corner, 0.21, sz * corner]);
+    }
+    // Stepping stones: two flat stones at two corners, outside the frame.
+    const stone = look.border?.color ?? '#9a9a8c';
+    const flats: Item[] = [];
+    for (const [sx, sz, r, k] of [[-1, 1, 0.27, 0], [1, -1, 0.21, 1]] as const) {
+      const c = H + wood + r * 0.55;
+      flats.push({ position: new THREE.Vector3(sx * c * 0.92, 0.03, sz * c * 0.92), spin: k * 2 + rand(), scale: new THREE.Vector3(r, 0.055, r * 0.84), color: mixed(stone, '#c9c2ae', k * 0.4) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 0.9, 1, 11), kit.std('#ffffff', { rough: 0.9 }), flats);
+    // The koi, flat on the water.
+    const fish = kit.std('#ffffff', { painted: true, rough: 0.5, side: THREE.DoubleSide });
+    for (const [kind, x, z, yaw] of [[0, -0.3, -0.18, 0.7], [1, 0.34, 0.34, -2.3]] as const) {
+      kit.mesh(koiBodyGeometry(kind), fish, [x, 0.052, z], { rot: [0, yaw, 0], flags: { float: true } });
+      const tx = x - Math.sin(yaw) * KOI_LENGTH * 0.5;
+      const tz = z - Math.cos(yaw) * KOI_LENGTH * 0.5;
+      kit.mesh(koiTailGeometry(kind), fish, [tx, 0.052, tz], { rot: [0, yaw + (kind ? 0.3 : -0.25), 0], flags: { float: true } });
+    }
+    // A pad with a blossom on it.
+    const pad = new THREE.CircleGeometry(0.2, 18, 0.3, Math.PI * 2 - 0.6);
+    pad.rotateX(-Math.PI / 2);
+    kit.mesh(pad, kit.std('#5d9a4a', { rough: 0.6 }), [0.46, 0.05, -0.5], { rot: [0, 1.4, 0], flags: { float: true } });
+    const pad2 = new THREE.CircleGeometry(0.13, 14, 0.3, Math.PI * 2 - 0.6);
+    pad2.rotateX(-Math.PI / 2);
+    kit.mesh(pad2, kit.std('#4f8a3f', { rough: 0.6 }), [-0.58, 0.05, 0.42], { rot: [0, 3, 0], flags: { float: true } });
+    const petals: Item[] = [];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      petals.push({
+        position: new THREE.Vector3(0.46 + 0.03 + Math.cos(a) * 0.055, 0.085, -0.5 + Math.sin(a) * 0.055),
+        up: new THREE.Vector3(Math.cos(a) * 0.9, 1, Math.sin(a) * 0.9).normalize(),
+        scale: new THREE.Vector3(0.034, 0.075, 0.034),
+        color: k % 2 ? '#f2a8bd' : '#f8c6d4',
+      });
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 5), kit.std('#ffffff', { rough: 0.55 }), petals, { float: true });
+    kit.mesh(new THREE.SphereGeometry(0.03, 8, 5), kit.std('#f0c14a', { rough: 0.6 }), [0.49, 0.092, -0.5], { scale: [1, 0.7, 1], flags: { float: true } });
+    // The dipper: a bamboo handle with a cup on the end, lying across the far right corner of the frame, pointing away from the water.
+    const bamboo = kit.std('#b9b46a', { rough: 0.5 });
+    const dip = H + wood * 0.5;
+    kit.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6), bamboo, [dip + 0.2, 0.125, dip + 0.2], { rot: [Math.PI / 2, 0, -0.78 + Math.PI / 2] });
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.07, 10), bamboo, [dip + 0.415, 0.15, dip + 0.415]);
   },
 };
 
