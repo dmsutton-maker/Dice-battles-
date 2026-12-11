@@ -1,5 +1,41 @@
 # Changelog
 
+## v1.191.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.189.0 on his phone: "In split screen, both
+players cannot throw at the same time". JS only, runtime 4.0.0. No news
+post.
+
+### Fixed
+- **Split screen: a tap throws again, and both players can throw at
+  once.** v1.189.0 moved the touch handling from one handler per half to
+  one for the whole screen, and proved it in a browser. On a phone it was
+  WORSE than before, for three reasons a browser does not show:
+  1. **The view over each board was not really there.** It had no props
+     but a position, and React Native leaves such a view out on a phone
+     ("view flattening"). The touch fell through to the 3D canvas, whose
+     own touch layer claims every touch before anything above it is asked
+     (r3f's `onStartShouldSetPanResponderCapture`). The screen only got a
+     touch once the finger had moved, so a clean tap threw nothing. The
+     view is `collapsable={false}` now, and the canvas's touch layer is
+     off (`pointerEvents="none"`): nothing in the scene is tapped.
+  2. **Two fingers in one event.** A phone reports two fingers that land
+     or lift in the same instant as ONE event, with both in
+     `changedTouches` and only the first in the top-level fields
+     (`TouchEventEmitter.cpp`). The handlers read the top level, so the
+     second finger was never seen. They walk `changedTouches` now.
+  3. **The same event twice.** It is delivered once for each view a
+     changed finger is on. A repeat is ignored.
+- The browser stand-in now has the canvas's touch layer in it
+  (`tools/screen-preview/split-touch.tsx`, `?mode=v189`) and shows the
+  failure David saw: v1.189.0, 0 throws from clean taps; this version,
+  every one, including two fingers down and up in the same instant.
+
+### Not proved
+- Still not seen on a phone by anybody but David, and the first fix was
+  "proved" in a browser too. The difference this time is that the browser
+  stand-in reproduces the failure before it shows the fix.
+
 ## v1.190.0 — 2026-12-10 · requested by David
 
 David, 10 Dec 2026: "Get rid of the white background behind the logo on

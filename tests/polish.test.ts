@@ -15,7 +15,7 @@ import {
 import { resolveItem } from '../src/game/prizes';
 import { SEASON_ITEM_WORTH } from '../src/game/seasonPass';
 import { actionLabel } from '../src/game/itemPreview';
-import { createSplitTouches, wholeVelocity, zoneAt } from '../src/game/splitTouch';
+import { changedTouchesOf, createSplitTouches, sampleOf, wholeVelocity, zoneAt } from '../src/game/splitTouch';
 import { RESULT_GUARD_MS, resultTapCounts } from '../src/demo/resultGuard';
 
 /**
@@ -318,7 +318,66 @@ suite('split screen · each finger is its own', () => {
     assert(!/PanResponder\.create/.test(screen), 'a half has its own handler again, and one finger locks the other player out');
     assert(/onResponderStart=\{touchStart\}/.test(screen) && /onResponderEnd=\{touchEnd\}/.test(screen), 'fingers after the first are not followed');
     assert(/onResponderTerminationRequest=\{\(\) => false\}/.test(screen), 'a throw can be stolen mid-flick');
-    assert(/if \(!done \|\| phaseRef\.current !== 'battle'\) return;/.test(screen), 'a tap outside the battle throws');
+    assert(/if \(!done \|\| phaseRef\.current !== 'battle'\) continue;/.test(screen), 'a tap outside the battle throws');
+  });
+
+  /*
+    David, 11 Dec 2026, of v1.189.0 on his phone: "In split screen, both
+    players cannot throw at the same time". What a phone does that the
+    browser proof did not: these four hold each of them.
+  */
+  const raw = (identifier: number, pageY: number, timestamp: number) => ({ identifier, pageX: 200, pageY, timestamp });
+
+  test('two fingers landing in ONE event are both followed', () => {
+    // React Native on a phone: top-level fields are the first finger only.
+    const event = { ...raw(1, 600, 10), changedTouches: [raw(1, 600, 10), raw(2, 200, 10)] };
+    const touches = createSplitTouches();
+    for (const t of changedTouchesOf(event)) touches.start(t.identifier, sampleOf(t), zoneAt(t.pageY, 0, 800));
+    assertEqual(touches.count(), 2, 'the second finger of a double landing was never seen');
+    const lift = { ...raw(1, 600, 90), changedTouches: [raw(1, 600, 90), raw(2, 200, 90)] };
+    const thrown = changedTouchesOf(lift).map((t) => touches.end(t.identifier, sampleOf(t))?.zone);
+    assertEqual(thrown.join(','), '1,0', 'two fingers lifting together did not both throw');
+  });
+
+  test('an event with no list is still one finger', () => {
+    assertEqual(changedTouchesOf(raw(7, 100, 5)).length, 1, 'no changedTouches');
+    assertEqual(changedTouchesOf({ ...raw(7, 100, 5), changedTouches: [] }).length, 1, 'an empty list');
+  });
+
+  test('the same event delivered twice is one landing, one move and one throw', () => {
+    // Once for each view a changed finger is on (RCTSurfaceTouchHandler).
+    const touches = createSplitTouches();
+    const down = [raw(1, 600, 10), raw(2, 200, 10)];
+    for (let delivery = 0; delivery < 2; delivery++) {
+      for (const t of down) touches.start(t.identifier, sampleOf(t), zoneAt(t.pageY, 0, 800));
+    }
+    const moved = raw(1, 560, 40);
+    touches.move(1, sampleOf(moved));
+    touches.move(1, sampleOf(moved));
+    let throws = 0;
+    let kept = 0;
+    for (let delivery = 0; delivery < 2; delivery++) {
+      for (const t of [raw(1, 520, 70), raw(2, 200, 70)]) {
+        const done = touches.end(t.identifier, sampleOf(t));
+        if (!done) continue;
+        throws++;
+        if (done.zone === 1) kept = done.samples.length;
+      }
+    }
+    assertEqual(throws, 2, 'a repeated delivery threw twice, or not at all');
+    assertEqual(kept, 3, 'a repeated move was kept twice');
+  });
+
+  test('the views over the boards are really there, and the canvas claims no touch', () => {
+    const screen = read('src/demo/TwoPlayerScreen.tsx');
+    assert(
+      /<View style=\{StyleSheet\.absoluteFill\} collapsable=\{false\} \/>/.test(screen),
+      'the view over the canvas can be left out by the phone again, and the canvas takes the touch',
+    );
+    const canvas = screen.slice(screen.indexOf('<Canvas'), screen.indexOf('frameloop={'));
+    assert(/pointerEvents="none"/.test(canvas), 'the 3D canvas claims touches before the screen is asked');
+    assert(!/nativeEvent\.identifier|nativeEvent\.pageY/.test(screen), 'the screen reads only the first finger of an event');
+    assert((screen.match(/changedTouchesOf\(event\.nativeEvent\)/g) ?? []).length === 3, 'a handler does not walk every finger');
   });
 });
 
