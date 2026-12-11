@@ -27,6 +27,7 @@ async function main(): Promise<void> {
   await import('./season2.test');
   await import('./sugarSnow.test');
   await import('./lighthouse.test');
+  await import('./rainforest.test');
   await import('./butterflyhouse.test');
   await import('./diceThunder.test');
   await import('./diceButterfly.test');

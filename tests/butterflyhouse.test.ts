@@ -13,14 +13,19 @@ import {
   FLOOR_SLANT,
   floorLight,
   FOUNTAIN,
+  GARDENER,
   gardenerLegs,
+  landingPlaces,
   LANE,
   LANE_LENGTH,
+  ROUNDS,
   SPECIES,
   wateringStops,
   WING_REACH,
+  wingOutline,
 } from '../src/arena/butterflyLife';
-import { butterflyPerches } from '../src/arena/butterflyhouseBoard';
+import { APART, bedWall, BESIDE, ORCHID_POT, orchidParts, ROOF_TOP } from '../src/arena/butterflyhouseBoard';
+import type { Placement } from '../src/arena/Instanced';
 import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { buildJail } from '../src/arena/jails';
 import { isWaterPit } from '../src/arena/hazardShapes';
@@ -36,10 +41,11 @@ import { TUNING } from '../src/game/tuning';
   11 Dec 2026): what is specific to this one board. The rules every board
   shares are in arenaShape, hazards, arena, water, itemBlurbs and memory.
 
-  The two things only this board can get wrong are both about where its
-  life goes: twenty-two butterflies that must never be over the tray, and
-  a gardener who must walk round the beds, stop at them, and stay inside
-  a phone's frame.
+  The things only this board can get wrong are all about where its life
+  goes: twenty-two butterflies that must never be over the tray, never
+  sit two to a flower and never sit with a wing in the glass, and a
+  gardener who must walk round the beds and the orchids (the whole
+  plant, not its pot), stop at the beds, and stay inside a phone's frame.
 */
 const WHAT = {
   id: 'butterflyhouse',
@@ -51,7 +57,12 @@ const WHAT = {
   /** The pit is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
   words: { pit: 'lily pool', mound: 'flower bed', sink: 'Splash! A die fell in the lily pool!' },
-  blurb: 'A glasshouse full of butterflies.',
+  /**
+   * The plan's line is "A glasshouse full of butterflies." Glasshouse is
+   * the British word; what a player reads is American (the plan's
+   * "biscuit village" shipped as "gingerbread village"). Same length.
+   */
+  blurb: 'A greenhouse full of butterflies.',
   lifeFile: 'src/arena/butterflyLife.tsx',
   lifeComponent: 'ButterflyLife',
   /** The far ends of the gardener's path, checked at his feet and at his hat. */
@@ -66,6 +77,61 @@ const HALF_W = innerWidth / 2;
 const HALF_D = innerDepth / 2;
 const OUT_X = HALF_W + wallThickness;
 const OUT_Z = HALF_D + wallThickness;
+
+/**
+ * The pier each palm stands on (PalmCorner in butterflyhouseBoard.tsx):
+ * a block 0.6 square on each far corner of the walls, so it comes 0.3
+ * out of the wall's face on both sides, and its cap a little further.
+ */
+const PIERS = [-1, 1].map((sx) => ({ x: sx * OUT_X, z: -OUT_Z, half: 0.34, top: TUNING.tray.wallHeight + 0.08 }));
+
+/** How far outside the walls and the palms' piers a point is, seen from above. Negative inside. */
+const outsideGlass = (x: number, z: number): number => {
+  let out = Math.max(Math.abs(x) - OUT_X, Math.abs(z) - OUT_Z);
+  for (const pier of PIERS) out = Math.min(out, Math.max(Math.abs(x - pier.x), Math.abs(z - pier.z)) - pier.half);
+  return out;
+};
+
+/** The points of a unit ball the pieces below are measured at: along each axis and each diagonal. */
+const AROUND: THREE.Vector3[] = [];
+for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) AROUND.push(new THREE.Vector3(x, y, z).normalize());
+
+/**
+ * Where an instanced piece (a leaf, a petal: a ball stretched and
+ * turned) really is: points all round its surface, in the world, for
+ * the prop it belongs to standing at (px, pz) at scale k. This is the
+ * same arithmetic Instanced does to draw it.
+ */
+function surface(item: Placement, px: number, pz: number, k: number): THREE.Vector3[] {
+  const [rx, ry, rz] = item.rotation ?? [0, 0, 0];
+  const scale = typeof item.scale === 'number' ? new THREE.Vector3().setScalar(item.scale) : new THREE.Vector3(...(item.scale ?? [1, 1, 1]));
+  const matrix = new THREE.Matrix4().compose(
+    new THREE.Vector3(...item.position),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, item.order ?? 'XYZ')),
+    scale,
+  );
+  return AROUND.map((d) => {
+    const v = d.clone().applyMatrix4(matrix);
+    return new THREE.Vector3(px + v.x * k, v.y * k, pz + v.z * k);
+  });
+}
+
+/** Every orchid the theme places, with the points of its leaves and flowers and whether it stands against a wall. */
+const orchids = () =>
+  ARENA_THEMES[id].props
+    .filter((p) => p.kind === 'orchid')
+    .map((p) => {
+      const k = p.scale ?? 1;
+      const wall = bedWall(p.x, p.z);
+      const { leaves, petals } = orchidParts(p.color, wall);
+      return {
+        p,
+        k,
+        wall,
+        leaves: leaves.flatMap((item) => surface(item, p.x, p.z, k)),
+        flowers: petals.flatMap((item) => surface(item, p.x, p.z, k)),
+      };
+    });
 
 /** Source with its comments removed, so a phrase in an explanation cannot pass for code. */
 const code = (path: string) =>
@@ -205,6 +271,16 @@ suite(`${WHAT.name} · the life`, () => {
 
 suite(`${WHAT.name} · the butterflies never cross the board`, () => {
   const rounds = butterflyRounds();
+  /**
+   * The furthest any part of a butterfly's wing is from the middle of
+   * its body, measured round the outline of the wing as it is drawn
+   * (not along its length: the tip of the fore wing is further off).
+   */
+  const outline = wingOutline();
+  const wingReach = (r: (typeof rounds)[number]): number => {
+    const [, , long, deep] = SPECIES[r.species];
+    return r.size * Math.max(...outline.map((o) => Math.hypot(o.x * long, o.y * deep)));
+  };
 
   test('there are twenty-two, and every one has flowers to go between', () => {
     assertEqual(rounds.length, BUTTERFLIES, 'how many');
@@ -218,7 +294,7 @@ suite(`${WHAT.name} · the butterflies never cross the board`, () => {
   });
 
   test('no flower a butterfly lands on is over the tray', () => {
-    const perches = butterflyPerches();
+    const perches = landingPlaces();
     assert(perches.length >= 30, `only ${perches.length} places to land`);
     for (const [x, y, z] of perches) {
       // Over the outer half of a wall top is allowed; over the floor is not.
@@ -259,15 +335,109 @@ suite(`${WHAT.name} · the butterflies never cross the board`, () => {
     assert(SPECIES.length >= 8, `only ${SPECIES.length} kinds`);
     const shapes = new Set(SPECIES.map(([, , long, deep]) => `${long}x${deep}`));
     assert(shapes.size >= 6, `only ${shapes.size} different wing shapes among ${SPECIES.length} kinds`);
-    // The drawn wing's tip is 0.192 from its root (wingShapes in butterflyLife.tsx).
     const seen = new Set<number>();
+    let widest = 0;
     for (const [i, r] of rounds.entries()) {
       seen.add(r.species);
-      const reach = 0.192 * SPECIES[r.species][2] * r.size;
+      const reach = wingReach(r);
+      widest = Math.max(widest, reach);
       assert(reach <= WING_REACH + 1e-6, `butterfly ${i}'s wing reaches ${reach.toFixed(3)}`);
       assert(r.size >= 0.95, `butterfly ${i} is only ${r.size.toFixed(2)} of full size`);
     }
+    note(`${WHAT.name}: the furthest any part of a wing is from its butterfly's body is ${widest.toFixed(3)} of ${WING_REACH}`);
     assertEqual(seen.size, SPECIES.length, 'kinds of butterfly actually flying');
+  });
+
+  test('no two butterflies ever sit together', () => {
+    /*
+      The first version let every butterfly choose its own flowers, and
+      half the time two or three sat on exactly the same point: one
+      thing with six wings. Now each of the eleven rounds has places no
+      other round has, and the two butterflies on a round fly it half a
+      round apart.
+    */
+    const places = landingPlaces();
+    for (const [a, p] of places.entries()) {
+      for (const q of places.slice(a + 1)) {
+        const d = Math.hypot(p[0] - q[0], p[2] - q[2]);
+        assert(d >= APART - 1e-9, `two landing places ${d.toFixed(2)} apart, at (${p[0].toFixed(2)}, ${p[2].toFixed(2)}) and (${q[0].toFixed(2)}, ${q[2].toFixed(2)})`);
+      }
+    }
+    assertEqual(rounds.length, ROUNDS * 2, 'two butterflies to a round');
+    const owner = new Map<string, number>();
+    for (const [i, r] of rounds.entries()) {
+      for (const p of r.stops) {
+        const key = p.map((v) => v.toFixed(3)).join(',');
+        const round = i % ROUNDS;
+        assert((owner.get(key) ?? round) === round, `the place at (${key}) is on round ${owner.get(key)} and on round ${round}`);
+        owner.set(key, round);
+      }
+    }
+    for (let c = 0; c < ROUNDS; c++) {
+      const [a, b] = [rounds[c], rounds[c + ROUNDS]];
+      assert(a.species !== b.species, `the two butterflies on round ${c} are the same kind`);
+      assert(Math.abs(a.period - b.period) < 1e-9, `the two on round ${c} keep different time`);
+      assert(Math.abs(b.offset - a.offset - a.period / 2) < 1e-9, `the two on round ${c} are not half a round apart`);
+      // Half a round has to outlast the longest rest, or the second arrives while the first is still sitting.
+      assert(Math.max(...a.rest) < a.period / 2 - 1, `round ${c}: a rest of ${Math.max(...a.rest).toFixed(1)}s in a round of ${a.period.toFixed(1)}s`);
+    }
+    // And walked: twenty minutes, four looks a second.
+    const at = rounds.map(() => new THREE.Vector3());
+    const sitting: boolean[] = [];
+    let closest = Infinity;
+    for (let t = 0; t < 1200; t += 0.25) {
+      for (const [i, r] of rounds.entries()) sitting[i] = butterflyAt(r, i, t, at[i]) === 0;
+      for (let i = 0; i < rounds.length; i++) {
+        for (let j = i + 1; j < rounds.length; j++) {
+          if (!sitting[i] || !sitting[j]) continue;
+          const d = Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z);
+          closest = Math.min(closest, d);
+          assert(d >= 0.35, `butterflies ${i} and ${j} sit ${d.toFixed(2)} apart at t=${t}, at (${at[i].x.toFixed(2)}, ${at[i].z.toFixed(2)})`);
+        }
+      }
+    }
+    note(`${WHAT.name}: in twenty minutes the nearest two sitting butterflies come is ${closest.toFixed(2)}, seen from above`);
+  });
+
+  test('none sits with a wing in the glass, or comes down through it', () => {
+    /*
+      A wall is 1.4 high with a little roof on top. Lower than the roof
+      a butterfly is beside the glass, and what it sits on has to be a
+      wing's reach outside the wall's face (and outside the piers the
+      palms stand on), or the game's camera shows half a butterfly cut
+      off by the eave. The first version sat them on the spires at the
+      back of the beds, a finger from the glass.
+    */
+    const places = landingPlaces();
+    let low = 0;
+    let nearest = Infinity;
+    for (const [x, y, z] of places) {
+      if (y >= ROOF_TOP) continue;
+      low++;
+      const out = outsideGlass(x, z);
+      nearest = Math.min(nearest, out);
+      assert(out >= WING_REACH, `a place at (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) is ${out.toFixed(2)} from the glass, and a wing is ${WING_REACH}`);
+    }
+    assert(low >= 12, `only ${low} places lower than the roof: the flowers have gone`);
+    note(`${WHAT.name}: ${low} of ${places.length} landing places are lower than the roof; the nearest of them to the glass is ${nearest.toFixed(3)} off it`);
+    // Each butterfly at each of its own stops, by its own wing.
+    for (const [i, r] of rounds.entries()) {
+      for (const [x, y, z] of r.stops) {
+        if (y < ROOF_TOP) assert(outsideGlass(x, z) >= wingReach(r), `butterfly ${i} sits at (${x.toFixed(2)}, ${z.toFixed(2)}) with a wing in the glass`);
+      }
+    }
+    // In the air: below the eave and alongside a long wall, the body
+    // keeps as far off the glass as a place to sit has to be.
+    const at = new THREE.Vector3();
+    const EAVE = ROOF_TOP - 0.25;
+    for (const [i, r] of rounds.entries()) {
+      if (r.side !== 'left' && r.side !== 'right') continue;
+      for (let t = 0; t < r.period; t += 0.05) {
+        butterflyAt(r, i, t, at);
+        if (at.y > EAVE || Math.abs(at.z) > OUT_Z + 0.45) continue;
+        assert(Math.abs(at.x) >= BESIDE - 1e-6, `butterfly ${i} is at x ${at.x.toFixed(2)}, ${at.y.toFixed(2)} up, beside the glass at t=${t.toFixed(2)}`);
+      }
+    }
   });
 
   test('round the jail and the retreat only the white, pink and pale blue ones fly', () => {
@@ -327,11 +497,13 @@ suite(`${WHAT.name} · the gardener`, () => {
       assert(Math.abs(at.x) - BODY > OUT_X || Math.abs(at.z) - BODY > OUT_Z, `he walks into the wall at (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
       for (const p of ARENA_THEMES[id].props) {
         const k = p.scale ?? 1;
-        // Footprints, from butterflyhouseBoard.tsx: a bed is 0.4 by 1.24, the rest are round.
+        // Footprints, from butterflyhouseBoard.tsx: a bed is 0.4 by 1.24,
+        // the rest are round. An orchid's is its POT; its leaves and
+        // flowers reach further and are walked past in the test below.
         const gap =
           p.kind === 'borderBed'
             ? Math.max(Math.abs(at.x - p.x) - 0.2 * k, Math.abs(at.z - p.z) - 0.62 * k)
-            : Math.hypot(at.x - p.x, at.z - p.z) - (p.kind === 'hangingBasket' ? 0.12 : 0.2) * k;
+            : Math.hypot(at.x - p.x, at.z - p.z) - (p.kind === 'hangingBasket' ? 0.12 : p.kind === 'orchid' ? ORCHID_POT : 0.2) * k;
         tightest = Math.min(tightest, gap);
         assert(gap >= BODY, `he walks into the ${p.kind} at (${p.x}, ${p.z})`);
       }
@@ -345,6 +517,81 @@ suite(`${WHAT.name} · the gardener`, () => {
       assert(pier >= BODY - 0.07, `he walks into a palm's pier at (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
     }
     note(`${WHAT.name}: the gardener passes ${tightest.toFixed(2)} from the nearest prop`);
+  });
+
+  test('he walks past every orchid, leaves, flowers and all, and under nothing his hat would hit', () => {
+    /*
+      David, the day the Twinkle Market shipped: "the people walk
+      through the surrounding objects". The first orchids here passed a
+      test that took each for a disc the size of its pot, and the
+      gardener walked through their flowers with his hat and their
+      leaves with his apron: an orchid's leaves reach twice as far as
+      its pot and its stem arches further still. So this measures the
+      plant that is drawn, all round every leaf and petal, against the
+      widest he is: the brim of his hat, sway and all.
+    */
+    const lane: THREE.Vector3[] = [];
+    for (let s = 0; s <= LANE_LENGTH; s += 0.02) {
+      const at = new THREE.Vector3();
+      alongLane(s, at);
+      lane.push(at);
+    }
+    assert(GARDENER.hat > BODY + 0.05 && GARDENER.hat < 0.3, `his hat reaches ${GARDENER.hat.toFixed(2)}`);
+    let tightest = Infinity;
+    for (const orchid of orchids()) {
+      for (const [what, points] of [['leaf', orchid.leaves], ['flower', orchid.flowers]] as const) {
+        for (const q of points) {
+          let gap = Infinity;
+          for (const at of lane) gap = Math.min(gap, Math.hypot(at.x - q.x, at.z - q.z));
+          tightest = Math.min(tightest, gap);
+          assert(gap >= GARDENER.hat, `a ${what} of the orchid at (${orchid.p.x}, ${orchid.p.z}) is ${gap.toFixed(2)} from the middle of his path, and his hat is ${GARDENER.hat.toFixed(2)} wide`);
+        }
+      }
+    }
+    note(`${WHAT.name}: the nearest leaf or flower of an orchid is ${tightest.toFixed(2)} from the middle of the gardener's path; the brim of his hat reaches ${GARDENER.hat.toFixed(2)}`);
+    // The plate of fruit stands closer than his brim is wide, so it has
+    // to be lower than the brim and higher than the can in his hand.
+    assert(FEEDER.y + 0.04 < GARDENER.brim, `the fruit on the feeder (${(FEEDER.y + 0.04).toFixed(2)}) is as high as the brim of his hat (${GARDENER.brim.toFixed(2)})`);
+    assert(FEEDER.y - 0.03 > GARDENER.can, `the feeder's plate (${(FEEDER.y - 0.03).toFixed(2)}) is as low as the can in his hand (${GARDENER.can.toFixed(2)})`);
+  });
+
+  test('an orchid against a wall lies along it, and nothing of it is in the glass', () => {
+    /*
+      Every orchid's stem arched toward +x, which for the one on the
+      left of the board was INTO the wall: four of its five flowers
+      were behind the glass and the camera saw a pot of leaves.
+    */
+    const all = orchids();
+    const walled = all.filter((o) => o.wall !== 0);
+    assertEqual(walled.length, 2, 'orchids against the long walls');
+    assert(all.length - walled.length >= 2, 'no orchid stands free for a butterfly to land on');
+    for (const orchid of walled) {
+      const { p, k } = orchid;
+      for (const q of [...orchid.leaves, ...orchid.flowers]) {
+        const out = outsideGlass(q.x, q.z);
+        assert(out > 0.01, `part of the orchid at (${p.x}, ${p.z}) is ${(-out).toFixed(2)} inside the wall or a pier, at (${q.x.toFixed(2)}, ${q.z.toFixed(2)})`);
+      }
+      // Its pot too, which the first one on the right had half inside the palm's pier.
+      assert(outsideGlass(p.x, p.z) > ORCHID_POT * k, `the pot of the orchid at (${p.x}, ${p.z}) is in the wall or a pier`);
+      // The stem arches along the wall: the flowers hang well to one
+      // side of the pot along it, and over the pot's middle across it.
+      const n = orchid.flowers.length;
+      const along = Math.abs(orchid.flowers.reduce((sum, q) => sum + q.z, 0) / n - p.z);
+      const across = Math.abs(orchid.flowers.reduce((sum, q) => sum + q.x, 0) / n - p.x);
+      assert(along > 0.25 * k && across < 0.05 * k, `the orchid at (${p.x}, ${p.z}) hangs its flowers ${across.toFixed(2)} across the strip and ${along.toFixed(2)} along it`);
+    }
+  });
+
+  test('nothing in a strip stands in a pier', () => {
+    // The first bed down the left wall ran a third of its length into the pier the palm stands on.
+    for (const p of ARENA_THEMES[id].props) {
+      const k = p.scale ?? 1;
+      const [halfX, halfZ] = p.kind === 'borderBed' ? [0.2 * k, 0.62 * k] : [0.2 * k, 0.2 * k];
+      for (const pier of PIERS) {
+        const gap = Math.max(Math.abs(p.x - pier.x) - halfX - pier.half, Math.abs(p.z - pier.z) - halfZ - pier.half);
+        assert(gap > 0, `the ${p.kind} at (${p.x}, ${p.z}) is ${(-gap).toFixed(2)} inside a palm's pier`);
+      }
+    }
   });
 
   test('his day is one unbroken walk: every leg starts where the last one ended', () => {

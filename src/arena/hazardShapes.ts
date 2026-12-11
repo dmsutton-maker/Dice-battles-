@@ -1346,9 +1346,11 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
         }
       }
     });
-    // Round enough to read as cushions of leaves, not eight-sided counters.
-    kit.scatter(new THREE.SphereGeometry(1, 13, 6), kit.std('#ffffff', { rough: 0.85 }), cushions);
-    kit.scatter(new THREE.SphereGeometry(1, 10, 5), kit.std('#ffffff', { rough: 0.6 }), blooms);
+    // Round enough to read as cushions of leaves, not eight-sided
+    // counters; the flowers on them are a few pixels each and get by on
+    // fewer sides (135 of them were a twelfth of the whole board's triangles).
+    kit.scatter(new THREE.SphereGeometry(1, 12, 5), kit.std('#ffffff', { rough: 0.85 }), cushions);
+    kit.scatter(new THREE.SphereGeometry(1, 8, 4), kit.std('#ffffff', { rough: 0.6 }), blooms);
     kit.scatter(new THREE.SphereGeometry(1, 6, 4), kit.std('#ffffff', { rough: 0.6 }), hearts);
     // The dahlia on the top: a short stem, two leaves, two rounds of petals.
     const top = MOUND_TOP - 0.05;
@@ -1411,17 +1413,41 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     const rope = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), along, thick, round, false);
     // The lay of the rope: three strands, light and dark, winding along
     // it; darker underneath, where each turn sits in the last one's shadow.
+    //
+    // And the shape of the PILE, painted in, because the light cannot
+    // show it: every turn is a small round thing with its own bright
+    // top, so from the game's camera, straight above, six turns lit
+    // alike were a rope mat lying flat on the deck. Each turn is as
+    // bright as a smooth dome would be where it lies: brightest at the
+    // crown, falling away down the sides, and a good deal darker on the
+    // side turned from the board's key light (which is over +x and +z).
     const normal = rope.getAttribute('normal');
+    const place = rope.getAttribute('position');
     const colors = new Float32Array(normal.count * 3);
     const light = new THREE.Color(look.color);
     const dark = mixed(look.color, '#7a6238', 0.55);
+    const umber = new THREE.Color('#7a5526');
     const shade = new THREE.Color();
+    const floorUp = -C / R;
     for (let i = 0; i <= along; i++) {
       for (let j = 0; j <= round; j++) {
         const k = i * (round + 1) + j;
         const strand = 0.5 + 0.5 * Math.sin((j / round) * Math.PI * 2 * 3 + i * 1.15);
-        const lit = 0.62 + 0.38 * Math.max(0, normal.getY(k) * 0.6 + 0.4);
-        shade.copy(dark).lerp(light, smooth(0.25, 0.75, strand)).multiplyScalar(lit);
+        // Which way the dome faces here, from the middle of the sphere it is cut from.
+        const dx = place.getX(k);
+        const dy = place.getY(k) - C;
+        const dz = place.getZ(k);
+        const far = Math.hypot(dx, dy, dz) || 1;
+        const high = smooth(floorUp, 1, dy / far);
+        const toLight = (dx * 0.64 + dz * 0.77) / far;
+        const pile = (0.5 + 0.5 * high) * (1 + 0.32 * toLight);
+        const lit = (0.62 + 0.38 * Math.max(0, normal.getY(k) * 0.6 + 0.4)) * pile;
+        // Hemp in shade goes brown, not grey.
+        shade
+          .copy(dark)
+          .lerp(light, smooth(0.25, 0.75, strand))
+          .lerp(umber, Math.max(0, Math.min(1, 1 - pile)) * 0.4)
+          .multiplyScalar(lit);
         colors[k * 3] = shade.r;
         colors[k * 3 + 1] = shade.g;
         colors[k * 3 + 2] = shade.b;
@@ -1446,6 +1472,14 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       rot: [0.5, 0.7, 0.2],
       flags: { crown: true },
     });
+  },
+
+  /*
+    Rainforest Falls' bump (Rumble & Rain, 11 Dec 2026): a fallen log
+    lying over a hummock of moss.
+  */
+  mossyLog: (kit, look) => {
+    kit.mesh(domeGeometry(28, 10), kit.std(look.color, { rough: look.roughness }), [0, C, 0]);
   },
 };
 
@@ -1563,6 +1597,7 @@ export const WATER_PITS: readonly PitKind[] = [
   'skatingPond',
   'lilyPool',
   'rockPool',
+  'plungePool',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -2448,6 +2483,15 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const anemone = kit.std('#8a3a3c', { rough: 0.5 });
     kit.mesh(new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), anemone, [0.3, 0.1, H + 0.17], { scale: [1, 0.8, 1] });
     kit.mesh(new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), anemone, [0.44, 0.09, H + 0.21], { scale: [1, 0.8, 1] });
+  },
+
+  /*
+    Rainforest Falls' plunge pool (Rumble & Rain, 11 Dec 2026): real
+    water (the Pit component draws it moving) among wet boulders.
+  */
+  plungePool: (kit, look) => {
+    const stone = look.border?.color ?? '#6f756a';
+    lumps(kit, 531, [stone, '#5c6258', '#7c8276'], 6, [0.15, 0.27], 0.15);
   },
 };
 

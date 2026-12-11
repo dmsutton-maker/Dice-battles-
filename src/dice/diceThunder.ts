@@ -39,7 +39,11 @@ const HALF = TUNING.dieSize / 2;
  * every billow: up the board and to the left.
  */
 const CROWN_LEAN = 0.09;
-/** Numbers kept for each billow between laying its underside and its crown. */
+/**
+ * Numbers kept for each billow between laying its underside and its
+ * crown: which way out from the die (x, z), how big, how far out, how
+ * fast outward, how fast up, how long it lasts, how high it starts.
+ */
 const BILLOW = 8;
 
 export class DiceThunder implements DieEffect {

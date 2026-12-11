@@ -1440,7 +1440,227 @@ function pierDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   return c;
 }
 
+/**
+ * Where the rain lies on Rainforest Falls' flagstones: the middle of each
+ * puddle in painter units, half its length and half its width, how it is
+ * turned, and how many raindrops have just landed in it. Set out by
+ * hand, no two alike; the biggest is in the corner by the waterfall.
+ */
+const RAIN_PUDDLES: readonly (readonly [number, number, number, number, number, number])[] = [
+  [29, 171, 11.5, 6.2, 0.45, 2],
+  [80, 150, 6.6, 4.2, -0.35, 1],
+  [20, 112, 4.8, 8.2, 0.2, 1],
+  [73, 97, 9.0, 4.6, 0.85, 2],
+  [89, 55, 5.0, 7.0, -0.55, 1],
+  [36, 36, 8.4, 4.2, 0.12, 1],
+];
+
+/** Leaves the rain has brought down onto the paving: x, y, length, turn. */
+const FALLEN_LEAVES: readonly (readonly [number, number, number, number])[] = [
+  [17, 149, 8.6, 0.7],
+  [57, 181, 7.2, 2.3],
+  [93, 121, 7.8, -0.5],
+  [63, 26, 7.0, 1.4],
+  [15, 62, 8.0, -1.0],
+];
+
+/** The round stone with the spiral cut into it: its middle, and how big it is. */
+const SPIRAL_STONE: readonly [number, number, number] = [44, 76, 11.5];
+
+/**
+ * Rainforest Falls' floor (Rumble & Rain, built 11 Dec 2026): a paved
+ * clearing in the rain. Flagstones of no two shapes, split along their
+ * natural edges and laid as they came, round one dressed stone with an
+ * old spiral cut into it; moss in every joint, thick along the walls and
+ * thickest in the far left corner, which is the one by the waterfall and
+ * never dries; the middle, where feet go, worn clean. Rain lies in the
+ * hollows, with rings spreading where drops have just landed, and a few
+ * yellowed leaves have come down with it. Outside the tray: the forest
+ * floor, moss and leaf litter with rain standing in it here and there.
+ */
+function mossFlags(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Moss in two greens, leaf litter trodden into it, sun coming through in patches.
+    const patch = noise(x / 16, y / 16, 8) * 0.6 + noise(x / 8, y / 8, 16) * 0.4;
+    let c = mix(p.b, p.a, smoothstep(0.28, 0.72, patch));
+    const tuft = noise(x / 2, y / 2, 64);
+    c = shade(c, 0.93 + tuft * 0.14);
+    const litter = smoothstep(0.58, 0.8, noise(x / 4 + 9, y / 4 + 2, 32) * 0.6 + tuft * 0.4);
+    c = mix(c, [96, 98, 60], litter * 0.36);
+    const sun = smoothstep(0.55, 0.8, noise(x / 32 + 2, y / 32 + 5, 4) * 0.7 + patch * 0.3);
+    c = mix(c, lift(mix(c, [226, 232, 150], 0.3), 0.08), sun * 0.4);
+    let h = 0.5 + (tuft - 0.5) * 0.1 + litter * 0.02;
+    // Rain standing in the hollows: three long pools to the tile, none round.
+    const gx = Math.floor(x / 64);
+    const gy = Math.floor(y / 64);
+    const wx = ((gx % 2) + 2) % 2;
+    const wy = ((gy % 2) + 2) % 2;
+    if (wx + wy !== 2) {
+      const cx = (gx + 0.3 + hash(wx + 5, wy + 3) * 0.4) * 64;
+      const cy = (gy + 0.3 + hash(wx + 8, wy + 13) * 0.4) * 64;
+      if (Math.abs(x - cx) < 12 && Math.abs(y - cy) < 12) {
+        const turn = hash(wx + 2, wy + 29) * 3.1;
+        const lx = (x - cx) * Math.cos(turn) + (y - cy) * Math.sin(turn);
+        const ly = -(x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn);
+        const d =
+          Math.hypot(lx / (6 + hash(wx + 1, wy + 7) * 3.5), ly / (2.6 + hash(wx + 9, wy + 4) * 1.6)) +
+          (noise(x / 4 + 5, y / 4 + 7, 32) - 0.5) * 0.7;
+        const water = smoothstep(1.0, 0.84, d);
+        const sky: Rgb = lift(p.accent, 0.34);
+        c = mix(c, shade(c, 0.78), smoothstep(1.5, 1.0, d) * 0.6 * (1 - water));
+        c = mix(c, mix(shade(c, 0.8), sky, 0.62), water);
+        const ring = Math.hypot(x - cx - 1.6, y - cy + 0.7);
+        c = mix(c, lift(sky, 0.6), water * smoothstep(0.4, 0.1, Math.abs(ring - 1.6)) * 0.7);
+        h = h * (1 - water) + 0.44 * water;
+      }
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the board, zero at the foot of the walls.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 3);
+  const drift = fbm(x * 0.8 + 17, y * 0.8 + 3, SIZE);
+  // How near the waterfall: the far left corner is the wet one.
+  const spray = smoothstep(120, 22, Math.hypot(x - 8, y - 196) + (drift - 0.5) * 36);
+  // How mossy: along every wall, and further in on the wet side.
+  const mossy = Math.max(smoothstep(-25 - spray * 12, -1.5, inner + (drift - 0.5) * 20), spray * 0.55);
+
+  // The dressed round stone takes the place of whatever flags would have lain there.
+  const sx = x - SPIRAL_STONE[0];
+  const sy = y - SPIRAL_STONE[1];
+  const sr = Math.hypot(sx, sy);
+  const round = sr < SPIRAL_STONE[2] + 1.4;
+  let id: number;
+  let edge: number;
+  let cx: number;
+  let cy: number;
+  let c: Rgb;
+  if (round) {
+    id = 0.9;
+    edge = (SPIRAL_STONE[2] + 1.4 - sr) * 2;
+    cx = SPIRAL_STONE[0];
+    cy = SPIRAL_STONE[1];
+    c = mix(lift(p.a, 0.2), [170, 172, 152], 0.45);
+  } else {
+    voronoi(x, y, 18, 0.12, 0.76, 61, 3, 17, 29, 5);
+    id = hash(VORO.cq * 3 + 1, VORO.cr * 7 + 2);
+    // Never nearer a joint than the round stone's own rim is.
+    edge = Math.min(VORO.d2 - VORO.d1, (sr - SPIRAL_STONE[2] - 1.4) * 2);
+    cx = VORO.cx;
+    cy = VORO.cy;
+    // One of the two greens of the plan, or, one in five, a paler, greyer slab.
+    c = mix(p.a, p.b, smoothstep(0.15, 0.85, hash(VORO.cq * 5 + 9, VORO.cr * 2 + 4)));
+    if (id > 0.8) c = mix(lift(p.a, 0.18), [166, 170, 150], 0.42);
+    else if (id < 0.1) c = shade(p.b, 0.92);
+  }
+  // The grain of the stone.
+  const mottle = noise(x * 0.42 + id * 40, y * 0.42 + id * 11, 256);
+  c = shade(c, 0.94 + mottle * 0.12);
+  let h = 0.56 + (mottle - 0.5) * 0.03;
+
+  if (round) {
+    // The spiral: two turns and a half, worn shallow.
+    const turns = (sr - 1.2) / 3.6 - Math.atan2(sy, sx) / (Math.PI * 2);
+    const groove = smoothstep(0.16, 0.05, Math.abs(turns - Math.round(turns))) * smoothstep(9.6, 8.6, sr) * smoothstep(0.7, 1.5, sr);
+    c = mix(c, shade(p.b, 0.6), groove * 0.55);
+    h -= groove * 0.08;
+  }
+
+  // The arris toward the light is bright, the one away from it in shade.
+  const rim = smoothstep(4.2, 1.2, edge);
+  const away = Math.hypot(x - cx, y - cy) || 1;
+  const facing = ((x - cx) * LX + (y - cy) * LY) / away;
+  c = mix(c, lift(c, 0.22), rim * Math.max(0, facing) * 0.5);
+  c = mix(c, shade(c, 0.8), rim * Math.max(0, -facing) * 0.55);
+  h -= rim * 0.05;
+
+  // Moss: cushions growing in over the stones where it is wet enough, and
+  // in the joints. The worn middle has dark wet earth in its joints instead.
+  const width = 0.75 + mossy * 1.5;
+  const joint = smoothstep(width + 0.7, width * 0.45, edge);
+  const reach = mossy > 0.04 ? 5.6 * mossy * smoothstep(0.42, 0.7, drift) : 0;
+  if (joint > 0 || edge < reach + 0.4) {
+    const fuzz = noise(x * 0.9 + 4, y * 0.9 + 9, 128);
+    const moss: Rgb = shade(mix(p.accent, p.b, 0.2 + fuzz * 0.22), 0.88 + noise(x * 2.3, y * 2.3, 256) * 0.24);
+    const cushion = reach > 0 ? smoothstep(reach + 0.3, reach - 0.9, edge + (fuzz - 0.5) * 2.4) : 0;
+    c = mix(c, moss, cushion * 0.9);
+    h += cushion * 0.06;
+    c = mix(c, mix(shade(p.b, 0.5), moss, 0.25 + mossy * 0.75), joint * 0.94);
+    h = h * (1 - joint) + (0.38 + mossy * 0.2 + fuzz * 0.05) * joint;
+  }
+
+  // Sun through the leaves, in a few soft patches; and the wet side a shade darker.
+  const sun = smoothstep(0.5, 0.76, noise(x / 26 + 3.3, y / 26 + 1.7, 16) * 0.75 + drift * 0.25);
+  c = mix(c, lift(mix(c, [236, 232, 160], 0.22), 0.07), sun * 0.42);
+  c = shade(c, 1 - spray * 0.09);
+
+  // Leaves the rain has brought down: a pointed blade, a rib, a stalk.
+  for (const [lx0, ly0, len, turn] of FALLEN_LEAVES) {
+    if (Math.abs(x - lx0) > len * 0.6 || Math.abs(y - ly0) > len * 0.6) continue;
+    const along = (x - lx0) * Math.cos(turn) + (y - ly0) * Math.sin(turn);
+    const across = -(x - lx0) * Math.sin(turn) + (y - ly0) * Math.cos(turn);
+    const t = along / len;
+    if (t < -0.58 || t > 0.5) continue;
+    const tone: Rgb = hash(lx0, ly0) > 0.5 ? [176, 156, 84] : [150, 140, 76];
+    if (t < -0.42) {
+      c = mix(c, shade(tone, 0.6), smoothstep(0.34, 0.12, Math.abs(across)) * 0.8);
+      continue;
+    }
+    // Widest a third of the way from the stalk, drawn out to a point.
+    const u = (t + 0.42) / 0.92;
+    const half = len * 0.62 * Math.pow(u, 0.55) * Math.pow(1 - u, 0.9);
+    const body = smoothstep(half, half - 0.6, Math.abs(across));
+    if (body <= 0) continue;
+    // A shadow under its edge away from the light, so it lies ON the stone.
+    c = mix(c, shade(tone, 0.94 + (across / (half || 1)) * 0.1), body * 0.9);
+    c = mix(c, shade(tone, 0.64), body * smoothstep(0.34, 0.1, Math.abs(across)) * 0.75);
+    h += body * 0.035;
+  }
+
+  // The rain, lying in the hollows across stones and joints alike.
+  for (const [px, py, rx, ry, turn, drops] of RAIN_PUDDLES) {
+    if (Math.abs(x - px) > 15 || Math.abs(y - py) > 15) continue;
+    const lx = (x - px) * Math.cos(turn) + (y - py) * Math.sin(turn);
+    const ly = -(x - px) * Math.sin(turn) + (y - py) * Math.cos(turn);
+    const wob = (noise(x / 2.5 + px, y / 2.5 + py, 64) - 0.5) * 0.3 + (noise(x / 7 + py, y / 7 + px, 32) - 0.5) * 0.44;
+    const d = Math.hypot(lx / rx, ly / ry) + wob;
+    if (d > 1.5) continue;
+    const water = smoothstep(1.0, 0.9, d);
+    // A wet margin where the pool has just been, then the sky lying in it:
+    // a film over the paving, which still shows through it.
+    c = mix(c, shade(c, 0.76), smoothstep(1.45, 1.0, d) * 0.6 * (1 - water));
+    const sky: Rgb = mix([206, 228, 218], p.accent, 0.1);
+    const deep = smoothstep(0.95, 0.2, d);
+    c = mix(c, mix(shade(c, 0.82), sky, 0.34 + deep * 0.3), water);
+    // Its edge toward the light catches it; the edge away from it is a dark line.
+    const side = (lx * (LX * Math.cos(turn) + LY * Math.sin(turn)) + ly * (-LX * Math.sin(turn) + LY * Math.cos(turn))) / (Math.hypot(lx, ly) || 1);
+    const lip = smoothstep(0.8, 0.94, d) * water;
+    c = mix(c, [246, 252, 248], lip * Math.max(0, side) * 0.6);
+    c = mix(c, shade(c, 0.7), lip * Math.max(0, -side) * 0.45);
+    // Where a drop has just landed: two rings going out, and the dimple.
+    for (let k = 0; k < drops; k++) {
+      const off = k === 0 ? -0.34 : 0.4;
+      const r = Math.hypot(x - px - rx * off * Math.cos(turn), y - py - rx * off * Math.sin(turn));
+      const big = k === 0 ? 3.1 : 2.2;
+      const ring =
+        smoothstep(0.34, 0.08, Math.abs(r - big)) * 0.55 +
+        smoothstep(0.3, 0.06, Math.abs(r - big * 0.55)) * 0.85 +
+        smoothstep(0.5, 0.1, r);
+      c = mix(c, [250, 253, 251], Math.min(1, ring) * water * 0.8);
+    }
+    h = h * (1 - water) + 0.47 * water;
+  }
+
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls.
+  mossLogs: mossFlags,
   // Sugar & Snow (8 Nov 2026).
   icedBiscuit,
   stringLights: marketBrick,
@@ -2590,6 +2810,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   stringLights: { bump: true, glow: true },
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's planks have gaps and nail heads; nothing glows.
   whitewash: { bump: true, glow: false },
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' flagstones stand proud of their mossy joints; nothing glows.
+  mossLogs: { bump: true, glow: false },
   // Wind & Wings (11 Dec 2026): the Butterfly House's tiles have joints; nothing glows.
   ironGlass: { bump: true, glow: false },
 };

@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RETREAT_POOL, RETREAT_PROPS } from '../game/stations';
-import { ball, box, butterflyPerches, cyl, fuse, fuseAll, hoop, Part, Perch, useFused, V3 } from './butterflyhouseBoard';
+import { TUNING } from '../game/tuning';
+import { APART, ball, BESIDE, box, butterflyPerches, cyl, fuse, fuseAll, hoop, Part, Perch, ROOF_TOP, useFused, V3, WING_REACH } from './butterflyhouseBoard';
 import { Instanced, Placement } from './Instanced';
 import { useSceneryTick } from './sceneryClock';
 import { cachedTexture } from './textureCache';
@@ -26,6 +27,13 @@ import { ARENA_THEMES } from './themeData';
  * line stays on that side of it. The gardener's path is outside the
  * beds, and he turns round at each near end instead of crossing the
  * retreat (tests/butterflyhouse.test.ts walks both).
+ *
+ * NO TWO BUTTERFLIES SIT TOGETHER, and none sits with a wing in the
+ * glass: the places they land are dealt out, three or four to a round
+ * and no place to two rounds, the butterflies go round in pairs half a
+ * round apart, and a place lower than the walls' roofs is always a
+ * wing's reach out from the wall (butterflyRounds, and butterflyPerches
+ * in butterflyhouseBoard.tsx).
  *
  * Everything moves on scenery ticks that allocate nothing
  * (sceneryClock.ts). The butterflies are three instanced draws however
@@ -65,8 +73,11 @@ const BENCH = { x: 1.8, z: 7.36 } as const;
 /**
  * A plate of cut fruit on a stand, which is how a butterfly house feeds
  * its butterflies: against the left wall, between a bed and the orchid.
+ * The plate is at the gardener's chest: under the brim of his hat and
+ * over the can in his hand, both of which come past it wider than the
+ * gap it stands in (GARDENER, below).
  */
-export const FEEDER = { x: -3.0, y: 0.62, z: 1.66, r: 0.18 } as const;
+export const FEEDER = { x: -3.0, y: 0.5, z: 1.66, r: 0.18 } as const;
 
 /* ── the gardener's path ──────────────────────────────────────────── */
 
@@ -125,6 +136,32 @@ export function wateringStops(): { s: number; face: number }[] {
 const WALK = 0.42;
 const WATER = 6;
 const TURN = 2.4;
+
+/** The gardener is drawn this many times the size his parts are written at. */
+const MAN = 1.25;
+/** His straw hat's brim: how wide it is and how high, before MAN. */
+const BRIM = 0.175;
+const BRIM_Y = 0.492;
+/** How far he leans to either side as he steps. */
+const SWAY = 0.035;
+
+/**
+ * How much room the gardener takes up, for whatever stands beside his
+ * path. He is not a post: the brim of his hat is half as wide again as
+ * he is, and it swings a little further with every step.
+ *
+ * - `hat`: how far the edge of the brim comes from the middle of the
+ *   path, sway and all. Anything as high as the brim has to be further
+ *   off than this.
+ * - `brim`: the underside of the brim at its lowest. Anything lower
+ *   than this he passes with his hat over it.
+ * - `can`: the top of the can in his hand at its highest, as he walks.
+ */
+export const GARDENER = {
+  hat: BRIM * MAN + SWAY * BRIM_Y * MAN,
+  brim: (BRIM_Y - 0.008) * MAN - SWAY * BRIM * MAN,
+  can: 0.32 * MAN + 0.03,
+} as const;
 
 /** The gardener's day as a list of legs: [seconds it lasts, from, to, kind, facing]. kind 0 walk, 1 water, 2 turn round. */
 export function gardenerLegs(): { legs: Float32Array; count: number; total: number } {
@@ -198,7 +235,7 @@ function Gardener() {
       }
       const step = kind === 0 ? s * 9 : 0;
       g.position.set(G.x, Math.abs(Math.sin(step)) * 0.018, G.z);
-      g.rotation.set(0, heading, Math.sin(step) * 0.035);
+      g.rotation.set(0, heading, Math.sin(step) * SWAY);
       if (can.current) can.current.rotation.x = pour * 0.75;
       const m = drops.current;
       if (m) {
@@ -233,7 +270,7 @@ function Gardener() {
       { g: box(0.08, 0.07, 0.035), p: [0, 0.34, 0.07], c: APRON },
       { g: ball(0.068, 10, 8), p: [0, 0.44, 0], c: '#e8c4a0' },
       // The straw hat: the widest thing on him, which is what the camera sees.
-      { g: cyl(0.165, 0.175, 0.016, 16), p: [0, 0.492, 0], c: '#e6cb86' },
+      { g: cyl(BRIM - 0.01, BRIM, 0.016, 16), p: [0, BRIM_Y, 0], c: '#e6cb86' },
       { g: cyl(0.075, 0.088, 0.065, 12), p: [0, 0.53, 0], c: '#dcbd72' },
       { g: cyl(0.091, 0.091, 0.02, 12), p: [0, 0.508, 0], c: '#7a4a5c' },
       // One arm at his side, the other out in front with the can.
@@ -252,7 +289,7 @@ function Gardener() {
     [],
   );
   return (
-    <group ref={body} scale={1.25}>
+    <group ref={body} scale={MAN}>
       <mesh geometry={figure}>
         <meshStandardMaterial color="#ffffff" vertexColors roughness={0.9} />
       </mesh>
@@ -293,17 +330,48 @@ export const SPECIES: [string, string, number, number][] = [
  */
 export const CALM = [4, 3, 1] as const;
 
-/** A wing never reaches further from the body than this, whatever its kind and size. */
-export const WING_REACH = 0.29;
-/** The tip of the drawn wing, from its root (wingShapes). */
-const WING_TIP = 0.192;
+export { WING_REACH };
 
 /** Which side of the board a butterfly keeps to. */
 type Side = 'left' | 'right' | 'far' | 'near';
-const KEEP = { side: 2.62, far: -4.98, near: 5.0 } as const;
+
+const { innerDepth, wallThickness } = TUNING.tray;
+const OUT_Z = innerDepth / 2 + wallThickness;
+
+/**
+ * How near the middle of the board a butterfly's body may come: a
+ * wing's reach and a little outside the inner faces of the walls, so
+ * that no wing is ever over the floor. `low` is how near it may come to
+ * a long wall once it is down beside the glass (`eave` and below)
+ * instead of above the roof (ROOF_TOP and above).
+ */
+const KEEP = { side: 2.625, far: -4.98, near: 4.925, low: BESIDE, eave: ROOF_TOP - 0.25 } as const;
 
 const onSide = (p: Perch, side: Side): boolean =>
   side === 'left' ? p[0] <= -KEEP.side : side === 'right' ? p[0] >= KEEP.side : side === 'far' ? p[2] <= KEEP.far : p[2] >= KEEP.near;
+
+/**
+ * Every place a butterfly may land: the board's own (butterflyPerches)
+ * and the two that belong to this file, which are the best of them. A
+ * half orange on the plate of fruit, the path side of it; and the rim
+ * of the fountain's upper bowl, the side the camera sees. (Not the lily
+ * pads on the retreat's pool: the way to them is through the figure on
+ * the end pad.) Then anything closer than APART to a place already on
+ * the list is left off it, so two butterflies sitting are never on top
+ * of one another.
+ */
+export function landingPlaces(): Perch[] {
+  const all: Perch[] = [
+    ...butterflyPerches(),
+    [Math.min(FEEDER.x - 0.07, -BESIDE), FEEDER.y + 0.05, FEEDER.z - 0.04],
+    [FOUNTAIN.x + 0.06, 0.455, FOUNTAIN.z - 0.165],
+  ];
+  const out: Perch[] = [];
+  for (const p of all) {
+    if (out.every((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) >= APART)) out.push(p);
+  }
+  return out;
+}
 
 /** One butterfly's round: the flowers it visits, in order, and how long each rest and flight lasts. */
 export interface Round {
@@ -320,32 +388,89 @@ export interface Round {
 }
 
 export const BUTTERFLIES = 22;
+/** They go about in pairs: eleven rounds, two butterflies on each. */
+export const ROUNDS = BUTTERFLIES / 2;
 
-/** Every butterfly's round, worked out once from a hash of its number. */
+/** The outline of the drawn wing, as points, lying flat with its root at the origin. */
+export function wingOutline(): THREE.Vector2[] {
+  return wingShapes().edge.getPoints(12);
+}
+
+/**
+ * Every butterfly's round, worked out once from hashes of its number.
+ *
+ * NO TWO EVER SIT IN THE SAME PLACE. The first version let each pick
+ * its own flowers from its side of the board, and half the time two or
+ * three were sitting on one point, fused into one thing with six wings.
+ * Now the landing places are dealt out like cards: each of the eleven
+ * rounds is three or four places that no other round has. Two
+ * butterflies of different kinds share each round, and the second
+ * flies it exactly half a round behind the first, so when one is
+ * sitting, its partner is on another of their flowers or in the air.
+ * (Half a round is always longer than the longest rest on it: a rest is
+ * 9 seconds at most, and the other two rests and three flights come to
+ * 14 at least.) Eleven rounds want thirty-eight places; sixty-six, for
+ * twenty-two butterflies each with flowers of its own, the board does
+ * not have, not without lining them up along the roof like sparrows.
+ */
 export function butterflyRounds(): Round[] {
-  const all: Perch[] = [
-    ...butterflyPerches(),
-    // The plate of fruit: the most popular place in the house.
-    [FEEDER.x - 0.07, FEEDER.y + 0.05, FEEDER.z - 0.06],
-    [FEEDER.x + 0.03, FEEDER.y + 0.05, FEEDER.z + 0.09],
-    [FEEDER.x - 0.02, FEEDER.y + 0.05, FEEDER.z],
-  ];
+  const all = landingPlaces();
   const sides: Side[] = ['left', 'right', 'left', 'right', 'far', 'left', 'right', 'near', 'left', 'right', 'far'];
+  const outline = wingOutline();
+  const taken = new Set<Perch>();
+  const dealt: Perch[][] = sides.map(() => []);
+  /**
+   * The places on one side of the board, shuffled by hash and dealt
+   * round its rounds a card at a time, the ones for which `later` is
+   * true going to the bottom of the pack.
+   */
+  const deal = (side: Side, later: (p: Perch) => boolean) => {
+    const mine = sides.map((_, c) => c).filter((c) => sides[c] === side);
+    const pack = all
+      .filter((p) => !taken.has(p) && onSide(p, side))
+      .map((p, k) => ({ p, key: jit(mine[0], 100 + k) + (later(p) ? 1 : 0) }))
+      .sort((a, b) => a.key - b.key)
+      .map((o) => o.p);
+    let turn = 0;
+    for (const p of pack) {
+      // The next of this side's rounds that still wants a place: three for one round, four for the next.
+      let c = -1;
+      for (let k = 0; k < mine.length && c < 0; k++) {
+        const next = mine[(turn + k) % mine.length];
+        if (dealt[next].length < 3 + (next % 2)) c = next;
+      }
+      if (c < 0) break;
+      dealt[c].push(p);
+      taken.add(p);
+      turn = mine.indexOf(c) + 1;
+    }
+  };
+  // The two ends first, and for them a place a long side could also use
+  // comes last: behind the far wall and in front of the near one there
+  // are enough that no long side can reach.
+  const shared = (p: Perch): boolean => Math.abs(p[0]) >= KEEP.side;
+  deal('far', shared);
+  deal('near', shared);
+  // Then the long sides, flowers before roof: the finials and the
+  // clipped box balls are dealt last, so every round has flowers on it
+  // and none is spent wholly on the ridge.
+  const roof = (p: Perch): boolean => p[1] > ROOF_TOP && Math.abs(p[0]) < BESIDE;
+  deal('left', roof);
+  deal('right', roof);
   const rounds: Round[] = [];
   let calm = 0;
   let wild = 0;
   for (let i = 0; i < BUTTERFLIES; i++) {
-    const side = sides[i % sides.length];
-    // Counted separately, so every kind flies somewhere along the long walls.
-    const species = side === 'far' || side === 'near' ? CALM[calm++ % CALM.length] : wild++ % SPECIES.length;
-    const pool = all.filter((p) => onSide(p, side));
-    const want = Math.min(pool.length, 3 + (i % 2));
-    // A shuffle of its own, by hash, and the first few of it.
-    const stops: Perch[] = pool
-      .map((p, k) => ({ p, key: jit(i, 100 + k) }))
-      .sort((a, b) => a.key - b.key)
-      .slice(0, want)
-      .map((o) => o.p);
+    const c = i % ROUNDS;
+    const second = i >= ROUNDS;
+    const side = sides[c];
+    // Counted separately, so every kind flies somewhere along the long
+    // walls; and the second of a pair is never the kind the first is.
+    const species =
+      side === 'far' || side === 'near'
+        ? CALM[(calm++ + (second ? 1 : 0)) % CALM.length]
+        : (wild++ + (second ? 3 : 0)) % SPECIES.length;
+    const stops = dealt[c];
     const n = stops.length;
     const rest: number[] = [];
     const fly: number[] = [];
@@ -355,14 +480,21 @@ export function butterflyRounds(): Round[] {
       const a = stops[j];
       const b = stops[(j + 1) % n];
       const from = stops[(j + n - 1) % n];
-      rest.push(3.5 + jit(i, 20 + j) * 5.5);
+      // By the round's number, not the butterfly's: the two of a pair keep the same time.
+      rest.push(3.5 + jit(c, 20 + j) * 5.5);
       fly.push(Math.max(2.4, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.8));
       facing.push(Math.atan2(a[0] - from[0], a[2] - from[2]));
       period += rest[j] + fly[j];
     }
-    // No two the same size, and a long-winged kind kept small enough that its tip stays in reach.
-    const size = Math.min(1 + jit(i, 10) * 0.45, WING_REACH / (WING_TIP * SPECIES[species][2]));
-    rounds.push({ side, stops, rest, fly, facing, period, offset: jit(i, 9) * period, size, species });
+    // No two the same size, and none so big that any part of its wing
+    // is further than WING_REACH from its body: measured round the
+    // outline, since the tip of the fore wing is further off than the
+    // wing is long.
+    const [, , long, deep] = SPECIES[species];
+    let furthest = 0;
+    for (const o of outline) furthest = Math.max(furthest, Math.hypot(o.x * long, o.y * deep));
+    const size = Math.min(1 + jit(i, 10) * 0.45, WING_REACH / furthest);
+    rounds.push({ side, stops, rest, fly, facing, period, offset: jit(c, 9) * period + (second ? period / 2 : 0), size, species });
   }
   return rounds;
 }
@@ -405,10 +537,16 @@ export function butterflyAt(r: Round, i: number, t: number, out: THREE.Vector3):
   let x = a[0] + dx * e + (-dz / len) * side;
   let z = a[2] + dz * e + (dx / len) * side;
   const y = a[1] + (b[1] - a[1]) * e + open * (0.3 + len * 0.05) + hop;
-  if (r.side === 'left') x = Math.min(x, -KEEP.side);
-  else if (r.side === 'right') x = Math.max(x, KEEP.side);
-  else if (r.side === 'far') z = Math.min(z, KEEP.far);
-  else z = Math.max(z, KEEP.near);
+  if (r.side === 'far') z = Math.min(z, KEEP.far);
+  else if (r.side === 'near') z = Math.max(z, KEEP.near);
+  else {
+    // Above the roof a butterfly may be over the wall's top. Coming down
+    // past the eave it swings out round the glass, not through it, and
+    // while it is low beside a wall it keeps a wing's reach off it.
+    const low = smooth(ROOF_TOP, KEEP.eave, y) * smooth(OUT_Z + 0.75, OUT_Z + 0.45, Math.abs(z));
+    const keep = KEEP.side + (KEEP.low - KEEP.side) * low;
+    x = r.side === 'left' ? Math.min(x, -keep) : Math.max(x, keep);
+  }
   out.set(x, y, z);
   return u;
 }

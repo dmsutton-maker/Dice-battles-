@@ -17,9 +17,10 @@ import {
   PENNANT_YAW,
   SEA_REACH,
 } from '../src/arena/lighthouseLife';
+import { CREEL_HEIGHT, CREEL_ROW, CREEL_SIZE, CREEL_TOP, CREEL_TURN } from '../src/arena/lighthouseBoard';
 import { HARBOUR_LAMP, LAMP, POINT_END_Z, POINT_HALF_WIDTH, POINT_LIGHT, shoreDistance, SPUR } from '../src/arena/lighthousePlace';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
-import { fitCamera } from '../src/demo/cameraFit';
+import { fitCamera, menuCamera } from '../src/demo/cameraFit';
 import { PRISONER_COLORS } from '../src/game/colors';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
@@ -157,18 +158,32 @@ suite(`${WHAT.name} · the point and the sea`, () => {
       The sea is one flat sheet. On a phone its first edges were out of
       sight; an iPad's frame is half as wide again, and there the water
       stopped at a ruled line beside the retreat with turf beyond it.
+
+      Then the same again with two players on an iPad: TwoPlayerScreen
+      draws two canvases, each half the screen, so each board is in a
+      frame wider than it is tall (768 by about 510), and the sea stopped
+      at a ruled line down both sides of both halves. 768 by 480 is that
+      frame with something taken off its height, for margin. The home
+      screen slides the same views down (menuCamera), which shows more
+      of the far end, so both cameras are walked.
     */
-    for (const [label, aspect] of [...PHONES, ['iPad', 3 / 4]] as const) {
-      const camera = new THREE.PerspectiveCamera();
-      fitCamera(camera, aspect);
-      camera.updateMatrixWorld(true);
-      for (const [nx, ny] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-        const ray = new THREE.Vector3(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
-        const ground = camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y);
-        assert(Math.abs(ground.x) < SEA_REACH.x - 0.5, `${label}: the frame reaches x ${ground.x.toFixed(1)}, past the sea's edge`);
-        assert(ground.z > SEA_REACH.far + 0.5 && ground.z < SEA_REACH.near - 0.5, `${label}: the frame reaches z ${ground.z.toFixed(1)}, past the sea's edge`);
+    const frames = [...PHONES, ['iPad', 3 / 4], ['iPhone 15, two players', 393 / 426], ['iPad, two players', 768 / 480]] as const;
+    for (const [label, aspect] of frames) {
+      for (const fit of [fitCamera, menuCamera]) {
+        const camera = new THREE.PerspectiveCamera();
+        fit(camera, aspect);
+        camera.updateMatrixWorld(true);
+        for (const [nx, ny] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+          const ray = new THREE.Vector3(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
+          // The sea lies a tenth below the ground, so a frame sees a little more of it.
+          const sea = camera.position.clone().addScaledVector(ray, -(camera.position.y + 0.1) / ray.y);
+          assert(Math.abs(sea.x) < SEA_REACH.x - 0.5, `${label}: the frame reaches x ${sea.x.toFixed(1)}, past the sea's edge`);
+          assert(sea.z > SEA_REACH.far + 0.5 && sea.z < SEA_REACH.near - 0.5, `${label}: the frame reaches z ${sea.z.toFixed(1)}, past the sea's edge`);
+        }
       }
     }
+    // Wider than the ground it lies over, so that never shows an edge of its own beside the water.
+    assert(SEA_REACH.x > 13 + 0.5, 'the sea is narrower than the ground plane under it');
   });
 
   test('the shader draws the same shore the rocks stand on', () => {
@@ -295,6 +310,51 @@ suite(`${WHAT.name} · the life`, () => {
         assert(to < left || from > right, `the gull at x ${g.x} slides over the buoy at x ${b.x}`);
       }
     }
+  });
+
+  test('the lobster pots lie along the wall, all of them outside it, and no gull hangs in front of them', () => {
+    /*
+      The pots are one of the plan's named props, and they hardly
+      showed. Each stack was two pots side by side ACROSS the strip, so
+      the inner one was inside the wall and behind its top from this
+      camera; and the gull that hangs over the left strip slid over the
+      one pot that was left for part of every pass.
+    */
+    const stacks = theme.props.filter((p) => p.kind === 'creels');
+    assert(stacks.some((p) => p.x < 0) && stacks.some((p) => p.x > 0), 'a strip has lost its lobster pots');
+    assert(CREEL_ROW.length === 2, 'the stack is no longer two pots and a third on top');
+    // End to end: a pot's length apart along the wall, and hardly off its line across.
+    assert(Math.abs(CREEL_ROW[0][1] - CREEL_ROW[1][1]) >= CREEL_SIZE[1], 'the two pots on the ground overlap');
+    // The top one rests on both, so its middle is between theirs.
+    assert(CREEL_TOP[2] > Math.min(CREEL_ROW[0][1], CREEL_ROW[1][1]) && CREEL_TOP[2] < Math.max(CREEL_ROW[0][1], CREEL_ROW[1][1]), 'the third pot is not on the other two');
+    const camera = new THREE.PerspectiveCamera();
+    fitCamera(camera, 393 / 852);
+    const up = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(camera).y;
+    for (const p of stacks) {
+      const s = p.scale ?? 1;
+      for (const [x, z, yaw] of CREEL_ROW) {
+        // Its corner nearest the wall, with the pot's own turn and the stack's.
+        const swing = Math.abs(yaw) + CREEL_TURN;
+        const across = (CREEL_SIZE[0] / 2) * Math.cos(swing) + (CREEL_SIZE[1] / 2) * Math.sin(swing) + Math.abs(z) * Math.sin(CREEL_TURN);
+        const inner = Math.abs(p.x) - (Math.abs(x) + across) * s;
+        assert(inner >= OUT_X, `a lobster pot at (${p.x}, ${p.z}) reaches x ${inner.toFixed(2)}, inside the wall`);
+      }
+      // The whole row on the screen: from the top pot's far side to the floats off the near end.
+      const top = up(p.x, (CREEL_TOP[1] + CREEL_HEIGHT) * s, p.z - 0.75 * s);
+      const bottom = up(p.x, 0, p.z + 1.2 * s);
+      for (const g of GULLS.filter((g) => !g.sits && g.z > -OUT_Z && Math.sign(g.x) === Math.sign(p.x))) {
+        // A thing in the air is drawn further up the screen than the ground under it.
+        const lowest = up(g.x, g.y, g.z + g.az + 0.25);
+        const highest = up(g.x, g.y, g.z - g.az - 0.25);
+        assert(lowest > top || highest < bottom, `the gull at (${g.x}, ${g.z}) slides in front of the lobster pots at (${p.x}, ${p.z})`);
+      }
+    }
+    // And the gull that sits on them sits on the top one.
+    const right = stacks.find((p) => p.x > 0)!;
+    const sitter = GULLS.find((g) => g.sits && Math.abs(g.x - right.x) < 0.3 && Math.abs(g.z - right.z) < 0.3);
+    assert(sitter !== undefined, 'no gull sits on the pots');
+    const potTop = (CREEL_TOP[1] + CREEL_HEIGHT) * (right.scale ?? 1);
+    assert(sitter!.y > potTop && sitter!.y < potTop + 0.12, `the sitting gull is at ${sitter!.y.toFixed(2)}, the top pot at ${potTop.toFixed(2)}`);
   });
 
   test('the pennant streams across the mast, where this camera can see it', () => {

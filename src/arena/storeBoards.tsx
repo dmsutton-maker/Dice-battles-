@@ -6,6 +6,7 @@ import type { ArenaTheme } from './themeData';
 import { LIVE, troughOf, WaterSurface } from './water';
 import { POINT_LIGHT } from './lighthousePlace';
 import { PalmCorner } from './butterflyhouseBoard';
+import { LogWall, StumpCorner } from './rainforestBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2563,6 +2564,14 @@ function GlasshouseCorner({ theme }: { theme: ArenaTheme }) {
 
 const NAVY = ['#27344a', '#222d41', '#2c3a53', '#1f293b'];
 const WHITEWASH = ['#e9ecec', '#dde1e1', '#f1f3f2', '#d3d8d8'];
+/**
+ * The same whitewash on the INSIDE faces, where the weather and the
+ * spray have had it: a step greyer. Not for the look of it alone. A
+ * white die lying against the far wall, which this camera looks
+ * straight at, had the same brightness as fresh whitewash behind it
+ * and lost its top edge; against this it keeps it.
+ */
+const WEATHERED_WASH = ['#cfd5d7', '#c5ccd0', '#d7dcdc', '#bcc4c8'];
 const HEMP = ['#d9cfae', '#cdc19c'];
 const LAMP = '#ffe6a0';
 
@@ -2673,7 +2682,7 @@ function PointWall() {
         p: at((s0 + s1) / 2, inner - 0.001, (PLINTH + wallHeight) / 2),
         r: [0, run.yaw, 0],
         s: [s1 - s0, wallHeight - PLINTH, 0.004],
-        c: '#aeb3b2',
+        c: '#969da0',
       });
       let y = PLINTH;
       [0.25, 0.22, 0.26, 0.21, 0.26].forEach((course, row) => {
@@ -2689,7 +2698,7 @@ function PointWall() {
             p: at(s + len / 2, inner - 0.005, y + course / 2),
             r: [0, run.yaw, 0],
             s: [len - 0.024, course - 0.024, 0.01],
-            c: h1(seed + 3) < 0.07 ? '#b9b8b0' : WHITEWASH[Math.floor(h1(seed + 2) * WHITEWASH.length)],
+            c: h1(seed + 3) < 0.07 ? '#a6a59d' : WEATHERED_WASH[Math.floor(h1(seed + 2) * WEATHERED_WASH.length)],
           });
           s += len;
           k++;
@@ -2981,6 +2990,7 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'icedBiscuit': return <BiscuitWall />;
     case 'stringLights': return <LightsWall />;
     case 'whitewash': return <PointWall />;
+    case 'mossLogs': return <LogWall />;
     case 'ironGlass': return <GlasshouseWall />;
     default: return null;
   }
@@ -3003,6 +3013,7 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'icedBiscuit': return <BiscuitCorner theme={theme} />;
     case 'stringLights': return <MarketCorner theme={theme} />;
     case 'whitewash': return <PointCorner theme={theme} />;
+    case 'mossLogs': return <StumpCorner theme={theme} />;
     case 'ironGlass': return <GlasshouseCorner theme={theme} />;
     default: return null;
   }

@@ -110,7 +110,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   gingerbread: 'A gingerbread village with a sweet train.',
   twinklemarket: 'A night market of lights and skaters.',
   lighthouse: 'A stormy cliff with a sweeping light.',
-  butterflyhouse: 'A glasshouse full of butterflies.',
+  butterflyhouse: 'A greenhouse full of butterflies.',
+  rainforest: 'Rain, a waterfall and hopping frogs.',
 };
 
 export function dieBlurb(id: string): string {

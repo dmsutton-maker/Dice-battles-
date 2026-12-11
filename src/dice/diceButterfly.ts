@@ -29,9 +29,9 @@ import { butterflyAt, WING_EDGE, WING_STYLES } from './butterflyWing';
  * the puff where it lands is born low round its foot.
  * The butterflies leave from beside the die, outside its outline, to
  * either side of the way it is travelling, and fly outward; and a
- * butterfly that would come between the camera and a die lying still,
- * over its top or in front of any side of it, is not drawn while it
- * would, so nothing can lie over the face that is the roll.
+ * butterfly that would come between the camera and the top of a die
+ * lying still is not drawn while it would, so nothing can lie over the
+ * face that is the roll.
  *
  * Pure JavaScript and three.js, so it ships over the air.
  */
@@ -53,8 +53,6 @@ const TIPS = B.wing * 0.95;
  */
 const LEAN_FORE = 0.6;
 const LEAN_SIDE = 0.2;
-/** And a berth all round a die, whichever way it is seen from: no camera of the game's looks from the far end, but nothing is lost by it. */
-const LEAN_ROUND = 0.3;
 /** Another die nearer than this is one a butterfly should not set off toward, in world units. */
 const NEIGHBOUR = 3.5;
 
@@ -364,34 +362,35 @@ export class DiceButterfly implements DieEffect {
     f.right.rotation.z = lift;
     f.left.rotation.z = -lift;
     /*
-      NOTHING BETWEEN THE CAMERA AND A DIE THAT LIES STILL. Its colours
-      are the game, the one on top most of all. The camera stands over
-      the near end of the board looking down and away (cameraFit.ts: 17
+      NOTHING BETWEEN THE CAMERA AND THE TOP OF A DIE THAT LIES STILL.
+      That face is the roll. Only something HIGHER than a die's top can
+      come between it and the camera, and the camera stands over the
+      near end of the board looking down and away (cameraFit.ts: 17
       degrees off straight down at the middle of the board, nothing at
-      the near end, some 32 at the far end, and up to 10 to either
-      side), so a butterfly hides a die from it in two ways:
+      the near end, some 32 at the far end, up to 10 to either side). So
+      a butterfly's line of sight comes down on the level of the die's
+      top somewhere between straight under it and well beyond it, away
+      from the camera, the further the higher it is. The nearest of
+      those places to the die has to be clear of it by a wing: the berth
+      is measured to the WING TIPS, not to the body. Inside it the
+      butterfly is not drawn; it fades over a quarter of a unit at the
+      edge, so one passing by dims and comes back.
 
-      - in front of it, on the camera's side: the higher the butterfly,
-        the further in front it can be and still cover the top, or the
-        side that faces the camera;
-      - over it, higher than its top, from any side: a berth all round.
-
-      Both are measured to the WING TIPS, not to the body.
-
-      Inside either, the butterfly is not drawn; it fades over a quarter
-      of a unit at the edge, so one passing by dims and comes back.
+      (It does not keep clear of the SIDES of a die. A first version did,
+      and hid a butterfly for most of a second whenever its own die
+      stopped dead where it landed: they seemed to appear out of the air
+      a long way from it.)
     */
     let clear = 1;
     const tips = y + TIPS * 0.9;
     for (let i = 0; i < dice.length; i++) {
       const d = dice[i];
       if (d.moving) continue;
-      const dx = Math.abs(x - d.x);
+      const above = Math.max(0, tips - d.y - HALF);
       const dz = z - d.z;
-      const near = HALF + TIPS * 0.6;
-      const over = Math.hypot(dx, dz) - near - Math.max(0, tips - d.y - HALF) * LEAN_ROUND;
-      const front = Math.max(dx - near - tips * LEAN_SIDE, dz - near - tips * LEAN_FORE, -near - dz);
-      clear = Math.min(clear, smoothstep(0, 0.25, Math.min(over, front)));
+      const across = Math.max(0, Math.abs(x - d.x) - above * LEAN_SIDE);
+      const along = dz > 0 ? Math.max(0, dz - above * LEAN_FORE) : -dz;
+      clear = Math.min(clear, smoothstep(0, 0.25, Math.hypot(across, along) - HALF - TIPS * 0.6));
     }
     const opacity = Math.min(1, t / 0.06) * (1 - smoothstep(0.62, 1, u)) * clear;
     f.material.opacity = opacity;

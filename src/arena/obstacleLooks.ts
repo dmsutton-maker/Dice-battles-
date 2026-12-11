@@ -47,6 +47,8 @@ export type MoundKind =
   | 'flowerBed'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
   | 'ropePile'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
+  | 'mossyLog'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -68,6 +70,8 @@ export type PitKind =
   | 'lilyPool'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
   | 'rockPool'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
+  | 'plungePool'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

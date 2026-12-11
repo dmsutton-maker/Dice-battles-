@@ -81,6 +81,7 @@ export type PropKind =
   | 'stoneLantern'  // a stone garden lantern, its window lit
   | 'borderBed' | 'hangingBasket' | 'wateringCan' | 'orchid' // butterfly house (Wind & Wings)
   | 'ropeCoil' | 'creels' | 'buoy' | 'seaGrass' | 'seaRock' // lighthouse point (Rumble & Rain)
+  | 'falls' | 'giantFern' | 'bigLeaf' | 'mushroomLog' | 'vinePost' // rainforest falls (Rumble & Rain)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -150,6 +151,7 @@ export type ArenaStructure =
   | 'stringLights' // twinkle market: low snowy stone strung with warm bulbs between posts
   | 'ironGlass' // butterfly house: white-painted iron glazing bars and glass panes, a little glazed roof along the top
   | 'whitewash' // lighthouse point: whitewashed stone under a navy coping, a rope lying along it through iron cleats
+  | 'mossLogs' // rainforest falls: big fallen logs laid end to end, moss along their tops, bracket fungus and ferns
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -209,6 +211,7 @@ export type ThemedArenaId =
   | 'gingerbread' | 'twinklemarket'
   | 'butterflyhouse'
   | 'lighthouse'
+  | 'rainforest'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1509,11 +1512,13 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     props: [
       // Set out by eye, not on a grid: no two beds the same length, and
       // nothing on one side of the board level with its like on the other.
-      { kind: 'borderBed', x: -3.0, z: -4.45, scale: 1.05, color: '#e88aa8' },
+      // The first thing down each long wall starts clear of the pier the
+      // palm stands on, which comes 0.3 out of the wall as far as z -4.76.
+      { kind: 'borderBed', x: -3.0, z: -3.9, scale: 1.05, color: '#e88aa8' },
       { kind: 'hangingBasket', x: -3.04, z: -2.4, scale: 0.95, color: '#b9a0e0' },
       { kind: 'borderBed', x: -3.02, z: 0.1, scale: 0.9, color: '#f3d98a' },
       { kind: 'orchid', x: -3.03, z: 2.95, scale: 0.85 },
-      { kind: 'orchid', x: 3.0, z: -4.8, scale: 1.0 },
+      { kind: 'orchid', x: 3.0, z: -4.2, scale: 0.94 },
       { kind: 'borderBed', x: 3.0, z: -2.65, scale: 0.95, color: '#f29a7a' },
       { kind: 'wateringCan', x: 3.02, z: 0.75, scale: 0.9 },
       { kind: 'borderBed', x: 3.0, z: 2.5, scale: 1.05, color: '#b9a0e0' },
@@ -1563,13 +1568,13 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     sky: { sun: null, stars: false, body: null },
     props: [
       { kind: 'seaGrass', x: -3.08, z: -3.6, scale: 0.9 },
-      { kind: 'creels', x: -3.02, z: -1.8, scale: 0.8 },
+      { kind: 'creels', x: -3.1, z: -1.8, scale: 0.8 },
       { kind: 'ropeCoil', x: -3.06, z: 0.9, scale: 0.85 },
       { kind: 'seaGrass', x: -3.1, z: 3.1, scale: 0.75 },
       { kind: 'seaRock', x: 3.04, z: -3.9, scale: 0.8 },
       { kind: 'seaGrass', x: 3.1, z: -2.3, scale: 0.85 },
       { kind: 'ropeCoil', x: 3.02, z: -0.2, scale: 0.8 },
-      { kind: 'creels', x: 3.06, z: 2.3, scale: 0.85 },
+      { kind: 'creels', x: 3.1, z: 2.3, scale: 0.85 },
       { kind: 'seaRock', x: 3.0, z: 3.9, scale: 0.65 },
       { kind: 'seaRock', x: -2.1, z: -8.8, scale: 1.0 },
       { kind: 'buoy', x: 0.55, z: -8.9, scale: 0.95 },
@@ -1588,6 +1593,52 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       hemisphere: { sky: '#e6eef6', ground: '#8a9096', intensity: 1.05 },
       key: { position: [3, 13, 5], intensity: 2.2, color: '#f2f5fa' },
       fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfdcea' },
+    },
+  },
+
+  rainforest: {
+    /*
+      Rainforest Falls, Season 3 of the pass, Rumble & Rain (built
+      11 Dec 2026; docs/seasons-3-to-8.md). A paved clearing at the foot
+      of a waterfall, in the rain: mossy flagstones for the board, walls
+      of big fallen logs with moss along their tops, a tree stump under
+      giant leaves on each far corner, a cage of living vines for the
+      jail, a plunge pool and a mossy log (rainforestLife.tsx has the
+      rain, the frogs, the toucan, the butterflies and the mist).
+    */
+    structure: 'mossLogs',
+    meadow: '#5c9660', hill: '#4a8052', mountain: '#6f9a80', cloud: '#dfeee4',
+    floor: { a: '#7a8a5a', b: '#6b7a4e' },
+    wall: { color: '#6a5238', cap: '#86a94f' },
+    tower: { body: '#7a5c3e', roof: '#4f9a4a' },
+    jail: { platform: '#7d8468', bars: '#5f6f3a' },
+    retreat: { padA: '#dfe6cf', padB: '#cbd6b6', post: '#6b5238', canopy: '#c9b46a', pool: '#4fa6a0' },
+    sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
+    props: [
+      { kind: 'bigLeaf', x: -3.05, z: -3.4, scale: 0.9 },
+      { kind: 'mushroomLog', x: -3.08, z: -0.9, scale: 0.9 },
+      { kind: 'giantFern', x: -3.05, z: 1.5, scale: 0.9 },
+      { kind: 'vinePost', x: -3.1, z: 3.5, scale: 0.85 },
+      { kind: 'giantFern', x: 3.05, z: -4.2, scale: 1.0 },
+      { kind: 'vinePost', x: 3.1, z: -1.9, scale: 0.9 },
+      { kind: 'bigLeaf', x: 3.05, z: 0.7, scale: 0.85 },
+      { kind: 'mushroomLog', x: 3.08, z: 3.0, scale: 0.85 },
+      { kind: 'falls', x: -3.5, z: -8.0, scale: 1.0 },
+      { kind: 'giantFern', x: 0.6, z: -8.9, scale: 1.0 },
+      { kind: 'bigLeaf', x: 2.7, z: -8.8, scale: 1.0 },
+      { kind: 'giantFern', x: 3.95, z: -9.15, scale: 1.1 },
+    ],
+    look: look(
+      { kind: 'mossyLog', color: '#6f9a48', roughness: 0.95, metalness: 0 },
+      { kind: 'plungePool', water: true, depths: '#163f3c', surface: '#4fa6a0', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#f2fbf6', border: { kind: 'stone', color: '#6f756a' } },
+      'plunge pool', 'mossy log', 'Splash! A die went over the waterfall!',
+    ),
+    // Soft daylight that has come down through leaves: a pale green sky, a warm sun.
+    lighting: {
+      hemisphere: { sky: '#e9f7e4', ground: '#6f8060', intensity: 1.05 },
+      key: { position: [4, 12, 6], intensity: 2.1, color: '#fff3d4' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#cfe8d6' },
     },
   },
 };
@@ -1662,4 +1713,5 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   butterflyhouse: { name: 'Butterfly House', short: 'Butterflies', skyColor: '#d8eee0', pass: true },
   // Season 3 of the pass, Rumble & Rain (built 11 Dec 2026): won on the pass only.
   lighthouse: { name: 'Lighthouse Point', short: 'Lighthouse', skyColor: '#4a5a6e', pass: true },
+  rainforest: { name: 'Rainforest Falls', short: 'Rainforest', skyColor: '#7ea88a', pass: true },
 };

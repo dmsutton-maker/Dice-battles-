@@ -1504,7 +1504,7 @@ const DESIGNS: Record<JailKind, Design> = {
       cream: { color: '#fff3dc', rough: 0.6 },
       lilac: { color: '#b9a0e0', rough: 0.6 },
       morpho: { color: '#4fa8e8', rough: 0.4 },
-      amber: { color: '#f2a03a', rough: 0.5 },
+      rose: { color: '#f08ab8', rough: 0.5 },
     }),
     build(k) {
       platform(k);
@@ -1621,8 +1621,12 @@ const DESIGNS: Record<JailKind, Design> = {
         k.cyl('clay', 0.013, 0.009, 0.17, 5, [0, 0.016, 0.012], [PI / 2, 0, 0]);
         k.in('base');
       };
-      butterfly('flyA', 'morpho', [-1.06, 1.185, -0.46], 0.5);
-      butterfly('flyB', 'amber', [1.62, 0.9, -0.59], -0.8);
+      // Pink and pale blue, two of the three colours the board allows a
+      // butterfly beside the figures (CALM in butterflyLife.tsx), and
+      // neither over the figure of its own colour: the pink one is behind
+      // the Blue column and the blue one out by Purple and Orange.
+      butterfly('flyA', 'rose', [-1.06, 1.185, -0.46], 0.5);
+      butterfly('flyB', 'morpho', [1.62, 0.9, -0.59], -0.8);
     },
     tick(t, live) {
       // Seen from above, a wing folding up is a wing growing narrower.
@@ -1794,6 +1798,23 @@ const DESIGNS: Record<JailKind, Design> = {
       // A crab goes sideways: a few steps one way, a wait, a few steps back.
       const c = live.layers.crab;
       if (c) c.position.x = 2.2 + 0.1 * Math.sin(t * 0.45) * Math.abs(Math.sin(t * 0.45));
+    },
+  },
+
+  /*
+    Rainforest Falls, Season 3 of the pass, Rumble & Rain (11 Dec 2026):
+    a cage of living vines over a mossy slab.
+  */
+  vineCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      vine: { color: p.bars, rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      for (const x of span(-2.3, 2.3, 9)) {
+        k.tube('vine', [[x, 0, -0.78], [x + 0.05, 0.5, -0.82], [x - 0.04, 1.1, -0.76]], 0.035, 8);
+      }
     },
   },
 };

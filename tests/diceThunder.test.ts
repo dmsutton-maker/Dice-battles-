@@ -430,6 +430,11 @@ suite('thunder dice · the light on the shell', () => {
       assert(/float cloud = smoothstep\(/.test(shader.fragmentShader), 'the shader no longer tells cloud from sky');
       assert(/cloud \* burst \* /.test(shader.fragmentShader), 'the landing flash no longer lights the cloud');
       assert(!/NaN|undefined/.test(shader.fragmentShader), 'a number from tuning.ts did not make it into the shader');
+      // A fork alight is the plan's white-blue, #d8e8ff: more blue than green than red, and never yellow.
+      const lit = shader.fragmentShader.match(/vec3\(([0-9.]+), ([0-9.]+), ([0-9.]+)\), core \* /);
+      if (!lit) throw new Error('the shader no longer says what colour a lit fork is');
+      const [r, g, b] = lit.slice(1).map(Number);
+      assert(b === 1 && g > r && r > 0.6 && g < 0.9, `a lit fork is ${r}, ${g}, ${b}: not the plan's white-blue`);
     }
     assert(compiled[0].uniforms.uThunderTime === compiled[4].uniforms.uThunderTime, 'the sides run on different clocks');
     assert(compiled[0].uniforms.uThunderFlare === compiled[3].uniforms.uThunderFlare, 'the sides flash separately');

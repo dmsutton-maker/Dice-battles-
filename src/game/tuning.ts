@@ -472,7 +472,7 @@ export const TUNING = {
   thunder: {
     particles: 200,
     /** Strikes a second along each fork while a die rolls. */
-    strikesPerSecond: 2.6,
+    strikesPerSecond: 3,
     /** The share of a strike the light spends running from a fork's root to its tips. */
     runShare: 0.2,
     /**
@@ -482,9 +482,9 @@ export const TUNING = {
      */
     fade: 3.6,
     /** How many of a rolling die's strikes fire, 0 to 1: the misses make it crackle rather than tick. */
-    rollChance: 0.8,
+    rollChance: 0.85,
     /** The same for a die at rest, and how bright those strikes are: a rare, faint flicker. */
-    idleChance: 0.07,
+    idleChance: 0.06,
     idleGain: 0.45,
     /** Seconds for the crackle to come up when a die starts rolling, and to die away when it stops. */
     riseSeconds: 0.12,
@@ -492,10 +492,16 @@ export const TUNING = {
     /** How much light a strike adds round a fork, and how white it turns the fork itself. */
     glowGain: 1.15,
     coreGain: 0.95,
-    /** The flash where a die lands: seconds to fade, how far it lifts the dark sky, and how white it turns the cloud. */
+    /**
+     * The flash where a die lands: seconds to fade, how far it lifts the
+     * dark sky, and how much brighter it makes the cloud at its peak
+     * (0.9 is nearly twice as bright: the pale tops go white and the
+     * grey under them keeps its shape; at 1.5 the whole cloud went
+     * white and the die looked like a block of ice).
+     */
     flareSeconds: 0.65,
     cloudLift: 0.05,
-    cloudFlash: 0.55,
+    cloudFlash: 0.9,
     /** Billows in the grey cloud round the foot of a die that lands: each a dark underside with a pale crown on it. */
     puffCount: 16,
     /** How big the biggest of those billows is when new, in world units (a die is 0.9 across). */
@@ -523,7 +529,7 @@ export const TUNING = {
     /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). Its wings span nearly twice that. */
     wing: 0.3,
     /** Seconds a butterfly flies before it has faded away. */
-    flightSeconds: 1.8,
+    flightSeconds: 1.65,
     /** How fast it leaves the die, in world units a second. */
     flightSpeed: 1.25,
     /** How high it climbs above where it left, in world units. */

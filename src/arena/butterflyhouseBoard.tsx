@@ -122,6 +122,23 @@ const BED_L = 1.24;
 const BED_H = 0.19;
 const BED_SOIL = BED_H - 0.02;
 
+/**
+ * A flower spire in profile, one unit tall and one in radius, turned
+ * into a six-sided solid: a bare stalk, then four whorls of flowers
+ * each smaller than the one below, and a budded tip. (It was a plain
+ * cone, which close up is a party hat.)
+ */
+const SPIRE = (
+  [
+    [0.2, -0.5], [0.2, -0.32],
+    [1.0, -0.27], [1.0, -0.17], [0.64, -0.12],
+    [0.86, -0.07], [0.86, 0.03], [0.54, 0.08],
+    [0.7, 0.12], [0.7, 0.2], [0.42, 0.25],
+    [0.52, 0.28], [0.5, 0.35], [0.3, 0.4],
+    [0.3, 0.44], [0, 0.5],
+  ] as const
+).map(([r, y]) => new THREE.Vector2(r, y));
+
 /** One plant in a bed: where it stands, what it is, and how high it reaches. */
 interface BedPlant {
   x: number;
@@ -266,19 +283,23 @@ export function BorderBed({ color = '#e88aa8', seed = 0, wall = 0 }: { color?: s
         <meshStandardMaterial color="#ffffff" roughness={0.9} />
       </Instanced>
       <Instanced items={balls}>
-        <sphereGeometry args={[1, 9, 6]} />
+        <sphereGeometry args={[1, 8, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.75} />
       </Instanced>
       <Instanced items={spikes}>
-        <coneGeometry args={[1, 1, 6]} />
+        <latheGeometry args={[SPIRE, 6]} />
         <meshStandardMaterial color="#ffffff" roughness={0.7} />
       </Instanced>
     </group>
   );
 }
 
-/** Which side of a bed at world x the wall is on: see bedPlants. */
-export const bedWall = (x: number): number => (Math.abs(x) < 3.2 ? -Math.sign(x) : 0);
+/**
+ * Which side of a bed (or an orchid) the wall is on: see bedPlants. One
+ * standing beyond the far wall is against no wall, however near the
+ * middle of the board it is.
+ */
+export const bedWall = (x: number, z = 0): number => (Math.abs(x) < 3.2 && Math.abs(z) < OUT_Z + 0.3 ? -Math.sign(x) : 0);
 
 /* ── the hanging basket ───────────────────────────────────────────── */
 
@@ -343,7 +364,7 @@ export function HangingBasket({ color = '#e88aa8' }: { color?: string }) {
         <meshStandardMaterial color="#ffffff" vertexColors roughness={0.6} />
       </mesh>
       <Instanced items={flowers}>
-        <sphereGeometry args={[1, 8, 6]} />
+        <sphereGeometry args={[1, 8, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.7} />
       </Instanced>
     </group>
@@ -360,11 +381,16 @@ const ZINC = '#a9b8b4';
  * spout braced to the drum with a wide rose on the end, a hoop handle
  * over the top and a grip down the back.
  */
+/** How steeply the big can's spout rises, and how far it is turned from pointing straight along the wall. */
+const SPOUT = 0.92;
+const CAN_TURN = 0.16;
+/** A point `d` out along the spout from its middle, before the can is turned. */
+const alongSpout = (d: number): V3 => [0, 0.25 + Math.cos(SPOUT) * d, 0.4 + Math.sin(SPOUT) * d];
+
 export function WateringCan() {
   const can = useFused(() => {
-    const SPOUT = 0.92;
     const DARK = '#8fa09c';
-    const along = (d: number): V3 => [0, 0.25 + Math.cos(SPOUT) * d, 0.4 + Math.sin(SPOUT) * d];
+    const along = alongSpout;
     return fuse(
       [
         { g: cyl(0.19, 0.2, 0.36, 16), p: [0, 0.18, 0], c: ZINC },
@@ -383,7 +409,7 @@ export function WateringCan() {
         { g: hoop(0.11, 0.015, 12, Math.PI), p: [0, 0.2, -0.19], r: [0, -Math.PI / 2, Math.PI / 2], c: DARK },
       ],
       [0, 0, 0],
-      [0, 0.16, 0],
+      [0, CAN_TURN, 0],
     );
   }, []);
   return (
@@ -397,55 +423,107 @@ export function WateringCan() {
 
 /** How high an orchid's flowers are, for the butterflies. */
 const ORCHID_TOP = 0.72;
+/** The rolled rim of an orchid's pot: the widest it is, before its placement's scale. */
+export const ORCHID_POT = 0.185;
+
+/**
+ * [which way it points, how long it is] for each of an orchid's five
+ * leaves. One standing free folds its leaves out all round the pot. One
+ * against a wall is grown the way the plant really grows, in a single
+ * fan: three leaves one way along the wall and two the other, the
+ * youngest and shortest on top, and none of them pointing at the glass
+ * or out into the path.
+ */
+const LEAVES_FREE: [number, number][] = [0, 1, 2, 3, 4].map((k) => [k * 1.3 + 0.6, 0.2 + (k % 3) * 0.035]);
+const LEAVES_WALL: [number, number][] = [
+  [0.12, 0.27],
+  [Math.PI - 0.1, 0.24],
+  [-0.16, 0.2],
+  [Math.PI + 0.14, 0.19],
+  [0.03, 0.12],
+];
+
+/**
+ * The quarter turn an orchid against a wall is given: its stem then
+ * arches ALONG the wall, toward the far end on the left of the board and
+ * toward the player on the right, and its fan of leaves lies along the
+ * wall with it. (`wall` is bedWall's: +1 with the wall on the plant's +x
+ * side, -1 with it on the other, 0 standing free.) Turned this way the
+ * plant's own +z is always the side the wall is on, and -z the path.
+ */
+const orchidTurn = (wall: number): number => (wall * Math.PI) / 2;
+
+/**
+ * An orchid's leaves and flowers, as the Orchid below draws them: in the
+ * prop's own space, already turned for the wall it stands against. Out
+ * here on its own so that the test which walks the gardener past every
+ * orchid measures the plant that is drawn and not a guess at it
+ * (tests/butterflyhouse.test.ts; the first orchids were tested as a disc
+ * the size of the pot, and he walked through their flowers).
+ */
+export function orchidParts(color = '#fbeef5', wall = 0): { leaves: Placement[]; petals: Placement[] } {
+  const turn = orchidTurn(wall);
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  /** A point of the unturned plant, turned. */
+  const at = (x: number, y: number, z: number): V3 => [x * cos + z * sin, y, -x * sin + z * cos];
+  const leaves: Placement[] = [];
+  const petals: Placement[] = [];
+  for (const [k, [a, long]] of (wall === 0 ? LEAVES_FREE : LEAVES_WALL).entries()) {
+    leaves.push({
+      // Each a little higher than the one before where they lie over one another in the fan.
+      position: at(Math.cos(a) * long * 0.7, wall === 0 ? 0.3 + (k % 2) * 0.02 : 0.295 + k * 0.011, Math.sin(a) * long * 0.7),
+      rotation: [0, turn - a, -0.22],
+      scale: [long, 0.016, 0.058],
+      color: k % 2 ? GREEN[2] : GREEN[0],
+    });
+  }
+  // The stem arches over toward +x (before the turn); the flowers sit
+  // along the far half of the arch, the first to open the biggest and
+  // the last still a bud. They face alternately to either side of the
+  // stem, and against a wall the ones on the path's side keep closer to
+  // it, so that the gardener's hat goes by and not through.
+  const [near, far] = wall === 0 ? [-0.03, 0.03] : [-0.015, 0.045];
+  for (let k = 0; k < 5; k++) {
+    const th = 1.4 - k * 0.35;
+    const x = 0.2 + 0.2 * Math.cos(th);
+    const y = 0.52 + 0.2 * Math.sin(th) + 0.012;
+    const z = k % 2 ? far : near;
+    if (k === 4) {
+      petals.push({ position: at(x, y, 0), scale: 0.028, color: '#cfe0a8' });
+      continue;
+    }
+    const size = 0.078 - k * 0.012;
+    petals.push({ position: at(x, y, z), scale: [size, size * 0.42, size], color });
+    petals.push({ position: at(x + 0.01, y + 0.014, z), scale: size * 0.36, color: '#c8609e' });
+  }
+  return { leaves, petals };
+}
 
 /**
  * An orchid in a clay pot: strap leaves folded out over the rim, a cane,
  * and one arching stem with five flowers along it, the lowest open the
- * widest, each with a darker lip.
+ * widest, each with a darker lip. Against a wall (`wall`, as a bed has)
+ * it is turned to lie along it: see orchidTurn.
  */
-export function Orchid({ color = '#fbeef5' }: { color?: string }) {
-  const { leaves, petals } = useMemo(() => {
-    const leaves: Placement[] = [];
-    const petals: Placement[] = [];
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.3 + 0.6;
-      const long = 0.2 + (k % 3) * 0.035;
-      leaves.push({
-        position: [Math.cos(a) * long * 0.7, 0.3 + (k % 2) * 0.02, Math.sin(a) * long * 0.7],
-        rotation: [0, -a, -0.22],
-        scale: [long, 0.016, 0.058],
-        color: k % 2 ? GREEN[2] : GREEN[0],
-      });
-    }
-    // The stem arches over toward +x; the flowers sit along the far half
-    // of the arch, the first to open the biggest and the last still a bud.
-    for (let k = 0; k < 5; k++) {
-      const th = 1.4 - k * 0.35;
-      const x = 0.2 + 0.2 * Math.cos(th);
-      const y = 0.52 + 0.2 * Math.sin(th) + 0.012;
-      const z = (k % 2 ? 1 : -1) * 0.03;
-      if (k === 4) {
-        petals.push({ position: [x, y, 0], scale: 0.028, color: '#cfe0a8' });
-        continue;
-      }
-      const size = 0.078 - k * 0.012;
-      petals.push({ position: [x, y, z], scale: [size, size * 0.42, size], color });
-      petals.push({ position: [x + 0.01, y + 0.014, z], scale: size * 0.36, color: '#c8609e' });
-    }
-    return { leaves, petals };
-  }, [color]);
+export function Orchid({ color = '#fbeef5', wall = 0 }: { color?: string; wall?: number }) {
+  const { leaves, petals } = useMemo(() => orchidParts(color, wall), [color, wall]);
   const pot = useFused(
     () =>
-      fuse([
-        { g: cyl(0.17, 0.12, 0.24, 12), p: [0, 0.12, 0], c: CLAY[0] },
-        { g: cyl(0.185, 0.18, 0.045, 12), p: [0, 0.25, 0], c: CLAY[1] },
-        { g: cyl(0.155, 0.155, 0.012, 12), p: [0, 0.268, 0], c: '#6b5a44' },
-        // The cane, and the stem tied to it and arching over.
-        { g: cyl(0.01, 0.01, 0.46, 5), p: [-0.02, 0.48, 0], c: '#c9b07a' },
-        { g: cyl(0.012, 0.012, 0.25, 5), p: [0, 0.395, 0], c: GREEN[2] },
-        { g: hoop(0.2, 0.011, 14, Math.PI), p: [0.2, 0.52, 0], c: GREEN[2] },
-      ]),
-    [],
+      fuse(
+        [
+          { g: cyl(0.17, 0.12, 0.24, 12), p: [0, 0.12, 0], c: CLAY[0] },
+          { g: cyl(ORCHID_POT, 0.18, 0.045, 12), p: [0, 0.25, 0], c: CLAY[1] },
+          { g: cyl(0.155, 0.155, 0.012, 12), p: [0, 0.268, 0], c: '#6b5a44' },
+          // The cane, and the stem tied to it and arching over.
+          { g: cyl(0.01, 0.01, 0.46, 5), p: [-0.02, 0.48, 0], c: '#c9b07a' },
+          { g: cyl(0.012, 0.012, 0.25, 5), p: [0, 0.395, 0], c: GREEN[2] },
+          { g: hoop(0.2, 0.011, 14, Math.PI), p: [0.2, 0.52, 0], c: GREEN[2] },
+        ],
+        [0, 0, 0],
+        [0, orchidTurn(wall), 0],
+      ),
+    [wall],
   );
   return (
     <group>
@@ -453,11 +531,11 @@ export function Orchid({ color = '#fbeef5' }: { color?: string }) {
         <meshStandardMaterial color="#ffffff" vertexColors roughness={0.88} />
       </mesh>
       <Instanced items={leaves}>
-        <sphereGeometry args={[1, 9, 6]} />
+        <sphereGeometry args={[1, 8, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.45} />
       </Instanced>
       <Instanced items={petals}>
-        <sphereGeometry args={[1, 9, 6]} />
+        <sphereGeometry args={[1, 8, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.6} />
       </Instanced>
     </group>
@@ -506,7 +584,7 @@ export function GlasshouseShelter({ theme }: { theme: ArenaTheme }) {
         <meshStandardMaterial color={r.post} roughness={0.55} />
       </mesh>
       <Instanced items={flowers}>
-        <sphereGeometry args={[1, 8, 6]} />
+        <sphereGeometry args={[1, 8, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.7} />
       </Instanced>
     </>
@@ -521,6 +599,28 @@ const h1 = (n: number): number => {
   return s - Math.floor(s);
 };
 
+/** How high a palm's crown is above the top of the wall, and where its trunk stands on the pier. */
+const CROWN = 1.0;
+const PALM_AT: V3 = [0.03, 0, 0.01];
+
+/**
+ * A palm's eleven fronds: which way each leaves the crown, how far it
+ * reaches and how much its tip droops. No two the same. The palm is
+ * drawn from this list and a butterfly lands on it from the same one.
+ */
+function palmFronds(): { a: number; reach: number; droop: number }[] {
+  const N = 11;
+  const out: { a: number; reach: number; droop: number }[] = [];
+  for (let i = 0; i < N; i++) {
+    out.push({
+      a: (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.4,
+      reach: 0.5 + h1(i + 50) * 0.22,
+      droop: 0.03 + h1(i + 60) * 0.1,
+    });
+  }
+  return out;
+}
+
 /**
  * A far corner of the Butterfly House (storeBoards.tsx draws one on each):
  * a tall palm in a big clay pot, standing on a pier of pale stone.
@@ -530,16 +630,11 @@ const h1 = (n: number): number => {
  * the pot and the trunk.
  */
 export function PalmCorner({ theme }: { theme: ArenaTheme }) {
-  const CROWN = 1.0;
   const fronds = useMemo(() => {
     const items: Placement[] = [];
-    const N = 11;
     // Four lengths to a frond: narrow where it leaves the crown, widest a third of the way out, a point at the tip.
     const WIDTH = [0.14, 0.19, 0.16, 0.08];
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.4;
-      const reach = 0.5 + h1(i + 50) * 0.22;
-      const droop = 0.03 + h1(i + 60) * 0.1;
+    for (const [i, { a, reach, droop }] of palmFronds().entries()) {
       const pts: [number, number][] = [
         [0.02, 0],
         [reach * 0.3, 0.17 - droop * 0.2],
@@ -590,7 +685,7 @@ export function PalmCorner({ theme }: { theme: ArenaTheme }) {
       <mesh geometry={standing}>
         <meshStandardMaterial color="#ffffff" vertexColors roughness={0.92} />
       </mesh>
-      <group position={[0.03, 0, 0.01]}>
+      <group position={PALM_AT}>
         <Instanced items={fronds}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color="#ffffff" roughness={0.75} />
@@ -603,53 +698,155 @@ export function PalmCorner({ theme }: { theme: ArenaTheme }) {
 /* ── where a butterfly may land ───────────────────────────────────── */
 
 const { innerWidth, innerDepth, wallThickness, wallHeight } = TUNING.tray;
-const OUT_X = innerWidth / 2 + wallThickness;
+const HALF_W = innerWidth / 2;
+const OUT_X = HALF_W + wallThickness;
 const OUT_Z = innerDepth / 2 + wallThickness;
 
-/** A flower a butterfly can sit on: a point in the world. */
+/** A place a butterfly can sit: a point in the world. */
 export type Perch = readonly [x: number, y: number, z: number];
 
 /**
- * Every place a butterfly may land: the flowers of the beds, baskets and
- * orchids the theme places (worked out from the same seeds the props are
- * drawn from, so a butterfly sits ON a flower and not beside one), the
- * open vents along the outside of the wall tops, the two palms, the
- * flowers on the jail's upper shelf and the bowls on the retreat's posts.
+ * No part of a butterfly's wing is further from the middle of its body
+ * than this, whatever its kind and size and whichever way it faces
+ * (butterflyLife.tsx holds every one to it, measured round the outline
+ * of the wing as it is drawn).
+ */
+export const WING_REACH = 0.31;
+
+/**
+ * Lower than this a butterfly is BESIDE the glass and not above it: the
+ * walls are 1.4 high and their little roofs come to a ridge a hand
+ * higher. Whatever it sits on down there has to be a wing's reach
+ * outside the wall's outer face, or it sits with a wing inside the wall
+ * and the game's camera sees half a butterfly under the eave.
+ */
+export const ROOF_TOP = wallHeight + 0.3;
+/** The nearest to the middle of the board that a place beside a long wall may be. */
+export const BESIDE = OUT_X + WING_REACH + 0.005;
+
+/** No two landing places are closer than this, seen from above: two butterflies sitting are then always two butterflies. */
+export const APART = 0.36;
+
+/** `x`, moved out from a long wall if need be to where a butterfly sitting beside it has room for both wings. */
+const beside = (x: number, z: number): number =>
+  Math.abs(z) < OUT_Z + WING_REACH && Math.abs(x) < BESIDE ? Math.sign(x) * BESIDE : x;
+
+/**
+ * How far along a wall's ridge its k-th glazing bar stands. These are
+ * GlasshouseWall's own sums (storeBoards.tsx), done again here because
+ * a ball finial sits on every third bar and a butterfly sits on the ball.
+ */
+const glazingBar = (length: number, inset: number, k: number): number => {
+  const span = length - inset * 2;
+  return inset + (k * span) / Math.round(span / 0.36);
+};
+/** The ridge stands this far outside the middle of the wall top, and the top of a finial this high. */
+const RIDGE_OUT = wallThickness / 2 + 0.085;
+const FINIAL_TOP = wallHeight + 0.25 + 0.1 + 0.024;
+
+/**
+ * Every place a butterfly may land that the board itself provides:
  *
- * None of them is over the tray: a prop stands outside the walls, the
- * vents are on the outer slope of the little roof, and the rest are
- * behind the far wall or in front of the near one.
+ * - the flowers of the beds, baskets and orchids the theme places, and
+ *   the rose of the big watering can, all worked out from the same
+ *   seeds and sizes the props are drawn from, so that a butterfly sits
+ *   ON the thing and not beside it;
+ * - ball finials along the ridges of the walls' little roofs;
+ * - two fronds of each palm;
+ * - the flowers on the jail's upper shelf;
+ * - the bowls on the retreat's posts and the clipped balls of box on the
+ *   two near corners.
+ *
+ * (butterflyLife.tsx adds the plate of fruit, the fountain and a lily
+ * pad, which are its own.)
+ *
+ * None is over the tray. And none is hard against the glass. Along the
+ * two long walls the strip between the wall and the gardener's path is
+ * narrower than a butterfly is wide, so down there a place is always a
+ * wing's reach out from the wall's face (BESIDE):
+ *
+ * - a bed built against a wall lends only the two end plants of its
+ *   front row, and the butterfly sits on the path side of each. Its
+ *   back row of spires stands a finger from the glass, and the middle
+ *   of the front row is where the gardener's can comes down when he
+ *   waters it;
+ * - a basket against a wall is sat on at its outer side;
+ * - an orchid against a wall is not sat on at all: a butterfly on its
+ *   flowers would have one wing in the glass or the other in the
+ *   gardener's hat. The orchids standing free beyond the far wall are.
  */
 export function butterflyPerches(): Perch[] {
   const out: Perch[] = [];
   for (const p of ARENA_THEMES.butterflyhouse.props) {
     const s = p.scale ?? 1;
+    const wall = bedWall(p.x, p.z);
     if (p.kind === 'borderBed') {
-      for (const plant of bedPlants(p.x * 13 + p.z * 7, bedWall(p.x))) {
-        if (plant.kind === 2) continue;
-        out.push([p.x + plant.x * s, (plant.top + 0.01) * s, p.z + plant.z * s]);
+      for (const [k, plant] of bedPlants(p.x * 13 + p.z * 7, wall).entries()) {
+        if (wall === 0) {
+          // Standing free: the spires and the mounds in flower, whichever are far enough apart.
+          if (plant.kind !== 2) out.push([p.x + plant.x * s, (plant.top + 0.01) * s, p.z + plant.z * s]);
+          continue;
+        }
+        // Against a wall: the first and the last plant of the front row (plants 3 to 6).
+        if (k !== 3 && k !== 6) continue;
+        const stem = p.x + plant.x * s;
+        const x = beside(stem, p.z);
+        // How far round the mound's shoulder that is, and so how high.
+        const round = Math.min(0.11, Math.abs(x - stem) / s);
+        const y = plant.kind === 1 ? BED_SOIL + 0.05 + 0.085 * Math.sqrt(1 - (round / 0.125) ** 2) + 0.016 : BED_SOIL + 0.062;
+        out.push([x, y * s, p.z + plant.z * s]);
       }
     } else if (p.kind === 'hangingBasket') {
-      out.push([p.x, (BASKET_TOP + 0.02) * s, p.z + BASKET_REACH * s]);
+      const x = beside(p.x, p.z);
+      // Down the dome of flowers from its top, if it has had to move out.
+      const round = Math.abs(x - p.x) / s / 0.19;
+      out.push([x, (BASKET_TOP + 0.02 - 0.1 * round * round) * s, p.z + BASKET_REACH * s]);
     } else if (p.kind === 'orchid') {
-      out.push([p.x + 0.234 * s, (ORCHID_TOP + 0.05) * s, p.z - 0.03 * s]);
+      if (wall === 0) out.push([p.x + 0.234 * s, (ORCHID_TOP + 0.05) * s, p.z - 0.03 * s]);
+    } else if (p.kind === 'wateringCan') {
+      // The top of the rim of the rose on the end of the spout.
+      const [, y, z] = alongSpout(0.355);
+      const rim: V3 = [0, y + 0.088 * Math.sin(SPOUT) * 0.9, z - 0.088 * Math.cos(SPOUT) * 0.9];
+      const pz = p.z + Math.cos(CAN_TURN) * rim[2] * s;
+      out.push([beside(p.x + Math.sin(CAN_TURN) * rim[2] * s, pz), (rim[1] + 0.012) * s, pz]);
     }
   }
-  // The outer eaves of the long walls and the far wall, a few places each.
-  for (const z of [-3.7, -1.3, 0.9, 3.2]) {
-    out.push([-(OUT_X - 0.03), wallHeight + 0.09, z + 0.3]);
-    out.push([OUT_X - 0.03, wallHeight + 0.09, z - 0.4]);
+  // Finials on the ridges of the two long walls: four each, and no two
+  // of them level with each other across the board.
+  for (const k of [3, 9, 15, 24]) out.push([-(HALF_W + RIDGE_OUT), FINIAL_TOP + 0.008, -OUT_Z + glazingBar(OUT_Z * 2, 0.37, k)]);
+  for (const k of [6, 12, 18, 21]) out.push([HALF_W + RIDGE_OUT, FINIAL_TOP + 0.008, -OUT_Z + glazingBar(OUT_Z * 2, 0.37, k)]);
+  // The palms on the far corners: the two fronds of each that reach
+  // furthest out from the board, at the knuckle where a frond is highest.
+  for (const sx of [-1, 1]) {
+    const picked: Perch[] = [];
+    const outward = palmFronds()
+      // Not one that leans in over the jail.
+      .filter((f) => sx * Math.cos(f.a) > -0.2)
+      .map((f) => ({ f, out: sx * Math.cos(f.a) + Math.sin(f.a) }))
+      .sort((a, b) => b.out - a.out);
+    for (const { f } of outward) {
+      const r = f.reach * 0.58;
+      const at: Perch = [
+        sx * OUT_X + PALM_AT[0] + Math.cos(f.a) * r,
+        wallHeight + CROWN + 0.21 - f.droop * 0.6 + 0.03,
+        -OUT_Z + PALM_AT[2] - Math.sin(f.a) * r,
+      ];
+      if (picked.every((q) => Math.hypot(q[0] - at[0], q[2] - at[2]) >= APART)) picked.push(at);
+      if (picked.length === 2) break;
+    }
+    out.push(...picked);
   }
-  // The palms on the far corners: a frond each.
-  out.push([-OUT_X - 0.3, wallHeight + 1.2, -OUT_Z + 0.1]);
-  out.push([OUT_X + 0.34, wallHeight + 1.18, -OUT_Z - 0.2]);
   // The jail's upper shelf, behind the row.
   const jailY = TUNING.prison.platformHeight;
   const jailZ = JAIL_SLOTS[0].z;
   for (const x of [-1.9, -1.1, 0.5, 1.7]) out.push([x, jailY + 0.98, jailZ - 0.8]);
-  // The bowls of flowers on the retreat's posts, and the outer eave of
-  // the near wall between them: all in front of the board, none over it.
+  // In front of the board: three finials on the near wall's ridge (the
+  // three nearest the middle, so that a flight from one to the fountain
+  // goes between the two middle pads and not over a figure), the bowls
+  // of flowers on the retreat's posts, and the clipped ball of box on
+  // each near corner.
+  for (const k of [3, 6, 9]) out.push([-HALF_W + glazingBar(innerWidth, 0.03, k), FINIAL_TOP + 0.008, innerDepth / 2 + RIDGE_OUT]);
   for (const x of RETREAT_POST_XS) out.push([x, BOWL_TOP, RETREAT_POST_Z]);
-  for (const x of [-1.3, 0.25, 1.55]) out.push([x, wallHeight + 0.09, OUT_Z - 0.03]);
+  for (const sx of [-1, 1]) out.push([sx * OUT_X, wallHeight + 0.25 + 0.3 + 0.155 + 0.01, OUT_Z]);
   return out;
 }

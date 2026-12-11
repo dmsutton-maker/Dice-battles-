@@ -11,12 +11,17 @@ import type { cubeFace, cubeNoise, FACE_FRAMES, scatterStickers, sheetToCube, St
  * edges: every billow is a BALL sitting on an edge or a corner, so it
  * is the same puff seen from each side it touches, and a cloud is a
  * handful of them drawn as one soft shape, lit from one corner of the
- * die. Three forks of lightning run through the sky between the
- * clouds. A fork is a jagged line drawn ON THE DIE: it wanders from
- * one side to the next over the edge between them, turns at a corner
- * along another edge, and splits there or on the way.
+ * die, with a pale lip along its scalloped edge and along each billow
+ * that stands in front of another (the lip is what says "cloud" on a
+ * die the size of a fingertip; without it the banks on the far side
+ * from the light were grey lumps). Three forks of lightning run
+ * through the sky between the clouds. A fork is a jagged line drawn ON
+ * THE DIE: it wanders from one side to the next over the edge between
+ * them, turns at a corner along another edge, and splits there or on
+ * the way.
  *
- * The forks are painted pale and quiet. What makes them crackle is
+ * The forks are painted a quiet pale blue, a shade under the white-blue
+ * they are lit to, so a strike is SEEN. What makes them crackle is
  * thunderGlow.ts, which lights them on the GPU: it asks `thunderForkAt`
  * below how far along which fork every texel is, the same function the
  * paint draws them from, so the light cannot sit beside the line.
@@ -457,10 +462,12 @@ const LIGHT: V3 = (() => {
 const SHADOW_THROW = 3.2;
 /** How soft a cloud's edge is, in texels. */
 const SOFT = 2.4;
-/** How much of the pale lip a cloud keeps on the side away from the light, 0 to 1. */
-const LIP_SHADE = 0.4;
+/** How strong the paler rim is on a cloud's edge where it faces away from the light, 0 to 1. */
+const LIP_SHADE = 0.6;
 /** How strong the lip is on a billow that stands in front of another, inside a cloud, 0 to 1. */
-const INNER_LIP = 0.55;
+const INNER_LIP = 0.45;
+/** How much of the bright lip a cloud keeps on the sides of the die that face away from the light, 0 to 1. */
+const FAR_LIP = 0.2;
 
 /** One billow of a cloud: a ball sitting on the die. */
 interface Billow {
@@ -549,8 +556,20 @@ interface Cloud {
   own: number;
   /** Texels inside that one billow's own round edge. */
   front: number;
+  /** How squarely this part of the die faces the light: -1 the far corner, 1 the near one. */
+  facing: number;
 }
-const CLOUD: Cloud = { depth: 0, shadow: 0, toward: 0, own: 0, front: 0 };
+const CLOUD: Cloud = { depth: 0, shadow: 0, toward: 0, own: 0, front: 0, facing: 0 };
+/**
+ * How much light the crown of a billow has whichever way its side of
+ * the die faces, and how much more or less it gets for facing the
+ * light or away from it. With no light of its own, a cloud on the far
+ * side of the die was the colour of the sky behind it: an outline
+ * with nothing in it, and whichever side lands on top is the one a
+ * player looks at.
+ */
+const CROWN_LIGHT = 0.45;
+const CROWN_TURN = 0.35;
 /** How widely a billow's lean toward the light is shared with its neighbours: smaller is wider. */
 const BLEND = 0.34;
 /** How far outside its own outline a billow still counts toward the light on its neighbours, in texels. */
@@ -592,7 +611,7 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
     // The ball's own slope against the light, and the crown of it,
     // which catches the light where the die faces it.
     const crown = m > 0 ? Math.sqrt(b.r * b.r - d2) : 0;
-    const lean = (along + facing * crown * 0.8) / b.r;
+    const lean = (along + (CROWN_LIGHT + facing * CROWN_TURN) * crown) / b.r;
     // The billow in front: each is laid over the ones before it, so
     // where two meet the join is the front one's own round edge.
     if (m > -1) {
@@ -609,6 +628,7 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
   CLOUD.toward = sum > 0 ? toward / sum : 0;
   CLOUD.own = own;
   CLOUD.front = front;
+  CLOUD.facing = facing;
   return CLOUD;
 }
 
@@ -646,16 +666,23 @@ export function makeThunderPainter(kit: PaintKit): (x: number, y: number) => Rgb
       const t = cloud.toward + cloud.own * 0.3 + murk * 0.1;
       let c = mix(GREY_LOW, GREY_HIGH, smoothstep(-0.55, 0.05, t));
       c = mix(c, GREY_LIT, smoothstep(0.05, 0.6, t));
-      // The pale lip along a cloud's edge: bright where it faces the
-      // light, and still there, fainter, where it does not. A scalloped
-      // pale edge is what says CLOUD; without it the banks on the far
-      // side of the die were grey lumps.
-      c = mix(c, LIP, smoothstep(2.6, 0.6, depth) * (LIP_SHADE + (1 - LIP_SHADE) * smoothstep(-0.1, 0.3, t)));
-      // And INSIDE the cloud, the same lip, fainter, on the round edge of
-      // each billow that stands in front of another: the heaped look of
-      // a thundercloud. Without it a bank is a grey sausage with a pale
-      // outline; with it, it is billows piled on billows.
-      c = mix(c, LIP, smoothstep(2.4, 0.5, cloud.front) * smoothstep(2, 4, depth) * smoothstep(-0.05, 0.4, cloud.own) * INNER_LIP);
+      // The lip along a cloud's edge. On the sides of the die that face
+      // the light it is the bright rim of a cumulus. On the far sides
+      // it is still there, as a rim of the paler grey and little more:
+      // a scalloped edge is what says CLOUD, and without one the banks
+      // on the far side of the die were grey lumps, but a WHITE line
+      // round a cloud in shadow is a drawing of a cloud (three billows
+      // of one became three bubbles at the size a die is on a phone).
+      const lit = smoothstep(-0.1, 0.3, t) * (FAR_LIP + (1 - FAR_LIP) * smoothstep(-0.3, 0.45, cloud.facing));
+      const rim = smoothstep(2.6, 0.6, depth);
+      c = mix(c, GREY_LIT, rim * (1 - lit) * LIP_SHADE);
+      c = mix(c, LIP, rim * lit);
+      // And INSIDE the cloud, the same on the round edge of each billow
+      // that stands in front of another, fainter: the heaped look of a
+      // thundercloud. Without it a bank is a grey sausage; with it, it
+      // is billows piled on billows.
+      const inner = smoothstep(2.4, 0.5, cloud.front) * smoothstep(2, 4, depth) * smoothstep(-0.05, 0.4, cloud.own) * INNER_LIP;
+      c = mix(c, mix(GREY_LIT, LIP, lit), inner);
       // A SOFT edge, wider where it faces away from the light: cloud is
       // vapour, and a hard line round it turns it to stone.
       const soft = SOFT * (1 - 0.45 * smoothstep(-0.2, 0.4, t));

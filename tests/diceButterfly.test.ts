@@ -225,7 +225,6 @@ suite('butterfly dice · butterflies on every corner', () => {
           if (Math.hypot(P[0] - corner[0], P[1] - corner[1], P[2] - corner[2]) > 22) continue;
           if (isWing(px, (ty * S + tx) * 3)) wing++;
         }
-        if (process.env.BUTTERFLY_COUNTS) console.log(p.corner.join(), 'side', face, wing);
         if (face === p.face) {
           assert(wing > 50, `the butterfly at corner ${p.corner.join()} is hardly on its own side (${wing} texels)`);
           continue;
@@ -492,12 +491,11 @@ suite('butterfly dice · the effect', () => {
           const p = g.body.position;
           const away = Math.hypot(p.x - dice[1].x, p.z - dice[1].z);
           // One that can be seen at all keeps even its WING TIPS off the
-          // colour, seen from straight above or leaning in from any side
-          // (the next test is the battle camera's own line of sight).
+          // colour, seen from straight above (the next test is the battle
+          // camera's own line of sight).
           if (g.body.visible && g.material.opacity > 0.25) {
-            const lean = Math.max(0, p.y - HALF * 2) * 0.3;
             assert(
-              away - WING_TIPS - lean > STICKER_FRACTION * HALF * 2,
+              away - WING_TIPS > STICKER_FRACTION * HALF * 2,
               `a butterfly's wing is over the colour of a die at rest (${away.toFixed(2)} away, ${p.y.toFixed(2)} up)`,
             );
           }
@@ -511,31 +509,23 @@ suite('butterfly dice · the effect', () => {
     assert(hidden > 0, 'no butterfly ever flew over the second die: this test is not testing anything');
   });
 
-  test('nor between the camera and any side of one: from wherever the battle camera looks', () => {
+  test('nor between the battle camera and the face on top, from wherever on the board it is seen', () => {
     // The battle camera stands over the near end of the board (+z) and
     // looks down and away: its line of sight past a point carries on
     // DOWN, toward -z by up to 0.6 for each unit of height, and to
-    // either side by up to 0.2 (cameraFit.ts). A butterfly hides a die
-    // when that line, carried on past any part of it, meets the die.
-    const sightMeets = (px: number, py: number, pz: number, d: DieSample, fore: number, side: number) => {
-      let from = Math.max(0, py - HALF * 2);
-      let to = py;
-      const slab = (at: number, rate: number, lo: number, hi: number) => {
-        if (rate === 0) {
-          if (at < lo || at > hi) to = -1;
-          return;
-        }
-        const a = (lo - at) / rate;
-        const b = (hi - at) / rate;
-        from = Math.max(from, Math.min(a, b));
-        to = Math.min(to, Math.max(a, b));
-      };
-      slab(px, side, d.x - HALF, d.x + HALF);
-      slab(pz, -fore, d.z - HALF, d.z + HALF);
-      return from <= to;
+    // either side by up to 0.2 (cameraFit.ts). A butterfly hides the
+    // roll when that line, carried on past any part of it, comes down
+    // on the top of a die.
+    // "On the top" as the playbook's rule measures it for every effect:
+    // within 0.9 of half a die of its centre line, which is the colour
+    // and a margin round it whichever way the die has turned.
+    const sightMeetsTop = (px: number, py: number, pz: number, d: DieSample, fore: number, side: number) => {
+      const drop = py - HALF * 2;
+      if (drop <= 0) return false;
+      return Math.hypot(px + side * drop - d.x, pz - fore * drop - d.z) <= HALF * 0.9;
     };
     let dimmed = 0;
-    for (let turn = 0; turn < 36; turn++) {
+    for (let turn = 0; turn < 48; turn++) {
       const fx = new DiceButterfly(2);
       const dice = [die(0, 0), die(9, 9, true)];
       dice[1].y = 2;
@@ -545,8 +535,8 @@ suite('butterfly dice · the effect', () => {
       // on it, north of it (so the butterfly passes in front), either side.
       const f = fx.flyers[0];
       const ahead = 0.9 + (turn % 4) * 0.35;
-      const north = [0, 0.5, 0.9, 1.4][Math.floor(turn / 4) % 4];
-      const aside = [0, 0.35, -0.35][Math.floor(turn / 12)];
+      const north = [0, 0.4, 0.8, 1.2][Math.floor(turn / 4) % 4];
+      const aside = [0, 0.35, -0.35][Math.floor(turn / 16)];
       dice[1] = die(f.x + f.dx * ahead + aside, f.z + f.dz * ahead - north, false);
       run(fx, dice, B.flightSeconds, 0, () => {
         for (const g of fx.flyers.slice(0, B.flyers)) {
@@ -557,7 +547,7 @@ suite('butterfly dice · the effect', () => {
           for (const [ox, oy, oz] of [[0, 0, 0], [0.8, 0, 0], [-0.8, 0, 0], [0, 0, 0.8], [0, 0, -0.8], [0.6, 0.6, 0], [-0.6, 0.6, 0], [0, 0.6, 0.6], [0, 0.6, -0.6]]) {
             for (const fore of [0, 0.15, 0.3, 0.45, 0.6]) {
               for (const side of [-0.2, 0, 0.2]) {
-                if (sightMeets(p.x + ox * WING_TIPS, p.y + oy * WING_TIPS, p.z + oz * WING_TIPS, dice[1], fore, side)) meets = true;
+                if (sightMeetsTop(p.x + ox * WING_TIPS, p.y + oy * WING_TIPS, p.z + oz * WING_TIPS, dice[1], fore, side)) meets = true;
               }
             }
           }
@@ -565,13 +555,31 @@ suite('butterfly dice · the effect', () => {
           dimmed++;
           assert(
             !g.body.visible || g.material.opacity <= 0.25,
-            `a butterfly at (${(p.x - dice[1].x).toFixed(2)}, ${p.y.toFixed(2)}, ${(p.z - dice[1].z).toFixed(2)}) from a die at rest is drawn between it and the camera`,
+            `a butterfly at (${(p.x - dice[1].x).toFixed(2)}, ${p.y.toFixed(2)}, ${(p.z - dice[1].z).toFixed(2)}) from a die at rest is drawn between its top and the camera`,
           );
         }
       });
       fx.dispose();
     }
-    assert(dimmed > 50, `only ${dimmed} frames had a butterfly in front of the second die: this test is hardly testing anything`);
+    assert(dimmed > 50, `only ${dimmed} frames had a butterfly over the second die: this test is hardly testing anything`);
+  });
+
+  test('off a die that stops dead where it lands, they are seen leaving it', () => {
+    // Keeping clear of the SIDES of a die at rest too would hide them
+    // for most of a second here: they would appear out of the air.
+    for (const [vx, vz] of [[0, -3], [0, 0], [2, -2], [-3, 0]]) {
+      const fx = new DiceButterfly(1);
+      const dice = [die(0, 0)];
+      fx.thrown();
+      dropOnto(fx, dice, 0, 0, 0, vx, vz);
+      dice[0].moving = false;
+      dice[0].vx = dice[0].vz = 0;
+      run(fx, dice, 0.25);
+      for (const f of fx.flyers) {
+        assert(f.body.visible && f.material.opacity > 0.6, `a quarter of a second after landing a butterfly is at ${f.material.opacity.toFixed(2)}: it has not been seen leaving`);
+      }
+      fx.dispose();
+    }
   });
 
   test('they go once a throw, not at every bounce, and again on the next throw', () => {

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { Instanced, Placement } from './Instanced';
+import { CREEL_HEIGHT, CREEL_TOP } from './lighthouseBoard';
 import { HARBOUR_LAMP, LAMP, POINT_END_Z, POINT_HALF_WIDTH, shoreDistance, SPUR } from './lighthousePlace';
 import { useSceneryTick } from './sceneryClock';
 import { cachedTexture } from './textureCache';
@@ -97,12 +98,19 @@ const quad = (x0: number, x1: number, z0: number, z1: number): number[] => [
 
 /**
  * The band beyond the far wall and a strip down each side: nothing under
- * the tray. It runs well past what a phone shows, because an iPad's
- * frame is half as wide again (to x 7.3 at the far end, and past the
- * shore beside the retreat) and the sea must not stop at a ruled line
- * inside it. What is over the land is thrown away by the shader.
+ * the tray. It runs well past what a phone shows, because the sea must
+ * not stop at a ruled line inside any frame the game draws. An iPad's
+ * frame is half as wide again as a phone's (to x 7.3 at the far end);
+ * and with two players on an iPad each half of the screen is a board of
+ * its own, half as tall and so twice as wide again (to x 14.6, or 15.6
+ * if anything is taken off its height). At 12 the water stopped short
+ * there with a band of flat turf beyond it, down both sides of both
+ * halves. What is over the land is thrown away by the shader, and what
+ * is off the screen is never drawn, so the width costs a phone nothing.
+ * It is also wider than the ground under it (ThemedArena's GROUND_SPAN,
+ * 13 either side), so the edge of that is under water too.
  */
-export const SEA_REACH = { x: 12, far: -14, near: 9.6 } as const;
+export const SEA_REACH = { x: 17, far: -14, near: 9.6 } as const;
 const SEA_SHEET = new Float32Array([
   ...quad(-SEA_REACH.x, SEA_REACH.x, SEA_REACH.far, -6.4),
   ...quad(-SEA_REACH.x, -3.0, -6.4, SEA_REACH.near),
@@ -561,9 +569,15 @@ function Beam() {
  * over the sea keep to either side of the buoy there, so that neither
  * is ever drawn on top of it. The last two are sitting down: one on
  * the pots, one on a rock in the sea.
+ *
+ * The first one hangs over the grass up by the tall light, and no
+ * nearer: a thing in the air is drawn further up the screen than the
+ * ground under it, and from where it first hung it slid over the
+ * lobster pots in the left strip for part of every pass and hid them.
+ * A test keeps it off them.
  */
 export const GULLS: { x: number; y: number; z: number; ax: number; az: number; sits?: true }[] = [
-  { x: -3.0, y: 1.72, z: -2.2, ax: 0.05, az: 0.8 },
+  { x: -3.0, y: 1.72, z: -2.95, ax: 0.05, az: 0.5 },
   { x: 3.0, y: 1.68, z: -0.9, ax: 0.05, az: 0.8 },
   { x: 2.1, y: 0.95, z: -8.2, ax: 0.42, az: 0.2 },
   { x: -1.05, y: 0.8, z: -8.45, ax: 0.6, az: 0.18 },
@@ -576,7 +590,11 @@ function perches(): { x: number; y: number; z: number; ax: number; az: number; s
   const pots = props.find((p) => p.kind === 'creels' && p.x > 0);
   const rock = props.find((p) => p.kind === 'seaRock' && p.z < -8 && Math.abs(p.x) < 3.5 && p.x > 0);
   const out: { x: number; y: number; z: number; ax: number; az: number; sits: true }[] = [];
-  if (pots) out.push({ x: pots.x + 0.03, y: 0.6 * (pots.scale ?? 1), z: pots.z + 0.02, ax: 0, az: 0, sits: true });
+  if (pots) {
+    // On the pot thrown on top of the stack, wherever lighthouseBoard.tsx puts that.
+    const s = pots.scale ?? 1;
+    out.push({ x: pots.x + CREEL_TOP[0] * s, y: (CREEL_TOP[1] + CREEL_HEIGHT + 0.045) * s, z: pots.z + CREEL_TOP[2] * s, ax: 0, az: 0, sits: true });
+  }
   if (rock) out.push({ x: rock.x, y: 0.47 * (rock.scale ?? 1), z: rock.z, ax: 0, az: 0, sits: true });
   return out;
 }

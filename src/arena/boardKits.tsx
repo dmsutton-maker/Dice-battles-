@@ -16,6 +16,7 @@ import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
 import { LighthouseLife } from './lighthouseLife';
 import { ButterflyLife } from './butterflyLife';
+import { RainforestLife } from './rainforestLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1579,6 +1580,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'stringLights' && <MarketLife />}
       {/* Rumble & Rain (11 Dec 2026): the sea, the gulls, the beam and far-off lightning at Lighthouse Point. */}
       {theme.structure === 'whitewash' && <LighthouseLife />}
+      {/* Rumble & Rain (11 Dec 2026): rain, a toucan, frogs on the lily pond, butterflies and mist at Rainforest Falls. */}
+      {theme.structure === 'mossLogs' && <RainforestLife />}
       {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
       {theme.structure === 'ironGlass' && <ButterflyLife />}
     </group>

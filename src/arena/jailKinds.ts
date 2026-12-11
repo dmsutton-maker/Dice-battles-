@@ -48,6 +48,7 @@ export type JailKind =
   | 'marketStall'   // twinkle market: a stall with a striped awning, wooden bars, a lantern swinging
   | 'flowerStand'   // butterfly house: a white wire flower stand shaped like a bird cage, pots of flowers on its tiers
   | 'lobsterPot'    // lighthouse point: a giant lobster pot on a rock, bent hoops and netting, a float on a line
+  | 'vineCage'      // rainforest falls: living vines woven over a mossy slab between two buttress roots, a bloom or two, a loop swinging
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -85,4 +86,5 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   twinklemarket: 'marketStall',
   butterflyhouse: 'flowerStand',
   lighthouse: 'lobsterPot',
+  rainforest: 'vineCage',
 };

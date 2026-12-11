@@ -30,6 +30,30 @@ const IRON = '#2b2e34';
 const BRICK = '#9a4a3a';
 
 /**
+ * Where the third lobster pot lies in a stack, the one thrown on top:
+ * the middle of its base, measured from the stack's own middle before
+ * the prop's scale. Over the middle, so that turning the stack does not
+ * move it; the gull that sits on the pots (lighthouseLife.tsx) sits here.
+ */
+export const CREEL_TOP: readonly [number, number, number] = [0.02, 0.3, -0.02];
+/** How high a pot stands from its base to the top of its hoops. */
+export const CREEL_HEIGHT = 0.03 + 0.205 + 0.02;
+/** A pot's base, across and along. */
+export const CREEL_SIZE: readonly [number, number] = [0.44, 0.62];
+/**
+ * The two pots on the ground, end to end ALONG the wall the stack is
+ * placed against (the prop's own z): [x, z, turn]. A test holds them to
+ * that line, because the first stack lay across the strip and its inner
+ * pot was inside the wall.
+ */
+export const CREEL_ROW: readonly (readonly [number, number, number])[] = [
+  [-0.02, -0.41, 0.08],
+  [0.03, 0.38, -0.12],
+];
+/** The most a stack is turned off the wall's line, either way. */
+export const CREEL_TURN = 0.08;
+
+/**
  * A mooring rope coiled down beside an iron bollard: three turns flat
  * on the ground, two more on top of them, and the end led off to the
  * bollard and round it.
@@ -94,28 +118,36 @@ export function RopeCoil({ seed = 0 }: { seed?: number }) {
 }
 
 /**
- * Lobster pots stacked to dry: two side by side and a third thrown on
- * top, each a slatted base under three bent hoops with net over them,
- * and their floats lying beside them on their lines. All the hoops are
- * one draw, all the wood another, all the net a third.
+ * Lobster pots stacked to dry: two end to end and a third thrown on
+ * top across the pair, each a slatted base under three bent hoops with
+ * net over them, and their floats lying at the end of the row on their
+ * lines. All the hoops are one draw, all the wood another, all the net
+ * a third.
+ *
+ * The row runs ALONG the wall it stands against. The first stack was
+ * two pots side by side across the strip: the one nearer the wall was
+ * inside it, and behind its top from the game's camera, so a stack of
+ * three showed as one. Along the wall all three are seen, the top one
+ * askew over the gap between the other two.
  */
 export function Creels({ seed = 0 }: { seed?: number }) {
-  const turn = (jit(seed, 1) - 0.5) * 0.7;
+  // Only a little off the wall's own line: the row is long, and its ends would swing into the wall.
+  const turn = (jit(seed, 1) - 0.5) * 2 * CREEL_TURN;
   const { hoops, wood, nets } = useMemo(() => {
     const hoops: Placement[] = [];
     const wood: Placement[] = [];
     const nets: Placement[] = [];
+    /** Each pot: x, y, z of its middle, and how it is turned. The third is thrown on, askew. */
     const pots: [number, number, number, number][] = [
-      [-0.27, 0, 0.02, 0.12],
-      [0.3, 0, -0.03, -0.2],
-      [0.04, 0.3, 0.0, 0.42 + jit(seed, 2) * 0.3],
+      ...CREEL_ROW.map(([x, z, yaw]): [number, number, number, number] => [x, 0, z, yaw]),
+      [CREEL_TOP[0], CREEL_TOP[1], CREEL_TOP[2], 0.42 + jit(seed, 2) * 0.24],
     ];
     pots.forEach(([px, py, pz, yaw], n) => {
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
       /** A spot `along` the pot's length, in the group's space. */
       const at = (along: number, y: number): [number, number, number] => [px + sin * along, py + y, pz + cos * along];
-      wood.push({ position: at(0, 0.02), rotation: [0, yaw, 0], scale: [0.44, 0.035, 0.62], color: n === 1 ? '#7d6042' : '#8a6a48' });
+      wood.push({ position: at(0, 0.02), rotation: [0, yaw, 0], scale: [CREEL_SIZE[0], 0.035, CREEL_SIZE[1]], color: n === 1 ? '#7d6042' : '#8a6a48' });
       for (const a of [-0.27, 0, 0.27]) hoops.push({ position: at(a, 0.03), rotation: [0, yaw, 0], scale: 1, color: '#6f5236' });
       for (const lean of [-0.7, 0, 0.7]) {
         const lx = Math.sin(lean) * 0.205;
@@ -144,10 +176,10 @@ export function Creels({ seed = 0 }: { seed?: number }) {
         <cylinderGeometry args={[0.195, 0.195, 0.58, 10, 1, true, -Math.PI / 2, Math.PI]} />
         <meshStandardMaterial color="#3f5f5a" roughness={1} transparent opacity={0.5} side={THREE.DoubleSide} depthWrite={false} />
       </Instanced>
-      {/* Two floats on their lines, one brick, one the white of the walls. */}
+      {/* Two floats on their lines, off the near end of the row: one brick, one the white of the walls. */}
       {([
-        [0.02, 0.62, BRICK],
-        [-0.36, 0.52, '#e9ecec'],
+        [0.07, 0.85, BRICK],
+        [-0.08, 1.02, '#e9ecec'],
       ] as const).map(([x, z, color], i) => (
         <group key={i} position={[x, 0, z]} rotation={[0, 0.5 + i * 1.3, 0]}>
           <mesh position={[0, 0.07, 0]} scale={[1, 0.85, 1.35]}>

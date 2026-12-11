@@ -74,8 +74,8 @@ const PHASE_SPREAD = 9.7;
  */
 const CLOUD_FROM = 0.05;
 const CLOUD_TO = 0.2;
-/** How far a lit fork's light spreads into the sky beside it: under 1 is wider than it is painted. */
-const HALO_SPREAD = 0.5;
+/** The white-blue the flash adds to cloud besides brightening it, so its darkest grey lifts too. */
+const CLOUD_WASH = 0.07;
 /**
  * A fork that is struck is FATTER than the quiet line painted under it:
  * its white heart takes in the nearest of its own light as well (the
@@ -224,17 +224,35 @@ void main() {`;
 const f = (n: number) => n.toFixed(4);
 
 /**
+ * A fork alight: the plan's white-blue, #d8e8ff, as the shader counts
+ * colour (the paint is stored as sRGB and worked on as light). Not
+ * white, and nowhere near yellow: it must never be read as the Yellow
+ * face.
+ */
+const LIT = [0xd8, 0xe8, 0xff]
+  .map((v) => {
+    const c = v / 255;
+    return f(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  })
+  .join(', ');
+
+/**
  * Light the forks. For the fork a texel is on: which strike the clock
  * is in and how far through it; whether the fork fires in this strike
  * (always the same answer for the same strike, so the whole fork agrees
  * from root to tip and from side to side of the die); the light run
  * out from the root and fading behind (thunderStrikeAt); the landing
- * flash on top (thunderFlashAt). The landing flash first turns the
- * CLOUD pale, as lightning inside one does: cloud is the pale part of
+ * flash on top (thunderFlashAt). The landing flash first BRIGHTENS
+ * the cloud, as lightning inside one does: cloud is the pale part of
  * the paint, so how pale a texel is says how much cloud it is, and the
- * dark sky between is only lifted a little. Then the light round a
- * fork is added, white-blue, spread wider than it is painted; and the
- * line itself, fattened by the nearest of that light, is turned white.
+ * dark sky between is only lifted a little. Brightened, not painted
+ * over: its pale tops go white and the grey under them keeps its
+ * shape (turned toward one white, a cloud became a white pill). Then
+ * the light round a fork is added, white-blue, spread wider than it
+ * is painted (the square root of the map's alpha: a root and not a
+ * power, because a power of nought is the one thing a phone's shader
+ * compiler may answer as it likes); and the line itself, fattened by
+ * the nearest of that light, is turned the white-blue of the plan.
  */
 const STRIKE = `#include <map_fragment>
 #ifdef USE_MAP
@@ -252,11 +270,11 @@ const STRIKE = `#include <map_fragment>
   float burst = uThunderFlare * uThunderFlare;
   float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   float cloud = smoothstep(${f(CLOUD_FROM)}, ${f(CLOUD_TO)}, pale);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 1.0), cloud * burst * ${f(T.cloudFlash)});
-  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * burst * ${f(T.cloudLift)};
-  diffuseColor.rgb += vec3(0.5, 0.68, 1.0) * pow(tm.a, ${f(HALO_SPREAD)}) * light * ${f(T.glowGain)};
+  diffuseColor.rgb *= 1.0 + cloud * burst * ${f(T.cloudFlash)};
+  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * burst * (${f(T.cloudLift)} + cloud * ${f(CLOUD_WASH)});
+  diffuseColor.rgb += vec3(0.5, 0.68, 1.0) * sqrt(tm.a) * light * ${f(T.glowGain)};
   float core = max(tm.b, smoothstep(${f(CORE_FROM)}, ${f(CORE_TO)}, tm.a));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), core * min(1.0, light) * ${f(T.coreGain)});
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LIT}), core * min(1.0, light) * ${f(T.coreGain)});
 }
 #endif`;
 

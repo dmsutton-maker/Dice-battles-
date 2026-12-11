@@ -1361,6 +1361,8 @@ suite('arenas · the floor is not cut in half', () => {
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
       // Lighthouse Point, pinned 11 Dec 2026 after it was looked at in the arena preview: weathered pier planks with a worn compass rose, wind-combed turf outside.
       whitewash: [1994359646, 1873237673],
+      // Rainforest Falls: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
+      mossLogs: [2023783492, 1750722406],
       // Butterfly House (Wind & Wings), pinned 11 Dec 2026 after it was
       // looked at in the arena preview: eight-sided terracotta tiles with
       // pale squares at their corners, three oblongs of roof light lying

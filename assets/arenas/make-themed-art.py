@@ -37,6 +37,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'gingerbread', 'twinklemarket',
        'lighthouse',
        'butterflyhouse',
+       'rainforest',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -798,6 +799,60 @@ def g_butterflyhouse(d, c):
     butterfly(d, 290, 96, 1.3, (72, 168, 240), (31, 42, 58), 0.4)
     butterfly(d, 296, 172, 0.9, (240, 138, 184), (90, 42, 72), -0.2)
 
+
+def g_rainforest(d, c):
+    # Rainforest Falls, Rumble & Rain: a waterfall coming down a mossy
+    # rock face in two leaps into a pool, big leaves in front, a frog on
+    # a lily pad, and rain.
+    rock = (98, 108, 96)
+    rock_dark = (70, 82, 74)
+    moss = (134, 169, 79)
+    leaf = (63, 138, 74)
+    leaf_dark = (44, 108, 62)
+    water = (232, 246, 244)
+    water_shade = (176, 220, 222)
+    pool = (79, 166, 160)
+    # The forest behind the rock: three soft crowns.
+    for x, y, w, h, col in ((-30, 96, 150, 120, leaf_dark), (236, 84, 150, 130, leaf_dark), (96, 40, 160, 90, leaf)):
+        d.ellipse([x, y, x + w, y + h], fill=col)
+    # The rock face, with a shoulder half way down where the water lands.
+    d.polygon([(74, 300), (86, 150), (112, 92), (150, 70), (214, 66), (248, 96), (262, 168), (282, 300)], fill=rock)
+    d.polygon([(74, 300), (86, 150), (112, 92), (128, 96), (118, 170), (122, 300)], fill=rock_dark)
+    d.polygon([(236, 300), (232, 180), (248, 96), (262, 168), (282, 300)], fill=lighten(rock, 0.14))
+    # Moss along the top, and a ledge of it on the shoulder.
+    d.ellipse([104, 56, 170, 92], fill=moss)
+    d.ellipse([200, 54, 256, 92], fill=lighten(moss, 0.12))
+    d.ellipse([84, 150, 132, 176], fill=moss)
+    # The water: a narrow leap from the lip, then a wider one off the shoulder.
+    d.polygon([(164, 64), (206, 64), (212, 168), (152, 168)], fill=water)
+    d.polygon([(142, 166), (222, 166), (236, 280), (126, 280)], fill=water)
+    for x0, x1, y0, y1 in ((172, 170, 70, 160), (190, 192, 76, 164), (156, 148, 176, 270), (180, 178, 170, 276), (206, 214, 176, 268)):
+        d.line([(x0, y0), (x1, y1)], fill=water_shade, width=7)
+    d.ellipse([134, 152, 230, 182], fill=(250, 254, 252))
+    # The pool, the white water at the foot of the falls, rings on it.
+    d.ellipse([40, 262, 316, 352], fill=pool)
+    d.ellipse([52, 268, 304, 330], fill=lighten(pool, 0.16))
+    d.ellipse([112, 258, 250, 304], fill=(250, 254, 252))
+    d.ellipse([96, 276, 150, 302], fill=(238, 248, 246))
+    d.ellipse([216, 274, 268, 300], fill=(238, 248, 246))
+    for x, y, w in ((70, 300, 44), (254, 306, 40)):
+        d.arc([x, y, x + w, y + 16], 0, 360, fill=(214, 240, 236), width=3)
+    # A lily pad with a frog on it.
+    d.pieslice([228, 310, 292, 344], 20, 340, fill=(93, 154, 74))
+    d.ellipse([244, 308, 276, 332], fill=(150, 206, 66))
+    for x in (249, 267):
+        d.ellipse([x - 6, 302, x + 6, 314], fill=(150, 206, 66))
+        d.ellipse([x - 3, 305, x + 3, 311], fill=(40, 40, 36))
+    # Big leaves in front, one each side, with a pale rib.
+    for sx, sy, flip in ((6, 348, 1), (342, 348, -1)):
+        tip = (sx + flip * 96, sy - 118)
+        d.polygon([(sx, sy), (sx + flip * 14, sy - 86), tip, (sx + flip * 104, sy - 30)], fill=leaf)
+        d.polygon([(sx, sy), tip, (sx + flip * 104, sy - 30)], fill=leaf_dark)
+        d.line([(sx, sy), tip], fill=(176, 214, 140), width=5)
+    # Rain.
+    for x, y in ((40, 30), (92, 14), (290, 22), (318, 70), (26, 112), (300, 150), (58, 190), (330, 210)):
+        d.line([(x, y), (x - 8, y + 30)], fill=(214, 236, 226), width=4)
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -808,6 +863,7 @@ GLYPHS = {
     'gingerbread': g_gingerbread, 'twinklemarket': g_twinklemarket,
     'lighthouse': g_lighthouse,
     'butterflyhouse': g_butterflyhouse,
+    'rainforest': g_rainforest,
 }
 
 for tid in IDS:
