@@ -1,5 +1,17 @@
 # Building one season-pass battlefield
 
+> **Added 11 Dec 2026, from the first items built with this playbook.**
+> Until somebody wires the new seasons into `SEASONS`, these tests fail
+> for every new id and are to be LEFT failing, whoever's id they name:
+> `seasonRotation` "every season has two new dice and two new
+> battlefields" (it stops at "... is pass-only but on no season"),
+> `seasonPass` "the pass has the wrong number of dice" and "the Fire and
+> Ice dice cannot be bought or climbed to", and `inventory` "the
+> battlefields run up in price too" and "the dice run up in price". A
+> failure that goes away once the id is on a season is not yours to fix.
+> Also: `one-art.py` used to stop with "substring not found" for a new
+> battlefield; that is fixed, use it as section 5 says.
+
 For somebody who has never opened this repo. It covers ONE battlefield (an
 "arena" with `pass: true`): floor, walls, corner pieces, jail, retreat,
 props, lighting, a "life" file, two hazards, the shop picture, the blurb and
