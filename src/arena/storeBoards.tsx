@@ -4,6 +4,7 @@ import { TUNING } from '../game/tuning';
 import { cachedTexture } from './textureCache';
 import type { ArenaTheme } from './themeData';
 import { LIVE, troughOf, WaterSurface } from './water';
+import { POINT_LIGHT } from './lighthousePlace';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2318,6 +2319,603 @@ function MarketCorner({ theme }: { theme: ArenaTheme }) {
   );
 }
 
+/* ── Butterfly House ─────────────────────────────────────────────── */
+
+const IRON = '#f4f6f2';
+const CLAY = ['#b8623c', '#c26f45', '#a85a36', '#cc7a50'];
+const GREENERY = ['#4f9a4a', '#6bb05a', '#3f8442', '#7cbf6a'];
+const BLOOMS = ['#e88aa8', '#fff6ea', '#f3d98a', '#b9a0e0', '#f29a7a'];
+
+/**
+ * The Butterfly House's wall, Season 5 of the pass, Wind & Wings
+ * (11 Dec 2026): white-painted iron and glass. Along the top of every
+ * wall runs a little glazed roof, the kind a cold frame has: two rails
+ * at the eaves, a ridge with a row of small spikes and ball finials, a
+ * glazing bar every hand's width and a pane of glass in each bay, with
+ * rows of seedlings in clay pots on the staging underneath. A few of
+ * the outer panes are propped open on a stay, as somebody leaves them
+ * on a warm day, and one pane in a dozen has been whitewashed against
+ * the sun. Down the faces of the wall: glazing bars and rails over a
+ * low course of pale stone. Every repeated piece is one instanced draw.
+ */
+function GlasshouseWall() {
+  const { iron, knobs, glass, solid, pots, leaves, blooms } = useMemo(() => {
+    const iron: Inst[] = [];
+    const knobs: Inst[] = [];
+    const glass: Inst[] = [];
+    const solid: Inst[] = [];
+    const pots: Inst[] = [];
+    const leaves: Inst[] = [];
+    const blooms: Inst[] = [];
+    const EAVE = wallHeight + 0.035;
+    const RIDGE = wallHeight + 0.25;
+    const HALF = wallThickness / 2 - 0.03;
+    const SLOPE = Math.hypot(HALF, RIDGE - EAVE);
+    const PITCH = Math.atan2(RIDGE - EAVE, HALF);
+    const OPEN = 0.14;
+    for (const run of RUNS) {
+      const alongZ = run.tz !== 0;
+      // The long walls stop short of the corner piers; the end walls fill between them.
+      const inset = alongZ ? 0.37 : 0.03;
+      const span = run.len - inset * 2;
+      const n = Math.round(span / 0.36);
+      const bay = span / n;
+      const out = alongZ ? run.nx : run.nz;
+      const at = (s: number, o: number, y: number): [number, number, number] => [
+        run.ax + run.tx * s + run.nx * o,
+        y,
+        run.az + run.tz * s + run.nz * o,
+      ];
+      /** A box `across` the wall by `thick` high by `along` it. */
+      const box = (across: number, thick: number, along: number): [number, number, number] =>
+        alongZ ? [across, thick, along] : [along, thick, across];
+      /** Lying on a slope: side +1 is the outer one, -1 the inner. */
+      const tilt = (side: number, angle: number): [number, number, number] =>
+        alongZ ? [0, 0, -side * out * angle] : [side * out * angle, 0, 0];
+      const mid = inset + span / 2;
+
+      // Eaves, ridge, and the staging the pots stand on.
+      for (const o of [-HALF, HALF]) iron.push({ p: at(mid, o, EAVE), s: box(0.05, 0.05, span + 0.04), c: IRON });
+      iron.push({ p: at(mid, 0, RIDGE), s: box(0.045, 0.05, span + 0.06), c: IRON });
+      solid.push({ p: at(mid, 0, wallHeight + 0.008), s: box(HALF * 2 - 0.04, 0.016, span), c: '#5f4a3c' });
+
+      // A glazing bar on each slope at every bay line, and the ridge's cresting.
+      for (let k = 0; k <= n; k++) {
+        const s = inset + k * bay;
+        for (const side of [-1, 1]) {
+          iron.push({ p: at(s, (side * HALF) / 2, (EAVE + RIDGE) / 2), r: tilt(side, PITCH), s: box(SLOPE, 0.022, 0.026), c: IRON });
+        }
+        const end = k === 0 || k === n;
+        iron.push({ p: at(s, 0, RIDGE + (end ? 0.08 : 0.05)), s: [0.02, end ? 0.14 : 0.07, 0.02], c: IRON });
+        if (end || k % 3 === 0) knobs.push({ p: at(s, 0, RIDGE + (end ? 0.17 : 0.1)), s: end ? 0.042 : 0.024, c: IRON });
+      }
+
+      // The panes, the propped vents, and what grows under them.
+      for (let k = 0; k < n; k++) {
+        const s = inset + (k + 0.5) * bay;
+        const seed = run.id * 1000 + k * 7.13;
+        for (const side of [-1, 1]) {
+          const washed = h1(seed + side * 2.7) < 0.09;
+          const tint = washed ? '#ffffff' : h1(seed + side) > 0.5 ? '#dff3ee' : '#cfeae6';
+          const vent = side === 1 && k > 0 && k < n - 1 && h1(seed + 3.1) < 0.15;
+          if (!vent) {
+            glass.push({
+              p: at(s, (side * HALF) / 2, (EAVE + RIDGE) / 2 - 0.004),
+              r: tilt(side, PITCH),
+              s: box(SLOPE - 0.02, washed ? 0.012 : 0.006, bay - 0.03),
+              c: tint,
+            });
+            continue;
+          }
+          // Hinged at the ridge and pushed open: its own frame, its pane, a stay.
+          const co = Math.cos(OPEN) * SLOPE;
+          const dy = Math.sin(OPEN) * SLOPE;
+          const lift = 0.02;
+          glass.push({ p: at(s, co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(SLOPE - 0.02, 0.006, bay - 0.05), c: '#e6f6f2' });
+          for (const e of [-1, 1]) {
+            iron.push({ p: at(s + e * (bay / 2 - 0.02), co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(SLOPE, 0.02, 0.024), c: IRON });
+          }
+          iron.push({ p: at(s, co, RIDGE - dy + lift), s: box(0.024, 0.022, bay - 0.02), c: IRON });
+          iron.push({ p: at(s, HALF + 0.02, (EAVE + RIDGE - dy + lift) / 2), s: [0.012, RIDGE - dy + lift - EAVE, 0.012], c: IRON });
+        }
+        // Two rows of clay pots on the staging, not every place taken.
+        for (const row of [-1, 1]) {
+          for (const half of [-1, 1]) {
+            const q = seed + row * 11.3 + half * 5.9;
+            if (h1(q) < 0.24) continue;
+            const ps = s + half * bay * 0.25 + (h1(q + 1) - 0.5) * 0.05;
+            const po = row * 0.1 + (h1(q + 2) - 0.5) * 0.04;
+            const big = h1(q + 3) < 0.14;
+            const y0 = wallHeight + 0.016;
+            pots.push({ p: at(ps, po, y0 + 0.03), s: [big ? 0.062 : 0.048, 0.06, big ? 0.062 : 0.048], c: CLAY[Math.floor(h1(q + 4) * CLAY.length)] });
+            const r = big ? 0.085 : 0.045 + h1(q + 5) * 0.02;
+            leaves.push({ p: at(ps, po, y0 + 0.075), s: [r, big ? 0.07 : 0.045, r], c: GREENERY[Math.floor(h1(q + 6) * GREENERY.length)] });
+            if (h1(q + 7) < (big ? 0.8 : 0.3)) {
+              blooms.push({
+                p: at(ps + (h1(q + 8) - 0.5) * 0.03, po + (h1(q + 9) - 0.5) * 0.03, y0 + (big ? 0.14 : 0.115)),
+                s: big ? 0.034 : 0.026,
+                c: BLOOMS[Math.floor(h1(q + 10) * BLOOMS.length)],
+              });
+            }
+          }
+        }
+      }
+
+      // The faces: glazing bars over a low course of pale stone. The
+      // inner face stands a centimetre proud and no more; the outer
+      // face is only ever seen on the wall nearest the camera.
+      const faces = run.id === 3 ? [-1, 1] : [-1];
+      const m = Math.round(run.len / 0.46);
+      for (const f of faces) {
+        const o = f * (wallThickness / 2 + 0.004);
+        for (let j = 0; j <= m; j++) {
+          iron.push({ p: at((j * run.len) / m, o, wallHeight / 2 + 0.2), s: box(0.024, wallHeight - 0.42, 0.034), c: IRON });
+        }
+        iron.push({ p: at(run.len / 2, o, wallHeight - 0.03), s: box(0.026, 0.06, run.len), c: IRON });
+        iron.push({ p: at(run.len / 2, o, 0.43), s: box(0.03, 0.05, run.len), c: IRON });
+        solid.push({ p: at(run.len / 2, o - f * 0.002, 0.2), s: box(0.016, 0.4, run.len), c: '#ddd6c4' });
+      }
+    }
+    return { iron, knobs, glass, solid, pots, leaves, blooms };
+  }, []);
+  return (
+    <group>
+      <Instanced items={solid}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.95} />
+      </Instanced>
+      <Instanced items={pots}>
+        <cylinderGeometry args={[1, 0.72, 1, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </Instanced>
+      <Instanced items={leaves}>
+        <sphereGeometry args={[1, 7, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </Instanced>
+      <Instanced items={blooms}>
+        <sphereGeometry args={[1, 6, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={iron}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
+      </Instanced>
+      <Instanced items={knobs}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.5} />
+      </Instanced>
+      <Instanced items={glass} renderOrder={2}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.12} transparent opacity={0.42} depthWrite={false} />
+      </Instanced>
+    </group>
+  );
+}
+
+/**
+ * A far corner of the Butterfly House: a tall palm in a big clay pot,
+ * standing on a pier of pale stone. Nine fronds, no two the same
+ * length, each arching up from the crown and drooping at its tip, with
+ * a paler rib down the middle; one instanced draw for all of them.
+ */
+function GlasshouseCorner({ theme }: { theme: ArenaTheme }) {
+  const CROWN = 0.98;
+  const fronds = useMemo(() => {
+    const items: Inst[] = [];
+    const N = 9;
+    const WIDTH = [0.15, 0.13, 0.07];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.45;
+      const reach = 0.42 + h1(i + 50) * 0.2;
+      const droop = 0.03 + h1(i + 60) * 0.1;
+      const pts: [number, number][] = [
+        [0.02, 0],
+        [reach * 0.4, 0.2 - droop * 0.3],
+        [reach * 0.76, 0.17 - droop],
+        [reach, 0.02 - droop * 2.4],
+      ];
+      const green = i % 3 === 0 ? '#6bb05a' : i % 3 === 1 ? theme.tower.roof : '#3f8442';
+      for (let k = 0; k < 3; k++) {
+        const [r0, y0] = pts[k];
+        const [r1, y1] = pts[k + 1];
+        const rm = (r0 + r1) / 2;
+        const len = Math.hypot(r1 - r0, y1 - y0);
+        const pitch = Math.atan2(y1 - y0, r1 - r0);
+        const p: [number, number, number] = [Math.cos(a) * rm, CROWN + (y0 + y1) / 2, -Math.sin(a) * rm];
+        items.push({ p, r: [0, a, pitch], s: [len * 1.1, 0.014, WIDTH[k]], c: green });
+        items.push({ p: [p[0], p[1] + 0.009, p[2]], r: [0, a, pitch], s: [len * 1.1, 0.008, 0.022], c: '#a9d98a' });
+      }
+    }
+    return items;
+  }, [theme.tower.roof]);
+  return (
+    <group position={[0, wallHeight, 0]}>
+      {/* The pier, down to the ground, and its cap. */}
+      <mesh position={[0, -wallHeight / 2 + 0.01, 0]}>
+        <boxGeometry args={[0.6, wallHeight, 0.6]} />
+        <meshStandardMaterial color="#ddd6c4" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 0.04, 0]}>
+        <boxGeometry args={[0.68, 0.08, 0.68]} />
+        <meshStandardMaterial color="#ece6d6" roughness={0.9} />
+      </mesh>
+      {/* The pot: a saucer, the body, a rolled rim, dark soil. */}
+      <mesh position={[0, 0.095, 0]}>
+        <cylinderGeometry args={[0.25, 0.23, 0.03, 16]} />
+        <meshStandardMaterial color="#a85a36" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.28, 0]}>
+        <cylinderGeometry args={[0.26, 0.18, 0.36, 16]} />
+        <meshStandardMaterial color={theme.tower.body} roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.455, 0]}>
+        <cylinderGeometry args={[0.285, 0.275, 0.06, 16]} />
+        <meshStandardMaterial color="#c26f45" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 0.49, 0]}>
+        <cylinderGeometry args={[0.24, 0.24, 0.012, 16]} />
+        <meshStandardMaterial color="#4a382c" roughness={1} />
+      </mesh>
+      {/* The trunk, leaning a little, ringed where old fronds were cut. */}
+      <mesh position={[0.015, 0.72, 0.01]} rotation={[0.04, 0, -0.06]}>
+        <cylinderGeometry args={[0.05, 0.075, 0.5, 8]} />
+        <meshStandardMaterial color="#7a5a3c" roughness={0.95} />
+      </mesh>
+      {[0.6, 0.72, 0.84].map((y) => (
+        <mesh key={y} position={[0.015 + (y - 0.72) * 0.06, y, 0.01]}>
+          <cylinderGeometry args={[0.068 - (y - 0.6) * 0.05, 0.072 - (y - 0.6) * 0.05, 0.025, 8]} />
+          <meshStandardMaterial color="#5e4630" roughness={0.95} />
+        </mesh>
+      ))}
+      <mesh position={[0.03, CROWN, 0.01]}>
+        <sphereGeometry args={[0.07, 8, 6]} />
+        <meshStandardMaterial color="#3f8442" roughness={0.9} />
+      </mesh>
+      <group position={[0.03, 0, 0.01]}>
+        <Instanced items={fronds}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.75} />
+        </Instanced>
+      </group>
+    </group>
+  );
+}
+
+/* ── Lighthouse Point ────────────────────────────────────────────── */
+
+const NAVY = ['#27344a', '#222d41', '#2c3a53', '#1f293b'];
+const WHITEWASH = ['#e9ecec', '#dde1e1', '#f1f3f2', '#d3d8d8'];
+const HEMP = ['#d9cfae', '#cdc19c'];
+const LAMP = '#ffe6a0';
+
+/**
+ * Lighthouse Point's wall, Season 3 of the pass, Rumble & Rain (11 Dec
+ * 2026): whitewashed stone under a navy coping. A course of painted
+ * stones along each edge of the wall top (one in a dozen has lost its
+ * paint), navy coping slabs of uneven length down the middle, an iron
+ * cleat every couple of paces, and a mooring rope lying loose along the
+ * coping, passing under the cleats. The gulls have been sitting on it.
+ * Stones, slabs, iron, rope and splashes are one instanced draw each.
+ */
+function PointWall() {
+  const { stones, coping, iron, rope, splash } = useMemo(() => {
+    const stones: Inst[] = [];
+    const coping: Inst[] = [];
+    const iron: Inst[] = [];
+    const rope: Inst[] = [];
+    const splash: Inst[] = [];
+    for (const run of RUNS) {
+      const at = (s: number, o: number, y: number): [number, number, number] => [
+        run.ax + run.tx * s + run.nx * o,
+        y,
+        run.az + run.tz * s + run.nz * o,
+      ];
+      // The whitewashed course: a row of stones along each edge.
+      for (const edge of [-1, 1]) {
+        let s = 0.01;
+        let k = 0;
+        while (s < run.len - 0.02) {
+          const seed = run.id * 1000 + edge * 37 + k * 7.13;
+          const len = Math.min(0.22 + h1(seed) * 0.2, run.len - 0.01 - s);
+          const bare = h1(seed + 3) < 0.08;
+          stones.push({
+            p: at(s + len / 2, edge * 0.198, wallHeight + 0.04 + h1(seed + 1) * 0.012),
+            r: [0, run.yaw, 0],
+            s: [len - 0.018, 0.09, 0.124],
+            c: bare ? '#a9a8a0' : WHITEWASH[Math.floor(h1(seed + 2) * WHITEWASH.length)],
+          });
+          s += len;
+          k++;
+        }
+      }
+      // The coping: navy slabs, no two the same length, none quite straight.
+      let s = 0.02;
+      let k = 0;
+      while (s < run.len - 0.03) {
+        const seed = run.id * 1000 + k * 5.31 + 400;
+        const len = Math.min(0.38 + h1(seed) * 0.3, run.len - 0.02 - s);
+        coping.push({
+          p: at(s + len / 2, (h1(seed + 1) - 0.5) * 0.02, wallHeight + 0.075 + h1(seed + 2) * 0.014),
+          r: [0, run.yaw + (h1(seed + 3) - 0.5) * 0.05, 0],
+          s: [len - 0.022, 0.15, 0.29],
+          c: NAVY[Math.floor(h1(seed + 4) * NAVY.length)],
+        });
+        s += len;
+        k++;
+      }
+      // Cleats: a foot bolted to the coping and a horn across it.
+      for (const c of spots(run, 1.9, 0.75)) {
+        const along = c.s + (h1(c.seed + 6) - 0.5) * 0.5;
+        iron.push({ p: at(along, 0, wallHeight + 0.175), r: [0, run.yaw, 0], s: [0.12, 0.05, 0.1], c: '#2b2e34' });
+        iron.push({ p: at(along, 0, wallHeight + 0.215), r: [0, run.yaw, 0], s: [0.34, 0.04, 0.055], c: '#33373e' });
+      }
+      // The rope: short lengths end to end, wandering a little, two
+      // creams turn about so its lay shows.
+      const wander = (d: number) =>
+        0.055 * Math.sin(d * 1.9 + run.id * 2.3) + 0.03 * Math.sin(d * 4.7 + run.id * 1.1);
+      const step = 0.13;
+      const from = 0.2;
+      const n = Math.floor((run.len - from * 2) / step);
+      for (let i = 0; i < n; i++) {
+        const a = at(from + i * step, wander(from + i * step), 0);
+        const b = at(from + (i + 1) * step, wander(from + (i + 1) * step), 0);
+        const yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+        rope.push({
+          p: [(a[0] + b[0]) / 2, wallHeight + 0.182, (a[2] + b[2]) / 2],
+          r: [0, yaw, Math.PI / 2],
+          s: [0.03, Math.hypot(b[0] - a[0], b[2] - a[2]) * 1.12, 0.03],
+          c: HEMP[i % 2],
+        });
+      }
+      // Where the gulls sit.
+      for (const g of spots(run, 0.8, 0.4)) {
+        if (h1(g.seed + 12) < 0.62) continue;
+        const o = (h1(g.seed + 13) - 0.5) * 0.24;
+        const r = 0.025 + h1(g.seed + 14) * 0.02;
+        splash.push({ p: at(g.s + (h1(g.seed + 15) - 0.5) * 0.5, o, wallHeight + 0.156), s: [r, 0.004, r * 0.8], c: '#eef0ee' });
+      }
+    }
+    return { stones, coping, iron, rope, splash };
+  }, []);
+  return (
+    <group>
+      <Instanced items={stones}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.95} />
+      </Instanced>
+      <Instanced items={coping}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={iron}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} metalness={0.5} />
+      </Instanced>
+      <Instanced items={rope}>
+        <cylinderGeometry args={[1, 1, 1, 6]} />
+        <meshStandardMaterial color="#ffffff" roughness={1} />
+      </Instanced>
+      <Instanced items={splash}>
+        <sphereGeometry args={[1, 7, 4]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </Instanced>
+    </group>
+  );
+}
+
+/**
+ * The tall lighthouse, the board's landmark: a round stone bastion built
+ * out from the corner of the tray, a tapering tower in five bands of
+ * white and brick, a gallery with an iron rail, the lantern and its
+ * navy cap. Its door and its two stair windows face the player. It
+ * stands a little outside the corner so it can be bigger than a corner
+ * piece without hanging over the board or the jail. The beam is the
+ * life's (lighthouseLife.tsx).
+ */
+function TallLight({ theme }: { theme: ArenaTheme }) {
+  const white = theme.tower.roof;
+  const brick = theme.tower.body;
+  const navy = NAVY[0];
+  const y0 = POINT_LIGHT.footY;
+  const height = POINT_LIGHT.height;
+  const r0 = 0.47;
+  const r1 = 0.31;
+  const bands = [0.34, 0.3, 0.3, 0.28, 0.24];
+  const rail = useMemo(() => {
+    const out: Inst[] = [];
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.2;
+      out.push({ p: [Math.cos(a) * 0.43, y0 + height + 0.14, Math.sin(a) * 0.43], s: [0.012, 0.17, 0.012], c: '#20242b' });
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      out.push({ p: [Math.cos(a) * 0.222, y0 + height + 0.22, Math.sin(a) * 0.222], s: [0.014, 0.32, 0.014], c: '#20242b' });
+    }
+    return out;
+  }, [y0]);
+  let y = y0;
+  return (
+    <group>
+      {/* The bastion it stands on, and the rocks the sea has left round it. */}
+      <mesh position={[0, y0 / 2, 0]}>
+        <cylinderGeometry args={[0.6, 0.66, y0, 18]} />
+        <meshStandardMaterial color={theme.wall.color} roughness={0.95} />
+      </mesh>
+      <mesh position={[0, y0 - 0.03, 0]}>
+        <cylinderGeometry args={[0.63, 0.63, 0.07, 18]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      {([
+        [-0.78, -0.1, 0.4, 0.6],
+        [-0.5, -0.72, 0.34, 1.9],
+        [-0.92, -0.62, 0.26, 3.1],
+        [0.06, -0.86, 0.3, 4.4],
+        [-0.8, 0.5, 0.24, 5.2],
+      ] as const).map(([x, z, s, turn], i) => (
+        <mesh key={i} position={[x, s * 0.42, z]} rotation={[turn * 0.4, turn, turn * 0.7]} scale={[s * 1.25, s * 0.85, s]}>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={i % 2 ? '#6c7278' : '#5d6369'} roughness={0.95} flatShading />
+        </mesh>
+      ))}
+      {/* The tower, band by band. */}
+      {bands.map((h, i) => {
+        const a = (y - y0) / height;
+        const b = (y - y0 + h) / height;
+        const mesh = (
+          <mesh key={i} position={[0, y + h / 2, 0]}>
+            <cylinderGeometry args={[r0 + (r1 - r0) * b, r0 + (r1 - r0) * a, h, 22]} />
+            <meshStandardMaterial color={i % 2 ? brick : white} roughness={0.85} />
+          </mesh>
+        );
+        y += h;
+        return mesh;
+      })}
+      {/* The door, its step, and two windows on the stair. */}
+      <mesh position={[0.02, y0 + 0.17, r0 - 0.02]} rotation={[-0.11, 0, 0]}>
+        <boxGeometry args={[0.17, 0.34, 0.05]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0.02, y0 + 0.34, r0 - 0.04]} rotation={[Math.PI / 2 - 0.11, 0, 0]}>
+        <cylinderGeometry args={[0.085, 0.085, 0.05, 12]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0.02, y0 + 0.015, r0 + 0.07]}>
+        <boxGeometry args={[0.26, 0.03, 0.14]} />
+        <meshStandardMaterial color="#a9a8a0" roughness={0.95} />
+      </mesh>
+      <mesh position={[-0.11, y0 + 0.76, 0.37]} rotation={[-0.11, -0.28, 0]}>
+        <boxGeometry args={[0.07, 0.13, 0.04]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <mesh position={[0.1, y0 + 1.14, 0.32]} rotation={[-0.11, 0.3, 0]}>
+        <boxGeometry args={[0.065, 0.12, 0.04]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      {/* The gallery: a flared corbel, the deck, the rail. */}
+      <mesh position={[0, y0 + height - 0.05, 0]}>
+        <cylinderGeometry args={[0.42, r1, 0.1, 22]} />
+        <meshStandardMaterial color={white} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.025, 0]}>
+        <cylinderGeometry args={[0.46, 0.46, 0.05, 22]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.225, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.43, 0.013, 5, 26]} />
+        <meshStandardMaterial color="#20242b" roughness={0.5} metalness={0.5} />
+      </mesh>
+      {/* The lantern: lit glass between dark astragals, and the cap. */}
+      <mesh position={[0, y0 + height + 0.22, 0]}>
+        <cylinderGeometry args={[0.21, 0.21, 0.32, 16]} />
+        <meshBasicMaterial color={LAMP} />
+      </mesh>
+      <Instanced items={rail}>
+        <cylinderGeometry args={[1, 1, 1, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.5} />
+      </Instanced>
+      <mesh position={[0, y0 + height + 0.075, 0]}>
+        <cylinderGeometry args={[0.24, 0.25, 0.05, 16]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.5, 0]}>
+        <coneGeometry args={[0.3, 0.26, 16]} />
+        <meshStandardMaterial color={navy} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.65, 0]}>
+        <sphereGeometry args={[0.05, 10, 8]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.78, 0]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.22, 4]} />
+        <meshStandardMaterial color="#20242b" roughness={0.5} metalness={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * The harbour light on the other far corner: small, six-sided, white
+ * with one brick band, an iron ladder up the side facing the player, a
+ * lamp under a navy cap. It stands on the corner of the wall itself.
+ */
+function HarbourLight({ theme }: { theme: ArenaTheme }) {
+  const white = theme.tower.roof;
+  const brick = theme.tower.body;
+  const navy = NAVY[0];
+  const ladder = useMemo(() => {
+    const out: Inst[] = [];
+    for (const side of [-1, 1]) out.push({ p: [side * 0.05, 0.42, 0.295], r: [-0.09, 0, 0], s: [0.012, 0.6, 0.012], c: '#20242b' });
+    for (let k = 0; k < 5; k++) out.push({ p: [0, 0.2 + k * 0.11, 0.305 - k * 0.01], s: [0.1, 0.012, 0.012], c: '#20242b' });
+    return out;
+  }, []);
+  return (
+    <group position={[0, wallHeight, 0]}>
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.36, 0.38, 0.12, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.285, 0.31, 0.26, 6]} />
+        <meshStandardMaterial color={white} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.47, 0]}>
+        <cylinderGeometry args={[0.265, 0.285, 0.18, 6]} />
+        <meshStandardMaterial color={brick} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.65, 0]}>
+        <cylinderGeometry args={[0.245, 0.265, 0.18, 6]} />
+        <meshStandardMaterial color={white} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.765, 0]}>
+        <cylinderGeometry args={[0.34, 0.34, 0.05, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.88, 0]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.18, 12]} />
+        <meshBasicMaterial color={LAMP} />
+      </mesh>
+      <mesh position={[0, 1.06, 0]}>
+        <coneGeometry args={[0.2, 0.18, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.55} flatShading />
+      </mesh>
+      <mesh position={[0, 1.17, 0]}>
+        <sphereGeometry args={[0.035, 8, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <Instanced items={ladder}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.5} />
+      </Instanced>
+    </group>
+  );
+}
+
+/**
+ * The far corners of Lighthouse Point: the tall lighthouse on the left,
+ * the small harbour light on the right. ThemedArena draws one corner
+ * piece inside a group placed at each far corner and does not say which
+ * it is, so this reads its own parent's position once it is mounted: a
+ * lighthouse and its little sister, not a matching pair.
+ */
+function PointCorner({ theme }: { theme: ArenaTheme }) {
+  const ref = useRef<THREE.Group>(null);
+  const [left, setLeft] = React.useState<boolean | null>(null);
+  useLayoutEffect(() => {
+    const parent = ref.current?.parent;
+    setLeft(parent ? parent.position.x < 0 : false);
+  }, []);
+  return (
+    <group ref={ref}>
+      {left === true && (
+        <group position={[-POINT_LIGHT.dx, 0, POINT_LIGHT.dz]}>
+          <TallLight theme={theme} />
+        </group>
+      )}
+      {left === false && <HarbourLight theme={theme} />}
+    </group>
+  );
+}
+
 /* ── what ThemedArena asks for ────────────────────────────────────── */
 
 /** The wall of a store board, or null for any other structure. */
@@ -2338,6 +2936,8 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     // Season 1 of the pass, Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit': return <BiscuitWall />;
     case 'stringLights': return <LightsWall />;
+    case 'whitewash': return <PointWall />;
+    case 'ironGlass': return <GlasshouseWall />;
     default: return null;
   }
 }
@@ -2358,6 +2958,8 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'lanternWall': return <GardenCorner theme={theme} />;
     case 'icedBiscuit': return <BiscuitCorner theme={theme} />;
     case 'stringLights': return <MarketCorner theme={theme} />;
+    case 'whitewash': return <PointCorner theme={theme} />;
+    case 'ironGlass': return <GlasshouseCorner theme={theme} />;
     default: return null;
   }
 }

@@ -35,6 +35,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'farm', 'aurora', 'reef', 'cavern', 'city', 'sky', 'moon', 'toybox', 'dino',
        'suntemple', 'moongarden',
        'gingerbread', 'twinklemarket',
+       'lighthouse',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -646,6 +647,63 @@ def g_twinklemarket(d, c):
     d.rectangle([316, 160, 344, 186], fill=(255, 226, 168))
     d.polygon([(310, 160), (350, 160), (330, 146)], fill=(58, 47, 42))
 
+def g_lighthouse(d, c):
+    # Lighthouse Point, Rumble & Rain: a red-and-white lighthouse on a
+    # grassy point, its beam sweeping out over a rough grey sea, gulls
+    # hanging in the wind, a buoy rocking in the swell.
+    cloud = (128, 142, 160)
+    for x, y, w, h in ((-30, 18, 190, 62), (110, 2, 200, 56), (250, 30, 150, 50)):
+        d.ellipse([x, y, x + w, y + h], fill=cloud)
+    # The beam first, so the tower stands in front of it.
+    d.polygon([(128, 92), (348, 30), (348, 138)], fill=(226, 224, 184))
+    d.polygon([(128, 92), (348, 62), (348, 112)], fill=(250, 244, 204))
+    # The sea, to the right of the point and in front of it.
+    sea = (72, 110, 124)
+    d.polygon([(196, 206), (348, 206), (348, 348), (150, 348), (186, 300), (214, 262), (206, 228)], fill=sea)
+    d.rectangle([196, 200, 348, 208], fill=darken(sea, 0.18))
+    foam = (236, 244, 244)
+    for x, y, w in ((238, 232, 70), (270, 268, 64), (214, 306, 80), (288, 318, 50), (300, 222, 40)):
+        d.arc([x, y, x + w, y + 22], 190, 350, fill=foam, width=5)
+    # Rocks along the edge of the point, foam at their feet.
+    rock = (92, 98, 106)
+    for x, y, r in ((204, 222, 13), (216, 252, 15), (198, 288, 17), (172, 326, 19), (228, 280, 9)):
+        d.ellipse([x - r - 5, y - 2, x + r + 9, y + r * 0.8 + 4], fill=foam)
+        d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.7], fill=rock)
+        d.ellipse([x - r * 0.6, y - r * 0.8, x + r * 0.5, y - r * 0.2], fill=lighten(rock, 0.25))
+    # The tower: four bands, tapering, a gallery, the lantern and its cap.
+    brick = (154, 74, 58)
+    white = (241, 242, 238)
+    navy = (44, 62, 92)
+    top, base = 122, 296
+    half_top, half_base = 26, 44
+    cx = 128
+    bands = 5
+    for k in range(bands):
+        y0 = top + (base - top) * k / bands
+        y1 = top + (base - top) * (k + 1) / bands
+        h0 = half_top + (half_base - half_top) * k / bands
+        h1 = half_top + (half_base - half_top) * (k + 1) / bands
+        d.polygon([(cx - h0, y0), (cx + h0, y0), (cx + h1, y1), (cx - h1, y1)], fill=white if k % 2 else brick)
+    # The shaded side, away from the beam.
+    d.polygon([(cx - half_top, top), (cx - half_top + 9, top), (cx - half_base + 13, base), (cx - half_base, base)],
+              fill=(96, 84, 86))
+    d.rectangle([cx - 12, 262, cx + 12, 296], fill=navy)
+    d.ellipse([cx - 12, 250, cx + 12, 274], fill=navy)
+    d.rectangle([cx - 6, 196, cx + 6, 214], fill=navy)
+    d.rectangle([cx - 36, 112, cx + 36, 124], fill=navy)
+    d.rectangle([cx - 20, 82, cx + 20, 112], fill=(255, 240, 176))
+    for x in (cx - 20, cx - 2, cx + 16):
+        d.rectangle([x, 82, x + 4, 112], fill=navy)
+    d.polygon([(cx - 26, 84), (cx + 26, 84), (cx, 52)], fill=navy)
+    d.ellipse([cx - 5, 42, cx + 5, 54], fill=navy)
+    # Sea grass on the point, a buoy out in the swell, gulls.
+    tufts(d, ((40, 300, 24), (70, 326, 20), (20, 334, 18), (176, 262, 16)), (184, 186, 128))
+    d.polygon([(306, 262), (322, 262), (317, 236), (311, 236)], fill=brick)
+    d.rectangle([309, 246, 319, 252], fill=white)
+    d.ellipse([300, 258, 328, 270], fill=foam)
+    d.rectangle([312, 226, 316, 238], fill=navy)
+    birds(d, ((236, 150, 1.0), (296, 176, 0.8), (40, 150, 0.8)), (244, 246, 246))
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -654,6 +712,7 @@ GLYPHS = {
     'dino': g_dino,
     'suntemple': g_suntemple, 'moongarden': g_moongarden,
     'gingerbread': g_gingerbread, 'twinklemarket': g_twinklemarket,
+    'lighthouse': g_lighthouse,
 }
 
 for tid in IDS:

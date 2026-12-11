@@ -1359,6 +1359,8 @@ suite('arenas · the floor is not cut in half', () => {
       // lamplight outside.
       icedBiscuit: [3335081257, 1706511981],
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
+      // Butterfly House (Wind & Wings): pinned on 11 Dec 2026.
+      ironGlass: [660505093, 494497616],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

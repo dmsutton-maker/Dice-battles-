@@ -79,6 +79,8 @@ export type PropKind =
   // the Moon Garden's stone lanterns.
   | 'obelisk'       // a tall sandstone needle with a gold tip
   | 'stoneLantern'  // a stone garden lantern, its window lit
+  | 'borderBed' | 'hangingBasket' | 'wateringCan' | 'orchid' // butterfly house (Wind & Wings)
+  | 'ropeCoil' | 'creels' | 'buoy' | 'seaGrass' | 'seaRock' // lighthouse point (Rumble & Rain)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -146,6 +148,8 @@ export type ArenaStructure =
   | 'lanternWall' // moon garden: a low wall of dark stone, paper lanterns on posts, bamboo
   | 'icedBiscuit' // gingerbread village: gingerbread slabs under an icing cap, gumdrops along it
   | 'stringLights' // twinkle market: low snowy stone strung with warm bulbs between posts
+  | 'ironGlass' // butterfly house: white-painted iron glazing bars and glass panes, a little glazed roof along the top
+  | 'whitewash' // lighthouse point: whitewashed stone under a navy coping, a rope lying along it through iron cleats
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -203,6 +207,8 @@ export type ThemedArenaId =
   | 'dino'
   | 'suntemple' | 'moongarden'
   | 'gingerbread' | 'twinklemarket'
+  | 'butterflyhouse'
+  | 'lighthouse'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1473,6 +1479,111 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ),
     lighting: night('#4a5a90', '#202640', '#ffe6c0'),
   },
+
+  butterflyhouse: {
+    /*
+      Butterfly House, Season 5 of the pass, Wind & Wings (March 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A Victorian glasshouse:
+      terracotta quarry tiles for the board, walls of white-painted iron
+      glazing bars and glass with a little glazed roof along their tops,
+      a potted palm on each far corner, a white wire flower stand shaped
+      like a bird cage for the jail, a lily pool and a flower bed, and
+      butterflies everywhere while a gardener waters the beds
+      (butterflyLife.tsx).
+
+      The strips beside the walls hold the long border beds at x ±3.05;
+      the gardener walks outside them.
+    */
+    structure: 'ironGlass',
+    meadow: '#86b86c', hill: '#6fa45c', mountain: '#f1ead8', cloud: null,
+    floor: { a: '#c88a6a', b: '#b87a5c' },
+    wall: { color: '#cfe6dc', cap: '#f4f6f2' },
+    tower: { body: '#b8623c', roof: '#4f9a4a' },
+    jail: { platform: '#5c7468', bars: '#f4f6f2' },
+    retreat: { padA: '#f1ede2', padB: '#e2dccb', post: '#eef0ea', canopy: '#e88aa8', pool: '#6fb7c4' },
+    sky: { sun: { color: '#fffbe8', size: 1.6 }, stars: false, body: null },
+    props: [
+      { kind: 'borderBed', x: -3.05, z: -4.6, scale: 1.0, color: '#e88aa8' },
+      { kind: 'hangingBasket', x: -3.05, z: -2.1, scale: 0.9, color: '#b9a0e0' },
+      { kind: 'borderBed', x: -3.05, z: 0.4, scale: 1.0, color: '#f3d98a' },
+      { kind: 'orchid', x: -3.05, z: 2.8, scale: 0.9 },
+      { kind: 'orchid', x: 3.05, z: -4.6, scale: 0.9 },
+      { kind: 'borderBed', x: 3.05, z: -2.1, scale: 1.0, color: '#f29a7a' },
+      { kind: 'hangingBasket', x: 3.05, z: 0.4, scale: 0.9, color: '#e88aa8' },
+      { kind: 'borderBed', x: 3.05, z: 2.8, scale: 1.0, color: '#b9a0e0' },
+      { kind: 'orchid', x: -2.5, z: -8.8, scale: 1.0 },
+      { kind: 'wateringCan', x: 0.1, z: -9.0, scale: 1.0 },
+      { kind: 'orchid', x: 2.5, z: -8.8, scale: 1.0 },
+      { kind: 'hangingBasket', x: -3.95, z: -9.15, scale: 1.0, color: '#f29a7a' },
+      { kind: 'borderBed', x: 3.95, z: -9.15, scale: 1.0, color: '#e88aa8' },
+    ],
+    look: look(
+      { kind: 'flowerBed', color: '#6b4a34', roughness: 0.95, metalness: 0 },
+      { kind: 'lilyPool', water: true, depths: '#1f4a4a', surface: '#5fb0a8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#eaf6ee', border: { kind: 'stone', color: '#e9e4d6' } },
+      'lily pool', 'flower bed', 'Splash! A die fell in the lily pool!',
+    ),
+    // Soft, bright, diffused glasshouse light: a strong pale sky, a gentle key.
+    lighting: {
+      hemisphere: { sky: '#f4fff6', ground: '#b8a888', intensity: 1.15 },
+      key: { position: [4, 12, 6], intensity: 1.9, color: '#fff8e6' },
+      fill: { position: [-6, 8, -4], intensity: 0.9, color: '#dff0e6' },
+    },
+  },
+
+  lighthouse: {
+    /*
+      Lighthouse Point, Season 3 of the pass, Rumble & Rain (built
+      11 Dec 2026; docs/seasons-3-to-8.md). A pier deck on a rocky point
+      with a rough sea on three sides: weathered planks for the board,
+      whitewashed stone walls under a navy coping with a rope lying
+      along it, the tall lighthouse on the far left corner and a small
+      harbour light on the far right, a lobster-pot cage on a rock for
+      the jail, a rock pool and a rope pile, and a sea that rolls in and
+      breaks on the rocks while gulls hang in the wind, the beam sweeps
+      round and lightning flickers far out (lighthouseLife.tsx).
+
+      The strips beside the walls hold pots, rope, grass and rocks at
+      x ±3.0 to ±3.1; the sea starts just outside them. What stands at
+      z -8.7 and beyond stands in the sea.
+    */
+    structure: 'whitewash',
+    meadow: '#8b977a', hill: '#74826a', mountain: null, cloud: '#c9d2dc',
+    floor: { a: '#b8a68a', b: '#a39276' },
+    wall: { color: '#d8dcdc', cap: '#2c3e5c' },
+    tower: { body: '#9a4a3a', roof: '#f1f2ee' },
+    jail: { platform: '#70767a', bars: '#8a6a48' },
+    retreat: { padA: '#dcd8ca', padB: '#c6c2b2', post: '#6b5a48', canopy: '#2c3e5c', pool: '#4f8794' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'seaGrass', x: -3.08, z: -3.6, scale: 0.9 },
+      { kind: 'creels', x: -3.02, z: -1.8, scale: 0.8 },
+      { kind: 'ropeCoil', x: -3.06, z: 0.9, scale: 0.85 },
+      { kind: 'seaGrass', x: -3.1, z: 3.1, scale: 0.75 },
+      { kind: 'seaRock', x: 3.04, z: -3.9, scale: 0.8 },
+      { kind: 'seaGrass', x: 3.1, z: -2.3, scale: 0.85 },
+      { kind: 'ropeCoil', x: 3.02, z: -0.2, scale: 0.8 },
+      { kind: 'creels', x: 3.06, z: 2.3, scale: 0.85 },
+      { kind: 'seaRock', x: 3.0, z: 3.9, scale: 0.65 },
+      { kind: 'seaRock', x: -2.1, z: -8.8, scale: 1.0 },
+      { kind: 'buoy', x: 1.0, z: -8.9, scale: 0.8 },
+      { kind: 'seaRock', x: 2.7, z: -8.75, scale: 0.85 },
+      { kind: 'buoy', x: -3.95, z: -9.2, scale: 0.75, color: '#3f6a5c' },
+      { kind: 'seaRock', x: 3.95, z: -9.15, scale: 1.1 },
+    ],
+    look: look(
+      { kind: 'ropePile', color: '#d8c9a0', roughness: 0.95, metalness: 0 },
+      { kind: 'rockPool', water: true, depths: '#12303a', surface: '#4f8f98', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
+        edge: '#eef6f4', border: { kind: 'stone', color: '#5f666c' } },
+      'rock pool', 'rope pile', 'Splash! A die washed into the rock pool!',
+    ),
+    // A cool grey light from high overhead: a storm sky, but a bright one.
+    lighting: {
+      hemisphere: { sky: '#e6eef6', ground: '#8a9096', intensity: 1.05 },
+      key: { position: [3, 13, 5], intensity: 2.2, color: '#f2f5fa' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfdcea' },
+    },
+  },
 };
 
 /**
@@ -1541,4 +1652,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Season 1 of the pass, Sugar & Snow (October to December 2026; built 8 Nov): won on the pass only.
   gingerbread: { name: 'Gingerbread Village', short: 'Village', skyColor: '#cfe4f2', pass: true },
   twinklemarket: { name: 'Twinkle Market', short: 'Market', skyColor: '#1a2448', pass: true },
+  // Season 5 of the pass, Wind & Wings (March 2027; built 11 Dec 2026): won on the pass only.
+  butterflyhouse: { name: 'Butterfly House', short: 'Butterflies', skyColor: '#d8eee0', pass: true },
+  // Season 3 of the pass, Rumble & Rain (built 11 Dec 2026): won on the pass only.
+  lighthouse: { name: 'Lighthouse Point', short: 'Lighthouse', skyColor: '#4a5a6e', pass: true },
 };
