@@ -16,7 +16,7 @@ const PB = `${S}/arena-playbook.md`
 const LANES = [
   [
     { id: 'lighthouse', name: 'Lighthouse Point', season: 'Rumble & Rain', level: 6, pitMode: 16, resume: true },
-    { id: 'rainforest', name: 'Rainforest Falls', season: 'Rumble & Rain', level: 30, pitMode: 17 },
+    { id: 'rainforest', name: 'Rainforest Falls', season: 'Rumble & Rain', level: 30, pitMode: 17, resume2: true },
     { id: 'joust', name: 'Jousting Field', season: 'Shield & Scale', level: 6, pitMode: 18 },
     { id: 'dragonpeak', name: "Dragon's Peak", season: 'Shield & Scale', level: 30, pitMode: 19 },
     { id: 'kitehill', name: 'Kite Hill', season: 'Wind & Wings', level: 6, pitMode: 20 },
@@ -43,6 +43,9 @@ HOW THIS SESSION IS RUN (read carefully; these override the playbook only where 
 - The game camera decides. Where the plan and the camera disagree (tall landmarks at the far end are cropped, scenery cannot react to the dice), follow section 7 of the playbook: fit the landmark to what the camera shows, and make "reacts when a die lands" a timed cycle.`
 
 const RESUME = (a) => `   THIS BATTLEFIELD WAS STARTED YESTERDAY AND ITS BUILDER WAS CUT OFF PARTWAY, with no report. What it wrote is in the working copy already: its own files (search src/arena, assets/arenas and tests for "${a.id}") and its blocks in the shared files (\`cd ${REPO} && git grep -n -i ${a.id} -- src tests tools\`). Its last pictures are in ${OLD}/proof/ (arena-${a.id}-*.png): look at them to see how far it got, but they are old, so render your own before judging anything. Do NOT start again from nothing unless what is there is unusable. First go down the playbook's checklist and mark what exists, what is half done and what is missing; make the typecheck clean for this id; then carry on from there and take it all the way to "done". Hold what the first builder wrote to the same standard as your own work: it was never checked or reviewed, so expect slips, and change whatever is not good enough.
+`
+
+const RESUME2 = (a) => `   THIS BATTLEFIELD WAS ALREADY BEING BUILT WHEN THE PREVIOUS BUILDER WAS STOPPED (its usage limit ran out partway through), with no report. What it wrote is in the working copy already: its own files (search src/arena, assets/arenas and tests for "${a.id}") and its blocks in the shared files (\`cd ${REPO} && git grep -n -i ${a.id} -- src tests tools\`), and its pictures are in ${S}/proof/ (arena-${a.id}-*.png). Do NOT start again from nothing unless what is there is unusable. First go down the playbook's checklist and mark what exists, what is half done and what is missing; make the typecheck clean for this id; then carry on from there and take it all the way to "done". Hold what the first builder wrote to the same standard as your own work: it was never checked or reviewed, so expect slips, and change whatever is not good enough.
 `
 
 const BUILD_SCHEMA = {
@@ -105,7 +108,7 @@ const buildPrompt = (a) => `You are building ONE new season-pass battlefield for
 
 1. Read the playbook, ALL of it, before writing anything: ${PB}. It was written yesterday from how the last season was built, every command in it was run and proven, and it has the checklist, the anchors, the rules with the test that checks each, the past mistakes and the size guide. Follow it step by step.
 2. Your specification is the section "### ${a.name} · battlefield" of ${REPO}/docs/seasons-3-to-8.md: the look (floor, walls, towers, jail, retreat) with its colours, the props, the life file, the two hazards with the exact message, the lighting and the blurb. David approved that plan. Build what it says; where it cannot be done as written, do the nearest thing that keeps its idea and report the deviation.
-${a.resume ? RESUME(a) : ''}3. USER_TAG for every picture command: \`${a.id}\`. If, and only if, no existing pit shader mode can draw your pit and you add a new entry to PIT_MODES, its number must be exactly ${a.pitMode} (numbers are reserved per battlefield so two builders cannot pick the same one).
+${a.resume ? RESUME(a) : a.resume2 ? RESUME2(a) : ''}3. USER_TAG for every picture command: \`${a.id}\`. If, and only if, no existing pit shader mode can draw your pit and you add a new entry to PIT_MODES, its number must be exactly ${a.pitMode} (numbers are reserved per battlefield so two builders cannot pick the same one).
 ${HOUSE_RULES}
 
 WHAT "DONE" MEANS:
