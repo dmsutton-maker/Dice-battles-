@@ -264,7 +264,8 @@ Battles launch plan") to be done.
 - **v1.192.0 shipped the three fixes** (update group `d3a13db2-a70a-49bf-a7da-5287edc3395e`): Easy rival 3 s, typed names for
   players Game Center has not named, real-money shelf under the chest.
   **v1.193.0 put the real-money shelf back at the bottom** (David: "it
-  feels like we're being money hungry"). Keep it last.
+  feels like we're being money hungry", update group
+  `bfe6d5b8-c0e1-48ab-9a6a-9e67e31ef71e`). Keep it last.
 - **Subtitle and keywords** are changed in `store/` and wait for the next
   App Store version (no editable version exists; 1.60.0 is the live one).
   That is a submission, so the full test on Fable comes first.
