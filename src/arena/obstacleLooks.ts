@@ -43,10 +43,6 @@ export type MoundKind =
   | 'sunAltar' | 'moonLantern'
   // Sugar & Snow (8 Nov 2026): a drift of sugar snow; a heap of wrapped parcels.
   | 'sugarDrift' | 'parcelPile'
-  // Wind & Wings (11 Dec 2026): the Butterfly House's round bed of flowers.
-  | 'flowerBed'
-  // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
-  | 'ropePile'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -64,10 +60,6 @@ export type PitKind =
   | 'sunWell' | 'moonPond'
   // Sugar & Snow (8 Nov 2026): a pond of hot chocolate; a hole in a skating pond's ice.
   | 'cocoaPond' | 'skatingPond'
-  // Wind & Wings (11 Dec 2026): the Butterfly House's lily pool.
-  | 'lilyPool'
-  // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
-  | 'rockPool'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

@@ -43,12 +43,6 @@ export const Kind = {
   Crumb: 20,
   Sugar: 21,
   Flake: 22,
-  // Rumble & Rain (11 Dec 2026): the Thunder dice's puff of storm cloud,
-  // and the top of the cloud where the lightning caught it.
-  Storm: 30,
-  StormLit: 31,
-  // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
-  WingDust: 55,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -348,30 +342,6 @@ export class ParticlePool {
         r = 0.96; g = 0.98; b = 1;
         a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.2) * (0.75 + 0.25 * Math.sin(time * 9 + this.seed[i] * 5));
         glow = 0.12;
-      } else if (k === Kind.Storm) {
-        // Storm cloud off the Thunder dice: dark slate grey, covering
-        // rather than glowing, so it shows on a pale floor and on a
-        // moonlit one; darkest when new, paling as it thins.
-        r = lerp(0.2, 0.42, t); g = lerp(0.23, 0.46, t); b = lerp(0.32, 0.58, t);
-        a = Math.min(1, t / 0.04) * (1 - Math.pow(t, 2.2)) * 0.95;
-        glow = 0;
-      } else if (k === Kind.StormLit) {
-        // The top of that cloud, caught by the flash: pale blue-white,
-        // still covering, so the cloud shows on a dark floor too.
-        r = lerp(0.84, 0.7, t); g = lerp(0.9, 0.77, t); b = lerp(1, 0.92, t);
-        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.3) * 0.8;
-        glow = 0.1;
-      } else if (k === Kind.WingDust) {
-        // Wing dust: a grain of rose or of aqua, one or the other by the
-        // grain, twinkling as it turns. Mostly covering, so it shows on
-        // a pale floor as well as a dark one.
-        if (this.seed[i] % 2 < 1) {
-          r = 1; g = 0.36; b = 0.66;
-        } else {
-          r = 0.15; g = 0.72; b = 0.82;
-        }
-        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 0.8) * (0.7 + 0.3 * Math.sin(time * 15 + this.seed[i] * 7));
-        glow = 0.3;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

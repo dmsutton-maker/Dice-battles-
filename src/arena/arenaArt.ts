@@ -71,6 +71,4 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   // Season 1 of the pass, Sugar & Snow (8 Nov 2026).
   gingerbread: require('../../assets/arenas/gingerbread.png'),
   twinklemarket: require('../../assets/arenas/twinklemarket.png'),
-  lighthouse: require('../../assets/arenas/lighthouse.png'),
-  butterflyhouse: require('../../assets/arenas/butterflyhouse.png'),
 };

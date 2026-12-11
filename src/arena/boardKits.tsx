@@ -14,8 +14,6 @@ import { TempleLife } from './templeLife';
 import { GardenLife } from './gardenLife';
 import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
-import { LighthouseLife } from './lighthouseLife';
-import { ButterflyLife } from './butterflyLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1577,10 +1575,6 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {/* Sugar & Snow (8 Nov 2026): the sweet train and smoke; skaters and shoppers. */}
       {theme.structure === 'icedBiscuit' && <GingerbreadLife />}
       {theme.structure === 'stringLights' && <MarketLife />}
-      {/* Rumble & Rain (11 Dec 2026): the sea, the gulls, the beam and far-off lightning at Lighthouse Point. */}
-      {theme.structure === 'whitewash' && <LighthouseLife />}
-      {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
-      {theme.structure === 'ironGlass' && <ButterflyLife />}
     </group>
   );
 }

@@ -9,7 +9,6 @@ import { fishSchoolJobs, fishWaterJob } from './fishSwim';
 import { circuitPulseJob } from './circuitPulse';
 import { neonGlowJob } from './neonGlow';
 import { oceanChopJob, oceanSwellJob } from './oceanFlow';
-import { thunderGlowJob } from './thunderGlow';
 import type { DiceSkin } from '../game/diceSkins';
 
 /**
@@ -261,7 +260,6 @@ export function equippedDieKeys(skin: DiceSkin | undefined): string[] {
   }
   if (skin.pattern === 'circuit') keys.push(...faces.map((f) => `die:circuit-pulse:${f}`));
   if (skin.pattern === 'neon') keys.push(...faces.map((f) => `die:neon-glow:${f}`));
-  if (skin.pattern === 'thunder') keys.push(...faces.map((f) => `die:thunder-glow:${f}`));
   // The Ocean die's table picture is its two maps alone; see dieJobs.
   if (skin.pattern === 'ocean') {
     keys.push(...faces.map((f) => `die:ocean-swell:${f}`), ...faces.map((f) => `die:ocean-chop:${f}`));
@@ -307,7 +305,6 @@ export function dieJobs(skin: DiceSkin): PaintStep[] {
   }
   if (skin.pattern === 'circuit') jobs.push(...present(faces.map(circuitPulseJob)));
   if (skin.pattern === 'neon') jobs.push(...present(faces.map(neonGlowJob)));
-  if (skin.pattern === 'thunder') jobs.push(...present(faces.map(thunderGlowJob)));
   if (skin.pattern === 'ocean') {
     jobs.push(...present(faces.map(oceanSwellJob)), ...present(faces.map(oceanChopJob)));
     return jobs;

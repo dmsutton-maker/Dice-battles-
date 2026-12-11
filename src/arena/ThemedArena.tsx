@@ -28,8 +28,6 @@ import { Jail } from './jails';
 import { buildRim, RimSpot } from './rim';
 import { ArenaProps } from './arenaProps';
 import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
-import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
-import { bedWall, BorderBed, GlasshouseShelter, HangingBasket, Orchid, WateringCan } from './butterflyhouseBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -943,17 +941,6 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'stall': return <Stall color={p.color} />;
       case 'parcels': return <Parcels />;
       case 'yuleTree': return <YuleTree />;
-      // Lighthouse Point (Rumble & Rain, 11 Dec 2026).
-      case 'ropeCoil': return <RopeCoil seed={p.x * 13 + p.z * 7} />;
-      case 'creels': return <Creels seed={p.x * 13 + p.z * 7} />;
-      case 'buoy': return <Buoy color={p.color} seed={p.x * 13 + p.z * 7} />;
-      case 'seaGrass': return <SeaGrass seed={p.x * 13 + p.z * 7} />;
-      case 'seaRock': return <SeaRock color={p.color} seed={p.x * 13 + p.z * 7} />;
-      // The Butterfly House (Wind & Wings, 11 Dec 2026).
-      case 'borderBed': return <BorderBed color={p.color} seed={p.x * 13 + p.z * 7} wall={bedWall(p.x)} />;
-      case 'hangingBasket': return <HangingBasket color={p.color} />;
-      case 'wateringCan': return <WateringCan />;
-      case 'orchid': return <Orchid color={p.color} />;
     }
   })();
   return (
@@ -1292,12 +1279,6 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
           </mesh>
         </>
       );
-    case 'ironGlass':
-      // The Butterfly House: a basket of flowers hanging from the post.
-      return <GlasshouseShelter theme={theme} />;
-    case 'whitewash':
-      // Lighthouse Point: the lifeboat shed's roof, a life ring on it.
-      return <LifeboatShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1529,10 +1510,6 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     // Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit':
     case 'stringLights':
-    // Wind & Wings (11 Dec 2026): the Butterfly House.
-    case 'ironGlass':
-    // Rumble & Rain (11 Dec 2026): Lighthouse Point.
-    case 'whitewash':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1582,8 +1559,6 @@ function ThemedCorners({
       case 'lanternWall':
       case 'icedBiscuit':
       case 'stringLights':
-      case 'ironGlass':
-      case 'whitewash':
       default:
         return <StoreCorner theme={theme} />;
     }

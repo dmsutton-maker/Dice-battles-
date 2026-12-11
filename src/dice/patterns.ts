@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
-import { makeThunderPainter } from './paintThunder';
-import { makeButterflyPainter } from './paintButterfly';
 export type { Rgb } from './goldfish';
 
 /**
@@ -90,8 +88,6 @@ export type PatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
-  | 'thunder'
-  | 'butterfly'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -921,8 +917,6 @@ export type ColorPatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
-  | 'thunder'
-  | 'butterfly'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3428,8 +3422,6 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
     if (spk > 0.9) brass = rgb('#fff1b8');
     return mixRgb(px, brass, smoothstep(r * 1.24, r * 1.16, d) * smoothstep(r * 1.0, r * 1.06, d));
   },
-  thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
-  butterfly: makeButterflyPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.

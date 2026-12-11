@@ -175,6 +175,61 @@ which is exactly the style he meant.
   `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
   it, and that picture can be put behind the `home` frame with `Q=bg=`.
 
+## The five unbuilt seasons: build PAUSED, 10 Dec 2026, 11:30 PM Eastern
+
+David, 10 Dec 2026: "Build every dice and arena for every season that
+hasn't been built yet and use Fable 5.2 Ultracode", and an hour later:
+"I want you to stop and pause all the dice and arena building at exactly
+11:30 PM EST tonight". It was stopped at 11:30:00. **Do not resume until
+David says so.**
+
+- **What is to be built:** Rumble & Rain, Shield & Scale, Wind & Wings,
+  Bamboo & Blossom and Big Top & Boardwalk, two dice and two battlefields
+  each, all specified in `docs/seasons-3-to-8.md`.
+- **What exists: nothing finished.** After one hour four items were
+  mid-build, none reviewed: Lighthouse Point (an early skeleton),
+  Butterfly House (well along: tiled floor, glass walls, lily pool,
+  flower bed, butterflies), and the Thunder and Butterfly dice (written
+  and copied into the tree, not yet checked).
+- **Where it is:** commit `b80dc3f` on this branch is the snapshot. The
+  commit after it puts `src`, `assets` and `tests` back to v1.191.0, so
+  THIS checkout is the published game and passes its tests. The work
+  itself is on the local branch `season-build`, checked out in a second
+  working copy at `<scratchpad>/season-wt` with its own `node_modules`
+  (the picture tools' `react-dom` and `react-native-web` are installed
+  there and nowhere else).
+- **Why a second working copy.** The build was started in this checkout
+  and that was a mistake: every turn ends with the whole suite being run
+  here, and a half-built battlefield fails it for hours. A season is
+  built in the second copy and brought over when it is green.
+- **The playbooks and tools** are in `tools/season-build/`: how to build
+  one die and one battlefield, step by step, proven on Sugar & Snow; a
+  tool that pictures a die rolling, landing and at rest (nothing in the
+  repo could); the two workflow scripts that were running
+  (`workflows/`). They still carry the scratch paths they were proven
+  with; `prepare-season-tools.sh` copies them and re-points them at the
+  second working copy (proved: a battlefield picture, a die sheet and a
+  test file all ran from there).
+- **To resume:** if the container is new, `git worktree add <dir> -b
+  season-build b80dc3f`, `npm ci` there, then `npm i --no-save
+  --legacy-peer-deps react-dom@19.1.0 react-native-web@0.19.13` there;
+  run `prepare-season-tools.sh`; start the two workflows again against
+  that copy, telling the builders of the four items above that somebody
+  was cut off partway and to carry on from what exists.
+- **To bring it home when it is done:** on this branch, `git revert` the
+  parking commit (the one after `b80dc3f`) FIRST, then merge
+  `season-build`. A plain merge would silently leave out everything in
+  the snapshot, because this branch already holds it and then removed
+  it.
+- **Decided without David, to tell him:** the month order (February
+  Rumble & Rain, March Shield & Scale, April Wind & Wings, May Bamboo &
+  Blossom, Big Top & Boardwalk in July, after Sun & Moon); no new sounds
+  (no Bamboo "tok", no drum-roll); "armor" in the Knight blurb; tall
+  landmarks fitted to what the camera shows; "reacts when a die lands"
+  becomes a timed cycle.
+- **Found on the way:** the Snow Globe's shop card draws its corner
+  cottages and trees upside down (shipped; not yet fixed).
+
 ## Found on 10 Dec 2026, waiting on David
 
 v1.189.0 (update group in the look section above) fixed what was plainly
