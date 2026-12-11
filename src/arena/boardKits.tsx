@@ -17,6 +17,7 @@ import { MarketLife } from './marketLife';
 import { LighthouseLife } from './lighthouseLife';
 import { ButterflyLife } from './butterflyLife';
 import { RainforestLife } from './rainforestLife';
+import { PandaLife } from './pandaLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1584,6 +1585,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'mossLogs' && <RainforestLife />}
       {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
       {theme.structure === 'ironGlass' && <ButterflyLife />}
+      {/* Bamboo & Blossom (11 Dec 2026): two pandas munching bamboo, a cub tumbling between them, falling leaves and mist at Panda Grove. */}
+      {theme.structure === 'bambooFence' && <PandaLife />}
     </group>
   );
 }

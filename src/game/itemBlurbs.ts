@@ -112,6 +112,7 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   lighthouse: 'A stormy cliff with a sweeping light.',
   butterflyhouse: 'A greenhouse full of butterflies.',
   rainforest: 'Rain, a waterfall and hopping frogs.',
+  pandagrove: 'Pandas munching bamboo in the mist.',
 };
 
 export function dieBlurb(id: string): string {

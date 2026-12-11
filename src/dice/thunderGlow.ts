@@ -3,7 +3,7 @@ import { cachedTexture, paintNow, RowPainting, rowJob } from '../arena/textureCa
 import type { SceneryTick } from '../arena/sceneryClock';
 import { TUNING } from '../game/tuning';
 import { createDieFaceTextures, dieFaceSampler, FACE_FRAMES, sheetToCube, STICKER_FRACTION } from './patterns';
-import { forkGlow, forkLine, THUNDER_FORKS, thunderForkAt } from './paintThunder';
+import { FORK_REACH, forkBloom, forkLine, THUNDER_FORKS, thunderForkAt } from './paintThunder';
 
 /**
  * The Thunder dice, alight: lightning crackling along the forks painted
@@ -20,27 +20,35 @@ import { forkGlow, forkLine, THUNDER_FORKS, thunderForkAt } from './paintThunder
  * What is painted once is a FORK MAP of each side: for every texel near
  * a fork, how far along that fork it is (0 at its root, 1 at its
  * furthest tip), which fork, how much of the texel the line itself
- * covers, and how much of the light round it reaches the texel. Each
- * frame the shader works out, for each fork, whether it is struck:
- * time is cut into strikes, a hash of the strike's number says whether
- * this fork fires in it, and if it does the light runs from the root
- * to the tips in a fraction of the strike and fades behind. The map
- * agrees on both sides of every edge of the die for the same reason
- * the paint does: both are measured from the same line through space.
+ * covers, and how much of the fork's light reaches the texel when it is
+ * struck. The map agrees on both sides of every edge of the die for
+ * the same reason the paint does: both are measured from the same line
+ * through space.
  *
- * Three numbers a frame say how much of that to show: the clock, how
- * hard the dice are rolling (the forks all but sleep on a die at rest:
- * a rare faint flicker and nothing more), and the flash of a landing.
- * diceThunder.ts sets the last two; they are worked out here in
- * JavaScript, where tests/diceThunder.test.ts can check them.
+ * WHEN a fork is struck is worked out here, in JavaScript, once a
+ * frame, and handed to the shader as two numbers a fork: how long ago
+ * its strike began and how strong it is. Time is cut into beats; a
+ * whole-number hash of the beat says whether this fork is struck on it
+ * and how late into it, so the gaps are uneven (a crackle, not a tick),
+ * every phone agrees, tests/diceThunder.test.ts can count the strikes,
+ * and diceThunder.ts can throw its bolts on the same beat. The shader
+ * only draws it: the light runs out from the root to the tips, and
+ * fades behind.
  *
- * NO STROBE. A strike lights one fork and the sky a few texels either
- * side of it, and fades. The one thing that lights the whole shell is
- * the landing flash: ONCE where a die comes down, the cloud painted on
- * it turns pale from inside, as a thundercloud does, and fades over
- * `flareSeconds`. It was first a lift of three parts in a hundred,
- * which nobody could see on a die the size of a fingertip. It is still
- * one flash that dies away, never a flicker. The game is for
+ * A STRIKE LIGHTS AN AREA. The fork goes white-blue and fat, the dark
+ * sky for a third of a side round it blooms blue, and the cloud inside
+ * that light turns pale, as a thundercloud does. The first build only
+ * turned a pale line a little paler, and at the size of a die on a
+ * phone six pictures of it rolling looked the same. Between strikes a
+ * fork is dark again, which is what lets the next one be seen.
+ *
+ * NO STROBE. A strike lights one fork and what is round it, and fades
+ * in a quarter of a second. The landing flash is ONE flash a throw:
+ * every fork alight at once, the cloud painted on the shell lifted
+ * pale from inside, and the SKY LEFT DARK, so it is a storm with
+ * lightning in it and never a white cube. It dies away over
+ * `flareSeconds`; a second die coming down while it fades holds it a
+ * little longer and does not start it again. The game is for
  * five-year-olds.
  *
  * The six colour stickers are separate pieces floating above the shell
@@ -52,50 +60,77 @@ import { forkGlow, forkLine, THUNDER_FORKS, thunderForkAt } from './paintThunder
 
 const T = TUNING.thunder;
 const SIZE = 64;
+/** The forks, counted once: the shader is handed one number a fork in a vec3, so there are three. */
+const FORKS = THUNDER_FORKS.length;
 
 /** What the shader reads each frame. Shared by both dice. */
-export const THUNDER_TIME = { value: 0 };
-export const THUNDER_ROLL = { value: 0 };
+export const THUNDER_SINCE = { value: new THREE.Vector3(99, 99, 99) };
+export const THUNDER_GAIN = { value: new THREE.Vector3(0, 0, 0) };
 export const THUNDER_FLARE = { value: 0 };
+/** How hard the dice are rolling, 0 to 1: what turns the rare flicker of a die at rest into a crackle. */
+export const THUNDER_ROLL = { value: 0 };
 
-/** How long the clock runs before it starts again: keeps the strike number small enough to hash exactly. */
-const CLOCK_WRAP = 512;
-/** How quickly the bead of light at the head of a strike dies, against the strike's own fade. */
-const HEAD_FADE = 55;
-/** How fast a struck fork shimmers as it fades. */
-const SHIMMER = 42;
-/** How far each fork's strikes are set apart from the next fork's, in strikes. */
-const PHASE_SPREAD = 9.7;
-/**
- * How pale the paint has to be before the landing flash takes it for
- * cloud, from "not at all" to "wholly": its brightness as the shader
- * sees it (0 black, 1 white). The dark sky is under 0.06, the darker
- * grey of the cloud 0.09 and its paler grey 0.2 and up.
- */
-const CLOUD_FROM = 0.05;
-const CLOUD_TO = 0.2;
-/** The white-blue the flash adds to cloud besides brightening it, so its darkest grey lifts too. */
-const CLOUD_WASH = 0.07;
-/**
- * A fork that is struck is FATTER than the quiet line painted under it:
- * its white heart takes in the nearest of its own light as well (the
- * map's alpha is 1 on the line and about 0.5 a texel outside it). A
- * thin line that only changes from pale to white is not seen on a die
- * the size of a fingertip; one that doubles in width is.
- */
-const CORE_FROM = 0.5;
-const CORE_TO = 0.85;
+/** "No strike": so long ago that nothing of one is left. */
+const LONG_AGO = 99;
 
 /**
- * How bright a fork is `cycle` of the way through a strike (0..1) at a
- * texel `along` it (0 at the root, 1 at the tips). Dark until the light
- * has run that far; then a bright bead as it arrives, and a shimmering
- * fade. The shader does the same sum (STRIKE below).
+ * A hash of two whole numbers, 0..1, in whole-number arithmetic only:
+ * the same answer on every phone, which a hash through sin() in a
+ * shader is not.
  */
-export function thunderStrikeAt(cycle: number, along: number): number {
-  const since = cycle - along * T.runShare;
-  if (since < 0) return 0;
-  return Math.exp(-since * T.fade) * (0.75 + 0.25 * Math.cos(since * SHIMMER)) + 0.6 * Math.exp(-since * HEAD_FADE);
+function hash(a: number, b: number): number {
+  let h = (Math.imul(a | 0, 0x9e3779b1) ^ Math.imul(b | 0, 0x85ebca6b)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Where fork `i`'s beats sit against the clock, 0..1: what the map carries in green. */
+export function thunderPhase(i: number): number {
+  return (i + 1) / (FORKS + 1);
+}
+
+/** One fork's strike at one moment. */
+export interface ThunderStrike {
+  /** Which beat of the clock this is, for this fork. */
+  beat: number;
+  /** Seconds since the strike of this beat began; negative while it has yet to. */
+  since: number;
+  /** How strong it is: 0 when the fork is not struck on this beat at all. */
+  gain: number;
+}
+const STRIKE: ThunderStrike = { beat: 0, since: 0, gain: 0 };
+
+/**
+ * Fork `i`'s strike at `seconds` on the board's clock, while the dice
+ * are rolling `roll` hard (0 at rest, 1 tumbling). Always the same
+ * answer for the same moment. Writes into one object, reused: this
+ * runs every frame.
+ */
+export function thunderStrike(seconds: number, i: number, roll: number): ThunderStrike {
+  const at = seconds * T.strikesPerSecond + thunderPhase(i) * T.phaseSpread;
+  const beat = Math.floor(at);
+  const dice = hash(beat, i);
+  const idle = dice < T.idleChance ? T.idleGain : 0;
+  const rolling = dice < T.rollChance ? 1 : 0;
+  STRIKE.beat = beat;
+  STRIKE.since = (at - beat - hash(beat, i + 31) * T.strikeJitter) / T.strikesPerSecond;
+  STRIKE.gain = idle + (rolling - idle) * roll;
+  return STRIKE;
+}
+
+/**
+ * How bright a struck fork is `since` seconds after its strike began,
+ * at a texel `along` it (0 at the root, 1 at the tips). Dark until the
+ * light has run that far; then a bright bead as it arrives, the fork
+ * held alight for a moment, and a shimmering fade. The shader does the
+ * same sum (STRIKE_GLSL below).
+ */
+export function thunderStrikeAt(since: number, along: number): number {
+  const s = since - along * T.runSeconds;
+  if (s < 0) return 0;
+  const held = Math.min(1, Math.exp(-(s - T.strikeHold) * T.fade));
+  return held * (0.8 + 0.2 * Math.cos(s * T.shimmer)) + T.headGain * Math.exp(-s * T.headFade);
 }
 
 /**
@@ -108,20 +143,17 @@ export function thunderFlashAt(flare: number, along: number): number {
   return flare * (0.75 + 0.7 * Math.exp(-Math.abs(along - (1 - flare) * 1.3) * 7));
 }
 
-/** Where fork `i`'s strikes sit against the clock, 0..1: what the map carries in green. */
-export function thunderPhase(i: number): number {
-  return (i + 1) / (THUNDER_FORKS.length + 1);
-}
-
 let lastSeconds = NaN;
 let rolling = false;
+/** The beat each fork last began a strike on, and how many strikes of a rolling die have begun in all. */
+const begun: number[] = THUNDER_FORKS.map(() => -1);
+let struck = 0;
 
 /**
- * Works out the frame's three numbers. Registered by DieMesh while a
- * Thunder die is out. Allocates nothing: it only writes numbers.
+ * Works out the frame's numbers. Registered by DieMesh while a Thunder
+ * die is out. Allocates nothing: it only writes numbers.
  */
 export const THUNDER_TICK: SceneryTick = (seconds) => {
-  THUNDER_TIME.value = seconds % CLOCK_WRAP;
   // A jump (the first frame, the board starting again after a menu)
   // counts as no time at all.
   const dt = Number.isNaN(lastSeconds) ? 0 : Math.min(0.1, Math.max(0, seconds - lastSeconds));
@@ -134,6 +166,19 @@ export const THUNDER_TICK: SceneryTick = (seconds) => {
     : Math.max(0, THUNDER_ROLL.value - dt / T.calmSeconds);
   rolling = false;
   if (THUNDER_FLARE.value > 0) THUNDER_FLARE.value = Math.max(0, THUNDER_FLARE.value - dt / T.flareSeconds);
+  for (let i = 0; i < FORKS; i++) {
+    const s = thunderStrike(seconds, i, THUNDER_ROLL.value);
+    const on = s.since >= 0 && s.gain > 0;
+    THUNDER_SINCE.value.setComponent(i, on ? s.since : LONG_AGO);
+    THUNDER_GAIN.value.setComponent(i, on ? s.gain : 0);
+    // A strike of a ROLLING die that has just begun is counted, once,
+    // for the bolts (diceThunder.ts). The faint flicker of a die at
+    // rest throws none.
+    if (on && s.beat !== begun[i]) {
+      begun[i] = s.beat;
+      if (s.gain > T.idleGain && s.since < 0.1) struck++;
+    }
+  }
 };
 
 /** A die is tumbling this frame: the forks crackle. Said every frame it is true. */
@@ -141,9 +186,19 @@ export function thunderRolling(): void {
   rolling = true;
 }
 
-/** A die has just landed: every fork flashes at once, then fades over `flareSeconds`. */
-export function thunderLanded(): void {
-  THUNDER_FLARE.value = 1;
+/** How many strikes of a rolling die have begun since the game started: when it goes up, a fork has just been struck. */
+export function thunderStruck(): number {
+  return struck;
+}
+
+/**
+ * A die has just come down. The first of a throw sets the flash off:
+ * every fork at once, fading over `flareSeconds`. Another die coming
+ * down in the same throw only holds what is left of it up to
+ * `flareJoin`: one flash a throw, never a flicker.
+ */
+export function thunderLanded(first = true): void {
+  THUNDER_FLARE.value = first ? 1 : Math.max(THUNDER_FLARE.value, T.flareJoin);
 }
 
 /**
@@ -161,6 +216,16 @@ export function thunderGlowJob(face: number): { step(): boolean } | null {
   return rowJob(`die:thunder-glow:${face}`, () => thunderGlowPainting(face));
 }
 
+/**
+ * How far round a texel a fork is looked for. Further than its light
+ * reaches: "which fork" and "how far along" are written a few texels
+ * past the last of the light, so that where the GPU blends a lit texel
+ * with the dark one beside it, it blends the light and not the fork.
+ */
+const NAMED = FORK_REACH + 3;
+/** How near the line a texel has to be for its edge to be worth smoothing, in texels past the line's own edge. */
+const SMOOTHED = 2;
+
 function thunderGlowPainting(face: number): RowPainting {
   const data = new Uint8Array(SIZE * SIZE * 4);
   const at = dieFaceSampler((sx, sy) => sheetToCube(sx, sy), face);
@@ -172,31 +237,35 @@ function thunderGlowPainting(face: number): RowPainting {
     row(y) {
       for (let x = 0; x < SIZE; x++) {
         const P = at(x, y);
-        const centre = thunderForkAt(P);
+        const centre = thunderForkAt(P, NAMED);
         if (!centre) continue;
+        const i = (y * SIZE + x) * 4;
+        // "How far along" and "which fork" are read at the texel's
+        // centre, where they are exact.
+        data[i] = Math.round(centre.along * 255);
+        data[i + 1] = Math.round(thunderPhase(centre.fork) * 255);
         // Nothing on the rim round the sticker, nor under it: the paint
         // puts the rim over the fork there, and so must the light.
         const u = P[0] * F.u[0] + P[1] * F.u[1] + P[2] * F.u[2];
         const v = P[0] * F.v[0] + P[1] * F.v[1] + P[2] * F.v[2];
         const clear = Math.max(0, Math.min(1, (Math.hypot(u, v) - rim) / 1.5));
-        // The edges of the line and of its light are supersampled so
-        // they are soft; "how far along" and "which fork" are read at
-        // the texel's centre, where they are exact.
+        if (clear <= 0) continue;
+        const bloom = forkBloom(centre);
+        const off = centre.off;
+        const half = centre.half;
+        // The edge of the line is supersampled so it is soft. Its light
+        // is gentle already and is read once.
         let line = 0;
-        let glow = 0;
-        for (let sy = 0; sy < SS; sy++) {
-          for (let sx = 0; sx < SS; sx++) {
-            const f = thunderForkAt(at(x + (sx + 0.5) / SS - 0.5, y + (sy + 0.5) / SS - 0.5));
-            if (!f) continue;
-            line += forkLine(f);
-            glow += forkGlow(f);
+        if (off < half + SMOOTHED) {
+          for (let sy = 0; sy < SS; sy++) {
+            for (let sx = 0; sx < SS; sx++) {
+              const f = thunderForkAt(at(x + (sx + 0.5) / SS - 0.5, y + (sy + 0.5) / SS - 0.5), NAMED);
+              if (f) line += forkLine(f);
+            }
           }
         }
-        const i = (y * SIZE + x) * 4;
-        data[i] = Math.round(centre.along * 255);
-        data[i + 1] = Math.round(thunderPhase(centre.fork) * 255);
         data[i + 2] = Math.round((line / (SS * SS)) * clear * 255);
-        data[i + 3] = Math.round((glow / (SS * SS)) * clear * 255);
+        data[i + 3] = Math.round(bloom * clear * 255);
       }
     },
     done: () => {
@@ -215,8 +284,8 @@ function thunderGlowPainting(face: number): RowPainting {
   };
 }
 
-const DECLARE = `uniform float uThunderTime;
-uniform float uThunderRoll;
+const DECLARE = `uniform vec3 uThunderSince;
+uniform vec3 uThunderGain;
 uniform float uThunderFlare;
 uniform sampler2D uThunderMap;
 void main() {`;
@@ -236,45 +305,59 @@ const LIT = [0xd8, 0xe8, 0xff]
   })
   .join(', ');
 
+/** Where green falls between one fork's mark and the next: fork 0 is under the first, fork 2 over the second. */
+const SPLIT_LOW = f((thunderPhase(0) + thunderPhase(1)) / 2);
+const SPLIT_HIGH = f((thunderPhase(1) + thunderPhase(2)) / 2);
+
 /**
- * Light the forks. For the fork a texel is on: which strike the clock
- * is in and how far through it; whether the fork fires in this strike
- * (always the same answer for the same strike, so the whole fork agrees
- * from root to tip and from side to side of the die); the light run
- * out from the root and fading behind (thunderStrikeAt); the landing
- * flash on top (thunderFlashAt). The landing flash first BRIGHTENS
- * the cloud, as lightning inside one does: cloud is the pale part of
- * the paint, so how pale a texel is says how much cloud it is, and the
- * dark sky between is only lifted a little. Brightened, not painted
- * over: its pale tops go white and the grey under them keeps its
- * shape (turned toward one white, a cloud became a white pill). Then
- * the light round a fork is added, white-blue, spread wider than it
- * is painted (the square root of the map's alpha: a root and not a
- * power, because a power of nought is the one thing a phone's shader
- * compiler may answer as it likes); and the line itself, fattened by
- * the nearest of that light, is turned the white-blue of the plan.
+ * Light the forks. For the fork a texel is on (green picks one of the
+ * three): how long ago its strike began and how strong it is, the
+ * light run out from the root and fading behind (thunderStrikeAt), and
+ * the landing flash beside it (thunderFlashAt).
+ *
+ * The CLOUD is brightened, not painted over: cloud is the pale part of
+ * the paint, so how pale a texel is says how much cloud it is. A strike
+ * brightens the cloud its light reaches; the landing flash brightens
+ * all of it, by less, so its pale tops go white and the grey under
+ * them keeps its shape. The dark sky is only lifted a breath.
+ *
+ * The LIGHT ON THE SKY is added: electric blue, wide round a struck
+ * fork (the map's alpha as it is), and white-blue close beside the
+ * line (the fourth power of it, worked out by multiplying: a power of
+ * nought is the one thing a phone's shader compiler may answer as it
+ * likes). The landing flash has only the close light, round every
+ * fork: wide round all three forks at once is what made a landing die
+ * a white cube.
+ *
+ * Last the line itself is turned the white-blue of the plan, fattened
+ * by the nearest of its own light: to twice its width and more by a
+ * strike, and only a little by the landing flash, where every fork is
+ * alight at once and each has to stay a line.
  */
-const STRIKE = `#include <map_fragment>
+const STRIKE_GLSL = `#include <map_fragment>
 #ifdef USE_MAP
 {
   vec4 tm = texture2D(uThunderMap, vMapUv);
-  float beat = uThunderTime * ${f(T.strikesPerSecond)} + tm.g * ${f(PHASE_SPREAD)};
-  float strike = floor(beat);
-  float cycle = beat - strike;
-  float dice = fract(sin(strike * 12.9898 + tm.g * 78.233) * 43758.5453);
-  float fires = mix(step(dice, ${f(T.idleChance)}) * ${f(T.idleGain)}, step(dice, ${f(T.rollChance)}), uThunderRoll);
-  float since = cycle - tm.r * ${f(T.runShare)};
-  float lit = step(0.0, since) * (exp(-since * ${f(T.fade)}) * (0.75 + 0.25 * cos(since * ${f(SHIMMER)})) + 0.6 * exp(-since * ${f(HEAD_FADE)}));
+  vec3 which = vec3(step(tm.g, ${SPLIT_LOW}), step(${SPLIT_LOW}, tm.g) * step(tm.g, ${SPLIT_HIGH}), step(${SPLIT_HIGH}, tm.g));
+  float since = dot(which, uThunderSince) - tm.r * ${f(T.runSeconds)};
+  float held = min(1.0, exp(-(since - ${f(T.strikeHold)}) * ${f(T.fade)}));
+  float strike = dot(which, uThunderGain) * step(0.0, since) * (held * (0.8 + 0.2 * cos(since * ${f(T.shimmer)})) + ${f(T.headGain)} * exp(-since * ${f(T.headFade)}));
   float flash = uThunderFlare * (0.75 + 0.7 * exp(-abs(tm.r - (1.0 - uThunderFlare) * 1.3) * 7.0));
-  float light = min(1.5, fires * lit + flash);
   float burst = uThunderFlare * uThunderFlare;
   float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-  float cloud = smoothstep(${f(CLOUD_FROM)}, ${f(CLOUD_TO)}, pale);
-  diffuseColor.rgb *= 1.0 + cloud * burst * ${f(T.cloudFlash)};
-  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * burst * (${f(T.cloudLift)} + cloud * ${f(CLOUD_WASH)});
-  diffuseColor.rgb += vec3(0.5, 0.68, 1.0) * sqrt(tm.a) * light * ${f(T.glowGain)};
-  float core = max(tm.b, smoothstep(${f(CORE_FROM)}, ${f(CORE_TO)}, tm.a));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LIT}), core * min(1.0, light) * ${f(T.coreGain)});
+  float cloud = smoothstep(${f(T.cloudFrom)}, ${f(T.cloudTo)}, pale);
+  float struck = min(1.5, strike);
+  float bloom = tm.a * struck;
+  float tight = tm.a * tm.a;
+  tight *= tight;
+  diffuseColor.rgb *= 1.0 + cloud * (burst * ${f(T.cloudFlash)} + bloom * ${f(T.cloudStrike)});
+  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * burst * (${f(T.cloudLift)} + cloud * ${f(T.cloudWash)});
+  diffuseColor.rgb += vec3(0.28, 0.52, 1.0) * bloom * ${f(T.bloomGain)};
+  diffuseColor.rgb += vec3(0.6, 0.78, 1.0) * tight * (struck * ${f(T.nearGain)} + flash * ${f(T.flashGlow)});
+  float fat = max(tm.b, smoothstep(${f(T.coreFrom)}, ${f(T.coreTo)}, tm.a));
+  float slim = max(tm.b, smoothstep(${f(T.flashFrom)}, ${f(T.flashTo)}, tm.a));
+  float core = max(fat * min(1.0, strike), slim * min(1.0, flash));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LIT}), core * ${f(T.coreGain)});
 }
 #endif`;
 
@@ -287,13 +370,13 @@ export function glowingThunderMaterials(shade: THREE.MeshBasicMaterialParameters
     const material = new THREE.MeshBasicMaterial({ map, ...shade });
     const glowMap = thunderGlowTexture(face);
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.uThunderTime = THUNDER_TIME;
-      shader.uniforms.uThunderRoll = THUNDER_ROLL;
+      shader.uniforms.uThunderSince = THUNDER_SINCE;
+      shader.uniforms.uThunderGain = THUNDER_GAIN;
       shader.uniforms.uThunderFlare = THUNDER_FLARE;
       shader.uniforms.uThunderMap = { value: glowMap };
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', DECLARE)
-        .replace('#include <map_fragment>', STRIKE);
+        .replace('#include <map_fragment>', STRIKE_GLSL);
     };
     // Every side compiles to the one program; the map is a uniform.
     material.customProgramCacheKey = () => 'die-thunder-glow';

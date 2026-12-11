@@ -31,6 +31,7 @@ import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
 import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
 import { bedWall, BorderBed, GlasshouseShelter, HangingBasket, Orchid, WateringCan } from './butterflyhouseBoard';
 import { BigLeaf, Falls, GiantFern, MushroomLog, StiltHut, VinePost } from './rainforestBoard';
+import { BambooClump, Footbridge, PandaPavilion, RiverStones } from './pandagroveBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -953,14 +954,18 @@ function Prop({ p }: { p: PropPlacement }) {
       // Rainforest Falls (Rumble & Rain, 11 Dec 2026).
       case 'falls': return <Falls />;
       case 'giantFern': return <GiantFern seed={p.x * 13 + p.z * 7} />;
-      case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} />;
+      case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
       case 'mushroomLog': return <MushroomLog seed={p.x * 13 + p.z * 7} />;
-      case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} />;
+      case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
       // The Butterfly House (Wind & Wings, 11 Dec 2026).
       case 'borderBed': return <BorderBed color={p.color} seed={p.x * 13 + p.z * 7} wall={bedWall(p.x)} />;
       case 'hangingBasket': return <HangingBasket color={p.color} />;
       case 'wateringCan': return <WateringCan />;
       case 'orchid': return <Orchid color={p.color} wall={bedWall(p.x, p.z)} />;
+      // Panda Grove (Bamboo & Blossom, 11 Dec 2026).
+      case 'bambooClump': return <BambooClump seed={p.x * 13 + p.z * 7} lean={p.x < 0 ? -1 : 1} />;
+      case 'riverStones': return <RiverStones seed={p.x * 13 + p.z * 7} />;
+      case 'footbridge': return <Footbridge />;
     }
   })();
   return (
@@ -1308,6 +1313,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'mossLogs':
       // Rainforest Falls: a little hut on stilts, thatched with palm leaves.
       return <StiltHut theme={theme} />;
+    case 'bambooFence':
+      // Panda Grove: a little pavilion roof, its corners turned up.
+      return <PandaPavilion theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1545,6 +1553,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'whitewash':
     // Rumble & Rain (11 Dec 2026): Rainforest Falls.
     case 'mossLogs':
+    // Bamboo & Blossom (11 Dec 2026): Panda Grove.
+    case 'bambooFence':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1597,6 +1607,7 @@ function ThemedCorners({
       case 'ironGlass':
       case 'whitewash':
       case 'mossLogs':
+      case 'bambooFence':
       default:
         return <StoreCorner theme={theme} />;
     }

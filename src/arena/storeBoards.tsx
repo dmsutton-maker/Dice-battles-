@@ -7,6 +7,7 @@ import { LIVE, troughOf, WaterSurface } from './water';
 import { POINT_LIGHT } from './lighthousePlace';
 import { PalmCorner } from './butterflyhouseBoard';
 import { LogWall, StumpCorner } from './rainforestBoard';
+import { BambooFence, WatchtowerCorner } from './pandagroveBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2992,6 +2993,7 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'whitewash': return <PointWall />;
     case 'mossLogs': return <LogWall />;
     case 'ironGlass': return <GlasshouseWall />;
+    case 'bambooFence': return <BambooFence />;
     default: return null;
   }
 }
@@ -3015,6 +3017,7 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'whitewash': return <PointCorner theme={theme} />;
     case 'mossLogs': return <StumpCorner theme={theme} />;
     case 'ironGlass': return <GlasshouseCorner theme={theme} />;
+    case 'bambooFence': return <WatchtowerCorner theme={theme} />;
     default: return null;
   }
 }

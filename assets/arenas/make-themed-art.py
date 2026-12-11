@@ -38,6 +38,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'lighthouse',
        'butterflyhouse',
        'rainforest',
+       'pandagrove',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -837,21 +838,102 @@ def g_rainforest(d, c):
     d.ellipse([216, 274, 268, 300], fill=(238, 248, 246))
     for x, y, w in ((70, 300, 44), (254, 306, 40)):
         d.arc([x, y, x + w, y + 16], 0, 360, fill=(214, 240, 236), width=3)
-    # A lily pad with a frog on it.
-    d.pieslice([228, 310, 292, 344], 20, 340, fill=(93, 154, 74))
-    d.ellipse([244, 308, 276, 332], fill=(150, 206, 66))
-    for x in (249, 267):
-        d.ellipse([x - 6, 302, x + 6, 314], fill=(150, 206, 66))
-        d.ellipse([x - 3, 305, x + 3, 311], fill=(40, 40, 36))
-    # Big leaves in front, one each side, with a pale rib.
-    for sx, sy, flip in ((6, 348, 1), (342, 348, -1)):
-        tip = (sx + flip * 96, sy - 118)
-        d.polygon([(sx, sy), (sx + flip * 14, sy - 86), tip, (sx + flip * 104, sy - 30)], fill=leaf)
-        d.polygon([(sx, sy), tip, (sx + flip * 104, sy - 30)], fill=leaf_dark)
-        d.line([(sx, sy), tip], fill=(176, 214, 140), width=5)
+    # A lily pad with a tree frog on it: lime, with two red eyes.
+    d.pieslice([196, 304, 276, 344], 205, 525, fill=(72, 140, 70))
+    d.pieslice([200, 306, 272, 340], 205, 525, fill=(104, 168, 82))
+    d.ellipse([216, 300, 258, 330], fill=(150, 206, 66))
+    for x in (224, 250):
+        d.ellipse([x - 9, 292, x + 9, 310], fill=(150, 206, 66))
+        d.ellipse([x - 5, 295, x + 5, 305], fill=(226, 84, 44))
+
+    # Big leaves in front, one in each bottom corner, each a blade drawn
+    # out to a point with a pale rib and side veins.
+    def blade(x0, y0, turn, length, width, col):
+        ca, sa = math.cos(turn), math.sin(turn)
+
+        def at(along, across):
+            return (x0 + along * ca - across * sa, y0 + along * sa + across * ca)
+
+        left, right = [], []
+        for k in range(0, 13):
+            t = k / 12
+            half = width / 2 * math.sin(math.pi * t ** 0.6) ** 0.8
+            left.append(at(t * length, -half))
+            right.append(at(t * length, half))
+        d.polygon(left + right[::-1], fill=col)
+        d.polygon([at(0, 0)] + right + [at(length, 0)], fill=darken(col, 0.2))
+        for t in (0.3, 0.48, 0.66):
+            half = width / 2 * math.sin(math.pi * t ** 0.6) ** 0.8 * 0.86
+            for side in (-1, 1):
+                d.line([at(t * length - 10, 0), at(t * length + 14, side * half)], fill=(150, 200, 120), width=3)
+        d.line([at(0, 0), at(length, 0)], fill=(186, 222, 146), width=5)
+
+    blade(-10, 352, -0.82, 150, 92, leaf)
+    blade(8, 356, -0.28, 96, 58, lighten(leaf, 0.14))
+    blade(358, 352, -2.36, 140, 88, leaf_dark)
+    blade(346, 358, -2.9, 84, 52, leaf)
     # Rain.
-    for x, y in ((40, 30), (92, 14), (290, 22), (318, 70), (26, 112), (300, 150), (58, 190), (330, 210)):
+    for x, y in ((40, 30), (92, 14), (290, 22), (318, 70), (26, 112), (300, 150), (58, 190), (330, 200)):
         d.line([(x, y), (x - 8, y + 30)], fill=(214, 236, 226), width=4)
+
+
+def g_pandagrove(d, c):
+    # Panda Grove, Bamboo & Blossom: a panda sitting in the bamboo with a
+    # stalk in its paws, mist lying along the ground behind it.
+    cane = (126, 168, 84)
+    cane_dark = (92, 138, 66)
+    leaf = (98, 152, 74)
+    black = (44, 42, 46)
+    white = (248, 246, 238)
+    shade = (220, 220, 208)
+    # Bamboo behind, no two canes the same: lean, thickness, where the joints fall.
+    for x, top, w, lean, step in ((34, 6, 15, 7, 58), (76, -10, 10, -5, 47), (262, -6, 12, 6, 52), (306, 10, 16, -8, 61), (328, 40, 9, 3, 44)):
+        d.line([(x, 318), (x + lean, top)], fill=cane, width=w)
+        d.line([(x - w * 0.3, 318), (x + lean - w * 0.3, top)], fill=cane_dark, width=max(2, w // 4))
+        for y in range(300, max(top, 0), -step):
+            jx = x + lean * (318 - y) / (318 - top)
+            d.line([(jx - w * 0.75, y), (jx + w * 0.75, y)], fill=cane_dark, width=4)
+    for x, y, flip in ((44, 64, 1), (86, 122, -1), (300, 92, -1), (266, 46, 1), (312, 168, 1)):
+        for k, (dx, dy) in enumerate(((46, -14), (40, 10), (24, -30))):
+            tip = (x + flip * dx, y + dy)
+            d.polygon([(x, y), (x + flip * dx * 0.5, y + dy * 0.5 - 7), tip, (x + flip * dx * 0.5, y + dy * 0.5 + 7)],
+                      fill=leaf if k else cane_dark)
+    # Mist along the ground.
+    mist = lighten(c['sky'], 0.55)
+    for x, y, w, h in ((-40, 186, 190, 30), (210, 178, 200, 34), (96, 198, 150, 22)):
+        d.ellipse([x, y, x + w, y + h], fill=mist)
+    # The panda: back legs out in front, round body, round head.
+    d.ellipse([92, 176, 256, 326], fill=white)
+    d.ellipse([110, 250, 238, 330], fill=shade)
+    d.ellipse([92, 176, 256, 252], fill=black)
+    d.ellipse([112, 196, 236, 300], fill=white)
+    for x in (82, 204):
+        d.ellipse([x, 262, x + 62, 334], fill=black)
+        d.ellipse([x + 16, 284, x + 46, 318], fill=(112, 104, 104))
+    # The stalk it is eating, across its chest, a leaf still on the end.
+    d.line([(112, 286), (262, 150)], fill=cane, width=15)
+    for t in (0.3, 0.62):
+        jx, jy = 112 + 150 * t, 286 - 136 * t
+        d.line([(jx - 8, jy - 9), (jx + 8, jy + 9)], fill=cane_dark, width=4)
+    d.polygon([(258, 152), (296, 118), (312, 126), (280, 160)], fill=leaf)
+    d.polygon([(256, 150), (270, 104), (284, 108), (272, 152)], fill=cane_dark)
+    # Arms over the stalk.
+    d.ellipse([92, 214, 150, 290], fill=black)
+    d.ellipse([186, 190, 250, 252], fill=black)
+    # Head, ears, eye patches, nose.
+    for x in (104, 204):
+        d.ellipse([x, 52, x + 44, 96], fill=black)
+    d.ellipse([106, 64, 242, 190], fill=white)
+    d.polygon([(136, 112), (160, 106), (166, 134), (150, 152), (130, 140)], fill=black)
+    d.polygon([(212, 112), (188, 106), (182, 134), (198, 152), (218, 140)], fill=black)
+    for x in (150, 198):
+        d.ellipse([x - 6, 120, x + 6, 132], fill=white)
+        d.ellipse([x - 3, 123, x + 3, 129], fill=black)
+    d.ellipse([163, 148, 185, 162], fill=black)
+    d.line([(174, 160), (174, 170)], fill=black, width=3)
+    d.arc([160, 160, 174, 178], 0, 140, fill=black, width=3)
+    d.arc([174, 160, 188, 178], 40, 180, fill=black, width=3)
+    tufts(d, ((40, 332, 20), (300, 330, 22)), cane_dark)
 
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
@@ -864,6 +946,7 @@ GLYPHS = {
     'lighthouse': g_lighthouse,
     'butterflyhouse': g_butterflyhouse,
     'rainforest': g_rainforest,
+    'pandagrove': g_pandagrove,
 }
 
 for tid in IDS:

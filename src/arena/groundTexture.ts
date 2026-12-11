@@ -1658,7 +1658,225 @@ function mossFlags(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   return c;
 }
 
+/**
+ * Where the panda sat down on Panda Grove's gravel: the middle of the
+ * scuff in painter units, and how far it reaches. On its own trail.
+ */
+const PANDA_SEAT: readonly [number, number, number] = [57.4, 104, 10.5];
+
+/** What it dropped there: chewed lengths of bamboo. Offsets from the seat, and how each lies. */
+const PANDA_SCRAPS: readonly (readonly [number, number, number])[] = [
+  [-13.5, 4, 0.5], [12.5, -5.5, 2.1], [6, 13.5, 1.15],
+];
+
+/** The middle of the panda's trail across the court, where it crosses painter height y. */
+function pandaTrailX(y: number): number {
+  return 21 + (y - 10) * 0.41 + 9 * Math.sin((y - 10) * 0.036);
+}
+
+/** One paw print, toes toward +v: a broad pad and five round toes over it. Returns how deep, 0..1. */
+function pawPrint(u: number, v: number, size: number): number {
+  const pad = Math.hypot(u / (size * 0.64), (v + size * 0.24) / (size * 0.46));
+  let d = pad < 1 ? 1 - pad * pad : 0;
+  for (let k = -2; k <= 2; k++) {
+    const a = k * 0.43;
+    const toe = Math.hypot(u - Math.sin(a) * size * 0.8, v - Math.cos(a) * size * 0.8 + size * 0.2) / (size * 0.21);
+    if (toe < 1) d = Math.max(d, 1 - toe * toe);
+  }
+  return d;
+}
+
+/** A bamboo leaf lying flat, its length along u: 0..1, soft at the edge. `half` is half its length. */
+function bambooLeaf(u: number, v: number, half: number): number {
+  const t = u / half;
+  if (t <= -1 || t >= 1) return 0;
+  // A lance: widest a third of the way from the stalk, drawn out to a point.
+  const w = 0.82 * (1 - t * t) * (1 - 0.4 * t);
+  return smoothstep(w + 0.18, w - 0.22, Math.abs(v));
+}
+
+/**
+ * Panda Grove's floor (Bamboo & Blossom, built 11 Dec 2026): a court of
+ * pale gravel that somebody raked this morning, in long lines across it
+ * drawn by hand, and a panda has since walked over: paw prints, toes
+ * turned in, from the near corner to the far one, and half way a round
+ * scuff where it sat down to eat, the rake lines gone and three chewed
+ * lengths of bamboo left behind. Bamboo leaves have blown in and lie
+ * thickest against the fence, where a kerb of river pebbles edges the
+ * gravel. Outside the tray: moss under the bamboo, with last year's
+ * leaves lying on it in drifts.
+ */
+function pandaGravel(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Moss: two greens in soft cushions, darker in the hollows between.
+    const patch = fbm(x * 0.6, y * 0.6, SIZE);
+    let c = mix(p.a, p.b, smoothstep(0.3, 0.72, patch));
+    const fine = noise(x * 1.3 + 3, y * 1.3 + 8, SIZE);
+    c = mix(c, lift(p.a, 0.14), smoothstep(0.55, 0.9, fine) * 0.35);
+    c = mix(c, shade(p.b, 0.86), smoothstep(0.42, 0.1, fine) * 0.3);
+    // Dry leaves, pale, lying every way: thick in drifts, thin between.
+    const drift = smoothstep(0.42, 0.78, noise(x / 16 + 2, y / 16 + 5, 8));
+    const cell = 8;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const lh = hash(col + 31, row + 17);
+    if (lh > 0.84 - drift * 0.5) {
+      const lx = x - (col + 0.5) * cell - (hash(col + 3, row + 1) - 0.5) * 2;
+      const ly = y - (row + 0.5) * cell - (hash(col + 8, row + 5) - 0.5) * 2;
+      const a = lh * 23;
+      const u = lx * Math.cos(a) + ly * Math.sin(a);
+      const v = -lx * Math.sin(a) + ly * Math.cos(a);
+      const on = bambooLeaf(u, v, 2.1 + hash(col, row + 77) * 0.8);
+      const straw: Rgb = lh > 0.93 ? mix([214, 204, 150], p.accent, 0.2) : [184, 190, 124];
+      c = mix(c, straw, on * 0.72);
+      c = mix(c, lift(straw, 0.3), on * smoothstep(0.22, 0.05, Math.abs(v)) * 0.5);
+    }
+    SIDE.h = 0.5 + (patch - 0.5) * 0.22 + (fine - 0.5) * 0.06;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the playable board, 0 at the foot of the fence.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
+
+  // Gravel: two tones in soft drifts, and a speckle of single stones.
+  const drift = fbm(x * 0.55 + 11, y * 0.55 + 3, SIZE);
+  let c = mix(p.a, p.b, smoothstep(0.25, 0.8, drift) * 0.7);
+  const speck = hash(Math.floor(x * 2), Math.floor(y * 2));
+  c = mix(c, speck > 0.5 ? lift(p.a, 0.22) : shade(p.b, 0.88), 0.14 * Math.abs(speck - 0.5) * 2 + 0.03);
+
+  // Where it sat: a round place, a little out of true, pressed flat.
+  const [sx, sy, sr] = PANDA_SEAT;
+  const sd = Math.hypot(x - sx, (y - sy) * 1.12) + (noise(x * 0.3 + 7, y * 0.3 + 2, SIZE) - 0.5) * 3.5;
+  const seat = smoothstep(sr + 1.4, sr - 1.4, sd);
+  const lip = smoothstep(sr + 4, sr + 1, sd) * (1 - seat);
+
+  // The rake: long lines across the court. Drawn by hand, so they wander,
+  // and they stop short of the fence.
+  const raked = smoothstep(-5.2, -6.6, inner) * (1 - seat) * (1 - lip * 0.7);
+  // Last of all the rake went once round the edge: three lines that
+  // follow the fence, and the lines across the court stop at them.
+  const framed = inner > -16.4;
+  const wander = framed ? 0 : (noise(x * 0.045 + 5, y * 0.03, SIZE) - 0.5) * 9 + Math.sin(x * 0.058 + 0.6) * 2.2;
+  const phase = ((framed ? inner + 0.9 : y + wander) / 3.4) * Math.PI * 2;
+  const line = Math.sin(phase);
+  // A ridge's near face looks at the key light, its far face away from it.
+  const facing = Math.cos(phase);
+  const ridge = smoothstep(-0.3, 0.8, line);
+  c = mix(c, lift(c, 0.17), ridge * raked * 0.5);
+  c = mix(c, shade(p.b, 0.84), (1 - ridge) * raked * 0.5);
+  c = mix(c, lift(c, 0.12), Math.max(0, facing) * raked * 0.4);
+  c = mix(c, shade(c, 0.9), Math.max(0, -facing) * raked * 0.4);
+  let h = 0.5 + line * 0.1 * raked;
+
+  // The seat itself, and the gravel it pushed out into a low lip.
+  const toward = ((x - sx) * LIGHT_X + (y - sy) * LIGHT_Y) / Math.max(1, sd);
+  c = mix(c, shade(mix(p.a, p.b, 0.75), 0.93), seat * 0.75);
+  c = mix(c, shade(c, 0.9), seat * smoothstep(sr - 5, sr - 0.5, sd) * Math.max(0, toward) * 0.7);
+  c = mix(c, lift(c, 0.2), lip * Math.max(0, toward) * 0.6);
+  c = mix(c, shade(c, 0.84), lip * Math.max(0, -toward) * 0.55);
+  h += lip * 0.09 - seat * 0.06;
+
+  // The trail: a print every seven units, left and right in turn, the
+  // toes turned in as a panda's are. None where it sat.
+  let depth = 0;
+  let lit = 0;
+  const STEP = 7;
+  const j0 = Math.round((y - 14) / STEP);
+  const nearTrail = Math.abs(x - pandaTrailX(y)) < 8.5;
+  for (let j = j0 - 1; nearTrail && j <= j0 + 1; j++) {
+    const py = 14 + j * STEP;
+    if (py < RIM + 3 || py > TRAY_H - RIM - 3 || Math.abs(py - sy) < sr - 2) continue;
+    const side = j % 2 === 0 ? -1 : 1;
+    const px = pandaTrailX(py) + side * 3.2 + (hash(j + 40, 7) - 0.5) * 1.3;
+    const a = Math.atan2(pandaTrailX(py + 1) - pandaTrailX(py - 1), 2) - side * 0.24;
+    const lx = x - px;
+    const ly = y - py;
+    const d = pawPrint(lx * Math.cos(a) - ly * Math.sin(a), lx * Math.sin(a) + ly * Math.cos(a), 2.8);
+    if (d > depth) {
+      depth = d;
+      lit = lx * LIGHT_X + ly * LIGHT_Y;
+    }
+  }
+  if (depth > 0) {
+    const press = smoothstep(0, 0.4, depth);
+    c = mix(c, shade(mix(p.a, p.b, 0.8), 0.8), press * 0.8);
+    // The wall of the print that faces the light is the one on its far side.
+    c = mix(c, lift(c, 0.22), smoothstep(0.35, 0, depth) * smoothstep(0, -1.2, lit) * 0.75);
+    h -= press * 0.1;
+  }
+
+  // What it left: three chewed lengths of bamboo, pale where they are bitten.
+  for (const [ox, oy, turn] of PANDA_SCRAPS) {
+    const lx = x - sx - ox;
+    const ly = y - sy - oy;
+    if (Math.abs(lx) > 5 || Math.abs(ly) > 5) continue;
+    const u = lx * Math.cos(turn) + ly * Math.sin(turn);
+    const v = -lx * Math.sin(turn) + ly * Math.cos(turn);
+    const cap = Math.hypot(Math.max(0, Math.abs(u) - 2.6), v);
+    // Its shadow first, thrown away from the light.
+    const su = u - (LIGHT_X * Math.cos(turn) + LIGHT_Y * Math.sin(turn)) * -0.7;
+    const sv = v - (-LIGHT_X * Math.sin(turn) + LIGHT_Y * Math.cos(turn)) * -0.7;
+    c = mix(c, shade(c, 0.74), smoothstep(1.05, 0.6, Math.hypot(Math.max(0, Math.abs(su) - 2.6), sv)) * 0.6);
+    const on = smoothstep(0.85, 0.6, cap);
+    let cane: Rgb = mix([150, 172, 98], [118, 146, 78], smoothstep(-0.5, 0.6, v));
+    cane = mix(cane, [96, 122, 66], smoothstep(0.32, 0.12, Math.abs(Math.abs(u) - 0.9)) * 0.8);
+    cane = mix(cane, [226, 222, 180], smoothstep(2.3, 3.0, Math.abs(u)));
+    c = mix(c, cane, on);
+    h += on * 0.12;
+  }
+
+  // Bamboo leaves on the gravel: a few out in the court, more where they
+  // have blown against the fence.
+  const cell = 11;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const lh = hash(col + 41, row + 13);
+  if (lh > 0.83 - smoothstep(-18, -4, inner) * 0.45) {
+    const lx = x - (col + 0.5) * cell - (hash(col + 3, row + 1) - 0.5) * 3;
+    const ly = y - (row + 0.5) * cell - (hash(col + 8, row + 5) - 0.5) * 3;
+    const a = lh * 23;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const half = 2.5 + hash(col, row + 77) * 1.1;
+    const shadow = bambooLeaf((lx + 0.45) * ca + (ly - 0.45) * sa, -(lx + 0.45) * sa + (ly - 0.45) * ca, half);
+    const v = -lx * sa + ly * ca;
+    const on = bambooLeaf(lx * ca + ly * sa, v, half);
+    c = mix(c, shade(c, 0.76), shadow * (1 - on) * 0.6);
+    // Olive, yellowing, or dry and gone to straw: never a bright green.
+    const tone = hash(col + 19, row + 2);
+    const leaf: Rgb = tone > 0.62 ? [140, 160, 94] : tone > 0.28 ? [172, 172, 104] : mix([200, 186, 132], p.accent, 0.3);
+    c = mix(c, leaf, on * 0.92);
+    c = mix(c, lift(leaf, 0.3), on * smoothstep(0.2, 0.04, Math.abs(v)) * 0.55);
+    h += on * 0.04;
+  }
+
+  // A kerb of river pebbles where the gravel meets the fence, and the
+  // fence's shade along the foot of it.
+  const kerb = smoothstep(-4.6, -3.6, inner);
+  if (kerb > 0) {
+    voronoi(x, y, 3.4, 0.22, 0.56, 62, 3, 11, 7, 2);
+    const tone = hash(VORO.cq + 5, VORO.cr + 9);
+    // Each one round, and its own size; dark earth shows between them.
+    const size = 1.25 + tone * 0.5;
+    const round = smoothstep(size, size - 0.55, VORO.d1) * smoothstep(0, 0.5, VORO.d2 - VORO.d1);
+    let pebble: Rgb = tone > 0.7 ? [190, 188, 172] : tone > 0.36 ? [166, 168, 154] : tone > 0.12 ? [206, 200, 180] : [132, 136, 126];
+    const side = ((x - VORO.cx) * LIGHT_X + (y - VORO.cy) * LIGHT_Y) / size;
+    pebble = mix(pebble, lift(pebble, 0.3), Math.max(0, side) * 0.7);
+    pebble = mix(pebble, shade(pebble, 0.76), Math.max(0, -side) * 0.6);
+    c = mix(c, mix([112, 108, 92], pebble, round), kerb);
+    h = h * (1 - kerb) + (0.44 + round * 0.2) * kerb;
+  }
+  c = mix(c, shade(c, 0.84), smoothstep(-3.2, 0, inner) * 0.55);
+
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove.
+  bambooFence: pandaGravel,
   // Rumble & Rain (11 Dec 2026): Rainforest Falls.
   mossLogs: mossFlags,
   // Sugar & Snow (8 Nov 2026).
@@ -2814,6 +3032,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   mossLogs: { bump: true, glow: false },
   // Wind & Wings (11 Dec 2026): the Butterfly House's tiles have joints; nothing glows.
   ironGlass: { bump: true, glow: false },
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's rake lines and paw prints are relief; nothing glows.
+  bambooFence: { bump: true, glow: false },
 };
 
 /** A picture as a texture, filtered the way every surface here is. */

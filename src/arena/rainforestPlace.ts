@@ -33,21 +33,23 @@ export const jit = (seed: number, k: number): number => {
  * two together.
  */
 export const FALLS = {
-  x: -3.3,
-  z: -8.0,
-  yaw: 0.3,
-  /** The top of the rock, where the stream comes over. */
+  x: -3.1,
+  z: -7.5,
+  yaw: 0.25,
+  /** The size it is drawn at: the prop's `scale` in themeData.ts. */
+  scale: 0.92,
+  /** The top of the rock, where the stream comes over (before the scale, like the two below). */
   lip: 2.0,
   /** The shelf half way down, where the first leap lands. */
   ledge: 1.05,
   /** How far out from the rock's middle the second leap lands, before the turn. */
-  reach: 0.86,
+  reach: 0.9,
 } as const;
 
 /** A point given in the waterfall's own space (x across, z toward the board), in the world. */
 export function fallsPoint(lx: number, lz: number): [number, number] {
-  const c = Math.cos(FALLS.yaw);
-  const s = Math.sin(FALLS.yaw);
+  const c = Math.cos(FALLS.yaw) * FALLS.scale;
+  const s = Math.sin(FALLS.yaw) * FALLS.scale;
   return [FALLS.x + lx * c + lz * s, FALLS.z - lx * s + lz * c];
 }
 
@@ -58,14 +60,22 @@ export const PLUNGE: readonly [number, number] = fallsPoint(0, FALLS.reach);
  * The lily pond, as ovals whose union is the water: [x, z, half length,
  * half width]. The first is the basin at the foot of the falls, beside
  * the jail's left end; then the pond behind the jail, in two bays; then
- * the narrows; then the stream that takes it off the right of the frame.
+ * the narrows; then the stream that takes it away to the right, which
+ * wanders on far past the edge of a phone's frame, because an iPad's
+ * frame is half as wide again and two players' frames are wider than
+ * that, and a stream that stopped in a rounded end out there would be
+ * a pond with a tail.
  */
 export const POND: readonly (readonly [number, number, number, number])[] = [
-  [-3.38, -6.62, 0.98, 0.8],
+  [-3.2, -6.28, 1.04, 0.84],
   [-1.75, -7.74, 1.75, 0.6],
   [0.85, -7.98, 1.65, 0.7],
   [2.75, -7.62, 1.05, 0.52],
   [4.2, -7.28, 1.2, 0.3],
+  [6.3, -7.05, 1.5, 0.26],
+  [8.9, -7.3, 1.7, 0.28],
+  [11.8, -7.0, 1.8, 0.26],
+  [15.0, -7.25, 2.2, 0.28],
 ];
 
 /** The water's level above the ground it lies in. */
@@ -95,27 +105,32 @@ export const POND_BLEND = 9;
  * the narrows.
  */
 export const LILY_PADS: readonly (readonly [number, number, number, number])[] = [
-  [-3.92, -6.3, 0.2, 0.4],
-  [-3.6, -5.98, 0.15, 2.2],
-  [-2.78, -6.2, 0.17, 4.0],
-  [-2.2, -7.62, 0.21, 1.1],
-  [-1.62, -7.9, 0.17, 3.3],
-  [-1.12, -7.52, 0.2, 5.2],
-  [-0.52, -7.84, 0.16, 0.7],
-  [0.18, -7.72, 0.22, 2.9],
-  [0.82, -8.12, 0.17, 4.6],
-  [1.38, -7.7, 0.2, 1.8],
-  [2.02, -7.94, 0.16, 3.9],
-  [2.62, -7.6, 0.19, 0.2],
-  [3.3, -7.52, 0.15, 5.6],
+  // The basin: three in the still water on the side away from the falls.
+  [-3.78, -5.98, 0.2, 0.4],
+  [-3.22, -5.9, 0.18, 2.2],
+  [-3.48, -5.66, 0.17, 4.0],
+  // Behind the jail, left to right.
+  [-1.38, -7.6, 0.21, 1.1],
+  [-0.85, -7.9, 0.18, 3.3],
+  [-0.35, -7.7, 0.2, 5.2],
+  [0.2, -7.86, 0.18, 0.7],
+  [0.75, -7.6, 0.22, 2.9],
+  [1.25, -8.15, 0.18, 4.6],
+  [1.75, -7.75, 0.2, 1.8],
+  [2.3, -7.98, 0.18, 3.9],
+  [2.8, -7.62, 0.19, 0.2],
+  [3.35, -7.5, 0.17, 5.6],
+  // Two more that no frog uses, for flowers.
+  [-2.75, -5.92, 0.16, 1.5],
+  [2.05, -7.48, 0.14, 4.2],
 ];
 
-/** Which pads carry a flower, and of which colour. */
+/** Which pads carry a flower, and of which colour. Never a pad a frog lands on. */
 export const LILY_BLOOMS: readonly (readonly [number, string])[] = [
-  [3, '#f6c8d8'],
   [7, '#fff4e4'],
-  [10, '#f6c8d8'],
-  [1, '#fff4e4'],
+  [12, '#f6c8d8'],
+  [13, '#f6c8d8'],
+  [14, '#fff4e4'],
 ];
 
 /**
@@ -123,10 +138,12 @@ export const LILY_BLOOMS: readonly (readonly [number, string])[] = [
  * LILY_PADS, and how long it sits on each. No two share a pad.
  */
 export const FROGS: readonly { pads: readonly number[]; sit: number; phase: number }[] = [
-  { pads: [0, 2, 1], sit: 3.4, phase: 0.6 },
-  { pads: [4, 5, 6, 3], sit: 2.9, phase: 1.9 },
-  { pads: [8, 9, 11, 12], sit: 3.7, phase: 0.2 },
+  { pads: [0, 1, 2], sit: 3.4, phase: 0.6 },
+  { pads: [3, 4, 6, 5], sit: 2.9, phase: 1.9 },
+  { pads: [9, 10, 11], sit: 3.7, phase: 0.2 },
 ];
+/** Bigger than life, so that a frog is a frog and not a speck at the top of a phone. */
+export const FROG_SCALE = 1.7;
 /** How long a hop takes, and how high it goes. */
 export const FROG_HOP = { seconds: 0.62, height: 0.34 } as const;
 
@@ -136,16 +153,36 @@ export const FROG_HOP = { seconds: 0.62, height: 0.34 } as const;
  * wall. [x, y, z] down its middle, far end first.
  */
 export const BOUGH: readonly (readonly [number, number, number])[] = [
-  [3.72, 0.0, -4.55],
-  [3.66, 1.05, -4.45],
-  [3.5, 1.62, -3.95],
-  [3.36, 1.8, -3.1],
-  [3.3, 1.78, -2.1],
-  [3.33, 1.68, -1.25],
-  [3.42, 1.5, -0.65],
+  [3.52, 0.0, -4.62],
+  [3.46, 1.0, -4.5],
+  [3.28, 1.55, -4.0],
+  [3.12, 1.72, -3.1],
+  [3.06, 1.7, -2.1],
+  [3.1, 1.62, -1.25],
+  [3.2, 1.46, -0.65],
 ];
-/** The stretch of the limb the toucan hops along, as z from and to, and the limb's height there. */
-export const PERCH = { from: -3.45, to: -1.5, x: 3.32, y: 1.8, hops: 5 } as const;
+/** How thick the limb is: half of it. */
+export const LIMB_RADIUS = 0.085;
+
+/** Where the middle of the limb is at `z` along the strip: straight between the points it is bent through. */
+function limbAt(z: number, axis: 0 | 1): number {
+  for (let i = 1; i + 1 < BOUGH.length; i++) {
+    const a = BOUGH[i];
+    const b = BOUGH[i + 1];
+    if (z <= b[2] || i + 2 === BOUGH.length) {
+      const u = Math.min(1, Math.max(0, (z - a[2]) / (b[2] - a[2])));
+      return a[axis] + (b[axis] - a[axis]) * u;
+    }
+  }
+  return BOUGH[1][axis];
+}
+export const limbX = (z: number): number => limbAt(z, 0);
+export const limbY = (z: number): number => limbAt(z, 1);
+
+/** The stretch of the limb the toucan hops along, as z from and to, and in how many hops. */
+export const PERCH = { from: -3.5, to: -1.55, hops: 5 } as const;
+/** The toucan: how long it sits between hops, how long a hop takes and how high it goes, and its size. */
+export const TOUCAN = { sits: 1.9, hop: 0.42, height: 0.14, phase: 0.8, scale: 1.25, reach: 0.6 } as const;
 
 /**
  * Where a butterfly sits out the rain, tucked under the edge of a big
@@ -159,11 +196,13 @@ export const BUTTERFLIES: readonly {
   wander: readonly [number, number];
   color: string;
 }[] = [
-  { rest: [-3.2, 0.42, -3.05], fly: [-3.5, 1.9, -2.2], wander: [0.3, 1.5], color: '#4aa8e8' },
-  { rest: [-3.3, 0.36, 1.2], fly: [-3.45, 1.8, 1.9], wander: [0.26, 1.3], color: '#f0a24a' },
-  { rest: [3.16, 0.4, 0.95], fly: [3.5, 2.3, 1.6], wander: [0.24, 1.2], color: '#4aa8e8' },
-  { rest: [2.5, 0.44, -8.72], fly: [1.2, 1.7, -8.7], wander: [1.8, 0.5], color: '#f4e27a' },
+  { rest: [-3.5, 0.3, -3.2], fly: [-3.3, 1.0, -2.3], wander: [0.14, 1.2], color: '#4aa8e8' },
+  { rest: [3.48, 0.3, 0.55], fly: [3.28, 0.95, 0.9], wander: [0.12, 0.8], color: '#fdf3d8' },
+  { rest: [1.6, 0.32, -8.9], fly: [0.6, 0.9, -8.25], wander: [1.5, 0.22], color: '#f4e27a' },
+  { rest: [-3.4, 0.25, 1.5], fly: [-3.26, 0.9, 2.0], wander: [0.1, 0.8], color: '#4aa8e8' },
 ];
+/** How far a butterfly's wing reaches from its body, for whoever checks it stays in frame. */
+export const BUTTERFLY_SPAN = 0.17;
 
 /**
  * The rain: how hard it is falling at `t` seconds, 0 to 1. It rains for

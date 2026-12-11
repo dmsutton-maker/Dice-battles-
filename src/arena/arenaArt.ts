@@ -74,4 +74,5 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   lighthouse: require('../../assets/arenas/lighthouse.png'),
   butterflyhouse: require('../../assets/arenas/butterflyhouse.png'),
   rainforest: require('../../assets/arenas/rainforest.png'),
+  pandagrove: require('../../assets/arenas/pandagrove.png'),
 };

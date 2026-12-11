@@ -44,9 +44,11 @@ export const Kind = {
   Sugar: 21,
   Flake: 22,
   // Rumble & Rain (11 Dec 2026): the Thunder dice's puff of storm cloud,
-  // and the top of the cloud where the lightning caught it.
+  // the top of the cloud where the lightning caught it, and the sparks
+  // a strike throws off a rolling die.
   Storm: 30,
   StormLit: 31,
+  Crackle: 32,
   // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
   WingDust: 55,
   // Add each season's kinds ABOVE this comment.
@@ -203,6 +205,31 @@ export class ParticlePool {
     this.seed[i] = Math.random() * 100;
   }
 
+  /**
+   * Hurry out whatever hangs between the camera and a disc lying flat
+   * at (x, y, z): every live particle higher than `y` whose line of
+   * sight comes down within `radius` of the disc's middle. The camera
+   * stands on the +z side of the board, so that line leans away from
+   * it by up to `fore` for each unit of height, and to either side by
+   * up to `aside`; with both at 0 it is the column straight above.
+   * Each particle found is given `within` seconds more at most. For a
+   * die at rest, whose top face is the roll (diceButterfly.ts).
+   */
+  clearOver(x: number, y: number, z: number, radius: number, fore = 0, aside = 0, within = 0.07): void {
+    for (let i = 0; i < this.capacity; i++) {
+      if (this.life[i] < 0) continue;
+      const p = i * 3;
+      const above = this.pos[p + 1] - y;
+      if (above <= 0) continue;
+      const dz = this.pos[p + 2] - z;
+      const across = Math.max(0, Math.abs(this.pos[p] - x) - above * aside);
+      const along = dz > 0 ? Math.max(0, dz - above * fore) : -dz;
+      if (across * across + along * along < radius * radius) {
+        this.life[i] = Math.min(this.life[i], this.age[i] + within);
+      }
+    }
+  }
+
   /** How many slots are in use — for the tests. */
   alive(): number {
     let n = 0;
@@ -353,15 +380,25 @@ export class ParticlePool {
         // slate, covering and not glowing, which is what shows the cloud
         // on a pale floor; darkest when new, paling as it thins.
         r = lerp(0.19, 0.4, t); g = lerp(0.22, 0.44, t); b = lerp(0.31, 0.56, t);
-        a = Math.min(1, t / 0.04) * (1 - Math.pow(t, 2.2)) * 0.92;
+        a = Math.min(1, t / 0.04) * (1 - Math.pow(t, 2.2)) * 0.82;
         glow = 0;
       } else if (k === Kind.StormLit) {
-        // The crown of that cloud, where the flash caught it: pale
-        // blue-grey, still covering, which is what shows the cloud on a
-        // dark floor. Whitest in the flash, greyer as it thins.
-        r = lerp(0.82, 0.62, t); g = lerp(0.88, 0.68, t); b = lerp(1, 0.84, t);
-        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.15) * 0.9;
-        glow = 0.06;
+        // The crown of that cloud: a pale GREY with a breath of blue,
+        // still covering, which is what shows the cloud on a dark
+        // floor. Palest when new, greyer as it thins. (It was nearly
+        // white at first, and the cloud was a ring of snowballs.)
+        r = lerp(0.7, 0.56, t); g = lerp(0.74, 0.6, t); b = lerp(0.84, 0.7, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.15) * 0.8;
+        glow = 0.04;
+      } else if (k === Kind.Crackle) {
+        // A spark off the Thunder dice: white-hot for an instant, then
+        // electric blue. It COVERS, with only a little light of its
+        // own: a blue dot shows on a pale floor, where a white one is
+        // lost. Never yellow, which is a face.
+        const hot = Math.max(0, 1 - t / 0.25);
+        r = lerp(0.3, 0.8, hot); g = lerp(0.52, 0.9, hot); b = 1;
+        a = Math.pow(1 - t, 0.6);
+        glow = 0.3;
       } else if (k === Kind.WingDust) {
         // Wing dust: a grain of rose or of aqua, one or the other by the
         // grain, twinkling as it turns. Mostly covering, so it shows on

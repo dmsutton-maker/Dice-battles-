@@ -49,6 +49,8 @@ export type MoundKind =
   | 'ropePile'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
   | 'mossyLog'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's heap of swept bamboo leaves, a chewed stalk left on top.
+  | 'bambooLeaves'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -72,6 +74,8 @@ export type PitKind =
   | 'rockPool'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
   | 'plungePool'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's stream, running between smooth river stones under a bamboo spout.
+  | 'brook'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

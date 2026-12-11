@@ -1803,17 +1803,252 @@ const DESIGNS: Record<JailKind, Design> = {
 
   /*
     Rainforest Falls, Season 3 of the pass, Rumble & Rain (11 Dec 2026):
-    a cage of living vines over a mossy slab.
+    a bower of living vines on a slab of mossy rock at the pond's edge.
+    An old liana as thick as an arm comes up at each end, with a second
+    leaning on it; between each pair of prisoners a thinner vine rises
+    at the back with another twined round it, arches over and comes down
+    to root again at the front, no two arches the same height, so every
+    figure stands in a bay of its own with nothing over its head. Across
+    the back the arches are laced together with creepers, in leaf; a
+    garland sags from crown to crown with pale flowers on it; tendrils
+    curl off the tops; and one loop hangs free at the right-hand end and
+    swings. The slab has moss round its edges and in its cracks, and a
+    flat stone let into it where each of three arches roots at the front.
   */
   vineCage: {
     looks: (p) => ({
       platform: { color: p.platform, rough: 0.95 },
+      liana: { color: '#6b5a3c', rough: 0.95 },
       vine: { color: p.bars, rough: 0.9 },
+      leaf: { color: '#3f8f46', rough: 0.8 },
+      pale: { color: '#6aa852', rough: 0.8 },
+      moss: { color: '#739a44', rough: 1 },
+      bloom: { color: '#f8e6ea', rough: 0.6 },
+      gold: { color: '#e8c25a', rough: 0.6 },
     }),
     build(k) {
       platform(k);
-      for (const x of span(-2.3, 2.3, 9)) {
-        k.tube('vine', [[x, 0, -0.78], [x + 0.05, 0.5, -0.82], [x - 0.04, 1.1, -0.76]], 0.035, 8);
+      // The seven arches: one between each pair of figures and one at each end.
+      const GAPS = [-2.3, -1.44, -0.72, 0, 0.72, 1.44, 2.3];
+      const CROWN = [1.28, 1.4, 1.2, 1.42, 1.26, 1.36, 1.24];
+      /** A leaf: a flattened drop, tilted, hanging by its stalk end. */
+      const leaf = (i: number, x: number, y: number, z: number, big = 0.085) =>
+        k.ball(i % 3 === 1 ? 'pale' : 'leaf', big * (0.85 + jit(i * 3) * 0.4), [x, y, z], [1, 0.2, 0.64], 6, [0.5 + jit(i) * 0.6, jit(i * 7) * 6.28, 0.3]);
+      GAPS.forEach((x, i) => {
+        const top = CROWN[i];
+        const end = i === 0 || i === GAPS.length - 1;
+        const lean = (jit(i * 11) - 0.5) * 0.06;
+        // Up the back with a kink in it, over, and down to the front. From
+        // the crown forward it keeps dead to the middle of its gap, which
+        // is all the room there is between two figures.
+        k.tube(
+          end ? 'liana' : 'vine',
+          [[x + lean, 0, -0.8], [x - lean, top * 0.42, -0.86], [x + lean * 0.5, top * 0.8, -0.78], [x, top, -0.5], [x, top * 0.93, -0.12], [x, top * 0.66, 0.3], [x, top * 0.3, 0.55], [x, 0, 0.64]],
+          end ? 0.058 : 0.034,
+          22,
+        );
+        // The one twined round it, up the back.
+        k.tube('liana', [[x + 0.06, 0, -0.72], [x - 0.06, top * 0.3, -0.86], [x + 0.06, top * 0.58, -0.74], [x - 0.04, top * 0.84, -0.7], [x + 0.02, top * 0.98, -0.56]], 0.02, 10);
+        // Leaves where it goes over, and a tendril curling off four of the tops.
+        leaf(i, x - 0.09, top + 0.02, -0.6);
+        leaf(i + 20, x + 0.1, top - 0.04, -0.44);
+        leaf(i + 40, x + 0.05, top * 0.8, -0.88, 0.1);
+        if (i % 2 === 1 || i === 0) k.ring('vine', 0.055, 0.011, [x - 0.03, top + 0.06, -0.62], [0, PI / 2 + i, 0.4], PI * 1.5, 10);
+      });
+      // The second trunk at each end, leaning on the first, and the roots it has let down.
+      for (const s of [-1, 1]) {
+        k.tube('liana', [[s * 2.42, 0, -0.36], [s * 2.4, 0.6, -0.56], [s * 2.3, 1.08, -0.78], [s * 2.12, 1.2, -0.9]], 0.046, 14);
+        for (const [dx, drop] of [[2.36, 0.62], [2.14, 1.15]] as const) {
+          k.tube('liana', [[s * dx, 1.14, -0.9], [s * (dx + 0.02), 1.14 - drop * 0.5, -0.93], [s * dx, 1.14 - drop, -0.91]], 0.012, 5);
+        }
+      }
+      // The lacing across the back: two creepers crossing in each bay.
+      for (let i = 0; i + 1 < GAPS.length; i++) {
+        const a = GAPS[i];
+        const b = GAPS[i + 1];
+        const high = 0.86 + jit(i * 5) * 0.26;
+        const low = 0.14 + jit(i * 9) * 0.18;
+        k.tube('vine', [[a, low, -0.83], [(a + b) / 2, (low + high) / 2 + 0.06, -0.88], [b, high, -0.81]], 0.016, 8);
+        k.tube('vine', [[a, high - 0.1, -0.8], [(a + b) / 2, (low + high) / 2 - 0.08, -0.85], [b, low + 0.08, -0.84]], 0.016, 8);
+        leaf(i + 60, (a + b) / 2 + 0.06, (low + high) / 2 + 0.1, -0.9, 0.1);
+        leaf(i + 70, a + (b - a) * 0.3, low + (high - low) * 0.25, -0.87);
+        leaf(i + 80, a + (b - a) * 0.74, high - 0.12, -0.86);
+      }
+      // The garland, from crown to crown, sagging between them. It passes
+      // behind the figures' heads, never over them.
+      const swag: V3[] = [];
+      GAPS.forEach((x, i) => {
+        swag.push([x, CROWN[i] - 0.02, -0.52]);
+        if (i + 1 < GAPS.length) {
+          const mid = (x + GAPS[i + 1]) / 2;
+          const sag = Math.min(CROWN[i], CROWN[i + 1]) - 0.2 - jit(i * 13) * 0.12;
+          swag.push([mid, sag, -0.47]);
+          leaf(i + 100, mid - 0.12, sag - 0.02, -0.5);
+          leaf(i + 110, mid + 0.13, sag + 0.03, -0.48);
+          // A flower on four of the six sags: five petals round a gold heart.
+          if (i !== 1 && i !== 4) {
+            for (let p = 0; p < 5; p++) {
+              const turn = (p / 5) * PI * 2 + i;
+              k.ball('bloom', 0.04, [mid + Math.cos(turn) * 0.045, sag - 0.07 + Math.sin(turn) * 0.045, -0.44], [1, 0.62, 0.3], 5, [0, 0, turn]);
+            }
+            k.ball('gold', 0.024, [mid, sag - 0.07, -0.425], ONE, 6);
+          }
+        }
+      });
+      k.tube('vine', swag, 0.02, 38);
+      // The slab is a rock, not a block: lumps of it stand out round its back
+      // and its two ends, none square, so its edge is the edge of a boulder.
+      const lumps: [number, number, number, number, number][] = [
+        [-2.4, -0.3, -0.92, 0.34, 0.4], [-1.52, -0.22, -1.05, 0.3, 1.7], [-0.6, -0.34, -1.02, 0.36, 2.9], [0.46, -0.24, -1.07, 0.29, 4.1],
+        [1.3, -0.32, -1.0, 0.38, 5.3], [2.26, -0.2, -0.97, 0.3, 0.9], [-2.54, -0.32, -0.16, 0.3, 2.2], [-2.5, -0.4, 0.5, 0.27, 3.6],
+        [2.56, -0.28, -0.26, 0.32, 4.7], [2.5, -0.4, 0.44, 0.28, 1.3],
+      ];
+      for (const [x, y, z, r, turn] of lumps) {
+        k.put('platform', new THREE.DodecahedronGeometry(r, 0), [x, y, z], [turn * 0.5, turn, turn * 0.8], [1.25, 0.9, 1]);
+      }
+      // Moss along its back and round its ends, and moss in two cracks.
+      for (const x of span(-2.1, 2.1, 6)) k.ball('moss', 0.2, [x + (jit(x * 3 + 50) - 0.5) * 0.3, -0.03, -0.97], [1.5, 0.34, 0.75], 8);
+      for (const s of [-1, 1]) {
+        k.ball('moss', 0.2, [s * 2.42, -0.03, -0.62], [0.9, 0.34, 1.5], 8);
+        k.ball('moss', 0.16, [s * 2.4, -0.03, 0.2], [0.9, 0.34, 1.3], 8);
+      }
+      const cracks: [number, number][][] = [
+        [[-2.44, 0.3], [-2.0, 0.42], [-1.62, 0.36], [-1.42, 0.62], [-1.36, 0.94]],
+        [[0.64, 0.96], [0.74, 0.6], [1.08, 0.5], [1.4, 0.56], [1.58, 0.36], [2.44, 0.28]],
+      ];
+      for (const line of cracks) {
+        for (let i = 0; i + 1 < line.length; i++) {
+          const [ax, az] = line[i];
+          const [bx, bz] = line[i + 1];
+          k.box('moss', [Math.hypot(bx - ax, bz - az) + 0.02, 0.012, 0.034], [(ax + bx) / 2, 0.004, (az + bz) / 2], [0, Math.atan2(-(bz - az), bx - ax), 0]);
+        }
+      }
+      // Three flat stones let into the slab at the front, where the arches root.
+      for (const [x, z, r, turn] of [[-1.44, 0.7, 0.16, 0.4], [0.02, 0.72, 0.19, 1.3], [1.46, 0.68, 0.15, 2.4]] as const) {
+        k.put('liana', new THREE.CylinderGeometry(1, 1.06, 0.03, 7), [x, 0.012, z], [0, turn, 0], [r, 1, r * 0.72]);
+      }
+
+      // The loop that hangs free from the right-hand end, drawn from where it hangs.
+      k.in('swing', [2.34, 1.16, -0.46]);
+      k.tube('vine', [[0, 0, 0], [0.03, -0.34, 0.03], [0.1, -0.56, 0.06], [0.18, -0.38, 0.09], [0.2, -0.02, 0.1]], 0.018, 14);
+      leaf(131, 0.02, -0.3, 0.05);
+      leaf(133, 0.17, -0.42, 0.1);
+      leaf(134, 0.1, -0.6, 0.07, 0.1);
+      k.in('base');
+    },
+    tick(t, live) {
+      const s = live.layers.swing;
+      if (s) s.rotation.z = 0.1 * Math.sin(t * 0.9) + 0.04 * Math.sin(t * 2.1);
+    },
+  },
+
+  /*
+    Panda Grove, Season 6 of the pass, Bamboo & Blossom (11 Dec 2026): a
+    bamboo cage, and not the jungle's. The jungle's is a row of yellow
+    poles tied with vine. This one is a lattice: thin green canes
+    crossed on the slant into diamonds and tied with dark rope where
+    they cross, between two stout gold posts under a gold rail, the
+    canes' tops left sticking up past the rail at whatever length they
+    were cut. The sides slope down to a low post at each front corner
+    and the front is open. A basket of bamboo shoots stands in the back
+    corner, and a bamboo wind chime hangs off an arm at the other end,
+    turning in the air.
+
+    The lattice is kept low, lower than the posts: the cub passes
+    behind it on its way round (pandaPlace.ts), and is seen over it.
+  */
+  groveCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      bamboo: { color: p.bars, rough: 0.55 },
+      pale: { color: '#b5c070', rough: 0.55 },
+      gold: { color: '#d3bf7c', rough: 0.5 },
+      rope: { color: '#3b2f26', rough: 1 },
+      cut: { color: '#efe8c4', rough: 0.7 },
+      moss: { color: '#6f9a5a', rough: 1 },
+      shoot: { color: '#8a6a44', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      // A cane's cut end: a pale ring round the dark hollow.
+      const cutEnd = (x: number, y: number, z: number, r: number) => {
+        k.cyl('cut', r, r, 0.012, 8, [x, y + 0.004, z]);
+        k.cyl('rope', r * 0.6, r * 0.6, 0.012, 8, [x, y + 0.009, z]);
+      };
+      // The four posts: two stout ones at the back, two low ones at the front.
+      for (const s of [-1, 1]) {
+        k.cyl('gold', 0.078, 0.088, 1.26, 8, [s * 2.3, 0.63, -0.84]);
+        cutEnd(s * 2.3, 1.26, -0.84, 0.078);
+        for (const y of [0.33, 0.7]) k.cyl('shoot', 0.09, 0.09, 0.018, 8, [s * 2.3, y, -0.84]);
+        k.cyl('gold', 0.066, 0.074, 0.6, 8, [s * 2.3, 0.3, 0.62]);
+        cutEnd(s * 2.3, 0.6, 0.62, 0.066);
+        for (const y of [0.99, 1.06, 0.1]) k.ring('rope', 0.095, 0.022, [s * 2.3, y, -0.84], [PI / 2, 0, 0], PI * 2, 10);
+        k.ring('rope', 0.08, 0.02, [s * 2.3, 0.5, 0.62], [PI / 2, 0, 0], PI * 2, 10);
+      }
+      // The lattice across the back: canes on the slant one way, then the other in front of them.
+      const low = 0.07;
+      const step = 0.46;
+      for (let i = -2; i <= 9; i++) {
+        for (const way of [1, -1]) {
+          // A cane climbs from its foot at one in one; it starts and stops where a post is in its way.
+          const foot = way * (-2.3 + i * step);
+          const reach = 0.95 + jit(i * 2 + way) * 0.13;
+          const from = Math.max(0, -2.22 - way * foot);
+          const to = Math.min(reach, 2.22 - way * foot);
+          if (to - from < 0.17) continue;
+          const mid = (from + to) / 2;
+          k.cyl(way > 0 ? 'bamboo' : 'pale', 0.027, 0.03, (to - from) * Math.SQRT2, 6, [foot + way * mid, low + mid, way > 0 ? -0.865 : -0.805], [0, 0, -way * (PI / 4)]);
+        }
+      }
+      // The rails, top and bottom, and the rope where the canes cross half way up.
+      k.cyl('gold', 0.05, 0.05, 4.86, 8, [0, 1.0, -0.835], [0, 0, PI / 2]);
+      k.cyl('gold', 0.04, 0.04, 4.6, 8, [0, 0.08, -0.835], [0, 0, PI / 2]);
+      for (let i = -4; i <= 4; i++) {
+        k.ball('rope', 0.034, [i * step, low + step, -0.79], [1, 1.25, 0.9]);
+        if (i % 2 === 0) k.ring('rope', 0.058, 0.015, [i * step + 0.2, 1.0, -0.835], [0, PI / 2, 0], PI * 2, 8);
+      }
+      // The sides: a rail sloping down to the front post, one along the floor, two uprights and a slanted cane between.
+      for (const s of [-1, 1]) {
+        k.cyl('gold', 0.04, 0.04, 1.53, 7, [s * 2.3, 0.78, -0.11], [1.85, 0, 0]);
+        k.cyl('gold', 0.035, 0.035, 1.46, 7, [s * 2.3, 0.1, -0.11], [PI / 2, 0, 0]);
+        k.cyl('bamboo', 0.03, 0.03, 0.82, 6, [s * 2.3, 0.45, -0.36]);
+        k.cyl('pale', 0.03, 0.03, 0.66, 6, [s * 2.3, 0.37, 0.14]);
+        k.cyl('bamboo', 0.026, 0.026, 0.86, 6, [s * 2.3, 0.44, -0.1], [s > 0 ? 0.62 : -0.62, 0, 0]);
+      }
+      // Moss on the slab's back corners.
+      for (const [x, z, w] of [[-2.05, -0.93, 0.3], [1.5, -0.95, 0.22], [2.32, -0.5, 0.16]] as const) {
+        k.ball('moss', 1, [x, 0, z], [w, 0.035, w * 0.6], 8);
+      }
+      // A basket of shoots in the back corner, behind the last figure.
+      k.cyl('gold', 0.15, 0.12, 0.17, 10, [2.02, 0.085, -0.56]);
+      k.ring('shoot', 0.15, 0.018, [2.02, 0.17, -0.56], [PI / 2, 0, 0], PI * 2, 12);
+      k.ring('shoot', 0.137, 0.012, [2.02, 0.09, -0.56], [PI / 2, 0, 0], PI * 2, 12);
+      for (const [x, z, h, lean] of [[1.96, -0.58, 0.2, 0.2], [2.07, -0.52, 0.24, -0.25], [2.04, -0.62, 0.17, 0.1]] as const) {
+        k.cone('shoot', 0.045, h, 7, [x, 0.17 + h / 2 - 0.03, z], [lean, 0, lean * 0.6]);
+        k.cone('cut', 0.02, h * 0.4, 6, [x + lean * 0.03, 0.17 + h * 0.78 - 0.03, z + lean * 0.03], [lean, 0, lean * 0.6]);
+      }
+      // The arm the chime hangs from, off the top of the left-hand post.
+      k.cyl('gold', 0.028, 0.028, 0.7, 6, [-2.3, 1.2, -0.52], [PI / 2, 0, 0]);
+      k.ring('rope', 0.04, 0.012, [-2.3, 1.2, -0.24], [0, 0, 0], PI * 2, 8);
+      // The chime: four tubes of different lengths round a wooden clapper.
+      k.in('chime', [-2.3, 1.18, -0.24]);
+      k.cyl('rope', 0.006, 0.006, 0.1, 4, [0, -0.05, 0]);
+      k.cyl('gold', 0.085, 0.085, 0.022, 10, [0, -0.1, 0]);
+      [0.3, 0.22, 0.34, 0.26].forEach((len, i) => {
+        const a = (i / 4) * PI * 2 + 0.5;
+        k.cyl('pale', 0.022, 0.022, len, 6, [Math.cos(a) * 0.052, -0.13 - len / 2, Math.sin(a) * 0.052]);
+        k.cyl('cut', 0.023, 0.023, 0.012, 6, [Math.cos(a) * 0.052, -0.125, Math.sin(a) * 0.052]);
+      });
+      k.cyl('rope', 0.005, 0.005, 0.36, 4, [0, -0.28, 0]);
+      k.cyl('shoot', 0.034, 0.034, 0.018, 8, [0, -0.3, 0]);
+      k.box('cut', [0.06, 0.09, 0.006], [0, -0.5, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const c = live.layers.chime;
+      if (c) {
+        c.rotation.z = 0.09 * Math.sin(t * 1.2);
+        c.rotation.x = 0.06 * Math.sin(t * 0.9 + 1);
       }
     },
   },

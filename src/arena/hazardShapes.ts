@@ -1475,11 +1475,235 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
   },
 
   /*
-    Rainforest Falls' bump (Rumble & Rain, 11 Dec 2026): a fallen log
-    lying over a hummock of moss.
+    Rainforest Falls' bump (Rumble & Rain, 11 Dec 2026): a mossy log. A
+    big limb came down across a hummock long ago and has sagged over it
+    since, so it lies the whole way across: from above, which is where
+    this camera is, a log lying over a mound. One end has gone into the
+    ground; the other stops short, sawn. It has cracked through in two
+    places where it bent. Bark in furrows, moss in patches along its back
+    and in cushions on it, a sawn-off stub, a troop of mushrooms and a
+    tree frog; fern fronds lie round the foot of the hummock. The log is
+    one tube whose middle runs its own thickness inside the sphere, so
+    everything a die can touch follows the dome.
   */
   mossyLog: (kit, look) => {
-    kit.mesh(domeGeometry(28, 10), kit.std(look.color, { rough: look.roughness }), [0, C, 0]);
+    const rand = rng(457);
+    // Which way the log lies across the hummock.
+    const lie = 0.52;
+    const ax = Math.cos(lie);
+    const az = Math.sin(lie);
+    // The hummock: moss in two greens, darker at the foot and in the log's shadow.
+    const hummock = paintVertices(domeGeometry(30, 10, 0, 0.88), (p) => {
+      const high = (p.y + C) / MOUND_TOP;
+      const off = Math.abs(-p.x * az + p.z * ax);
+      const shadow = 1 - smooth(0.2, 0.42, off);
+      const tuft = 0.5 + 0.5 * Math.sin(p.x * 23 + Math.sin(p.z * 19) * 2) * Math.sin(p.z * 17 + 1.3);
+      return mixed(look.color, '#365c2c', Math.min(1, 0.16 + Math.max(0, 0.56 - high * 0.6) + shadow * 0.45 + tuft * 0.22 + rand() * 0.05));
+    });
+    kit.mesh(hummock, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // Its surface: cushions of moss, each its own size and green, so the
+    // hummock is a heap of the stuff and not a ball.
+    const cushions = domeSpots(461, 34, 0.12, 0.84)
+      .filter(({ p }) => Math.abs(-p.x * az + p.z * ax) > 0.27)
+      .map(({ p, n, rand: r }) => {
+        const big = 0.09 + r() * 0.1;
+        return {
+          position: p,
+          up: n,
+          spin: r() * 6,
+          scale: new THREE.Vector3(big * (1.1 + r() * 0.4), 0.035 + big * 0.22, big),
+          color: mixed(look.color, r() > 0.5 ? '#8bb04f' : '#4c7a36', 0.25 + r() * 0.6),
+        };
+      });
+    kit.scatter(new THREE.SphereGeometry(1, 10, 6), kit.std('#ffffff', { rough: 1 }), cushions);
+
+    // The log, over the top from one side of the dome to the other.
+    const thick = 0.21;
+    const run = FIT_R - thick * 1.03;
+    const from = -(THETA_FLOOR + 0.07);
+    const to = THETA_FLOOR - 0.3;
+    const along = 72;
+    const round = 12;
+    const spine: THREE.Vector3[] = [];
+    for (let i = 0; i <= 36; i++) {
+      const polar = from + ((to - from) * i) / 36;
+      spine.push(new THREE.Vector3(run * Math.sin(polar) * ax, C + run * Math.cos(polar), run * Math.sin(polar) * az));
+    }
+    const trunk = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spine), along, thick, round, false);
+    const normal = trunk.getAttribute('normal');
+    const colors = new Float32Array(normal.count * 3);
+    const shade = new THREE.Color();
+    const barkLight = new THREE.Color('#8a6c4a');
+    const barkDark = new THREE.Color('#57432e');
+    const wood = new THREE.Color('#d2b182');
+    const rot = new THREE.Color('#33261a');
+    const mossA = new THREE.Color('#5f8a3c');
+    const mossB = new THREE.Color('#86a94f');
+    // Where it has cracked through, as a share of its length.
+    const CRACKS = [0.3, 0.66];
+    for (let i = 0; i <= along; i++) {
+      const u = i / along;
+      for (let j = 0; j <= round; j++) {
+        const k = i * (round + 1) + j;
+        const up = normal.getY(k);
+        // Furrows along it, wandering a little.
+        const furrow = 0.5 + 0.5 * Math.sin((j / round) * Math.PI * 2 * 5 + Math.sin(u * 23) * 1.4);
+        shade.copy(barkDark).lerp(barkLight, smooth(0.2, 0.8, furrow));
+        // Moss on its back, in patches of their own shape.
+        const patch = 0.5 + 0.5 * Math.sin(u * 31 + j * 0.9) * Math.sin(u * 13 - 1.1 + j * 0.4);
+        const green = smooth(0.35, 0.75, up) * smooth(0.36, 0.62, patch);
+        shade.lerp(patch > 0.7 ? mossB : mossA, green * 0.92);
+        // The cracks: a dark gap, and pale torn wood either side of it.
+        for (const crack of CRACKS) {
+          const d = Math.abs(u - crack + Math.sin(j * 2.1) * 0.006);
+          if (d < 0.011) shade.copy(rot);
+          else if (d < 0.03) shade.lerp(wood, 0.75 * (1 - (d - 0.011) / 0.019));
+        }
+        // The sawn end: pale wood, the bark come away from it.
+        if (u > 0.965) shade.copy(wood).multiplyScalar(0.92 + 0.08 * furrow);
+        // Darker underneath, where it lies in the wet.
+        shade.multiplyScalar(0.72 + 0.28 * smooth(-0.4, 0.5, up));
+        colors[k * 3] = shade.r;
+        colors[k * 3 + 1] = shade.g;
+        colors[k * 3 + 2] = shade.b;
+      }
+    }
+    trunk.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    kit.mesh(trunk, kit.std('#ffffff', { painted: true, rough: 0.95 }));
+    // The sawn end's face: rings, on a disc set into the end of the tube.
+    const endPolar = to;
+    const endAt = new THREE.Vector3(run * Math.sin(endPolar) * ax, C + run * Math.cos(endPolar), run * Math.sin(endPolar) * az);
+    const rings = paintVertices(new THREE.CircleGeometry(thick * 0.96, 14), (p) =>
+      mixed('#d6b47a', '#9c7448', (Math.sin(Math.hypot(p.x, p.y) * 95) * 0.5 + 0.5) * 0.8),
+    );
+    rings.lookAt(new THREE.Vector3(Math.cos(endPolar) * ax, -Math.sin(endPolar), Math.cos(endPolar) * az));
+    kit.mesh(rings, kit.std('#ffffff', { painted: true, rough: 0.9, side: THREE.DoubleSide }), [endAt.x, endAt.y, endAt.z]);
+    // Cushions of moss on its back, clear of the mushrooms and the frog.
+    const moss: Item[] = [];
+    for (const polar of [-0.78, -0.62, -0.42, 0.34, 0.48]) {
+      for (let m = 0; m < 3; m++) {
+        const lean = (m - 1) * 0.07 + (rand() - 0.5) * 0.03;
+        const p = new THREE.Vector3(FIT_R * Math.sin(polar + lean), FIT_R * Math.cos(polar + lean), 0);
+        const across = (rand() - 0.5) * 0.14;
+        const n = new THREE.Vector3(p.x * ax - across * az, p.y, p.x * az + across * ax).normalize();
+        const big = 0.05 + rand() * 0.04;
+        moss.push({
+          position: new THREE.Vector3(n.x * FIT_R, C + n.y * FIT_R, n.z * FIT_R),
+          up: n,
+          scale: new THREE.Vector3(big * 1.3, 0.03 + big * 0.35, big),
+          spin: rand() * 3,
+          color: rand() > 0.5 ? '#739a44' : '#5f8a3c',
+        });
+      }
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 9, 6), kit.std('#ffffff', { rough: 1 }), moss);
+    // A branch stub, sawn off, standing out of it.
+    kit.mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.13, 7), kit.std('#6f573c', { rough: 0.95 }), [-ax * 0.2 + az * 0.05, MOUND_TOP + 0.02, -az * 0.2 - ax * 0.05], {
+      rot: [0.25, 0, 0.3],
+      flags: { crown: true },
+    });
+    kit.mesh(new THREE.CircleGeometry(0.044, 8), kit.std('#d2b182', { rough: 0.9, side: THREE.DoubleSide }), [-ax * 0.2 + az * 0.05 - 0.02, MOUND_TOP + 0.088, -az * 0.2 - ax * 0.05 + 0.016], {
+      rot: [-Math.PI / 2 + 0.25, 0, 0.3],
+      flags: { crown: true },
+    });
+    // A troop of mushrooms on the side of the log that faces the player.
+    const stalks: Item[] = [];
+    const caps: Item[] = [];
+    for (const [along, h] of [[-0.14, 0.11], [-0.04, 0.075], [0.07, 0.13], [0.16, 0.06]] as const) {
+      const x = ax * along - az * 0.12;
+      const z = az * along + ax * 0.12;
+      const y = MOUND_TOP - 0.05;
+      stalks.push({ position: new THREE.Vector3(x, y + h / 2, z), scale: new THREE.Vector3(0.014, h, 0.014), color: '#f1e9d4' });
+      caps.push({ position: new THREE.Vector3(x, y + h, z), scale: new THREE.Vector3(0.04 + h * 0.22, 0.026, 0.04 + h * 0.22), color: h > 0.1 ? '#c9945a' : '#e6c898' });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1.2, 1, 5), kit.std('#ffffff', { rough: 0.8 }), stalks, { crown: true });
+    kit.scatter(new THREE.SphereGeometry(1, 9, 5), kit.std('#ffffff', { rough: 0.7 }), caps, { crown: true });
+    // The frog: lime, with its two red eyes on top of its head.
+    const fx = ax * 0.2 + az * 0.03;
+    const fz = az * 0.2 - ax * 0.03;
+    const fy = MOUND_TOP - 0.02;
+    kit.scatter(
+      new THREE.SphereGeometry(1, 9, 6),
+      kit.std('#ffffff', { rough: 0.45 }),
+      [
+        { position: new THREE.Vector3(fx, fy + 0.028, fz), spin: -lie, scale: new THREE.Vector3(0.062, 0.03, 0.045), color: '#8fce3a' },
+        { position: new THREE.Vector3(fx + ax * 0.05, fy + 0.034, fz + az * 0.05), scale: new THREE.Vector3(0.036, 0.026, 0.036), color: '#9bd648' },
+        { position: new THREE.Vector3(fx + ax * 0.058 - az * 0.024, fy + 0.058, fz + az * 0.058 + ax * 0.024), scale: 0.015, color: '#e8562a' },
+        { position: new THREE.Vector3(fx + ax * 0.058 + az * 0.024, fy + 0.058, fz + az * 0.058 - ax * 0.024), scale: 0.015, color: '#e8562a' },
+        { position: new THREE.Vector3(fx - ax * 0.03 - az * 0.05, fy + 0.012, fz - az * 0.03 + ax * 0.05), scale: new THREE.Vector3(0.03, 0.012, 0.022), color: '#f29a3c' },
+        { position: new THREE.Vector3(fx - ax * 0.03 + az * 0.05, fy + 0.012, fz - az * 0.03 - ax * 0.05), scale: new THREE.Vector3(0.03, 0.012, 0.022), color: '#f29a3c' },
+      ],
+      { crown: true },
+    );
+    // Two small ferns at the foot of the hummock, one each side of the log:
+    // four fronds each, fanned out and lying back against the moss.
+    const fronds: Item[] = [];
+    for (const [bearing, reach] of [[lie + 1.35, 0.66], [lie - 1.9, 0.7]] as const) {
+      const { p, n } = onDome(reach, bearing);
+      for (let i = 0; i < 4; i++) {
+        const fan = (i - 1.5) * 0.55;
+        fronds.push({
+          position: p.clone(),
+          up: n,
+          spin: -bearing + Math.PI / 2 + fan,
+          scale: new THREE.Vector3(0.1, 1, 0.3 + rand() * 0.08),
+          color: i % 2 ? '#2f7a40' : '#3f8f46',
+        });
+      }
+    }
+    kit.scatter(leafShape(), kit.std('#ffffff', { side: THREE.DoubleSide, rough: 0.8 }), fronds);
+  },
+
+  /*
+    Panda Grove's bump (Bamboo & Blossom, 11 Dec 2026): the leaves that
+    were raked off the gravel, in a heap. Bamboo leaves, so long and
+    narrow, and every age from this morning's green to straw; under
+    them last week's, gone brown and packed down. A panda has been at
+    it since: the stalk it was eating is lying across the top, bitten
+    pale at one end, with two leaves still on it.
+
+    The Autumn Woods' pile is round orange leaves; this one is lances,
+    green and straw, and has somebody's lunch on it.
+  */
+  bambooLeaves: (kit, look) => {
+    const rand = rng(641);
+    const under = paintVertices(domeGeometry(28, 10, 0, 0.94), (c) =>
+      mixed('#8f8a55', '#6c6840', Math.max(0, 0.62 - (c.y + C) * 1.15) + rand() * 0.12),
+    );
+    kit.mesh(under, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    const hues = [look.color, look.color, '#c6b878', '#8f9c54', '#d6c890', '#7f8c4a', '#b7bf70', '#9aab5c', '#e0d6a4'];
+    const leaves = domeSpots(642, 150, 0, 0.87).map(({ p, n, rand: r }) => ({
+      position: p,
+      // Lying on the heap, but none of them quite flat to it.
+      up: n.clone().add(new THREE.Vector3(r() - 0.5, 0, r() - 0.5).multiplyScalar(0.55)).normalize(),
+      spin: r() * Math.PI * 2,
+      scale: new THREE.Vector3(0.12 + r() * 0.06, 1, 0.3 + r() * 0.14),
+      color: hues[Math.floor(r() * hues.length)],
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: look.roughness, side: THREE.DoubleSide }), leaves);
+    // The stalk across the top: two joints, a bitten end, a cut end.
+    const lay: [number, number, number] = [0, 0.5, Math.PI / 2 - 0.08];
+    // A point `along` the stalk from its middle, the way `lay` turns it.
+    const at = (along: number, lift = 0): [number, number, number] => [
+      0.02 - Math.cos(0.5) * Math.cos(0.08) * along,
+      MOUND_TOP + 0.045 + lift + Math.sin(0.08) * along,
+      -0.01 + Math.sin(0.5) * Math.cos(0.08) * along,
+    ];
+    const cane = kit.std('#8fb055', { rough: 0.5 });
+    const joint = kit.std('#5f8a3a', { rough: 0.6 });
+    const bitten = kit.std('#ece6c0', { rough: 0.7 });
+    kit.mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.46, 8), cane, at(0), { rot: lay, flags: { crown: true } });
+    for (const s of [-0.09, 0.1]) kit.mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 8), joint, at(s), { rot: lay, flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.037, 0.03, 8), bitten, at(0.24), { rot: lay, flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 8), bitten, at(-0.233), { rot: lay, flags: { crown: true } });
+    const fresh = [0, 1].map((i) => ({
+      position: new THREE.Vector3(...at(-0.16 + i * 0.03, 0.035)),
+      up: new THREE.Vector3(i ? 0.5 : -0.4, 1, 0.3).normalize(),
+      spin: 2.2 + i * 1.5,
+      scale: new THREE.Vector3(0.14, 1, 0.3),
+      color: i ? '#6fa64a' : '#86b356',
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.7, side: THREE.DoubleSide }), fresh, { crown: true });
   },
 };
 
@@ -1598,6 +1822,7 @@ export const WATER_PITS: readonly PitKind[] = [
   'lilyPool',
   'rockPool',
   'plungePool',
+  'brook',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -2487,11 +2712,301 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
 
   /*
     Rainforest Falls' plunge pool (Rumble & Rain, 11 Dec 2026): real
-    water (the Pit component draws it moving) among wet boulders.
+    water (the Pit component draws it moving) at the foot of a little
+    fall of its own. Low wet stones on three sides; on the far side,
+    which is the waterfall's side of the board, a step of bigger rocks
+    with a sill between them, and the water comes over the sill white,
+    down the rock and in. Where it lands the pool is churned up and
+    rings go out from it across the water. Moss on the big rocks, a fern
+    growing out of the corner, three lily pads out of the falls' way.
   */
   plungePool: (kit, look) => {
     const stone = look.border?.color ?? '#6f756a';
-    lumps(kit, 531, [stone, '#5c6258', '#7c8276'], 6, [0.15, 0.27], 0.15);
+    const tones = [stone, '#5c6258', '#7c8276', '#646a60'];
+    const rand = rng(533);
+    // The low stones, on the three sides that are not the step: angular,
+    // most of them small and a few big, each set back by its own width so
+    // none leans out over the water.
+    const ring: Item[] = [];
+    for (let side = 1; side < 4; side++) {
+      let along = -H - 0.12;
+      while (along < H + 0.12) {
+        const s = 0.1 + rand() * rand() * 0.2;
+        along += s * 0.86;
+        const o = H + s + 0.012 + rand() * 0.05;
+        const p = [new THREE.Vector3(along, 0, -o), new THREE.Vector3(o, 0, along), new THREE.Vector3(-along, 0, o), new THREE.Vector3(-o, 0, -along)][side];
+        ring.push({
+          position: p.setY(s * 0.18),
+          spin: rand() * 6,
+          scale: new THREE.Vector3(s, s * (0.5 + rand() * 0.4), s * (0.72 + rand() * 0.28)),
+          color: tones[Math.floor(rand() * tones.length)],
+        });
+        along += s * 0.86;
+      }
+    }
+    kit.scatter(new THREE.DodecahedronGeometry(1, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), ring);
+    // The step: [x, how far beyond the hole's edge, how wide, how high]. Each is
+    // set back by more than it is wide, so none leans out over the water.
+    const step: [number, number, number, number][] = [
+      [-0.9, 0.33, 0.29, 0.3], [-0.5, 0.36, 0.27, 0.42], [0.52, 0.37, 0.28, 0.38], [0.92, 0.32, 0.27, 0.27],
+      [0.02, 0.56, 0.3, 0.27], [-0.2, 0.86, 0.3, 0.33], [0.34, 0.84, 0.28, 0.3],
+    ];
+    kit.scatter(
+      new THREE.IcosahedronGeometry(1, 1),
+      kit.std('#ffffff', { rough: 0.9, flat: true }),
+      step.map(([x, out, wide, high], i) => ({
+        position: new THREE.Vector3(x, high * 0.28, -(H + out)),
+        spin: rand() * 6,
+        scale: new THREE.Vector3(wide, high, wide * (0.86 + rand() * 0.14)),
+        color: tones[i % tones.length],
+      })),
+    );
+    // Moss on the rocks of the step, in cushions on their backs, away from
+    // the water, and on two of the bigger low stones.
+    kit.scatter(
+      new THREE.SphereGeometry(1, 9, 6),
+      kit.std('#ffffff', { rough: 1 }),
+      [
+        ...step.flatMap(([x, out, wide, high], i) =>
+          i === 4
+            ? []
+            : [0, 1, 2].map((k) => ({
+                position: new THREE.Vector3(x + (k - 1) * wide * 0.36 * (i % 2 ? 1 : -1), high * (1.2 - k * 0.06), -(H + out) - 0.06 - (k % 2) * 0.09),
+                scale: new THREE.Vector3(wide * (0.34 - k * 0.05), 0.04, wide * (0.28 - k * 0.04)),
+                spin: i + k * 1.7,
+                color: (i + k) % 3 === 0 ? '#86a94f' : (i + k) % 3 === 1 ? '#739a44' : '#5f8a3c',
+              })),
+        ),
+        ...ring
+          .filter((r) => (r.scale as THREE.Vector3).x > 0.2)
+          .slice(0, 3)
+          .map((r, i) => ({
+            position: new THREE.Vector3(r.position.x, r.position.y + (r.scale as THREE.Vector3).y * 0.95, r.position.z + (r.position.z > 0 ? 0.05 : 0)),
+            scale: new THREE.Vector3((r.scale as THREE.Vector3).x * 0.5, 0.035, (r.scale as THREE.Vector3).x * 0.4),
+            spin: i * 2.1,
+            color: i % 2 ? '#739a44' : '#5f8a3c',
+          })),
+      ],
+    );
+
+    // The water coming over the sill, down the rock and in: one strip, white
+    // and moving, on the shared clock. Past the hole's edge it only goes down.
+    const course: [number, number, number][] = [
+      [0.36, -(H + 0.78), 0.13], [0.355, -(H + 0.36), 0.19], [0.31, -(H + 0.22), 0.22],
+      [0.09, -(H + 0.05), 0.27], [0.02, -(H + 0.004), 0.28], [-0.03, -(H - 0.012), 0.28], [-0.24, -(H - 0.02), 0.28],
+    ];
+    const pts: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    let run = 0;
+    course.forEach(([y, z, half], i) => {
+      if (i > 0) run += Math.hypot(y - course[i - 1][0], z - course[i - 1][1]);
+      for (let k = 0; k <= 2; k++) {
+        pts.push(0.02 + (k - 1) * half, y + (k === 1 ? 0.015 : 0), z + (k === 1 ? 0.03 : 0));
+        uvs.push(k / 2, run);
+      }
+      if (i > 0) {
+        const a = (i - 1) * 3;
+        const b = i * 3;
+        for (let k = 0; k < 2; k++) idx.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1);
+      }
+    });
+    const strip = new THREE.BufferGeometry();
+    strip.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    strip.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+    strip.setIndex(idx);
+    strip.computeVertexNormals();
+    const GLSL_NOISE = `
+      float hash1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), f.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+    `;
+    const falling = kit.shader(
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uWater: { value: new THREE.Color(look.surface).lerp(new THREE.Color('#ffffff'), 0.55) }, uFoam: { value: new THREE.Color('#ffffff') } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uWater;
+          uniform vec3 uFoam;
+          varying vec2 vUv;
+          ${GLSL_NOISE}
+          void main() {
+            // vUv.y runs down the water's course, in world units.
+            float run = vUv.y - uTime * 1.1;
+            float a = vnoise(vec2(vUv.x * 7.0, run * 3.2));
+            float b = vnoise(vec2(vUv.x * 17.0 + 5.0, run * 6.0 + 3.0));
+            float white = smoothstep(0.26, 0.8, a * 0.6 + b * 0.4);
+            float side = min(vUv.x, 1.0 - vUv.x);
+            gl_FragColor = vec4(mix(uWater, uFoam, white * 0.92), smoothstep(0.0, 0.12 + 0.1 * b, side) * 0.97);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    kit.mesh(strip, falling);
+
+    // Where it lands: white water against the far edge, and rings going out across the pool.
+    const churned = kit.shader(
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(look.edge) } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          ${GLSL_NOISE}
+          void main() {
+            // The plane's v is 1 at the far edge, where the water comes in.
+            vec2 p = (vUv - vec2(0.5, 1.0)) * 2.0;
+            float r = length(p * vec2(1.0, 1.15));
+            float boil = vnoise(p * 7.0 + vec2(0.0, uTime * 1.3));
+            float foam = smoothstep(0.52, 0.16, r + (boil - 0.5) * 0.3);
+            // Rings going out from it, thinner and fainter as they go.
+            float ring = pow(0.5 + 0.5 * sin(r * 17.0 - uTime * 3.4), 6.0) * smoothstep(1.7, 0.5, r) * smoothstep(0.3, 0.55, r);
+            float edge = min(min(vUv.x, 1.0 - vUv.x), vUv.y);
+            float alpha = min(1.0, foam * 0.95 + ring * 0.5) * smoothstep(0.0, 0.06, edge);
+            gl_FragColor = vec4(uColor, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const sheet = new THREE.PlaneGeometry(MOAT.size - 0.06, MOAT.size - 0.06);
+    sheet.rotateX(-Math.PI / 2);
+    kit.mesh(sheet, churned, [0, 0.045, 0], { flags: { float: true } });
+
+    lilyPads(kit, [[0.56, 0.52], [-0.5, 0.64], [0.68, 0.02]]);
+    // A fern growing out between the stones at the near left corner.
+    const fern: Item[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = 2.0 + i * 0.5 + rand() * 0.2;
+      fern.push({
+        position: new THREE.Vector3(-H - 0.36 + Math.cos(a) * 0.1, 0.2, H + 0.36 - Math.sin(a) * 0.1),
+        up: new THREE.Vector3(Math.cos(a) * 0.7, 1, -Math.sin(a) * 0.7).normalize(),
+        spin: a,
+        scale: new THREE.Vector3(0.1, 1, 0.34 + rand() * 0.1),
+        color: i % 2 ? '#3f8f46' : '#55a04c',
+      });
+    }
+    kit.scatter(leafShape(), kit.std('#ffffff', { side: THREE.DoubleSide, rough: 0.8 }), fern);
+  },
+
+  /*
+    Panda Grove's stream (Bamboo & Blossom, 11 Dec 2026): real water
+    (the Pit component draws it moving) between smooth river stones.
+  */
+  brook: (kit, look) => {
+    const stone = look.border?.color ?? '#8f948c';
+    const rand = rng(611);
+    const tones = [stone, '#a9ada3', '#7d827b', '#c4c2b4', '#6a706c', '#b4b0a0', stone];
+    // River stones, worn smooth: big ones and small ones turn about along
+    // each bank, each set back by its own width so none hangs over the
+    // water, and a big one on every corner.
+    const stones: Item[] = [];
+    const bank = (side: number, along: number, out: number) =>
+      [new THREE.Vector3(along, 0, -out), new THREE.Vector3(out, 0, along), new THREE.Vector3(-along, 0, out), new THREE.Vector3(-out, 0, -along)][side];
+    for (let side = 0; side < 4; side++) {
+      const count = 5 + (side % 2);
+      for (let i = 0; i < count; i++) {
+        const big = i % 2 === side % 2;
+        const r = big ? 0.16 + rand() * 0.07 : 0.085 + rand() * 0.045;
+        const along = -H + 0.12 + ((i + 0.5 + (rand() - 0.5) * 0.4) / count) * (MOAT.size - 0.24);
+        const tall = r * (0.42 + rand() * 0.16);
+        stones.push({
+          position: bank(side, along, H + r * 1.06 + 0.012 + rand() * 0.04).setY(tall * 0.35),
+          spin: rand() * 6,
+          scale: new THREE.Vector3(r, tall, r * (0.74 + rand() * 0.3)),
+          color: tones[Math.floor(rand() * tones.length)],
+        });
+      }
+      const r = 0.19 + rand() * 0.05;
+      stones.push({
+        position: bank(side, H + r * 0.75, H + r * 0.75).setY(r * 0.2),
+        spin: rand() * 6,
+        scale: new THREE.Vector3(r, r * 0.52, r * 0.86),
+        color: tones[side],
+      });
+    }
+    // Pebbles in the gaps, further out.
+    for (const { p, rand: r } of ringSpots(612, 22, [0.3, 0.46])) {
+      const s = 0.035 + r() * 0.035;
+      stones.push({ position: p.setY(s * 0.3), spin: r() * 6, scale: new THREE.Vector3(s, s * 0.6, s * 0.8), color: tones[Math.floor(r() * tones.length)] });
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 14, 9), kit.std('#ffffff', { rough: 0.38 }), stones);
+
+    // A bamboo spout on the far left corner: a post, and a pipe through
+    // it that runs a thread of water onto the stones at the stream's edge.
+    const px = -H - 0.36;
+    const pz = -H - 0.36;
+    const green = kit.std('#8fb055', { rough: 0.5 });
+    const joint = kit.std('#5f8a3a', { rough: 0.6 });
+    const pale = kit.std('#ece6c0', { rough: 0.7 });
+    const dark = kit.std('#2f2a22', { rough: 1 });
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.5, 8), green, [px, 0.25, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.018, 8), joint, [px, 0.2, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 8), pale, [px, 0.504, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 8), dark, [px, 0.508, pz]);
+    // The pipe leans down toward the water's corner and stops short of it.
+    const pipe = new THREE.Vector3(1, -0.42, 1).normalize();
+    const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, pipe));
+    const lay: [number, number, number] = [turn.x, turn.y, turn.z];
+    const along = (d: number): [number, number, number] => [px + pipe.x * d, 0.4 + pipe.y * d, pz + pipe.z * d];
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 7), green, along(0.1), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 7), joint, along(0.02), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.012, 7), pale, along(0.322), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 7), dark, along(0.326), { rot: lay });
+    kit.mesh(new THREE.TorusGeometry(0.062, 0.014, 5, 10), dark, [px, 0.4, pz], { rot: [Math.PI / 2, 0, 0] });
+    const mouth = along(0.33);
+    const water = kit.basic(look.edge, { opacity: 0.85 });
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.016, mouth[1] - 0.09, 5), water, [mouth[0] + 0.01, (mouth[1] + 0.09) / 2, mouth[2] + 0.01]);
+    // The flat stone it falls on, wet and dark, and the ring where it lands.
+    kit.mesh(new THREE.SphereGeometry(1, 12, 8), kit.std('#5f6662', { rough: 0.15 }), [mouth[0] + 0.01, 0.045, mouth[2] + 0.01], { scale: [0.13, 0.05, 0.11] });
+    kit.mesh(new THREE.TorusGeometry(0.035, 0.008, 4, 10), water, [mouth[0] + 0.01, 0.098, mouth[2] + 0.01], { rot: [Math.PI / 2, 0, 0] });
+
+    // Bamboo leaves on the water, come down from upstream.
+    const afloat = [
+      [0.36, -0.22, 0.6, '#8fb055'],
+      [-0.24, 0.42, 2.1, '#b7bf70'],
+      [0.5, 0.56, 4.0, '#9aab5c'],
+    ] as const;
+    kit.scatter(
+      leafShape(),
+      kit.std('#ffffff', { rough: 0.6, side: THREE.DoubleSide }),
+      afloat.map(([x, z, spin, color]) => ({ position: new THREE.Vector3(x, 0.05, z), spin, scale: new THREE.Vector3(0.13, 1, 0.3), color })),
+      { float: true },
+    );
+    // Rushes among the stones at two of the corners.
+    const rushes: Item[] = [];
+    for (const [cx, cz, n] of [[H + 0.3, -H - 0.24, 6], [-H - 0.26, H + 0.3, 5]] as const) {
+      for (let i = 0; i < n; i++) {
+        const h = 0.2 + rand() * 0.2;
+        rushes.push({
+          position: new THREE.Vector3(cx + (rand() - 0.5) * 0.14, h / 2, cz + (rand() - 0.5) * 0.14),
+          up: new THREE.Vector3((rand() - 0.5) * 0.5, 1, (rand() - 0.5) * 0.5).normalize(),
+          scale: new THREE.Vector3(0.014, h, 0.014),
+          color: rand() > 0.5 ? '#7fa24a' : '#9cba60',
+        });
+      }
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 4), kit.std('#ffffff', { rough: 0.8 }), rushes);
   },
 };
 

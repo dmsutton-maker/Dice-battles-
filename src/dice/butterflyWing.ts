@@ -4,8 +4,19 @@
  * The Butterfly dice (season "Wind & Wings") draw the same insect three
  * times over: resting on the shell (paintButterfly.ts), in the middle of
  * the shelf card, and on the wings of the two that fly off where a die
- * lands (diceButterfly.ts). All three ask this file, so the butterfly
- * that leaves the die is the butterfly that was painted on it.
+ * lands (diceButterfly.ts). All three ask this file, so they are one
+ * insect: one outline, the same rose and aqua, the same eyespots.
+ *
+ * The same insect, in two hands. Where there is room (a flying wing is
+ * 52 texels long) it is drawn FINE: a wide dark margin with a row of
+ * pale dots, ringed eyespots on all four wings, hair-thin veins. On the
+ * shell a butterfly is sixteen texels long, and on the card it is shown
+ * small, so there it is drawn BOLD: the same outline, the same colours
+ * and the same eyespot on each forewing, with the small things left
+ * out, because at that size they are one grey texel each. (A row of
+ * pale dots along the bold forewing was tried on 11 Dec 2026, to match
+ * the flying ones: two texels a dot, it frayed the edge of the wing and
+ * the butterfly read worse at phone size. Bold stays plain.)
  *
  * Pure arithmetic and no imports: the effect may read this file and
  * still reach nothing but looks (tests/fire.test.ts).
@@ -312,4 +323,93 @@ export function butterflyAt(
     cover = cover + body * (1 - cover);
   }
   return cover;
+}
+
+/*
+  THE WING AS A PICTURE, for the butterflies that fly (diceButterfly.ts):
+  one side of a butterfly, drawn fine, its body along the left edge, with
+  how much of each texel is wing in the fourth byte.
+
+  PAINTED ONCE FOR THE WHOLE RUN OF THE APP, and kept here as plain
+  bytes. Two pictures of 52 x 86 texels are nine thousand calls of
+  butterflyAt: 16 ms on a desktop, several times that on a phone. The
+  effect is built in the middle of drawing the board, every battle and
+  every Store preview, so it used to pay that on the thread that answers
+  taps each time. Now the first effect pays it at most once, and not
+  even that when the warm-up got here first: wingPictureJobs paints the
+  same bytes a few rows a step, off the render path (warmPreviews.ts).
+  Each effect wraps the bytes in a texture of its own, so what it frees
+  when it is thrown away is its own.
+*/
+export const WING_PICTURE = {
+  /** Texels across, from the body out to the wing tip, and along the body. */
+  width: 52,
+  height: 86,
+  /** What the picture covers of the butterfly's own frame: 0..span across, from..to along its body. */
+  span: 1.0,
+  from: -0.66,
+  to: 1.0,
+} as const;
+
+/** Rows a warm-up step paints: about a millisecond's worth on a desktop. */
+const WING_ROWS_PER_STEP = 8;
+
+interface WingDraft {
+  data: Uint8Array;
+  /** Rows painted so far. */
+  rows: number;
+}
+const drafts: (WingDraft | undefined)[] = [];
+/** How many texels have been painted since the app started: for the tests. */
+let wingTexelsPainted = 0;
+
+/** Paint up to `rows` more rows of one kind's wing; true once it is whole. */
+function paintWingRows(style: number, rows: number): boolean {
+  const { width: w, height: h, span, from, to } = WING_PICTURE;
+  const draft = (drafts[style] ??= { data: new Uint8Array(w * h * 4), rows: 0 });
+  const px = [0, 0, 0];
+  const soft = (0.5 * span) / w;
+  const until = Math.min(h, draft.rows + rows);
+  for (let y = draft.rows; y < until; y++) {
+    for (let x = 0; x < w; x++) {
+      // Outside the wing the colour is the wing's own dark edge, so the
+      // soft rim blends into that and never into a pale fringe.
+      px[0] = EDGE[0];
+      px[1] = EDGE[1];
+      px[2] = EDGE[2];
+      const cover = butterflyAt(((x + 0.5) / w) * span, from + ((y + 0.5) / h) * (to - from), WING_STYLES[style], soft, true, px, 0, 0);
+      const i = (y * w + x) * 4;
+      draft.data[i] = Math.round(px[0]);
+      draft.data[i + 1] = Math.round(px[1]);
+      draft.data[i + 2] = Math.round(px[2]);
+      draft.data[i + 3] = Math.round(cover * 255);
+    }
+    wingTexelsPainted += w;
+  }
+  draft.rows = until;
+  return until >= h;
+}
+
+/** One kind's wing picture, RGBA, row 0 at the tail: painted now if nothing has painted it yet. */
+export function wingPicture(style: number): Uint8Array {
+  paintWingRows(style, WING_PICTURE.height);
+  return drafts[style]!.data;
+}
+
+/** The wing pictures still to paint, as jobs of a few rows a step, for the warm-up. None once they are painted. */
+export function wingPictureJobs(): { step(): boolean }[] {
+  const jobs: { step(): boolean }[] = [];
+  for (let style = 0; style < WING_STYLES.length; style++) {
+    if ((drafts[style]?.rows ?? 0) >= WING_PICTURE.height) continue;
+    jobs.push({ step: () => paintWingRows(style, WING_ROWS_PER_STEP) });
+  }
+  return jobs;
+}
+
+/** Test seams: how much painting has been done, and forgetting it. */
+export function wingTexelsPaintedForTests(): number {
+  return wingTexelsPainted;
+}
+export function resetWingPicturesForTests(): void {
+  drafts.length = 0;
 }

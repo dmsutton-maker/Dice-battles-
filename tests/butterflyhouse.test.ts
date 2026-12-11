@@ -385,18 +385,29 @@ suite(`${WHAT.name} · the butterflies never cross the board`, () => {
     const at = rounds.map(() => new THREE.Vector3());
     const sitting: boolean[] = [];
     let closest = Infinity;
+    let looks = 0;
+    let through = 0;
     for (let t = 0; t < 1200; t += 0.25) {
       for (const [i, r] of rounds.entries()) sitting[i] = butterflyAt(r, i, t, at[i]) === 0;
+      let touching = false;
       for (let i = 0; i < rounds.length; i++) {
         for (let j = i + 1; j < rounds.length; j++) {
+          // One in the air going by another, sitting or flying: it happens, but it should be a moment.
+          if (at[i].distanceTo(at[j]) < 0.25) touching = true;
           if (!sitting[i] || !sitting[j]) continue;
           const d = Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z);
           closest = Math.min(closest, d);
           assert(d >= 0.35, `butterflies ${i} and ${j} sit ${d.toFixed(2)} apart at t=${t}, at (${at[i].x.toFixed(2)}, ${at[i].z.toFixed(2)})`);
         }
       }
+      looks++;
+      if (touching) through++;
     }
-    note(`${WHAT.name}: in twenty minutes the nearest two sitting butterflies come is ${closest.toFixed(2)}, seen from above`);
+    note(`${WHAT.name}: in twenty minutes the nearest two sitting butterflies come is ${closest.toFixed(2)}, seen from above; one in the air is brushing past another ${((100 * through) / looks).toFixed(0)}% of the time`);
+    // The flowers on a side lie in a line, so a flight used to go
+    // through whoever sat between its two ends; flights swing out now.
+    // (As first built, two were in the same space four fifths of the time.)
+    assert(through / looks < 0.1, `two butterflies are in the same space ${((100 * through) / looks).toFixed(0)}% of the time`);
   });
 
   test('none sits with a wing in the glass, or comes down through it', () => {

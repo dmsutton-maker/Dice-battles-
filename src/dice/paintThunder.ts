@@ -137,8 +137,27 @@ function sideOf(P: readonly number[]): number {
 
 /** How far out from every sticker's middle a fork keeps, in texels: clear of the rim round it. */
 const FORK_KEEP = 24.6;
-/** How far from a fork's middle anything of it reaches, in texels: its light, at its widest. */
-export const FORK_REACH = 5.5;
+/**
+ * How far from a fork's middle its light reaches when it is struck, in
+ * texels. Wide on purpose: a strike has to light an AREA of the die,
+ * sky and cloud, because a thin line that only turns from pale to
+ * white cannot be seen on a die the size of a fingertip.
+ */
+export const FORK_REACH = 9;
+/** How far the electric-blue sheath PAINTED round a quiet fork reaches, in texels. */
+const SHEATH = 5.5;
+/** How far round a point the forks are looked for: its light's reach, and room to see a second fork coming. */
+const SEARCH = FORK_REACH + 3;
+/**
+ * Where the light of two forks would meet, each gives way: a fork's
+ * light is gone where another fork is within SEAM_FROM texels of being
+ * as near, and whole where it is SEAM_TO nearer. Two texels side by
+ * side can differ by 2 in that measure at most, so with SEAM_FROM at 2
+ * no lit texel ever has a lit texel of another fork beside it, and the
+ * GPU, which blends neighbouring texels, never blends two forks.
+ */
+const SEAM_FROM = 2;
+const SEAM_TO = 5.5;
 
 /** A corner of a fork: a point on the die, the side it is on, and its place beside the edge it runs along. */
 interface Vert {
@@ -297,7 +316,7 @@ function lay(fork: number, verts: readonly Vert[], from: number, wide: number, t
     const dz = b[2] - a[2];
     const len2 = dx * dx + dy * dy + dz * dz;
     if (len2 < 1e-6) continue;
-    const pad = FORK_REACH + wide;
+    const pad = SEARCH + wide;
     PIECES.push({
       ax: a[0], ay: a[1], az: a[2], dx, dy, dz, inv: 1 / len2,
       s0: at[i - 1], s1: at[i], h0: half(at[i - 1]), h1: half(at[i]), fork,
@@ -380,7 +399,7 @@ const PIECES_BY_SIDE: Piece[][] = NORMALS.map((n) =>
   PIECES.filter((q) => {
     const a = q.ax * n[0] + q.ay * n[1] + q.az * n[2];
     const b = (q.ax + q.dx) * n[0] + (q.ay + q.dy) * n[1] + (q.az + q.dz) * n[2];
-    return Math.max(a, b) >= H - FORK_REACH - MAIN_WIDE;
+    return Math.max(a, b) >= H - SEARCH - MAIN_WIDE;
   }),
 );
 
@@ -394,20 +413,26 @@ export interface ForkPoint {
   along: number;
   /** Which fork. */
   fork: number;
+  /** How much nearer this fork is than the nearest other fork, in texels: small where two forks' light would meet. */
+  clear: number;
 }
+/** How near each fork comes to the point being asked about. One list, reused: this runs for every texel. */
+const NEAR: number[] = [];
 
 /**
  * The nearest fork to a point on the die, or null when none is within
- * FORK_REACH. Measured straight through space, which is the same on
- * both sides of an edge, so a fork (and its light) goes over an edge
- * without a break. Shared by the paint and by the glow map
- * (thunderGlow.ts), so the light cannot sit beside the line.
+ * `reach` (the reach of its light, unless told less). Measured straight
+ * through space, which is the same on both sides of an edge, so a fork
+ * (and its light) goes over an edge without a break. Shared by the
+ * paint and by the glow map (thunderGlow.ts), so the light cannot sit
+ * beside the line.
  */
-export function thunderForkAt(P: readonly number[]): ForkPoint | null {
-  let best = FORK_REACH;
+export function thunderForkAt(P: readonly number[], reach = FORK_REACH): ForkPoint | null {
+  let best = reach;
   let found: Piece | null = null;
   let foundT = 0;
   let foundD = 0;
+  for (let i = 0; i < FORK_LENGTHS.length; i++) NEAR[i] = Infinity;
   for (const q of PIECES_BY_SIDE[sideOf(P)]) {
     if (P[0] < q.x0 || P[0] > q.x1 || P[1] < q.y0 || P[1] > q.y1 || P[2] < q.z0 || P[2] > q.z1) continue;
     const px = P[0] - q.ax;
@@ -422,6 +447,7 @@ export function thunderForkAt(P: readonly number[]): ForkPoint | null {
     // Nearest to the EDGE of a line, so a thin branch does not win over
     // the thick line it leaves just because its middle is a hair nearer.
     const edge = d - (q.h0 + (q.h1 - q.h0) * t);
+    if (edge < NEAR[q.fork]) NEAR[q.fork] = edge;
     if (edge < best) {
       best = edge;
       found = q;
@@ -430,11 +456,14 @@ export function thunderForkAt(P: readonly number[]): ForkPoint | null {
     }
   }
   if (!found) return null;
+  let rival = Infinity;
+  for (let i = 0; i < FORK_LENGTHS.length; i++) if (i !== found.fork && NEAR[i] < rival) rival = NEAR[i];
   return {
     off: foundD,
     half: found.h0 + (found.h1 - found.h0) * foundT,
     along: found.s0 + (found.s1 - found.s0) * foundT,
     fork: found.fork,
+    clear: rival - best,
   };
 }
 
@@ -443,11 +472,21 @@ export function forkLine(f: ForkPoint): number {
   return smoothstep(f.half + 0.6, f.half - 0.35, f.off);
 }
 
-/** How much the fork's light reaches a texel: 1 on the line, gone FORK_REACH out. */
+/** How much of the sheath painted round a quiet fork reaches a texel: 1 on the line, gone SHEATH out. */
 export function forkGlow(f: ForkPoint): number {
   const out = Math.max(0, f.off - f.half);
-  const k = Math.max(0, 1 - out / (FORK_REACH - MAIN_WIDE));
+  const k = Math.max(0, 1 - out / (SHEATH - MAIN_WIDE));
   return k * k * k;
+}
+
+/**
+ * How much of a STRUCK fork's light reaches a texel: 1 at its middle,
+ * falling away gently to nothing FORK_REACH out, and giving way to
+ * another fork's light where the two would meet.
+ */
+export function forkBloom(f: ForkPoint): number {
+  const k = Math.max(0, 1 - f.off / FORK_REACH);
+  return k * k * smoothstep(SEAM_FROM, SEAM_TO, f.clear);
 }
 
 // ── The cloud ───────────────────────────────────────────────────────
@@ -461,11 +500,11 @@ const LIGHT: V3 = (() => {
 /** How far a cloud throws its shadow on the sky behind it, in texels. */
 const SHADOW_THROW = 3.2;
 /** How soft a cloud's edge is, in texels. */
-const SOFT = 2.4;
+const SOFT = 1.8;
 /** How strong the paler rim is on a cloud's edge where it faces away from the light, 0 to 1. */
-const LIP_SHADE = 0.6;
+const LIP_SHADE = 0.3;
 /** How strong the lip is on a billow that stands in front of another, inside a cloud, 0 to 1. */
-const INNER_LIP = 0.45;
+const INNER_LIP = 0.18;
 /** How much of the bright lip a cloud keeps on the sides of the die that face away from the light, 0 to 1. */
 const FAR_LIP = 0.2;
 
@@ -474,6 +513,33 @@ interface Billow {
   x: number; y: number; z: number;
   r: number;
 }
+
+/**
+ * The banks of cloud along the five edges no fork runs down, each DRAWN,
+ * not dealt out: where along its edge every billow sits, how big it is,
+ * and how far off the edge it leans (onto the first side when positive).
+ *
+ * A bank has the outline of a cumulus: one or two BIG billows with small
+ * ones at their shoulders, thin at the waist where a sticker leaves it
+ * least room, never two alike side by side. A row of billows all of a
+ * size is a string of beads however it is shaded (it was the first
+ * thing a stranger saw on this die: "segmented sausages"). Three banks
+ * run the length of their edge and join the heap on each corner; two
+ * stop half way and die into the heap at one end, so the cloud is
+ * weather on the die and not a frame round its sides.
+ */
+const BANKS: readonly { f: number; g: number; billows: readonly (readonly [number, number, number])[] }[] = [
+  // Up the edge between -X and +Z from the big cloud at its foot, and gone by the middle.
+  { f: XN, g: ZP, billows: [[-18, 9.5, 2], [-8, 6, -1.5], [-1, 3.6, 1]] },
+  // Along the top of +Z: a small cloud at the left, clear sky, and a big one to the right.
+  { f: YP, g: ZP, billows: [[-22, 7, -1.5], [-13.5, 4.2, 1.5], [0.5, 4.2, -1], [7.5, 8.2, 1.5], [16.5, 4.6, -1.5], [23.5, 8.5, 1]] },
+  // Along the top of +X from the corner the first fork leaves, and gone by the middle.
+  { f: YP, g: XP, billows: [[22, 8.6, 1.5], [12, 5.2, -1.5], [5, 3.4, 1]] },
+  // Along the bottom of -X, the one bank that runs the whole of its edge.
+  { f: YN, g: XN, billows: [[17, 9.5, 1.5], [7, 5.2, -1.5], [-1, 6.6, 1], [-9, 4, -1.5], [-16, 5.6, 1.5], [-23, 4.2, -1]] },
+  // Along the top of -Z from the corner the third fork dies in, and gone past the middle.
+  { f: YP, g: ZN, billows: [[20, 9.2, 1.5], [10, 5, -1.5], [3, 6.2, 1], [-4, 3.6, -1.5], [-9, 2.6, 1]] },
+];
 
 /**
  * The clouds. One is heaped on each of the eight corners of the die,
@@ -497,7 +563,7 @@ const BILLOWS: Billow[] = (() => {
   let seed = 0;
   // How big the cloud on each corner is: the ball on the corner itself,
   // how many more along the three edges that leave it, and how far they reach.
-  const SIZES = [[8.5, 3, 12], [6.5, 2, 9], [8, 3, 12], [10, 5, 15], [10.5, 5, 15], [6, 2, 8], [8.5, 4, 13], [9.5, 4, 14]];
+  const SIZES = [[9, 3, 12], [6, 2, 9], [7.5, 3, 11], [11.5, 5, 16], [12.5, 5, 16], [5.5, 2, 8], [9, 4, 13], [10.5, 4, 14]];
   for (let corner = 0; corner < 8; corner++) {
     const s = [corner & 1 ? 1 : -1, corner & 2 ? 1 : -1, corner & 4 ? 1 : -1];
     const [big, count, reach] = SIZES[corner];
@@ -507,7 +573,10 @@ const BILLOWS: Billow[] = (() => {
       const axis = (k + corner) % 3;
       const p = [s[0] * H, s[1] * H, s[2] * H];
       p[axis] -= s[axis] * (4 + hash(seed, 3) * (reach - 4));
-      out.push({ x: p[0], y: p[1], z: p[2], r: 4.6 + hash(seed, 7) * 3.6 });
+      // A corner with only two of these gets one big and one small: two
+      // alike, one either side of the corner, are a heart.
+      const uneven = count === 2 ? (k === 0 ? 1.3 : 0.7) : 1;
+      out.push({ x: p[0], y: p[1], z: p[2], r: (4.6 + hash(seed, 7) * 3.6) * uneven });
     }
     // And one or two wholly on a side, in the corner of it, clear of both its edges.
     const flat = 1 + (hash(corner, 905) < 0.5 ? 1 : 0);
@@ -519,21 +588,15 @@ const BILLOWS: Billow[] = (() => {
       out.push({ x: p[0], y: p[1], z: p[2], r });
     }
   }
-  // The banks along the edges no fork takes: uneven billows, each sitting
-  // well inside the one before it. A bank is ONE cloud with a scalloped
-  // edge; billows that only just touch are a string of beads (the first
-  // try, and on the die it read as a row of pebbles).
-  for (const [f, g] of [[XN, ZP], [YP, ZP], [YP, XP], [YN, XN], [YP, ZN]]) {
-    for (let c = -15 + hash(seed, 21) * 5; c < 16; seed++) {
-      const big = hash(seed, 13) * hash(seed, 13);
-      const r = 4.2 + big * 6.6;
-      const v = beside(f, g, c, (hash(seed, 12) - 0.5) * 2.4);
+  // The banks along the edges no fork takes. See BANKS.
+  for (const bank of BANKS) {
+    for (const [c, r, w] of bank.billows) {
+      const v = beside(bank.f, bank.g, c, w);
       out.push({ x: v.p[0], y: v.p[1], z: v.p[2], r });
-      c += r * (0.7 + hash(seed, 22) * 0.45);
     }
   }
   // The big ones underneath, the small ones in front of them.
-  return out.sort((a, b) => b.r - a.r);
+  return out.sort((a, b) => a.r - b.r);
 })();
 
 /** The billows near enough each side to matter to a point on it. */
@@ -568,8 +631,10 @@ const CLOUD: Cloud = { depth: 0, shadow: 0, toward: 0, own: 0, front: 0, facing:
  * with nothing in it, and whichever side lands on top is the one a
  * player looks at.
  */
-const CROWN_LIGHT = 0.45;
-const CROWN_TURN = 0.35;
+const CROWN_LIGHT = 0.12;
+const CROWN_TURN = 0.12;
+const SKY_LIGHT = 0.45;
+const INNER_LIGHT = 1.1;
 /** How widely a billow's lean toward the light is shared with its neighbours: smaller is wider. */
 const BLEND = 0.34;
 /** How far outside its own outline a billow still counts toward the light on its neighbours, in texels. */
@@ -593,7 +658,8 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
   // How squarely this part of the die faces the light. Taken from the
   // point's direction out of the die's middle, not from the side it is
   // on, so it turns smoothly round every edge and corner.
-  const facing = (px * LIGHT[0] + py * LIGHT[1] + pz * LIGHT[2]) / Math.hypot(px, py, pz);
+  const inv = 1 / Math.hypot(px, py, pz);
+  const facing = (px * LIGHT[0] + py * LIGHT[1] + pz * LIGHT[2]) * inv;
   for (const b of list) {
     const dx = px - b.x;
     const dy = py - b.y;
@@ -611,7 +677,8 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
     // The ball's own slope against the light, and the crown of it,
     // which catches the light where the die faces it.
     const crown = m > 0 ? Math.sqrt(b.r * b.r - d2) : 0;
-    const lean = (along + (CROWN_LIGHT + facing * CROWN_TURN) * crown) / b.r;
+    const inward = -(dx * px + dy * py + dz * pz) * inv;
+    const lean = (SKY_LIGHT * along + INNER_LIGHT * inward + (CROWN_LIGHT + facing * CROWN_TURN) * crown) / b.r;
     // The billow in front: each is laid over the ones before it, so
     // where two meet the join is the front one's own round edge.
     if (m > -1) {
@@ -664,8 +731,8 @@ export function makeThunderPainter(kit: PaintKit): (x: number, y: number) => Rgb
       // away from the light, pale in its body, brighter where it faces
       // the light, and each billow in it swelling a little on its own.
       const t = cloud.toward + cloud.own * 0.3 + murk * 0.1;
-      let c = mix(GREY_LOW, GREY_HIGH, smoothstep(-0.55, 0.05, t));
-      c = mix(c, GREY_LIT, smoothstep(0.05, 0.6, t));
+      let c = mix(GREY_LOW, GREY_HIGH, smoothstep(-0.1, 0.3, t));
+      c = mix(c, GREY_LIT, smoothstep(0.3, 0.75, t));
       // The lip along a cloud's edge. On the sides of the die that face
       // the light it is the bright rim of a cumulus. On the far sides
       // it is still there, as a rim of the paler grey and little more:
@@ -673,7 +740,7 @@ export function makeThunderPainter(kit: PaintKit): (x: number, y: number) => Rgb
       // on the far side of the die were grey lumps, but a WHITE line
       // round a cloud in shadow is a drawing of a cloud (three billows
       // of one became three bubbles at the size a die is on a phone).
-      const lit = smoothstep(-0.1, 0.3, t) * (FAR_LIP + (1 - FAR_LIP) * smoothstep(-0.3, 0.45, cloud.facing));
+      const lit = smoothstep(0.25, 0.7, t) * (FAR_LIP + (1 - FAR_LIP) * smoothstep(-0.3, 0.45, cloud.facing));
       const rim = smoothstep(2.6, 0.6, depth);
       c = mix(c, GREY_LIT, rim * (1 - lit) * LIP_SHADE);
       c = mix(c, LIP, rim * lit);
@@ -691,7 +758,7 @@ export function makeThunderPainter(kit: PaintKit): (x: number, y: number) => Rgb
     px = mix(px, calm, hidden * 0.85);
     // The lightning: an electric-blue sheath, which glows on the dark
     // sky and stands dark against a pale cloud, then the line itself.
-    const fork = d > FORK_KEEP - FORK_REACH ? thunderForkAt(P) : null;
+    const fork = d > FORK_KEEP - SHEATH ? thunderForkAt(P, SHEATH) : null;
     if (fork) {
       px = mix(px, FORK_HALO, Math.pow(forkGlow(fork), 0.6) * 0.72);
       px = mix(px, FORK_QUIET, forkLine(fork));
@@ -749,7 +816,7 @@ export function paintThunderCard(card: number[]): void {
     for (let x = 0; x < SIZE; x++) {
       const i = (y * SIZE + x) * 3;
       // This pixel's place on the front of the die, now the right way up.
-      const fork = thunderForkAt([x + 0.5 - H, H - (y + 0.5), H]);
+      const fork = thunderForkAt([x + 0.5 - H, H - (y + 0.5), H], SHEATH);
       if (fork) {
         into(i, FORK_LIT, forkGlow(fork) * 0.5);
         into(i, FORK_HOT, forkLine(fork));

@@ -505,6 +505,8 @@ export function butterflyRounds(): Round[] {
  * `leg` receives the stop it is at or has just left.
  */
 const LEG = { j: 0 };
+/** How far out from the line of its two flowers a butterfly swings in the middle of a flight. */
+const BOW = 0.32;
 export function butterflyAt(r: Round, i: number, t: number, out: THREE.Vector3): number {
   let tt = ((t + r.offset) % r.period + r.period) % r.period;
   const n = r.stops.length;
@@ -537,6 +539,15 @@ export function butterflyAt(r: Round, i: number, t: number, out: THREE.Vector3):
   let x = a[0] + dx * e + (-dz / len) * side;
   let z = a[2] + dz * e + (dx / len) * side;
   const y = a[1] + (b[1] - a[1]) * e + open * (0.3 + len * 0.05) + hop;
+  // The places on one side of the board lie almost in a line along it,
+  // and a straight flight from one to another goes through whoever is
+  // sitting between them. So every flight swings out, away from the
+  // board, and passes them on the outside.
+  const bow = BOW * open;
+  if (r.side === 'left') x -= bow;
+  else if (r.side === 'right') x += bow;
+  else if (r.side === 'far') z -= bow;
+  else z += bow;
   if (r.side === 'far') z = Math.min(z, KEEP.far);
   else if (r.side === 'near') z = Math.max(z, KEEP.near);
   else {

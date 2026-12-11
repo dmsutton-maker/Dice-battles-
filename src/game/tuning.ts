@@ -465,47 +465,123 @@ export const TUNING = {
   /**
    * The Thunder dice (diceThunder.ts, thunderGlow.ts), built 11 Dec 2026
    * for the season "Rumble & Rain": lightning that crackles along the
-   * forks painted on the shell while a die rolls, one flash on every
-   * fork where it lands, and a small grey cloud that puffs out round
-   * its foot. Looks only.
+   * forks painted on the shell while a die rolls, a small bolt that
+   * jumps off it at every strike, one flash on every fork where it
+   * lands, and a small grey cloud that puffs out round its foot. Looks
+   * only.
    */
   thunder: {
     particles: 200,
-    /** Strikes a second along each fork while a die rolls. */
-    strikesPerSecond: 3,
-    /** The share of a strike the light spends running from a fork's root to its tips. */
-    runShare: 0.2,
+    /** Beats a second for each fork: on each one it may be struck. */
+    strikesPerSecond: 2.5,
+    /** How late into its beat a strike may start, as a share of the beat: uneven gaps crackle, even ones tick. */
+    strikeJitter: 0.45,
+    /** How far each fork's beats are set apart from the next fork's, in beats. */
+    phaseSpread: 9.7,
+    /** Seconds the light takes to run from a fork's root to its tips. */
+    runSeconds: 0.05,
     /**
-     * How fast a struck fork fades: bigger is sooner. At 3.6 it is half
-     * gone a fifth of the way through a strike and all but gone by its
-     * end; at 6, the first try, it was lit for two frames and missed.
+     * A struck fork stays full for `strikeHold` seconds and then fades,
+     * at `fade` per second: at 12 it is all but gone a quarter of a
+     * second after the strike, so the die is dark again before the
+     * next one and each is SEEN. (The first build faded over a whole
+     * beat, the forks were never dark, and six pictures of a rolling
+     * die 0.08 s apart looked the same.)
      */
-    fade: 3.6,
-    /** How many of a rolling die's strikes fire, 0 to 1: the misses make it crackle rather than tick. */
-    rollChance: 0.85,
+    strikeHold: 0.07,
+    fade: 12,
+    /** How quickly the bead of light at the head of a strike dies, per second, and how bright it is. */
+    headFade: 40,
+    headGain: 0.6,
+    /** How fast a struck fork shimmers as it fades, in radians a second. */
+    shimmer: 38,
+    /** How many of a rolling die's beats are strikes, 0 to 1: the misses make it crackle rather than tick. */
+    rollChance: 0.62,
     /** The same for a die at rest, and how bright those strikes are: a rare, faint flicker. */
-    idleChance: 0.06,
-    idleGain: 0.45,
+    idleChance: 0.035,
+    idleGain: 0.4,
     /** Seconds for the crackle to come up when a die starts rolling, and to die away when it stops. */
     riseSeconds: 0.12,
     calmSeconds: 0.5,
-    /** How much light a strike adds round a fork, and how white it turns the fork itself. */
-    glowGain: 1.15,
-    coreGain: 0.95,
     /**
-     * The flash where a die lands: seconds to fade, how far it lifts the
-     * dark sky, and how much brighter it makes the cloud at its peak
-     * (0.9 is nearly twice as bright: the pale tops go white and the
-     * grey under them keeps its shape; at 1.5 the whole cloud went
-     * white and the die looked like a block of ice).
+     * What a strike does to the shell: how much electric-blue light it
+     * throws on the sky round its fork (out to FORK_REACH texels,
+     * paintThunder.ts), how much white-blue close beside the line, how
+     * much brighter it makes the cloud inside that light, and how white
+     * it turns the fork itself.
      */
-    flareSeconds: 0.65,
-    cloudLift: 0.05,
-    cloudFlash: 0.9,
-    /** Billows in the grey cloud round the foot of a die that lands: each a dark underside with a pale crown on it. */
-    puffCount: 16,
-    /** How big the biggest of those billows is when new, in world units (a die is 0.9 across). */
-    puffSize: 0.8,
+    bloomGain: 1.25,
+    nearGain: 1.1,
+    cloudStrike: 1.2,
+    coreGain: 0.97,
+    /**
+     * A struck fork is FATTER than the quiet line painted under it: its
+     * white heart takes in the nearest of its own light as well, from
+     * where that light is `coreFrom` strong to where it is `coreTo`
+     * (it is 1 on the middle of the line).
+     */
+    coreFrom: 0.38,
+    coreTo: 0.62,
+    /** The same for the landing flash, where every fork is alight at once: only a little fatter, so each stays a line. */
+    flashFrom: 0.6,
+    flashTo: 0.8,
+    /**
+     * The flash where a die lands: seconds to fade, how bright a second
+     * die coming down while it fades may bring it back up to (1 would
+     * be a second flash; this is the first one held a little longer),
+     * the glow it puts close round every fork, how far it lifts the
+     * dark sky, and how much brighter it makes the cloud at its peak.
+     * The SKY STAYS DARK through it: with the cloud at 0.9 and the
+     * forks' light spread wide, the die was a white cube for a third
+     * of a second, "a block of ice in fog".
+     */
+    flareSeconds: 0.6,
+    flareJoin: 0.55,
+    flashGlow: 0.8,
+    cloudLift: 0.02,
+    cloudFlash: 0.5,
+    /**
+     * How pale the paint has to be before the shader takes it for
+     * cloud, from "not at all" to "wholly": its brightness as the
+     * shader sees it (0 black, 1 white). The dark sky is under 0.06,
+     * the darker grey of the cloud 0.09 and its paler grey 0.2 and up.
+     * And the white-blue the landing flash adds to cloud besides
+     * brightening it, so its darkest grey lifts too.
+     */
+    cloudFrom: 0.05,
+    cloudTo: 0.2,
+    cloudWash: 0.04,
+    /**
+     * The bolt a rolling die throws each time one of its forks is
+     * struck: how long it is at its longest and how wide, in world
+     * units (a die is 0.9 across), how far it dips toward the floor
+     * for every unit it runs outward, and the seconds it lasts.
+     */
+    boltLength: 1.25,
+    boltWidth: 0.5,
+    boltDip: 0.32,
+    boltSeconds: 0.14,
+    /** Sparks where that bolt ends, and how big one is when new. */
+    sparks: 4,
+    sparkSize: 0.15,
+    /**
+     * The grey cloud round the foot of a die that lands: how many puffs
+     * it comes out in, the billows in each (a dark underside with a
+     * pale crown on it), and how big the biggest billow is when new, in
+     * world units. SMALL: the first one was a ring of sixteen balls
+     * twice as wide as the die.
+     */
+    puffClumps: 3,
+    puffBillows: 4,
+    puffSize: 0.58,
+    /**
+     * How far a billow's pale crown sits toward the light from the
+     * middle of its dark underside, in billow sizes. The crown is
+     * nearly as big as the underside, so the dark shows as a shadow
+     * down one side of the cloud and not as a ring round every billow
+     * (which made each one a pebble).
+     */
+    crownLean: 0.13,
     /** Small billows of the same cloud left drifting where a die goes under. */
     sinkPuffs: 7,
   },
@@ -522,10 +598,25 @@ export const TUNING = {
     dustRate: 170,
     /** The speed, in world units a second, at which a die sheds its full share of dust; slower, less. */
     dustFullSpeed: 2.5,
+    /**
+     * A die with its middle this near to where it lies at rest sheds only
+     * from round its flanks, low, so that dust is never above its top. A
+     * die tumbling along the floor on an edge or a corner rides up to
+     * 0.33 high, so this is a little more.
+     */
+    dustSkirt: 0.4,
+    /** Seconds for dust to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    dustClear: 0.07,
+    /** How long the dust of a die that has all but stopped lasts, as a share of a fast die's: the shimmer is gone when the roll is read. */
+    dustSlowLife: 0.45,
     /** Grains in the puff of dust round a die where it lands. */
     puffCount: 22,
     /** Butterflies that lift off each die where it lands. */
     flyers: 2,
+    /** Seconds between one butterfly leaving a die and the next: they go one after the other. */
+    flyerBeat: 0.3,
+    /** How far a butterfly keeps from every other one in the air as it picks its way, in world units (a butterfly is 0.57 across). */
+    flyerApart: 1.0,
     /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). Its wings span nearly twice that. */
     wing: 0.3,
     /** Seconds a butterfly flies before it has faded away. */

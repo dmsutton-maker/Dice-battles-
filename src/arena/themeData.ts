@@ -82,6 +82,7 @@ export type PropKind =
   | 'borderBed' | 'hangingBasket' | 'wateringCan' | 'orchid' // butterfly house (Wind & Wings)
   | 'ropeCoil' | 'creels' | 'buoy' | 'seaGrass' | 'seaRock' // lighthouse point (Rumble & Rain)
   | 'falls' | 'giantFern' | 'bigLeaf' | 'mushroomLog' | 'vinePost' // rainforest falls (Rumble & Rain)
+  | 'bambooClump' | 'riverStones' | 'footbridge' // panda grove (Bamboo & Blossom)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -152,6 +153,7 @@ export type ArenaStructure =
   | 'ironGlass' // butterfly house: white-painted iron glazing bars and glass panes, a little glazed roof along the top
   | 'whitewash' // lighthouse point: whitewashed stone under a navy coping, a rope lying along it through iron cleats
   | 'mossLogs' // rainforest falls: big fallen logs laid end to end, moss along their tops, bracket fungus and ferns
+  | 'bambooFence' // panda grove: a fence of green bamboo poles under a lashed top rail, tied with dark rope at every post
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -212,6 +214,7 @@ export type ThemedArenaId =
   | 'butterflyhouse'
   | 'lighthouse'
   | 'rainforest'
+  | 'pandagrove'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1602,31 +1605,47 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       11 Dec 2026; docs/seasons-3-to-8.md). A paved clearing at the foot
       of a waterfall, in the rain: mossy flagstones for the board, walls
       of big fallen logs with moss along their tops, a tree stump under
-      giant leaves on each far corner, a cage of living vines for the
-      jail, a plunge pool and a mossy log (rainforestLife.tsx has the
-      rain, the frogs, the toucan, the butterflies and the mist).
+      giant leaves on each far corner, a bower of living vines for the
+      jail, a plunge pool with a little fall of its own and a mossy log.
+      The waterfall comes down in two leaps beyond the far left corner
+      into a basin beside the jail, and the water runs on as a lily pond
+      behind the jail and away to the right. It rains, eases off and
+      rains again; a toucan hops along a bough over the right strip, tree
+      frogs hop between the lily pads, butterflies sit the rain out under
+      the big leaves and fly when it eases, and mist lies on the water
+      (rainforestLife.tsx).
+
+      Nothing walks round this board, so the strips are not a lane; but
+      what stands in them still stands against the wall, at x ±3.0 to
+      ±3.1, so that the rain has somewhere to land and the board is not
+      crowded. The ground is a deeper green than the paving, so the tray
+      reads as the lightest thing in the clearing.
     */
     structure: 'mossLogs',
-    meadow: '#5c9660', hill: '#4a8052', mountain: '#6f9a80', cloud: '#dfeee4',
+    meadow: '#508c58', hill: '#417849', mountain: '#6f9a80', cloud: '#dfeee4',
     floor: { a: '#7a8a5a', b: '#6b7a4e' },
-    wall: { color: '#6a5238', cap: '#86a94f' },
-    tower: { body: '#7a5c3e', roof: '#4f9a4a' },
+    wall: { color: '#7a5e40', cap: '#86a94f' },
+    tower: { body: '#8a6c4a', roof: '#3f8f46' },
     jail: { platform: '#7d8468', bars: '#5f6f3a' },
     retreat: { padA: '#dfe6cf', padB: '#cbd6b6', post: '#6b5238', canopy: '#c9b46a', pool: '#4fa6a0' },
     sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
     props: [
-      { kind: 'bigLeaf', x: -3.05, z: -3.4, scale: 0.9 },
-      { kind: 'mushroomLog', x: -3.08, z: -0.9, scale: 0.9 },
-      { kind: 'giantFern', x: -3.05, z: 1.5, scale: 0.9 },
-      { kind: 'vinePost', x: -3.1, z: 3.5, scale: 0.85 },
-      { kind: 'giantFern', x: 3.05, z: -4.2, scale: 1.0 },
-      { kind: 'vinePost', x: 3.1, z: -1.9, scale: 0.9 },
-      { kind: 'bigLeaf', x: 3.05, z: 0.7, scale: 0.85 },
-      { kind: 'mushroomLog', x: 3.08, z: 3.0, scale: 0.85 },
-      { kind: 'falls', x: -3.5, z: -8.0, scale: 1.0 },
-      { kind: 'giantFern', x: 0.6, z: -8.9, scale: 1.0 },
-      { kind: 'bigLeaf', x: 2.7, z: -8.8, scale: 1.0 },
-      { kind: 'giantFern', x: 3.95, z: -9.15, scale: 1.1 },
+      // Set out by eye. The waterfall stands beyond the far left corner
+      // (rainforestPlace.ts has it, and the pond it feeds); nothing on one
+      // side of the board is level with its like on the other.
+      { kind: 'bigLeaf', x: -3.06, z: -3.3, scale: 1.0 },
+      { kind: 'mushroomLog', x: -3.1, z: -0.75, scale: 0.95 },
+      { kind: 'giantFern', x: -3.04, z: 1.45, scale: 0.95 },
+      { kind: 'vinePost', x: -3.08, z: 3.45, scale: 0.85 },
+      { kind: 'giantFern', x: 3.03, z: -3.2, scale: 0.8 },
+      { kind: 'bigLeaf', x: 3.06, z: 0.45, scale: 0.95 },
+      { kind: 'mushroomLog', x: 3.1, z: 2.15, scale: 0.9 },
+      { kind: 'vinePost', x: 3.08, z: 3.95, scale: 0.8 },
+      { kind: 'falls', x: -3.1, z: -7.5, scale: 0.92 },
+      { kind: 'giantFern', x: -0.9, z: -9.0, scale: 1.1 },
+      { kind: 'bigLeaf', x: 1.15, z: -8.95, scale: 1.1 },
+      { kind: 'giantFern', x: 2.7, z: -8.85, scale: 0.9 },
+      { kind: 'bigLeaf', x: 3.95, z: -9.15, scale: 1.0 },
     ],
     look: look(
       { kind: 'mossyLog', color: '#6f9a48', roughness: 0.95, metalness: 0 },
@@ -1639,6 +1658,66 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       hemisphere: { sky: '#e9f7e4', ground: '#6f8060', intensity: 1.05 },
       key: { position: [4, 12, 6], intensity: 2.1, color: '#fff3d4' },
       fill: { position: [-6, 8, -4], intensity: 0.8, color: '#cfe8d6' },
+    },
+  },
+
+  pandagrove: {
+    /*
+      Panda Grove, Season 6 of the pass, Bamboo & Blossom (April 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A clearing in a bamboo
+      forest on a misty morning: a court of raked gravel that a panda has
+      walked across, a fence of green bamboo tied with dark rope, a
+      thatched watchtower on each far corner, a bamboo cage for the jail,
+      a stream and a pile of swept leaves, and two pandas sitting in the
+      strips munching bamboo while a cub tumbles from one to the other
+      (pandaLife.tsx).
+
+      The strips beside the walls hold the bamboo, the stones and the
+      lanterns at x ±3.0 to ±3.1; the pandas sit outside them and the
+      cub's path runs round the far end, over the little bridge.
+    */
+    structure: 'bambooFence',
+    meadow: '#8fb57c', hill: '#7aa56a', mountain: '#9fc4ac', cloud: '#eef6f0',
+    floor: { a: '#d8d0b8', b: '#c8c0a8' },
+    wall: { color: '#6f8448', cap: '#c9b877' },
+    tower: { body: '#a8b86a', roof: '#c9a85a' },
+    jail: { platform: '#8f9a84', bars: '#9ab060' },
+    retreat: { padA: '#ece6d2', padB: '#dcd4bc', post: '#7d6a4a', canopy: '#5f7f6a', pool: '#6fb3a8' },
+    sky: { sun: { color: '#fff8e0', size: 1.2 }, stars: false, body: null },
+    props: [
+      // Set out by eye: nothing on one side of the board is level with
+      // its like on the other. The pandas sit at z -0.85 on the left and
+      // -3.0 on the right, the rake leans on the right-hand wall at z 3.5,
+      // and the cub's path runs outside all of it (pandaPlace.ts, which
+      // also says where the bridge is: tests/pandagrove.test.ts holds
+      // the two to each other).
+      { kind: 'bambooClump', x: -3.05, z: -4.0, scale: 1.0 },
+      { kind: 'riverStones', x: -3.06, z: -2.65, scale: 0.8 },
+      { kind: 'stoneLantern', x: -3.04, z: 1.15, scale: 0.85 },
+      { kind: 'bambooClump', x: -3.06, z: 3.25, scale: 0.85 },
+      { kind: 'stoneLantern', x: 3.05, z: -4.0, scale: 0.8 },
+      { kind: 'bambooClump', x: 3.04, z: -1.3, scale: 0.95 },
+      { kind: 'riverStones', x: 3.07, z: 0.4, scale: 0.95 },
+      { kind: 'bambooClump', x: 3.05, z: 1.9, scale: 0.8 },
+      { kind: 'footbridge', x: 3.1, z: -7.5, scale: 1.0 },
+      { kind: 'bambooClump', x: -2.5, z: -9.15, scale: 1.1 },
+      { kind: 'bambooClump', x: 0.4, z: -9.25, scale: 0.95 },
+      { kind: 'riverStones', x: 2.6, z: -9.05, scale: 1.0 },
+      { kind: 'bambooClump', x: -3.95, z: -9.1, scale: 1.05 },
+      { kind: 'bambooClump', x: -4.12, z: -6.85, scale: 0.9 },
+      { kind: 'bambooClump', x: 4.22, z: -5.9, scale: 0.8 },
+    ],
+    look: look(
+      { kind: 'bambooLeaves', color: '#a9b06a', roughness: 0.9, metalness: 0 },
+      { kind: 'brook', water: true, depths: '#1f4a44', surface: '#62b3a6', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#f0faf4', border: { kind: 'stone', color: '#8f948c' } },
+      'stream', 'leaf pile', 'Splash! A die fell in the stream!',
+    ),
+    // Soft misty morning light: a pale green-white sky all round, a gentle warm sun.
+    lighting: {
+      hemisphere: { sky: '#f0faf2', ground: '#9aa88a', intensity: 1.1 },
+      key: { position: [4, 12, 6], intensity: 1.95, color: '#fff6e0' },
+      fill: { position: [-6, 8, -4], intensity: 0.9, color: '#d8eee0' },
     },
   },
 };
@@ -1714,4 +1793,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Season 3 of the pass, Rumble & Rain (built 11 Dec 2026): won on the pass only.
   lighthouse: { name: 'Lighthouse Point', short: 'Lighthouse', skyColor: '#4a5a6e', pass: true },
   rainforest: { name: 'Rainforest Falls', short: 'Rainforest', skyColor: '#7ea88a', pass: true },
+  // Season 6 of the pass, Bamboo & Blossom (April 2027; built 11 Dec 2026): won on the pass only.
+  pandagrove: { name: 'Panda Grove', short: 'Pandas', skyColor: '#cfe8d8', pass: true },
 };

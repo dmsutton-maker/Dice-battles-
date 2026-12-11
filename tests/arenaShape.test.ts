@@ -1361,14 +1361,16 @@ suite('arenas · the floor is not cut in half', () => {
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
       // Lighthouse Point, pinned 11 Dec 2026 after it was looked at in the arena preview: weathered pier planks with a worn compass rose, wind-combed turf outside.
       whitewash: [1994359646, 1873237673],
-      // Rainforest Falls: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
-      mossLogs: [2023783492, 1750722406],
+      // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; moss and leaf litter with standing rain outside.
+      mossLogs: [1457481647, 847181072],
       // Butterfly House (Wind & Wings), pinned 11 Dec 2026 after it was
       // looked at in the arena preview: eight-sided terracotta tiles with
       // pale squares at their corners, three oblongs of roof light lying
       // on them, green in the joints at the edges; low planting with
       // daisies outside.
       ironGlass: [4217190879, 4143615506],
+      // Panda Grove: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
+      bambooFence: [1670977126, 1413043954],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];
