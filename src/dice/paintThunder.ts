@@ -99,7 +99,7 @@ const GREY_HIGH = rgb('#6f7a9c');
 const GREY_LIT = rgb('#a3aecb');
 const LIP = rgb('#c9d3e8');
 /** A fork at rest, the electric blue round it, and a fork alight (the plan's white-blue) with its white heart. */
-const FORK_QUIET = rgb('#c2d3f7');
+const FORK_QUIET = rgb('#aec0ee');
 const FORK_HALO = rgb('#5a72b4');
 const FORK_LIT = rgb('#d8e8ff');
 const FORK_HOT = rgb('#f2f7ff');
@@ -457,6 +457,10 @@ const LIGHT: V3 = (() => {
 const SHADOW_THROW = 3.2;
 /** How soft a cloud's edge is, in texels. */
 const SOFT = 2.4;
+/** How much of the pale lip a cloud keeps on the side away from the light, 0 to 1. */
+const LIP_SHADE = 0.4;
+/** How strong the lip is on a billow that stands in front of another, inside a cloud, 0 to 1. */
+const INNER_LIP = 0.55;
 
 /** One billow of a cloud: a ball sitting on the die. */
 interface Billow {
@@ -508,13 +512,17 @@ const BILLOWS: Billow[] = (() => {
       out.push({ x: p[0], y: p[1], z: p[2], r });
     }
   }
-  // The banks along the edges no fork takes: uneven billows, never a string of beads.
+  // The banks along the edges no fork takes: uneven billows, each sitting
+  // well inside the one before it. A bank is ONE cloud with a scalloped
+  // edge; billows that only just touch are a string of beads (the first
+  // try, and on the die it read as a row of pebbles).
   for (const [f, g] of [[XN, ZP], [YP, ZP], [YP, XP], [YN, XN], [YP, ZN]]) {
-    for (let c = -13 + hash(seed, 21) * 6; c < 14; seed++) {
+    for (let c = -15 + hash(seed, 21) * 5; c < 16; seed++) {
       const big = hash(seed, 13) * hash(seed, 13);
-      const v = beside(f, g, c, (hash(seed, 12) - 0.5) * 2);
-      out.push({ x: v.p[0], y: v.p[1], z: v.p[2], r: 4.4 + big * 5.4 });
-      c += 5 + big * 6 + hash(seed, 22) * 3;
+      const r = 4.2 + big * 6.6;
+      const v = beside(f, g, c, (hash(seed, 12) - 0.5) * 2.4);
+      out.push({ x: v.p[0], y: v.p[1], z: v.p[2], r });
+      c += r * (0.7 + hash(seed, 22) * 0.45);
     }
   }
   // The big ones underneath, the small ones in front of them.
@@ -539,8 +547,10 @@ interface Cloud {
   toward: number;
   /** The same for the one billow in front, alone. */
   own: number;
+  /** Texels inside that one billow's own round edge. */
+  front: number;
 }
-const CLOUD: Cloud = { depth: 0, shadow: 0, toward: 0, own: 0 };
+const CLOUD: Cloud = { depth: 0, shadow: 0, toward: 0, own: 0, front: 0 };
 /** How widely a billow's lean toward the light is shared with its neighbours: smaller is wider. */
 const BLEND = 0.34;
 /** How far outside its own outline a billow still counts toward the light on its neighbours, in texels. */
@@ -558,6 +568,7 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
   let depth = -99;
   let shadow = -99;
   let own = 0;
+  let front = 0;
   let sum = 0;
   let toward = 0;
   // How squarely this part of the die faces the light. Taken from the
@@ -584,7 +595,11 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
     const lean = (along + facing * crown * 0.8) / b.r;
     // The billow in front: each is laid over the ones before it, so
     // where two meet the join is the front one's own round edge.
-    if (m > -1) own += (lean - own) * smoothstep(-1, 1, m);
+    if (m > -1) {
+      const over = smoothstep(-1, 1, m);
+      own += (lean - own) * over;
+      front += (m - front) * over;
+    }
     const e = Math.exp(BLEND * m);
     sum += e;
     toward += e * lean;
@@ -593,6 +608,7 @@ function cloudAt(list: readonly Billow[], px: number, py: number, pz: number): C
   CLOUD.shadow = shadow;
   CLOUD.toward = sum > 0 ? toward / sum : 0;
   CLOUD.own = own;
+  CLOUD.front = front;
   return CLOUD;
 }
 
@@ -630,8 +646,16 @@ export function makeThunderPainter(kit: PaintKit): (x: number, y: number) => Rgb
       const t = cloud.toward + cloud.own * 0.3 + murk * 0.1;
       let c = mix(GREY_LOW, GREY_HIGH, smoothstep(-0.55, 0.05, t));
       c = mix(c, GREY_LIT, smoothstep(0.05, 0.6, t));
-      // The bright lip where a cloud's edge faces the light.
-      c = mix(c, LIP, smoothstep(2.6, 0.6, depth) * smoothstep(-0.1, 0.3, t));
+      // The pale lip along a cloud's edge: bright where it faces the
+      // light, and still there, fainter, where it does not. A scalloped
+      // pale edge is what says CLOUD; without it the banks on the far
+      // side of the die were grey lumps.
+      c = mix(c, LIP, smoothstep(2.6, 0.6, depth) * (LIP_SHADE + (1 - LIP_SHADE) * smoothstep(-0.1, 0.3, t)));
+      // And INSIDE the cloud, the same lip, fainter, on the round edge of
+      // each billow that stands in front of another: the heaped look of
+      // a thundercloud. Without it a bank is a grey sausage with a pale
+      // outline; with it, it is billows piled on billows.
+      c = mix(c, LIP, smoothstep(2.4, 0.5, cloud.front) * smoothstep(2, 4, depth) * smoothstep(-0.05, 0.4, cloud.own) * INNER_LIP);
       // A SOFT edge, wider where it faces away from the light: cloud is
       // vapour, and a hard line round it turns it to stone.
       const soft = SOFT * (1 - 0.45 * smoothstep(-0.2, 0.4, t));

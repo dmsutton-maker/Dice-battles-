@@ -475,8 +475,12 @@ export const TUNING = {
     strikesPerSecond: 2.6,
     /** The share of a strike the light spends running from a fork's root to its tips. */
     runShare: 0.2,
-    /** How fast a struck fork fades: bigger is sooner (6 is all but gone by half a strike). */
-    fade: 6,
+    /**
+     * How fast a struck fork fades: bigger is sooner. At 3.6 it is half
+     * gone a fifth of the way through a strike and all but gone by its
+     * end; at 6, the first try, it was lit for two frames and missed.
+     */
+    fade: 3.6,
     /** How many of a rolling die's strikes fire, 0 to 1: the misses make it crackle rather than tick. */
     rollChance: 0.8,
     /** The same for a die at rest, and how bright those strikes are: a rare, faint flicker. */
@@ -486,15 +490,17 @@ export const TUNING = {
     riseSeconds: 0.12,
     calmSeconds: 0.5,
     /** How much light a strike adds round a fork, and how white it turns the fork itself. */
-    glowGain: 0.5,
-    coreGain: 0.9,
-    /** The flash where a die lands: seconds to fade, and how far it lifts the whole cloud. */
-    flareSeconds: 0.6,
-    cloudLift: 0.035,
-    /** Dark puffs in the grey cloud round the foot of a die that lands, and pale ones riding on them. */
-    puffCount: 26,
-    puffLit: 10,
-    /** Puffs of cloud left on the water when a die goes under. */
+    glowGain: 1.15,
+    coreGain: 0.95,
+    /** The flash where a die lands: seconds to fade, how far it lifts the dark sky, and how white it turns the cloud. */
+    flareSeconds: 0.65,
+    cloudLift: 0.05,
+    cloudFlash: 0.55,
+    /** Billows in the grey cloud round the foot of a die that lands: each a dark underside with a pale crown on it. */
+    puffCount: 16,
+    /** How big the biggest of those billows is when new, in world units (a die is 0.9 across). */
+    puffSize: 0.8,
+    /** Small billows of the same cloud left drifting where a die goes under. */
     sinkPuffs: 7,
   },
   /**
@@ -507,17 +513,17 @@ export const TUNING = {
   butterfly: {
     particles: 440,
     /** Grains of wing dust a second off a tumbling die. */
-    dustRate: 150,
+    dustRate: 170,
     /** The speed, in world units a second, at which a die sheds its full share of dust; slower, less. */
     dustFullSpeed: 2.5,
     /** Grains in the puff of dust round a die where it lands. */
     puffCount: 22,
     /** Butterflies that lift off each die where it lands. */
     flyers: 2,
-    /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). */
-    wing: 0.33,
+    /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). Its wings span nearly twice that. */
+    wing: 0.3,
     /** Seconds a butterfly flies before it has faded away. */
-    flightSeconds: 2.1,
+    flightSeconds: 1.8,
     /** How fast it leaves the die, in world units a second. */
     flightSpeed: 1.25,
     /** How high it climbs above where it left, in world units. */

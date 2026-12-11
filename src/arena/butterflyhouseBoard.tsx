@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TUNING } from '../game/tuning';
 import { JAIL_SLOTS, RETREAT_POST_XS, RETREAT_POST_Z } from '../game/stations';
 import { Instanced, Placement } from './Instanced';
@@ -17,10 +18,80 @@ import type { ArenaTheme } from './themeData';
   round posy beside a white crook, a watering can is a circle with a long
   spout and a rose on the end of it.
 
-  Each prop is a handful of draw calls: what repeats inside it (bricks,
+  Each prop is two or three draw calls: what repeats inside it (bricks,
   leaves, flowers) is one instanced mesh, placed from a hash of the
-  prop's seed, never Math.random, so the board is the same every round.
+  prop's seed, never Math.random, so the board is the same every round,
+  and everything else in it (a pot, a post, a crook, a spout) is fused
+  into one geometry with its colours painted on the vertices. Thirteen
+  props, a fountain, a bench and a gardener would otherwise be about two
+  hundred small draws, and a split screen draws the board twice.
 */
+
+export type V3 = [number, number, number];
+
+/** One solid piece of something that stands still: a shape, where it goes and its colour. */
+export interface Part {
+  g: THREE.BufferGeometry;
+  p?: V3;
+  r?: V3;
+  s?: V3 | number;
+  c: string;
+}
+
+/**
+ * Bakes a list of parts into ONE geometry with a colour on every vertex,
+ * for a material with `vertexColors`. `at` and `turn` then place the
+ * whole thing, the way a group round the parts would. The parts' own
+ * geometries are used up and freed here; whoever calls this frees what
+ * it returns (useFused does).
+ */
+export function fuse(parts: Part[], at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0]): THREE.BufferGeometry {
+  const color = new THREE.Color();
+  const euler = new THREE.Euler();
+  const quat = new THREE.Quaternion();
+  const matrix = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  const baked = parts.map(({ g, p, r, s, c }) => {
+    pos.set(...(p ?? [0, 0, 0]));
+    quat.setFromEuler(euler.set(...(r ?? [0, 0, 0])));
+    if (typeof s === 'number') scale.setScalar(s);
+    else scale.set(...(s ?? [1, 1, 1]));
+    g.applyMatrix4(matrix.compose(pos, quat, scale));
+    color.set(c);
+    const hue = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < hue.length; i += 3) color.toArray(hue, i);
+    g.setAttribute('color', new THREE.BufferAttribute(hue, 3));
+    return g;
+  });
+  const out = mergeGeometries(baked, false);
+  for (const g of baked) g.dispose();
+  quat.setFromEuler(euler.set(...turn));
+  out.applyMatrix4(matrix.compose(pos.set(...at), quat, scale.setScalar(1)));
+  return out;
+}
+
+/** Several fused geometries as one; the pieces are freed. */
+export function fuseAll(pieces: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const out = mergeGeometries(pieces, false);
+  for (const g of pieces) g.dispose();
+  return out;
+}
+
+/** A geometry built by hand for as long as its component is mounted, and freed with it. */
+export function useFused(build: () => THREE.BufferGeometry, deps: React.DependencyList): THREE.BufferGeometry {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const geo = useMemo(build, deps);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return geo;
+}
+
+/** The four shapes nearly everything here is made of. */
+export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+export const cyl = (top: number, bottom: number, h: number, n: number, arc = Math.PI * 2, from = 0) =>
+  new THREE.CylinderGeometry(top, bottom, h, n, 1, false, from, arc);
+export const ball = (r: number, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
+export const hoop = (r: number, tube: number, n: number, arc = Math.PI * 2) => new THREE.TorusGeometry(r, tube, 5, n, arc);
 
 const IRON = '#f4f6f2';
 const CLAY = ['#b8623c', '#c26f45', '#a85a36'];
@@ -244,36 +315,32 @@ export function HangingBasket({ color = '#e88aa8' }: { color?: string }) {
     }
     return items;
   }, [color]);
+  const iron = useFused(() => {
+    const parts: Part[] = [
+      { g: cyl(0.1, 0.12, 0.03, 12), p: [0, 0.015, 0], c: IRON },
+      { g: cyl(0.02, 0.026, 1.45, 8), p: [0, 0.74, 0], c: IRON },
+      // The crook: half a hoop from the post over to the basket, and its curl.
+      { g: hoop(BASKET_REACH / 2, 0.018, 14, Math.PI), p: [0, 1.46, BASKET_REACH / 2], r: [0, Math.PI / 2, 0], c: IRON },
+      { g: hoop(0.04, 0.014, 10, Math.PI * 1.5), p: [0, 1.42, BASKET_REACH + 0.04], r: [0, Math.PI / 2, 0], c: IRON },
+      // The basket itself, of brown fibre.
+      { g: new THREE.SphereGeometry(0.19, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), p: [0, 1.2, BASKET_REACH], c: '#8a6d48' },
+    ];
+    // Three wires from the crook down to the rim.
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.094 + 0.5;
+      parts.push({
+        g: cyl(0.006, 0.006, 0.3, 4),
+        p: [Math.cos(a) * 0.085, 1.325, BASKET_REACH - Math.sin(a) * 0.085],
+        r: [0, a, 0.6],
+        c: IRON,
+      });
+    }
+    return fuse(parts);
+  }, []);
   return (
     <group>
-      <mesh position={[0, 0.015, 0]}>
-        <cylinderGeometry args={[0.1, 0.12, 0.03, 12]} />
-        <meshStandardMaterial color={IRON} roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 0.74, 0]}>
-        <cylinderGeometry args={[0.02, 0.026, 1.45, 8]} />
-        <meshStandardMaterial color={IRON} roughness={0.55} />
-      </mesh>
-      {/* The crook: half a hoop from the post over to the basket, and its curl. */}
-      <mesh position={[0, 1.46, BASKET_REACH / 2]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[BASKET_REACH / 2, 0.018, 6, 14, Math.PI]} />
-        <meshStandardMaterial color={IRON} roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 1.42, BASKET_REACH + 0.04]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.04, 0.014, 5, 10, Math.PI * 1.5]} />
-        <meshStandardMaterial color={IRON} roughness={0.55} />
-      </mesh>
-      {[0, 1, 2].map((k) => (
-        <group key={k} position={[0, 1.2, BASKET_REACH]} rotation={[0, k * 2.094 + 0.5, 0]}>
-          <mesh position={[0.085, 0.125, 0]} rotation={[0, 0, 0.6]}>
-            <cylinderGeometry args={[0.006, 0.006, 0.3, 4]} />
-            <meshStandardMaterial color={IRON} roughness={0.55} />
-          </mesh>
-        </group>
-      ))}
-      <mesh position={[0, 1.2, BASKET_REACH]}>
-        <sphereGeometry args={[0.19, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-        <meshStandardMaterial color="#8a6d48" roughness={1} />
+      <mesh geometry={iron}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.6} />
       </mesh>
       <Instanced items={flowers}>
         <sphereGeometry args={[1, 8, 6]} />
@@ -294,55 +361,35 @@ const ZINC = '#a9b8b4';
  * over the top and a grip down the back.
  */
 export function WateringCan() {
-  const SPOUT = 0.92;
+  const can = useFused(() => {
+    const SPOUT = 0.92;
+    const DARK = '#8fa09c';
+    const along = (d: number): V3 => [0, 0.25 + Math.cos(SPOUT) * d, 0.4 + Math.sin(SPOUT) * d];
+    return fuse(
+      [
+        { g: cyl(0.19, 0.2, 0.36, 16), p: [0, 0.18, 0], c: ZINC },
+        { g: cyl(0.207, 0.207, 0.03, 16), p: [0, 0.02, 0], c: DARK },
+        { g: cyl(0.207, 0.207, 0.03, 16), p: [0, 0.345, 0], c: DARK },
+        // The water inside, and the cover over the front half of the top.
+        { g: cyl(0.18, 0.18, 0.02, 16), p: [0, 0.33, 0], c: '#3f7078' },
+        { g: cyl(0.195, 0.195, 0.014, 14, Math.PI), p: [0, 0.365, 0], r: [0, -Math.PI / 2, 0], c: '#bccac6' },
+        // The spout, rising toward +z, the rose on the end of it, and its brace.
+        { g: cyl(0.028, 0.045, 0.56, 8), p: [0, 0.25, 0.4], r: [SPOUT, 0, 0], c: ZINC },
+        { g: cyl(0.095, 0.03, 0.08, 12), p: along(0.31), r: [SPOUT, 0, 0], c: DARK },
+        { g: cyl(0.088, 0.088, 0.012, 12), p: along(0.355), r: [SPOUT, 0, 0], c: '#d5dfdc' },
+        { g: cyl(0.008, 0.008, 0.24, 4), p: [0, 0.3, 0.3], r: [Math.PI / 2 - 0.25, 0, 0], c: DARK },
+        // The hoop over the top and the grip down the back.
+        { g: hoop(0.15, 0.016, 14, Math.PI), p: [0, 0.36, 0], r: [0, Math.PI / 2, 0], c: DARK },
+        { g: hoop(0.11, 0.015, 12, Math.PI), p: [0, 0.2, -0.19], r: [0, -Math.PI / 2, Math.PI / 2], c: DARK },
+      ],
+      [0, 0, 0],
+      [0, 0.16, 0],
+    );
+  }, []);
   return (
-    <group rotation={[0, 0.16, 0]}>
-      <mesh position={[0, 0.18, 0]}>
-        <cylinderGeometry args={[0.19, 0.2, 0.36, 16]} />
-        <meshStandardMaterial color={ZINC} roughness={0.45} metalness={0.45} />
-      </mesh>
-      {[0.02, 0.345].map((y) => (
-        <mesh key={y} position={[0, y, 0]}>
-          <cylinderGeometry args={[0.207, 0.207, 0.03, 16]} />
-          <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.33, 0]}>
-        <cylinderGeometry args={[0.18, 0.18, 0.02, 16]} />
-        <meshStandardMaterial color="#3f7078" roughness={0.15} />
-      </mesh>
-      {/* The cover over the front half of the top. */}
-      <mesh position={[0, 0.365, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <cylinderGeometry args={[0.195, 0.195, 0.014, 14, 1, false, 0, Math.PI]} />
-        <meshStandardMaterial color="#bccac6" roughness={0.4} metalness={0.45} />
-      </mesh>
-      {/* The spout, rising toward +z, and the rose on the end of it. */}
-      <mesh position={[0, 0.25, 0.4]} rotation={[SPOUT, 0, 0]}>
-        <cylinderGeometry args={[0.028, 0.045, 0.56, 8]} />
-        <meshStandardMaterial color={ZINC} roughness={0.45} metalness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.25 + Math.cos(SPOUT) * 0.31, 0.4 + Math.sin(SPOUT) * 0.31]} rotation={[SPOUT, 0, 0]}>
-        <cylinderGeometry args={[0.095, 0.03, 0.08, 12]} />
-        <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.25 + Math.cos(SPOUT) * 0.355, 0.4 + Math.sin(SPOUT) * 0.355]} rotation={[SPOUT, 0, 0]}>
-        <cylinderGeometry args={[0.088, 0.088, 0.012, 12]} />
-        <meshStandardMaterial color="#d5dfdc" roughness={0.35} metalness={0.4} />
-      </mesh>
-      <mesh position={[0, 0.3, 0.3]} rotation={[Math.PI / 2 - 0.25, 0, 0]}>
-        <cylinderGeometry args={[0.008, 0.008, 0.24, 4]} />
-        <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-      </mesh>
-      {/* The hoop over the top and the grip down the back. */}
-      <mesh position={[0, 0.36, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.15, 0.016, 6, 14, Math.PI]} />
-        <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.2, -0.19]} rotation={[0, -Math.PI / 2, Math.PI / 2]}>
-        <torusGeometry args={[0.11, 0.015, 6, 12, Math.PI]} />
-        <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-      </mesh>
-    </group>
+    <mesh geometry={can}>
+      <meshStandardMaterial color="#ffffff" vertexColors roughness={0.45} metalness={0.45} />
+    </mesh>
   );
 }
 
@@ -387,32 +434,23 @@ export function Orchid({ color = '#fbeef5' }: { color?: string }) {
     }
     return { leaves, petals };
   }, [color]);
+  const pot = useFused(
+    () =>
+      fuse([
+        { g: cyl(0.17, 0.12, 0.24, 12), p: [0, 0.12, 0], c: CLAY[0] },
+        { g: cyl(0.185, 0.18, 0.045, 12), p: [0, 0.25, 0], c: CLAY[1] },
+        { g: cyl(0.155, 0.155, 0.012, 12), p: [0, 0.268, 0], c: '#6b5a44' },
+        // The cane, and the stem tied to it and arching over.
+        { g: cyl(0.01, 0.01, 0.46, 5), p: [-0.02, 0.48, 0], c: '#c9b07a' },
+        { g: cyl(0.012, 0.012, 0.25, 5), p: [0, 0.395, 0], c: GREEN[2] },
+        { g: hoop(0.2, 0.011, 14, Math.PI), p: [0.2, 0.52, 0], c: GREEN[2] },
+      ]),
+    [],
+  );
   return (
     <group>
-      <mesh position={[0, 0.12, 0]}>
-        <cylinderGeometry args={[0.17, 0.12, 0.24, 12]} />
-        <meshStandardMaterial color={CLAY[0]} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.185, 0.18, 0.045, 12]} />
-        <meshStandardMaterial color={CLAY[1]} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0.268, 0]}>
-        <cylinderGeometry args={[0.155, 0.155, 0.012, 12]} />
-        <meshStandardMaterial color="#6b5a44" roughness={1} />
-      </mesh>
-      {/* The cane, and the stem tied to it and arching over. */}
-      <mesh position={[-0.02, 0.48, 0]}>
-        <cylinderGeometry args={[0.01, 0.01, 0.46, 5]} />
-        <meshStandardMaterial color="#c9b07a" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 0.395, 0]}>
-        <cylinderGeometry args={[0.012, 0.012, 0.25, 5]} />
-        <meshStandardMaterial color={GREEN[2]} roughness={0.8} />
-      </mesh>
-      <mesh position={[0.2, 0.52, 0]}>
-        <torusGeometry args={[0.2, 0.011, 5, 14, Math.PI]} />
-        <meshStandardMaterial color={GREEN[2]} roughness={0.8} />
+      <mesh geometry={pot}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.88} />
       </mesh>
       <Instanced items={leaves}>
         <sphereGeometry args={[1, 9, 6]} />
@@ -472,6 +510,93 @@ export function GlasshouseShelter({ theme }: { theme: ArenaTheme }) {
         <meshStandardMaterial color="#ffffff" roughness={0.7} />
       </Instanced>
     </>
+  );
+}
+
+/* ── the palms on the far corners ─────────────────────────────────── */
+
+/** storeBoards.tsx's own scatter, so the fronds fall the way they did when the palm was first drawn there. */
+const h1 = (n: number): number => {
+  const s = Math.sin(n * 91.345 + 47.853) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/**
+ * A far corner of the Butterfly House (storeBoards.tsx draws one on each):
+ * a tall palm in a big clay pot, standing on a pier of pale stone.
+ * Eleven fronds, no two the same length, each arching up from the crown
+ * in four lengths and drooping at its tip, with a paler rib down the middle; one
+ * instanced draw for all of them, and one fused geometry for the pier,
+ * the pot and the trunk.
+ */
+export function PalmCorner({ theme }: { theme: ArenaTheme }) {
+  const CROWN = 1.0;
+  const fronds = useMemo(() => {
+    const items: Placement[] = [];
+    const N = 11;
+    // Four lengths to a frond: narrow where it leaves the crown, widest a third of the way out, a point at the tip.
+    const WIDTH = [0.14, 0.19, 0.16, 0.08];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + (h1(i + 40) - 0.5) * 0.4;
+      const reach = 0.5 + h1(i + 50) * 0.22;
+      const droop = 0.03 + h1(i + 60) * 0.1;
+      const pts: [number, number][] = [
+        [0.02, 0],
+        [reach * 0.3, 0.17 - droop * 0.2],
+        [reach * 0.58, 0.21 - droop * 0.6],
+        [reach * 0.83, 0.14 - droop * 1.3],
+        [reach, 0.0 - droop * 2.4],
+      ];
+      const green = i % 3 === 0 ? '#6bb05a' : i % 3 === 1 ? theme.tower.roof : '#3f8442';
+      for (let k = 0; k < 4; k++) {
+        const [r0, y0] = pts[k];
+        const [r1, y1] = pts[k + 1];
+        const rm = (r0 + r1) / 2;
+        const len = Math.hypot(r1 - r0, y1 - y0);
+        const pitch = Math.atan2(y1 - y0, r1 - r0);
+        const position: V3 = [Math.cos(a) * rm, CROWN + (y0 + y1) / 2, -Math.sin(a) * rm];
+        items.push({ position, rotation: [0, a, pitch], scale: [len * 1.1, 0.014, WIDTH[k]], color: green });
+        items.push({ position: [position[0], position[1] + 0.009, position[2]], rotation: [0, a, pitch], scale: [len * 1.1, 0.008, 0.022], color: '#a9d98a' });
+      }
+    }
+    return items;
+  }, [theme.tower.roof]);
+  const standing = useFused(
+    () =>
+      fuse([
+        // The pier, down to the ground, and its cap.
+        { g: box(0.6, wallHeight, 0.6), p: [0, -wallHeight / 2 + 0.01, 0], c: '#ddd6c4' },
+        { g: box(0.68, 0.08, 0.68), p: [0, 0.04, 0], c: '#ece6d6' },
+        // The pot: a saucer, the body, a rolled rim, dark soil.
+        { g: cyl(0.25, 0.23, 0.03, 16), p: [0, 0.095, 0], c: '#a85a36' },
+        { g: cyl(0.26, 0.18, 0.36, 16), p: [0, 0.28, 0], c: theme.tower.body },
+        { g: cyl(0.285, 0.275, 0.06, 16), p: [0, 0.455, 0], c: '#c26f45' },
+        { g: cyl(0.24, 0.24, 0.012, 16), p: [0, 0.49, 0], c: '#4a382c' },
+        // The trunk, leaning a little, ringed where old fronds were cut.
+        { g: cyl(0.05, 0.075, 0.5, 8), p: [0.015, 0.72, 0.01], r: [0.04, 0, -0.06], c: '#7a5a3c' },
+        ...[0.6, 0.72, 0.84].map(
+          (y): Part => ({
+            g: cyl(0.068 - (y - 0.6) * 0.05, 0.072 - (y - 0.6) * 0.05, 0.025, 8),
+            p: [0.015 + (y - 0.72) * 0.06, y, 0.01],
+            c: '#5e4630',
+          }),
+        ),
+        { g: ball(0.07, 8, 6), p: [0.03, CROWN, 0.01], c: '#3f8442' },
+      ]),
+    [theme.tower.body],
+  );
+  return (
+    <group position={[0, wallHeight, 0]}>
+      <mesh geometry={standing}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.92} />
+      </mesh>
+      <group position={[0.03, 0, 0.01]}>
+        <Instanced items={fronds}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.75} />
+        </Instanced>
+      </group>
+    </group>
   );
 }
 

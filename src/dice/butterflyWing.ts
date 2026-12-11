@@ -81,12 +81,19 @@ interface Lobe {
 const FORE: Lobe = {
   rx: 0.05,
   ry: 0.12,
-  a0: -12 * DEG,
-  a1: 64 * DEG,
+  a0: -10 * DEG,
+  a1: 60 * DEG,
   veins: [0.2, 0.4, 0.6, 0.8],
-  eye: [0.55, 0.6, 0.15],
-  // Long at the tip, shorter along the rear edge, the tip itself rounded.
-  reach: (t) => 0.7 + 0.3 * smoothstep(0.05, 0.8, t) - 0.13 * smoothstep(0.8, 1, t),
+  eye: [0.45, 0.6, 0.13],
+  /*
+    Longest a little past the middle of its sweep, so the tip points OUT
+    and up, and the front edge is shorter than the wing is long: the
+    outline everybody draws for a butterfly, wider than it is tall. (Its
+    first shape was longest near the front edge. That made a tall, square
+    insect whose two eyespots sat high and close like the eyes of a
+    face.)
+  */
+  reach: (t) => 0.66 + 0.34 * smoothstep(0.05, 0.55, t) - 0.35 * smoothstep(0.55, 1, t),
 };
 const HIND: Lobe = {
   rx: 0.05,
@@ -130,7 +137,9 @@ function lobePaint(lobe: Lobe, ax: number, y: number, style: WingStyle, soft: nu
   // The scales: deep at the root, the wing's own colour, pale toward the margin.
   const q = r / reach;
   const a = smoothstep(0.08, 0.5, q);
-  const b = smoothstep(0.45, 0.85, q) * 0.9;
+  // Drawn bold the wing keeps more of its own colour out to the edge: at
+  // die size a wing that pales to nearly white reads as a smudge of light.
+  const b = smoothstep(0.45, 0.85, q) * (fine ? 0.9 : 0.6);
   let cr = style.root[0] + (style.wing[0] - style.root[0]) * a;
   let cg = style.root[1] + (style.wing[1] - style.root[1]) * a;
   let cb = style.root[2] + (style.wing[2] - style.root[2]) * a;
@@ -174,8 +183,9 @@ function lobePaint(lobe: Lobe, ax: number, y: number, style: WingStyle, soft: nu
     if (fine) ink(RING, smoothstep(es * 0.2 + soft, es * 0.2 - soft, ed) * 0.85);
   }
 
-  // The dark margin along the outer edge.
-  const margin = fine ? 0.17 : 0.12;
+  // The dark margin along the outer edge. Bold, it is a thin line: on the
+  // dark shell a wide one only makes the butterfly look smaller.
+  const margin = fine ? 0.17 : 0.08;
   ink(EDGE, smoothstep(margin + 0.04, margin - 0.02, rim));
   if (fine) {
     // A pale dot in the margin for every cell.
@@ -240,6 +250,10 @@ export function butterflyCover(x: number, y: number, soft: number): number {
  * texels long and those would be one grey texel each, so there it is
  * drawn BOLD: the outline, the bloom of colour, soft veins and one
  * clear eyespot a forewing.
+ *
+ * `feelers` is how strongly the two feelers are drawn, 0..1. At full
+ * strength on a sixteen-texel butterfly they are as bright as a wing
+ * and read as a pale "Y" stuck to its head, so the shell asks for less.
  */
 export function butterflyAt(
   x: number, y: number,
@@ -248,6 +262,7 @@ export function butterflyAt(
   fine: boolean,
   out: number[],
   lightX = -0.6, lightY = 0.6,
+  feelers = 1,
 ): number {
   if (y > 0.98 || y < -0.86) return 0;
   const ax = Math.abs(x);
@@ -278,7 +293,7 @@ export function butterflyAt(
     toSegment(ax, y, 0.13, 0.66, 0.27, 0.84),
   );
   const club = Math.hypot(ax - 0.28, y - 0.855);
-  const f = Math.max(smoothstep(0.02 + soft, 0.02 - soft, feeler) * 0.85, smoothstep(0.05 + soft, 0.05 - soft, club));
+  const f = feelers * Math.max(smoothstep(0.02 + soft, 0.02 - soft, feeler) * 0.85, smoothstep(0.05 + soft, 0.05 - soft, club));
   if (f > 0) {
     const k = f * (1 - cover);
     out[0] += (FEELER[0] - out[0]) * k;

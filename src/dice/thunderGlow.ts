@@ -34,9 +34,14 @@ import { forkGlow, forkLine, THUNDER_FORKS, thunderForkAt } from './paintThunder
  * diceThunder.ts sets the last two; they are worked out here in
  * JavaScript, where tests/diceThunder.test.ts can check them.
  *
- * NO STROBE. A strike lights a line a couple of texels wide and fades;
- * the one thing that lifts the whole shell is the landing flash, once,
- * gently (cloudLift in tuning.ts). The game is for five-year-olds.
+ * NO STROBE. A strike lights one fork and the sky a few texels either
+ * side of it, and fades. The one thing that lights the whole shell is
+ * the landing flash: ONCE where a die comes down, the cloud painted on
+ * it turns pale from inside, as a thundercloud does, and fades over
+ * `flareSeconds`. It was first a lift of three parts in a hundred,
+ * which nobody could see on a die the size of a fingertip. It is still
+ * one flash that dies away, never a flicker. The game is for
+ * five-year-olds.
  *
  * The six colour stickers are separate pieces floating above the shell
  * (DieMesh), so none of this can reach them, and the map is empty
@@ -61,6 +66,25 @@ const HEAD_FADE = 55;
 const SHIMMER = 42;
 /** How far each fork's strikes are set apart from the next fork's, in strikes. */
 const PHASE_SPREAD = 9.7;
+/**
+ * How pale the paint has to be before the landing flash takes it for
+ * cloud, from "not at all" to "wholly": its brightness as the shader
+ * sees it (0 black, 1 white). The dark sky is under 0.06, the darker
+ * grey of the cloud 0.09 and its paler grey 0.2 and up.
+ */
+const CLOUD_FROM = 0.05;
+const CLOUD_TO = 0.2;
+/** How far a lit fork's light spreads into the sky beside it: under 1 is wider than it is painted. */
+const HALO_SPREAD = 0.5;
+/**
+ * A fork that is struck is FATTER than the quiet line painted under it:
+ * its white heart takes in the nearest of its own light as well (the
+ * map's alpha is 1 on the line and about 0.5 a texel outside it). A
+ * thin line that only changes from pale to white is not seen on a die
+ * the size of a fingertip; one that doubles in width is.
+ */
+const CORE_FROM = 0.5;
+const CORE_TO = 0.85;
 
 /**
  * How bright a fork is `cycle` of the way through a strike (0..1) at a
@@ -205,9 +229,12 @@ const f = (n: number) => n.toFixed(4);
  * (always the same answer for the same strike, so the whole fork agrees
  * from root to tip and from side to side of the die); the light run
  * out from the root and fading behind (thunderStrikeAt); the landing
- * flash on top (thunderFlashAt). The light round a fork is added,
- * white-blue; the line itself is turned toward white. Then the flash
- * lifts the whole cloud a little, as lightning inside one does.
+ * flash on top (thunderFlashAt). The landing flash first turns the
+ * CLOUD pale, as lightning inside one does: cloud is the pale part of
+ * the paint, so how pale a texel is says how much cloud it is, and the
+ * dark sky between is only lifted a little. Then the light round a
+ * fork is added, white-blue, spread wider than it is painted; and the
+ * line itself, fattened by the nearest of that light, is turned white.
  */
 const STRIKE = `#include <map_fragment>
 #ifdef USE_MAP
@@ -222,9 +249,14 @@ const STRIKE = `#include <map_fragment>
   float lit = step(0.0, since) * (exp(-since * ${f(T.fade)}) * (0.75 + 0.25 * cos(since * ${f(SHIMMER)})) + 0.6 * exp(-since * ${f(HEAD_FADE)}));
   float flash = uThunderFlare * (0.75 + 0.7 * exp(-abs(tm.r - (1.0 - uThunderFlare) * 1.3) * 7.0));
   float light = min(1.5, fires * lit + flash);
-  diffuseColor.rgb += vec3(0.5, 0.68, 1.0) * tm.a * light * ${f(T.glowGain)};
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), tm.b * min(1.0, light) * ${f(T.coreGain)});
-  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * uThunderFlare * uThunderFlare * ${f(T.cloudLift)};
+  float burst = uThunderFlare * uThunderFlare;
+  float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float cloud = smoothstep(${f(CLOUD_FROM)}, ${f(CLOUD_TO)}, pale);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 1.0), cloud * burst * ${f(T.cloudFlash)});
+  diffuseColor.rgb += vec3(0.55, 0.68, 1.0) * burst * ${f(T.cloudLift)};
+  diffuseColor.rgb += vec3(0.5, 0.68, 1.0) * pow(tm.a, ${f(HALO_SPREAD)}) * light * ${f(T.glowGain)};
+  float core = max(tm.b, smoothstep(${f(CORE_FROM)}, ${f(CORE_TO)}, tm.a));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), core * min(1.0, light) * ${f(T.coreGain)});
 }
 #endif`;
 

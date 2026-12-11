@@ -165,9 +165,14 @@ export function Creels({ seed = 0 }: { seed?: number }) {
 }
 
 /**
- * A buoy riding the swell: a broad float, a cage of four legs, a lamp
- * on top. It rocks and bobs on the scenery clock, slowly, each one to
- * its own time. The foam round it is the sea's.
+ * A buoy riding the swell: a broad float with a white rubbing band, a
+ * plated pillar tapering up from it, a lamp on top under an iron hood.
+ * It rocks and bobs on the scenery clock, slowly, each one to its own
+ * time. The foam round it is the sea's.
+ *
+ * The pillar is solid on purpose. The first one was a cage of four thin
+ * legs, as a real lattice buoy has, and at the dozen pixels a buoy gets
+ * out beyond the jail it was a drum with drumsticks standing in it.
  */
 export function Buoy({ color = BRICK, seed = 0 }: { color?: string; seed?: number }) {
   const body = useRef<THREE.Group | null>(null);
@@ -185,30 +190,34 @@ export function Buoy({ color = BRICK, seed = 0 }: { color?: string; seed?: numbe
   useLayoutEffect(() => tick(0), [tick]);
   return (
     <group ref={body}>
-      <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.25, 0.21, 0.2, 14]} />
+      <mesh position={[0, 0.03, 0]}>
+        <cylinderGeometry args={[0.3, 0.24, 0.22, 14]} />
         <meshStandardMaterial color={color} roughness={0.7} />
       </mesh>
-      <mesh position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[0.2, 0.25, 0.03, 14]} />
+      <mesh position={[0, 0.155, 0]}>
+        <cylinderGeometry args={[0.27, 0.305, 0.04, 14]} />
         <meshStandardMaterial color="#e9ecec" roughness={0.8} />
       </mesh>
-      {[0, 1, 2, 3].map((k) => {
-        const a = (k / 4) * Math.PI * 2 + 0.4;
-        return (
-          <mesh key={k} position={[Math.cos(a) * 0.095, 0.37, Math.sin(a) * 0.095]} rotation={[Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.44, 5]} />
-            <meshStandardMaterial color={color} roughness={0.7} />
-          </mesh>
-        );
-      })}
-      <mesh position={[0, 0.58, 0]}>
-        <cylinderGeometry args={[0.075, 0.075, 0.03, 10]} />
+      {/* The pillar: eight plates, the top third painted white. */}
+      <mesh position={[0, 0.33, 0]}>
+        <cylinderGeometry args={[0.115, 0.165, 0.32, 8]} />
+        <meshStandardMaterial color={color} roughness={0.7} flatShading />
+      </mesh>
+      <mesh position={[0, 0.555, 0]}>
+        <cylinderGeometry args={[0.092, 0.115, 0.13, 8]} />
+        <meshStandardMaterial color="#e9ecec" roughness={0.8} flatShading />
+      </mesh>
+      <mesh position={[0, 0.635, 0]}>
+        <cylinderGeometry args={[0.12, 0.12, 0.03, 10]} />
         <meshStandardMaterial color={IRON} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.64, 0]}>
-        <sphereGeometry args={[0.055, 10, 8]} />
+      <mesh position={[0, 0.71, 0]}>
+        <sphereGeometry args={[0.075, 10, 8]} />
         <meshBasicMaterial color="#ffe6a0" />
+      </mesh>
+      <mesh position={[0, 0.8, 0]}>
+        <coneGeometry args={[0.06, 0.06, 8]} />
+        <meshStandardMaterial color={IRON} roughness={0.6} />
       </mesh>
     </group>
   );

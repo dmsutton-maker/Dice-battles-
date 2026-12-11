@@ -29,8 +29,9 @@ import { butterflyAt, WING_EDGE, WING_STYLES } from './butterflyWing';
  * the puff where it lands is born low round its foot.
  * The butterflies leave from beside the die, outside its outline, to
  * either side of the way it is travelling, and fly outward; and a
- * butterfly that would cross a die lying still is not drawn while it
- * does, so nothing can lie over the face that is the roll.
+ * butterfly that would come between the camera and a die lying still,
+ * over its top or in front of any side of it, is not drawn while it
+ * would, so nothing can lie over the face that is the roll.
  *
  * Pure JavaScript and three.js, so it ships over the air.
  */
@@ -39,10 +40,21 @@ const B = TUNING.butterfly;
 const HALF = TUNING.dieSize / 2;
 
 /** The wing picture: one side of a butterfly, in forewing lengths, body at the left edge. */
-const WING_SPAN = 0.84;
+const WING_SPAN = 1.0;
 const WING_FROM = -0.66;
 const WING_TO = 1.0;
-const WING_TEXELS = 44;
+const WING_TEXELS = 52;
+/** How far a flying butterfly's wing tips are from its body, in world units. */
+const TIPS = B.wing * 0.95;
+/**
+ * The most the battle camera leans, as sideways travel for each unit of
+ * height: toward itself (+z) at the far end of the board, and to either
+ * side at the board's edges.
+ */
+const LEAN_FORE = 0.6;
+const LEAN_SIDE = 0.2;
+/** And a berth all round a die, whichever way it is seen from: no camera of the game's looks from the far end, but nothing is lost by it. */
+const LEAN_ROUND = 0.3;
 /** Another die nearer than this is one a butterfly should not set off toward, in world units. */
 const NEIGHBOUR = 3.5;
 
@@ -254,7 +266,7 @@ export class DiceButterfly implements DieEffect {
         Kind.WingDust,
         p.x + d.x, Math.max(0.05, p.y + d.y), p.z + d.z,
         vx, vy, vz,
-        rand(0.6, 1.1), rand(0.13, 0.21), 0.05, -0.6, 1.8,
+        rand(0.6, 1.1), rand(0.15, 0.24), 0.06, -0.6, 1.8,
       );
     }
   }
@@ -280,18 +292,23 @@ export class DiceButterfly implements DieEffect {
     /*
       Which way they go. A die that is still sliding would run under a
       butterfly that left ahead of it, so they leave to either side of
-      the way it is travelling, leaning back; a die that came straight
-      down sends them off to either side of any line. And not toward the
+      the way it is travelling, leaning back. A die that came straight
+      down may lie still from this moment, and the camera stands on the
+      +z side of the board: its butterflies go off to the left and the
+      right of the screen, leaning AWAY from the camera, each by its own
+      amount, so neither starts out in front of it. And not toward the
       other die, whose colour is being read too: a butterfly that would
       head for it leans further back until it does not.
     */
     const speed = Math.hypot(d.vx, d.vz);
-    const heading = speed > 0.4 ? Math.atan2(d.vz, d.vx) : Math.random() * Math.PI * 2;
+    const sliding = speed > 0.4;
+    const heading = sliding ? Math.atan2(d.vz, d.vx) : Math.PI / 2;
     for (let k = 0; k < B.flyers; k++) {
       const f = this.flyers[i * B.flyers + k];
       const side = k % 2 === 0 ? 1 : -1;
+      const own = sliding ? rand(0, 0.14) : rand(0, 0.6);
       for (let lean = 0; lean < 3; lean++) {
-        const a = heading + side * (Math.PI / 2 + 0.17 + lean * 0.87 + rand(0, 0.14)) + (k >> 1) * 0.5;
+        const a = heading + side * (Math.PI / 2 + 0.17 + lean * 0.87 + own) + (k >> 1) * 0.5;
         f.dx = Math.cos(a);
         f.dz = Math.sin(a);
         let toward = false;
@@ -347,16 +364,34 @@ export class DiceButterfly implements DieEffect {
     f.right.rotation.z = lift;
     f.left.rotation.z = -lift;
     /*
-      Nothing over a die that lies still. The camera looks down at a
-      slant, so the higher a butterfly is the wider the berth: inside
-      it, the butterfly is not drawn.
+      NOTHING BETWEEN THE CAMERA AND A DIE THAT LIES STILL. Its colours
+      are the game, the one on top most of all. The camera stands over
+      the near end of the board looking down and away (cameraFit.ts: 17
+      degrees off straight down at the middle of the board, nothing at
+      the near end, some 32 at the far end, and up to 10 to either
+      side), so a butterfly hides a die from it in two ways:
+
+      - in front of it, on the camera's side: the higher the butterfly,
+        the further in front it can be and still cover the top, or the
+        side that faces the camera;
+      - over it, higher than its top, from any side: a berth all round.
+
+      Both are measured to the WING TIPS, not to the body.
+
+      Inside either, the butterfly is not drawn; it fades over a quarter
+      of a unit at the edge, so one passing by dims and comes back.
     */
     let clear = 1;
+    const tips = y + TIPS * 0.9;
     for (let i = 0; i < dice.length; i++) {
       const d = dice[i];
       if (d.moving) continue;
-      const berth = HALF * 1.05 + Math.max(0, y - d.y - HALF) * 0.4;
-      clear = Math.min(clear, smoothstep(berth, berth + 0.25, Math.hypot(x - d.x, z - d.z)));
+      const dx = Math.abs(x - d.x);
+      const dz = z - d.z;
+      const near = HALF + TIPS * 0.6;
+      const over = Math.hypot(dx, dz) - near - Math.max(0, tips - d.y - HALF) * LEAN_ROUND;
+      const front = Math.max(dx - near - tips * LEAN_SIDE, dz - near - tips * LEAN_FORE, -near - dz);
+      clear = Math.min(clear, smoothstep(0, 0.25, Math.min(over, front)));
     }
     const opacity = Math.min(1, t / 0.06) * (1 - smoothstep(0.62, 1, u)) * clear;
     f.material.opacity = opacity;

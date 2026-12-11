@@ -77,7 +77,7 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                       : effect === 'thunder'
                         ? 'Storm cloud dice that crackle with lightning as they roll.'
                       : effect === 'butterfly'
-                        ? 'Dice with butterflies on them. Two fly off when they land.'
+                        ? 'Dice with butterflies on them, and two fly off when they land.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

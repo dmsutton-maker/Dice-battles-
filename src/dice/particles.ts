@@ -349,18 +349,19 @@ export class ParticlePool {
         a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.2) * (0.75 + 0.25 * Math.sin(time * 9 + this.seed[i] * 5));
         glow = 0.12;
       } else if (k === Kind.Storm) {
-        // Storm cloud off the Thunder dice: dark slate grey, covering
-        // rather than glowing, so it shows on a pale floor and on a
-        // moonlit one; darkest when new, paling as it thins.
-        r = lerp(0.2, 0.42, t); g = lerp(0.23, 0.46, t); b = lerp(0.32, 0.58, t);
-        a = Math.min(1, t / 0.04) * (1 - Math.pow(t, 2.2)) * 0.95;
+        // The underside of the storm cloud off the Thunder dice: dark
+        // slate, covering and not glowing, which is what shows the cloud
+        // on a pale floor; darkest when new, paling as it thins.
+        r = lerp(0.19, 0.4, t); g = lerp(0.22, 0.44, t); b = lerp(0.31, 0.56, t);
+        a = Math.min(1, t / 0.04) * (1 - Math.pow(t, 2.2)) * 0.92;
         glow = 0;
       } else if (k === Kind.StormLit) {
-        // The top of that cloud, caught by the flash: pale blue-white,
-        // still covering, so the cloud shows on a dark floor too.
-        r = lerp(0.84, 0.7, t); g = lerp(0.9, 0.77, t); b = lerp(1, 0.92, t);
-        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.3) * 0.8;
-        glow = 0.1;
+        // The crown of that cloud, where the flash caught it: pale
+        // blue-grey, still covering, which is what shows the cloud on a
+        // dark floor. Whitest in the flash, greyer as it thins.
+        r = lerp(0.82, 0.62, t); g = lerp(0.88, 0.68, t); b = lerp(1, 0.84, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.15) * 0.9;
+        glow = 0.06;
       } else if (k === Kind.WingDust) {
         // Wing dust: a grain of rose or of aqua, one or the other by the
         // grain, twinkling as it turns. Mostly covering, so it shows on

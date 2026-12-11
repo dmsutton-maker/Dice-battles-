@@ -7,11 +7,18 @@ import {
   butterflyAt,
   butterflyRounds,
   BUTTERFLIES,
+  CALM,
   FEEDER,
+  FLOOR_BANDS,
+  FLOOR_SLANT,
+  floorLight,
+  FOUNTAIN,
   gardenerLegs,
   LANE,
   LANE_LENGTH,
+  SPECIES,
   wateringStops,
+  WING_REACH,
 } from '../src/arena/butterflyLife';
 import { butterflyPerches } from '../src/arena/butterflyhouseBoard';
 import { ARENA_JAILS } from '../src/arena/jailKinds';
@@ -21,7 +28,7 @@ import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
-import { JAIL_SLOTS } from '../src/game/stations';
+import { FIGURE_RADIUS, JAIL_SLOTS, RETREAT_PROPS, RETREAT_SLOTS } from '../src/game/stations';
 import { TUNING } from '../src/game/tuning';
 
 /*
@@ -223,10 +230,11 @@ suite(`${WHAT.name} · the butterflies never cross the board`, () => {
 
   test('walked through its whole round, none is ever over the floor', () => {
     /*
-      A butterfly's wing reaches about 0.26 from its body at its biggest.
-      Over the top of a wall is fine (the playbook's rule for things that
-      fly); over the floor the dice roll on is not, so the body must stay
-      a wing's reach outside the inner face of the walls.
+      A butterfly's wing reaches at most WING_REACH from its body (the
+      test below holds every kind and size to it). Over the top of a wall
+      is fine (the playbook's rule for things that fly); over the floor
+      the dice roll on is not, so the body must stay a wing's reach
+      outside the inner face of the walls.
     */
     const at = new THREE.Vector3();
     let closest = Infinity;
@@ -239,12 +247,41 @@ suite(`${WHAT.name} · the butterflies never cross the board`, () => {
         const clear = Math.max(outX, outZ);
         closest = Math.min(closest, clear);
         highest = Math.max(highest, at.y);
-        assert(clear >= 0.3, `butterfly ${i} (${r.side}) is ${clear.toFixed(2)} from the floor's edge at t=${t.toFixed(2)}: (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
+        assert(clear >= WING_REACH + 0.01, `butterfly ${i} (${r.side}) is ${clear.toFixed(2)} from the floor's edge at t=${t.toFixed(2)}: (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
         assert(at.y > 0.15, `butterfly ${i} is on the ground at t=${t.toFixed(2)}`);
       }
     }
     note(`${WHAT.name}: the nearest a butterfly's body comes to the floor's edge is ${closest.toFixed(2)}; the highest one flies is ${highest.toFixed(2)}`);
     assert(highest < 3.6, `a butterfly climbs to ${highest.toFixed(2)}`);
+  });
+
+  test('eight kinds of butterfly, and no wing longer than the room it is given', () => {
+    assert(SPECIES.length >= 8, `only ${SPECIES.length} kinds`);
+    const shapes = new Set(SPECIES.map(([, , long, deep]) => `${long}x${deep}`));
+    assert(shapes.size >= 6, `only ${shapes.size} different wing shapes among ${SPECIES.length} kinds`);
+    // The drawn wing's tip is 0.192 from its root (wingShapes in butterflyLife.tsx).
+    const seen = new Set<number>();
+    for (const [i, r] of rounds.entries()) {
+      seen.add(r.species);
+      const reach = 0.192 * SPECIES[r.species][2] * r.size;
+      assert(reach <= WING_REACH + 1e-6, `butterfly ${i}'s wing reaches ${reach.toFixed(3)}`);
+      assert(r.size >= 0.95, `butterfly ${i} is only ${r.size.toFixed(2)} of full size`);
+    }
+    assertEqual(seen.size, SPECIES.length, 'kinds of butterfly actually flying');
+  });
+
+  test('round the jail and the retreat only the white, pink and pale blue ones fly', () => {
+    /*
+      The coloured figures stand in the jail and on the pads. An orange
+      or a yellow butterfly sitting beside them is one more orange or
+      yellow thing where the score is read.
+    */
+    for (const [i, r] of rounds.entries()) {
+      if (r.side !== 'far' && r.side !== 'near') continue;
+      assert((CALM as readonly number[]).includes(r.species), `butterfly ${i} (${r.side}) is kind ${r.species}`);
+    }
+    // The calm ones really are far from the six face colours: none is strongly coloured but the blue.
+    for (const k of CALM) assert(['#ffffff', '#f08ab8', '#48a8f0'].includes(SPECIES[k][0]), `kind ${k} is ${SPECIES[k][0]}`);
   });
 
   test('a butterfly never jumps: each moment follows from the last', () => {
@@ -326,5 +363,75 @@ suite(`${WHAT.name} · the gardener`, () => {
     note(`${WHAT.name}: the gardener's round takes ${plan.total.toFixed(0)}s, ${watering.toFixed(0)}s of it watering`);
     assert(plan.total > 60 && plan.total < 400, `his round takes ${plan.total.toFixed(0)}s`);
     assert(watering / plan.total > 0.15, 'he hardly ever waters');
+  });
+});
+
+suite(`${WHAT.name} · the retreat`, () => {
+  test('the fountain stands clear of the pads, and of the tub behind it', () => {
+    /*
+      ThemedArena draws a box at each of RETREAT_PROPS on every board;
+      here each is an orange tree's tub (butterflyLife.tsx), and one of
+      them is straight behind the fountain. The first fountain stood
+      with its basin a finger's width INSIDE that box.
+    */
+    for (const slot of RETREAT_SLOTS) {
+      const gap = Math.hypot(FOUNTAIN.x - slot.x, FOUNTAIN.z - slot.z) - FOUNTAIN.r - FIGURE_RADIUS;
+      assert(gap > 0.3, `the fountain is ${gap.toFixed(2)} from the figure on the pad at x ${slot.x}`);
+    }
+    // A tub is half a unit square with a post on each corner, and is
+    // turned; 0.4 covers its furthest corner whichever way it faces.
+    let nearest = Infinity;
+    for (const [x, z] of RETREAT_PROPS) {
+      nearest = Math.min(nearest, Math.hypot(FOUNTAIN.x - x, FOUNTAIN.z - z) - FOUNTAIN.r - 0.4);
+    }
+    note(`${WHAT.name}: the fountain's basin is ${nearest.toFixed(2)} clear of the nearest tub`);
+    assert(nearest > 0, `the fountain's basin is ${(-nearest).toFixed(2)} inside a tub`);
+    // And where the game's camera still shows all of it.
+    for (const [label, aspect] of [['iPhone 15', 393 / 852], ['iPhone SE', 375 / 667]] as const) {
+      const camera = new THREE.PerspectiveCamera();
+      fitCamera(camera, aspect);
+      const ndc = new THREE.Vector3(FOUNTAIN.x, 0, FOUNTAIN.z + FOUNTAIN.r).project(camera);
+      assert(ndc.y > -1, `${label}: the front of the fountain is off the bottom of the frame`);
+    }
+  });
+});
+
+suite(`${WHAT.name} · the light on the floor`, () => {
+  test('the bands on the tiles never touch a wall, never pop, and stay faint', () => {
+    /*
+      The plan: "Light falls in through the glass panes in moving
+      bands." Three of them lie on the board itself. They are light and
+      nothing else, so they may be there, but a band that ran up a wall
+      or blinked in at the edge would be a thing, not light.
+    */
+    assertEqual(FLOOR_BANDS, 3, 'bands on the floor');
+    const at = new THREE.Vector4();
+    const cos = Math.cos(FLOOR_SLANT);
+    const sin = Math.sin(FLOOR_SLANT);
+    let widest = 0;
+    let deepest = 0;
+    let brightest = 0;
+    for (let k = 0; k < FLOOR_BANDS; k++) {
+      let last = floorLight(k, 0, at);
+      let lastZ = at.y;
+      for (let t = 0.1; t < 400; t += 0.1) {
+        const bright = floorLight(k, t, at);
+        // The corners of a slanted oblong `at.z` long and `at.w` wide.
+        const reachX = (at.z / 2) * cos + (at.w / 2) * sin;
+        const reachZ = (at.z / 2) * sin + (at.w / 2) * cos;
+        widest = Math.max(widest, Math.abs(at.x) + reachX);
+        deepest = Math.max(deepest, Math.abs(at.y) + reachZ);
+        brightest = Math.max(brightest, bright);
+        // Where it jumps back to the far end it must already be dark.
+        if (Math.abs(at.y - lastZ) > 1) assert(bright < 0.02 && last < 0.02, `band ${k} jumps while lit (${last.toFixed(2)} to ${bright.toFixed(2)})`);
+        assert(Math.abs(bright - last) < 0.02, `band ${k} changes by ${Math.abs(bright - last).toFixed(3)} in a tenth of a second`);
+        last = bright;
+        lastZ = at.y;
+      }
+    }
+    note(`${WHAT.name}: the light on the floor reaches x ${widest.toFixed(2)} of ${HALF_W}, z ${deepest.toFixed(2)} of ${HALF_D}, at most ${brightest.toFixed(2)} bright`);
+    assert(widest < HALF_W - 0.05, `a band reaches x ${widest.toFixed(2)}: into the side wall`);
+    assert(deepest < HALF_D - 0.05, `a band reaches z ${deepest.toFixed(2)}: into an end wall`);
+    assert(brightest <= 0.45 + 1e-9 && brightest > 0.3, `the brightest band is ${brightest.toFixed(2)}`);
   });
 });

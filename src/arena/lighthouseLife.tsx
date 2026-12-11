@@ -23,7 +23,9 @@ import { ARENA_THEMES } from './themeData';
  * - The beam is a pale wedge of light turning about the lamp, level
  *   with it, never a lamp of its own: the rig is three fixed lights.
  *   It passes over the board once every seven seconds, and the lamp's
- *   halo swells as it comes round. That is the "warm pulse".
+ *   halo swells as it comes round. That is the "warm pulse". Over the
+ *   floor and the jail it is held to a faint wash (BEAM_ON_BOARD), so
+ *   that a face or a figure under it keeps its own colour.
  * - The lightning is light on the water, from beyond the top of the
  *   frame, rising over a quarter of a second and dying away over two:
  *   slow enough for twenty frames a second, and nothing flashes white.
@@ -86,18 +88,25 @@ function lightningX(t: number): number {
 const IN_THE_SEA: [number, number, number][] = ARENA_THEMES.lighthouse.props
   .filter((p) => shoreDistance(p.x, p.z) > 0.15)
   .slice(0, 6)
-  .map((p) => [p.x, p.z, (p.kind === 'buoy' ? 0.13 : 0.3) * (p.scale ?? 1)]);
+  .map((p) => [p.x, p.z, (p.kind === 'buoy' ? 0.2 : 0.3) * (p.scale ?? 1)]);
 
 const quad = (x0: number, x1: number, z0: number, z1: number): number[] => [
   x0, 0, z0, x0, 0, z1, x1, 0, z1,
   x0, 0, z0, x1, 0, z1, x1, 0, z0,
 ];
 
-/** The band beyond the far wall and a strip down each side: nothing under the tray. */
+/**
+ * The band beyond the far wall and a strip down each side: nothing under
+ * the tray. It runs well past what a phone shows, because an iPad's
+ * frame is half as wide again (to x 7.3 at the far end, and past the
+ * shore beside the retreat) and the sea must not stop at a ruled line
+ * inside it. What is over the land is thrown away by the shader.
+ */
+export const SEA_REACH = { x: 12, far: -14, near: 9.6 } as const;
 const SEA_SHEET = new Float32Array([
-  ...quad(-9, 9, -13.2, -6.4),
-  ...quad(-9, -3.0, -6.4, 6.2),
-  ...quad(3.0, 9, -6.4, 6.2),
+  ...quad(-SEA_REACH.x, SEA_REACH.x, SEA_REACH.far, -6.4),
+  ...quad(-SEA_REACH.x, -3.0, -6.4, SEA_REACH.near),
+  ...quad(3.0, SEA_REACH.x, -6.4, SEA_REACH.near),
 ]);
 
 const SEA_VERTEX = `
@@ -181,19 +190,19 @@ const SEA_FRAGMENT = `
     float turn = fract((phase + t * ${SWELL_W.toFixed(2)}) / 6.2832);
     float crest = smoothstep(0.0, 0.03, turn) * pow(1.0 - smoothstep(0.03, 0.3, turn), 2.0);
     float run = smoothstep(0.34, 0.6, vnoise(p * vec2(0.8, 0.65) + vec2(3.0, t * 0.03)));
-    float near = smoothstep(2.2, 0.3, d);
+    float inshore = smoothstep(2.2, 0.3, d);
     // The back of each wave is darker, its face a little lighter.
     col *= 1.0 - 0.2 * smoothstep(0.55, 0.97, turn);
     col = mix(col, uShelf, smoothstep(0.3, 0.03, turn) * 0.3);
-    col = mix(col, uFoam, crest * run * (0.3 + 0.65 * near));
+    col = mix(col, uFoam, crest * run * (0.3 + 0.65 * inshore));
 
     // Surf on the rocks: where a crest has just come in the white runs
     // further out and then draws back, and some reaches of the shore
     // take more of it than others. Lace in it; spent foam beyond.
     float arrived = fract((open_ + t * ${SWELL_W.toFixed(2)}) / 6.2832);
     float surge = smoothstep(0.0, 0.05, arrived) * pow(1.0 - arrived, 2.0);
-    float open = smoothstep(0.2, 0.75, 0.5 + 0.3 * sin(p.x * 1.3 + p.y * 0.8 + 2.0) + 0.2 * sin(p.y * 2.1 - p.x * 0.7));
-    float reach = 0.012 + open * (0.05 + 0.34 * surge);
+    float exposed = smoothstep(0.2, 0.75, 0.5 + 0.3 * sin(p.x * 1.3 + p.y * 0.8 + 2.0) + 0.2 * sin(p.y * 2.1 - p.x * 0.7));
+    float reach = 0.012 + exposed * (0.05 + 0.34 * surge);
     float lace = smoothstep(0.3, 0.7, cloud(p * 3.4 + vec2(t * 0.16, -t * 0.08)));
     float surf = 1.0 - smoothstep(reach * 0.35, reach, d);
     col = mix(col, uFoam, surf * (0.7 + 0.3 * lace));
@@ -204,8 +213,8 @@ const SEA_FRAGMENT = `
     col = mix(col, uFoam, caps * smoothstep(0.5, 1.4, d) * 0.5);
 
     // Lightning far out: light on the water, strongest toward the horizon.
-    float far = smoothstep(-6.0, -11.5, p.y);
-    col += vec3(0.6, 0.74, 1.0) * uFlash * (0.05 + 0.62 * far) * exp(-abs(p.x - uFlashX) * 0.11) * (0.7 + 0.5 * crest);
+    float offing = smoothstep(-6.0, -11.5, p.y);
+    col += vec3(0.6, 0.74, 1.0) * uFlash * (0.05 + 0.62 * offing) * exp(-abs(p.x - uFlashX) * 0.11) * (0.7 + 0.5 * crest);
 
     // The rim of the land: wet rock, darker than the turf above it.
     float land = 1.0 - smoothstep(-0.04, 0.0, d);
@@ -294,6 +303,15 @@ function ShoreRocks() {
     for (let z = POINT_END_Z; z < 3.6; z += 0.34) guide.push([POINT_HALF_WIDTH, z]);
     // And round the spur under the tall light.
     for (let a = 1.9; a < 4.9; a += 0.3) guide.push([SPUR[0] + Math.cos(a) * SPUR[2], SPUR[1] + Math.sin(a) * SPUR[2]]);
+    // And on down both sides to the retreat, where the point widens into
+    // the land: off a phone's frame, inside an iPad's. Added last, so the
+    // rocks above keep the places they were looked at in.
+    for (const side of [-1, 1]) {
+      for (let z = 3.94; z < 8.4; z += 0.34) {
+        const u = Math.max(0, Math.min(1, (z - 2.0) / 3.2));
+        guide.push([side * (POINT_HALF_WIDTH + u * u * (3 - 2 * u) * 1.7), z]);
+      }
+    }
     guide.forEach(([gx, gz], i) => {
       if (jit(i, 1) < 0.22) return;
       const [x, z] = toShore(gx + (jit(i, 2) - 0.5) * 0.3, gz + (jit(i, 3) - 0.5) * 0.3);
@@ -404,7 +422,10 @@ function beamTexture(): THREE.Texture {
         const v = Math.abs((y / (h - 1)) * 2 - 1);
         const half = 0.05 + 0.92 * u;
         const across = 1 - Math.min(1, Math.max(0, (v - half * 0.25) / (half * 0.75)));
-        const along = Math.pow(1 - u, 1.25) * Math.min(1, u / 0.03);
+        // It comes up to strength over the first pace from the lamp, not at once:
+        // full strength at the glass whitened the tower's own foot and the wall beside it.
+        const rise = Math.min(1, u / 0.16);
+        const along = Math.pow(1 - u, 1.25) * rise * rise * (3 - 2 * rise);
         const a = across * across * (3 - 2 * across) * along;
         data.set([255, 255, 255, Math.round(a * 255)], (y * w + x) * 4);
       }
@@ -420,6 +441,54 @@ function beamTexture(): THREE.Texture {
 
 /** Which way the board lies from the lamp, as the beam's own angle. */
 const TO_BOARD = Math.atan2(-(0 - LAMP[2]), 0 - LAMP[0]);
+
+/**
+ * The most the beam may add to what lies under it on the board, of full
+ * white. Over the sea and the turf it is as bright as it likes; over the
+ * floor the dice lie on and the pen the figures stand in it is held to
+ * this, because it is warm light laid over colours that have to be read:
+ * at full strength it turned an Orange face halfway to Yellow and a Blue
+ * prisoner to sky blue for the half second it was on them.
+ */
+export const BEAM_ON_BOARD = 0.15;
+/**
+ * Where that holds: the floor, the walls and the pen behind them, and a
+ * margin for the figures' heads, which this camera sees a little beyond
+ * the pen they stand in. [middle z, half width, half depth].
+ */
+const BOARD_UNDER_BEAM: readonly [number, number, number] = [-1.4, 2.55, 6.2];
+
+const BEAM_VERTEX = `
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  void main() {
+    vUv = uv;
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const BEAM_FRAGMENT = `
+  uniform sampler2D uMap;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  void main() {
+    float lit = texture2D(uMap, vUv).a * uOpacity;
+    // The spot on the ground this part of the beam is seen over, from wherever the camera is.
+    float drop = cameraPosition.y / max(0.5, cameraPosition.y - vWorld.y);
+    vec2 ground = cameraPosition.xz + (vWorld.xz - cameraPosition.xz) * drop;
+    vec2 q = abs(ground - vec2(0.0, ${BOARD_UNDER_BEAM[0].toFixed(2)})) - vec2(${BOARD_UNDER_BEAM[1].toFixed(2)}, ${BOARD_UNDER_BEAM[2].toFixed(2)});
+    float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+    float onBoard = 1.0 - smoothstep(-0.15, 0.5, outside);
+    lit = mix(lit, min(lit, ${BEAM_ON_BOARD.toFixed(2)}), onBoard);
+    gl_FragColor = vec4(uColor, lit);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 function Beam() {
   const turn = useRef<THREE.Group | null>(null);
@@ -443,6 +512,23 @@ function Beam() {
   useLayoutEffect(() => tick(0), [tick]);
   const beam = beamTexture();
   const glow = glowTexture();
+  // One set of settings for both beams; React makes and frees the two materials.
+  const light = useMemo(
+    () => ({
+      vertexShader: BEAM_VERTEX,
+      fragmentShader: BEAM_FRAGMENT,
+      uniforms: {
+        uMap: { value: beam },
+        uColor: { value: new THREE.Color('#ffdc96') },
+        uOpacity: { value: 0.66 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    }),
+    [beam],
+  );
   return (
     <group>
       <group ref={turn} position={[LAMP[0], LAMP[1], LAMP[2]]}>
@@ -450,15 +536,7 @@ function Beam() {
           <group key={flip} rotation={[0, flip, 0]}>
             <mesh position={[BEAM_LENGTH / 2 + 0.16, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
               <planeGeometry args={[BEAM_LENGTH, BEAM_WIDTH]} />
-              <meshBasicMaterial
-                color="#ffdc96"
-                map={beam}
-                transparent
-                opacity={0.72}
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-                side={THREE.DoubleSide}
-              />
+              <shaderMaterial args={[light]} />
             </mesh>
           </group>
         ))}
@@ -479,14 +557,16 @@ function Beam() {
 
 /**
  * Where each gull hangs: over a strip, or over the sea beyond the far
- * wall. `ax` and `az` are how far it slides about its place. The last
- * two are sitting down: one on the pots, one on a rock in the sea.
+ * wall. `ax` and `az` are how far it slides about its place; the two
+ * over the sea keep to either side of the buoy there, so that neither
+ * is ever drawn on top of it. The last two are sitting down: one on
+ * the pots, one on a rock in the sea.
  */
 export const GULLS: { x: number; y: number; z: number; ax: number; az: number; sits?: true }[] = [
   { x: -3.0, y: 1.72, z: -2.2, ax: 0.05, az: 0.8 },
   { x: 3.0, y: 1.68, z: -0.9, ax: 0.05, az: 0.8 },
-  { x: 2.0, y: 0.95, z: -8.2, ax: 0.6, az: 0.2 },
-  { x: -0.9, y: 0.8, z: -8.45, ax: 0.8, az: 0.18 },
+  { x: 2.1, y: 0.95, z: -8.2, ax: 0.42, az: 0.2 },
+  { x: -1.05, y: 0.8, z: -8.45, ax: 0.6, az: 0.18 },
   ...perches(),
 ];
 
@@ -634,7 +714,20 @@ function Gulls() {
 /* ── the wind ─────────────────────────────────────────────────────── */
 
 /** Where the signal mast stands: on the point's far right corner, beside the jail. */
-export const MAST: readonly [number, number] = [3.16, -6.75];
+export const MAST: readonly [number, number] = [3.04, -6.78];
+/**
+ * Which way the pennant streams, as a turn from straight downwind (+z)
+ * toward +x. The wind is a point or two off the swell's own line, and
+ * it has to be: this camera draws a pole standing behind the board as a
+ * line running straight up the screen, and a pennant streaming straight
+ * back down it was a striped pole and nothing else.
+ */
+export const PENNANT_YAW = 0.64;
+/** How far either side of that it swings as the wind backs and veers. */
+export const PENNANT_SWAY = 0.2;
+/** How high up the mast the pennant is bent on, and how long it is, hinge to tip. */
+export const PENNANT_Y = 1.66;
+export const PENNANT_LENGTH = 0.27 + 0.25 + 0.23 + 0.2;
 
 /**
  * The station's signal mast: a white pole with a navy truck, stayed to
@@ -654,7 +747,7 @@ function Mast() {
         const ripple = Math.sin(t * 2.2 - i * 1.1) * (0.16 + i * 0.07);
         h.rotation.set(
           (i === 0 ? 0.14 : 0) + ripple * 0.8,
-          (i === 0 ? 0.25 * Math.sin(t * 0.4) : 0) + ripple * 0.5,
+          (i === 0 ? PENNANT_SWAY * Math.sin(t * 0.4) : 0) + ripple * 0.5,
           i === 0 ? 0.35 + 0.25 * Math.sin(t * 0.9) : 0.12 * Math.sin(t * 1.7 - i),
         );
       }
@@ -664,7 +757,7 @@ function Mast() {
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   const length = [0.27, 0.25, 0.23, 0.2];
-  const width = [0.17, 0.14, 0.11, 0.08];
+  const width = [0.2, 0.165, 0.13, 0.095];
   const cloth = ['#f1f2ee', '#27344a', '#f1f2ee', '#27344a'];
   // Each length hangs from the end of the one before, out along +z, downwind.
   const tail = (i: number): React.ReactNode =>
@@ -703,7 +796,7 @@ function Mast() {
           <meshStandardMaterial color="#3a3f46" roughness={0.7} />
         </mesh>
       ))}
-      <group position={[0, 1.66, 0]}>{tail(0)}</group>
+      <group position={[0, PENNANT_Y, 0]} rotation={[0, PENNANT_YAW, 0]}>{tail(0)}</group>
     </group>
   );
 }
@@ -728,21 +821,22 @@ function PostThings() {
           <cylinderGeometry args={[0.075, 0.085, 0.03, 10]} />
           <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
         </mesh>
-        <mesh position={[0, 0.085, 0]}>
-          <cylinderGeometry args={[0.052, 0.06, 0.11, 10]} />
+        {/* The globe is wider than the cap over it: from above, a ring of light round a dark middle. */}
+        <mesh position={[0, 0.095, 0]} scale={[1, 0.8, 1]}>
+          <sphereGeometry args={[0.088, 12, 8]} />
           <meshBasicMaterial color="#ffdc96" />
         </mesh>
-        <mesh position={[0, 0.165, 0]}>
-          <coneGeometry args={[0.08, 0.055, 10]} />
+        <mesh position={[0, 0.175, 0]}>
+          <coneGeometry args={[0.052, 0.05, 10]} />
           <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
         </mesh>
-        <mesh position={[0, 0.2, 0]}>
-          <torusGeometry args={[0.04, 0.008, 4, 10]} />
+        <mesh position={[0, 0.215, 0]}>
+          <torusGeometry args={[0.034, 0.008, 4, 10]} />
           <meshStandardMaterial color="#2b2e34" roughness={0.6} metalness={0.4} />
         </mesh>
         <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
-          <planeGeometry args={[0.62, 0.62]} />
-          <meshBasicMaterial color="#ffd27a" map={glow} transparent opacity={0.5} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <planeGeometry args={[0.7, 0.7]} />
+          <meshBasicMaterial color="#ffd27a" map={glow} transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       </group>
       <group position={[POST.x + 0.04, POST.y, POST.z + 0.02]} rotation={[0, 0.7, 0]}>

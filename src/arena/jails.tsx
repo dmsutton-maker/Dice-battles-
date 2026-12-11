@@ -1482,16 +1482,17 @@ const DESIGNS: Record<JailKind, Design> = {
   /*
     Butterfly House, Season 5 of the pass, Wind & Wings (11 Dec 2026): a
     white wire flower stand shaped like a bird cage, the long kind with
-    an arched top and a little dome in the middle that a Victorian
+    an arched top and a dome in the middle that a Victorian
     conservatory kept its plants on. Seven hoops of white wire arch
     from the back of the pen over to a low scalloped rail at the front,
     one between each pair of figures and never over one, so a rescue
     still lifts straight up. Two shelves of slats step up the back,
     crowded with clay pots of whatever was in flower, no two the same;
     ivy trails off one end and somebody has left a small watering can
-    on the other. Two butterflies sit on it, slowly opening and closing
-    their wings. Sky Kingdom's birdcage is gold and half a dome; this
-    one is white, long and full of plants.
+    on the other. Petals have fallen from the pots onto the stand. Two
+    butterflies sit on it, slowly opening and closing their wings. Sky
+    Kingdom's birdcage is gold and half a dome; this one is white, long
+    and full of plants.
   */
   flowerStand: {
     looks: (p) => ({
@@ -1514,7 +1515,7 @@ const DESIGNS: Record<JailKind, Design> = {
         [-0.92, 0.02], [-0.92, 0.7], [-0.76, 1.02], [-0.4, 1.18], [0.02, 1.19],
         [0.42, 1.04], [0.72, 0.7], [0.86, 0.34], [0.86, 0.02],
       ];
-      for (const x of HOOPS) k.tube('iron', arch.map(([z, y]) => [x, y, z] as V3), 0.022, 16);
+      for (const x of HOOPS) k.tube('iron', arch.map(([z, y]) => [x, y, z] as V3), 0.027, 16);
       // Rails tying them together, behind and in front of the row, never over it.
       k.box('iron', [4.36, 0.03, 0.03], [0, 1.16, -0.46]);
       k.box('iron', [4.36, 0.03, 0.03], [0, 1.02, 0.46]);
@@ -1531,14 +1532,17 @@ const DESIGNS: Record<JailKind, Design> = {
         for (const z of span(-0.6, 0.55, 4)) k.cyl('iron', 0.011, 0.011, 0.5, 3, [s * 2.16, 0.25, z]);
         k.box('iron', [0.03, 0.03, 1.5], [s * 2.16, 0.5, -0.02]);
       }
-      // The little dome on the middle of the back, with its ring to hang it by.
+      // The dome on the middle of the back, with its ring to hang it by:
+      // what makes a long wire stand a bird cage. As wide as the gap
+      // between the two middle figures allows, and behind them.
       const dz = -0.58;
-      k.ring('iron', 0.25, 0.016, [0, 1.17, dz], [PI / 2, 0, 0], PI * 2, 18);
+      const DOME = 0.33;
+      k.ring('iron', DOME, 0.02, [0, 1.17, dz], [PI / 2, 0, 0], PI * 2, 18);
       for (const a of span(0, PI * 2 - PI / 4, 8)) {
-        k.tube('iron', span(0, PI / 2, 5).map((ph) => [0.25 * Math.cos(a) * Math.cos(ph), 1.17 + 0.17 * Math.sin(ph), dz + 0.25 * Math.sin(a) * Math.cos(ph)] as V3), 0.011, 6);
+        k.tube('iron', span(0, PI / 2, 5).map((ph) => [DOME * Math.cos(a) * Math.cos(ph), 1.17 + 0.23 * Math.sin(ph), dz + DOME * Math.sin(a) * Math.cos(ph)] as V3), 0.015, 6);
       }
-      k.ball('iron', 0.035, [0, 1.355, dz]);
-      k.ring('iron', 0.045, 0.012, [0, 1.42, dz], ZERO, PI * 2, 10);
+      k.ball('iron', 0.042, [0, 1.42, dz]);
+      k.ring('iron', 0.05, 0.014, [0, 1.495, dz], ZERO, PI * 2, 10);
 
       // Two shelves of slats stepping up the back.
       for (const z of [-0.5, -0.57, -0.64]) k.box('iron', [4.2, 0.018, 0.05], [0, 0.33, z]);
@@ -1596,6 +1600,17 @@ const DESIGNS: Record<JailKind, Design> = {
       k.cyl('iron', 0.035, 0.02, 0.03, 8, [1.76, 0.51, -0.475], [0.5, 0, 0.95]);
       k.ring('iron', 0.055, 0.01, [2.04, 0.47, -0.6], [0, 0.45, 0], PI, 8);
 
+      // Petals fallen from the pots, and two leaves, lying on the stand:
+      // flat on the floor, where nothing is in a figure's way.
+      const fallen: [number, number, string, number][] = [
+        [-2.05, -0.3, 'cream', 0.4], [-1.55, 0.52, 'pink', 1.9], [-1.36, 0.68, 'cream', 0.2], [-0.66, 0.45, 'pink', 2.6],
+        [0.08, 0.72, 'lilac', 1.1], [0.2, 0.55, 'pink', 0.7], [0.74, -0.34, 'pink', 2.2], [0.92, 0.62, 'cream', 1.5],
+        [1.5, 0.47, 'pink', 0.3], [1.96, 0.7, 'lilac', 2.9], [-0.92, 0.74, 'leaf', 0.9], [1.26, 0.76, 'leaf', 2.3],
+      ];
+      for (const [x, z, mat, turn] of fallen) {
+        k.ball(mat, 1, [x, 0.006, z], mat === 'leaf' ? [0.075, 0.006, 0.032] : [0.05, 0.006, 0.036], 5, [0, turn, 0]);
+      }
+
       // The butterflies: wings in their own layer, so they can fold.
       const butterfly = (name: string, wing: string, at: V3, yaw: number) => {
         k.in(name, at, [0, yaw, 0]);
@@ -1626,7 +1641,8 @@ const DESIGNS: Record<JailKind, Design> = {
     stands in a bay of its own with nothing over its head; laths run
     along the hoops and tarred net is laced between them, on the back
     half only, where it is a backdrop. The rock has lumps round its
-    edges, barnacles, a strand of weed over the back sill and a
+    edges, sea water lying in its hollows, cracks, barnacles, a strand
+    of weed over the back sill and a
     starfish; the pot's float hangs off one end on its line and swings,
     and a crab keeps house by the other, shuffling sideways now and
     then.
@@ -1642,9 +1658,28 @@ const DESIGNS: Record<JailKind, Design> = {
       pale: { color: '#e4e1d2', rough: 0.9 },
       brick: { color: '#9a4a3a', rough: 0.7 },
       shell: { color: '#c47a58', rough: 0.75 },
+      pool: { color: '#3d6b78', rough: 0.3 },
     }),
     build(k) {
       platform(k);
+      /*
+        Sea water left in the hollows of the rock by the last big wave:
+        four pools, no two the same shape (the bigger ones are two
+        hollows run together), each with a rim of wet stone darker than
+        the dry. They lie in the bays between the figures, before or
+        behind the row, well clear of where anyone stands.
+      */
+      const pools: [number, number, number, number, number][] = [
+        [0.78, 0.46, 0.17, 0.105, 0.3], [0.64, 0.38, 0.1, 0.085, 1.2],
+        [-1.4, -0.38, 0.15, 0.115, -0.5], [-1.51, -0.5, 0.1, 0.075, 0.4],
+        [0.03, -0.43, 0.095, 0.07, 0.9], [0.11, -0.5, 0.055, 0.045, 0.2],
+        [-0.7, 0.5, 0.085, 0.055, -0.2],
+      ];
+      for (const [x, z, rx, rz, turn] of pools) {
+        k.put('rock', new THREE.CylinderGeometry(1, 1, 0.006, 9), [x, 0.003, z], [0, turn, 0], [rx + 0.04, 1, rz + 0.035]);
+        // A hair higher than the cracks, so where one runs into a pool the water covers it.
+        k.put('pool', new THREE.CylinderGeometry(1, 1, 0.006, 9), [x + 0.008, 0.01, z - 0.004], [0, turn + 0.4, 0], [rx, 1, rz]);
+      }
       /*
         The arch every hoop follows, from the back sill (a 0) over the
         row to the front sill (a pi): a flattened half-oval, tallest a
@@ -1721,8 +1756,10 @@ const DESIGNS: Record<JailKind, Design> = {
           k.ball('pale', 0.022 + jit(n * 9 + i) * 0.014, [x + (jit(n * 5 + i) - 0.5) * 0.2, 0.0 + jit(n * 3 + i) * 0.05, z + (jit(n * 7 + i) - 0.5) * 0.12], [1, 0.7, 1], 5);
         }
       });
-      // Weed thrown over the back sill by the last big sea.
-      const weed: [number, number][] = [[-1.92, 0.05], [-1.84, -0.04], [0.98, 0.04], [1.07, -0.05], [1.15, 0.02]];
+      // Weed thrown over the back sill by the last big sea. It hangs beside a
+      // hoop, between two figures: straight behind one, this camera drew it
+      // growing out of the figure's head.
+      const weed: [number, number][] = [[-1.52, 0.05], [-1.4, -0.04], [0.63, 0.04], [0.72, -0.05], [0.8, 0.02]];
       weed.forEach(([x, lean], i) => {
         k.tube('weed', [[x, 0.02, -0.55 + i * 0.01], [x + lean, 0.09, -0.76], [x + lean * 2, 0.03, -0.9], [x + lean * 3, -0.14, -1.0]], 0.022, 8);
       });

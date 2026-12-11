@@ -1328,11 +1328,13 @@ function pierDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
     c = mix(c, lift(p.a, 0.22), smoothstep(0.6, 0.92, comb) * 0.3);
     c = mix(c, shade(p.b, 0.84), smoothstep(0.42, 0.1, comb) * 0.3);
     let h = 0.5 + (comb - 0.5) * 0.12;
-    // Worn places where the turf is thin and the stony soil shows.
+    // Worn places where the turf is thin and has dried to straw. Kept
+    // faint: the ground is drawn soft, and strong grey patches on it were
+    // smudges beside the pads, not worn turf.
     const bare = smoothstep(0.66, 0.8, noise(x / 16 + 3, y / 16 + 7, 8) * 0.7 + noise(x / 4 + 1, y / 4 + 5, 32) * 0.3);
-    const soil: Rgb = mix([150, 146, 132], p.accent, 0.1);
-    c = mix(c, shade(soil, 0.92 + noise(x / 2 + 4, y / 2 + 1, 64) * 0.16), bare * 0.7);
-    h -= bare * 0.06;
+    const straw: Rgb = mix([172, 172, 138], p.accent, 0.06);
+    c = mix(c, shade(straw, 0.94 + noise(x / 2 + 4, y / 2 + 1, 64) * 0.12), bare * 0.4);
+    h -= bare * 0.04;
     SIDE.h = h;
     return c;
   }

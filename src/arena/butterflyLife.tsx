@@ -1,8 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RETREAT_POOL } from '../game/stations';
-import { butterflyPerches, Perch } from './butterflyhouseBoard';
+import { RETREAT_POOL, RETREAT_PROPS } from '../game/stations';
+import { ball, box, butterflyPerches, cyl, fuse, fuseAll, hoop, Part, Perch, useFused, V3 } from './butterflyhouseBoard';
 import { Instanced, Placement } from './Instanced';
 import { useSceneryTick } from './sceneryClock';
 import { cachedTexture } from './textureCache';
@@ -15,9 +15,11 @@ import { ARENA_THEMES } from './themeData';
  * closing; a gardener in a straw hat walking the strips with a watering
  * can, stopping at each bed to water it; the light of the roof panes
  * lying on the ground in slanted bands that drift; and, at the
- * retreat, a small fountain bubbling beside a bench.
+ * retreat, a small fountain bubbling beside a bench, with an orange
+ * tree in a white tub behind it.
  *
- * NOTHING IS EVER OVER THE TRAY. Every butterfly keeps to one side of
+ * NOTHING IS EVER OVER THE TRAY but light (three faint bands of it lie
+ * on the tiles and slide). Every butterfly keeps to one side of
  * the board: its flowers are all beyond the left wall, or all beyond
  * the right, or all behind the far wall, or all in front of the near
  * one, and a straight flight between two places on the same side of a
@@ -27,8 +29,9 @@ import { ARENA_THEMES } from './themeData';
  *
  * Everything moves on scenery ticks that allocate nothing
  * (sceneryClock.ts). The butterflies are three instanced draws however
- * many there are. Nothing here knows about the dice: a butterfly lands
- * because its own clock says so.
+ * many there are, the gardener is three, and everything that stands
+ * still is one fused geometry (butterflyhouseBoard.tsx). Nothing here
+ * knows about the dice: a butterfly lands because its own clock says so.
  */
 
 /** A repeatable 0..1 for butterfly `i`, channel `k`. Never random. */
@@ -52,8 +55,11 @@ const turnToward = (a: number, b: number, t: number): number => {
 
 /* ── the retreat's fountain and bench ─────────────────────────────── */
 
-/** Bottom middle of the frame, behind the pads, where the camera still sees it. */
-export const FOUNTAIN = { x: 0, z: 7.3 } as const;
+/**
+ * Bottom middle of the frame, behind the pads, where the camera still
+ * sees it, and clear of the tub that stands behind it (RETREAT_PROPS).
+ */
+export const FOUNTAIN = { x: 0, z: 7.15, r: 0.42 } as const;
 const BENCH = { x: 1.8, z: 7.36 } as const;
 
 /**
@@ -152,7 +158,7 @@ const DROPS = 7;
 
 function Gardener() {
   const body = useRef<THREE.Group | null>(null);
-  const can = useRef<THREE.Group | null>(null);
+  const can = useRef<THREE.Mesh | null>(null);
   const drops = useRef<THREE.InstancedMesh | null>(null);
   const plan = useMemo(gardenerLegs, []);
   const o = useMemo(() => new THREE.Object3D(), []);
@@ -211,72 +217,48 @@ function Gardener() {
   useSceneryTick(tick);
   // In place from the first frame, not at the origin until the first tick.
   useLayoutEffect(() => tick(0), [tick]);
+  // Everything he is made of that does not move against the rest of him
+  // is one geometry, and the can in his hand another: three draws with
+  // the water, not sixteen.
+  const figure = useFused(() => {
+    const SHIRT = '#f1ead8';
+    const APRON = '#4f8463';
+    return fuse([
+      // Boots and trousers.
+      { g: box(0.055, 0.14, 0.07), p: [-0.045, 0.07, 0], c: '#5a4a3a' },
+      { g: box(0.055, 0.14, 0.07), p: [0.045, 0.07, 0], c: '#5a4a3a' },
+      // A cream shirt and a long green apron with a bib.
+      { g: new THREE.CapsuleGeometry(0.085, 0.14, 4, 10), p: [0, 0.25, 0], c: SHIRT },
+      { g: box(0.13, 0.24, 0.05), p: [0, 0.21, 0.062], c: APRON },
+      { g: box(0.08, 0.07, 0.035), p: [0, 0.34, 0.07], c: APRON },
+      { g: ball(0.068, 10, 8), p: [0, 0.44, 0], c: '#e8c4a0' },
+      // The straw hat: the widest thing on him, which is what the camera sees.
+      { g: cyl(0.165, 0.175, 0.016, 16), p: [0, 0.492, 0], c: '#e6cb86' },
+      { g: cyl(0.075, 0.088, 0.065, 12), p: [0, 0.53, 0], c: '#dcbd72' },
+      { g: cyl(0.091, 0.091, 0.02, 12), p: [0, 0.508, 0], c: '#7a4a5c' },
+      // One arm at his side, the other out in front with the can.
+      { g: new THREE.CapsuleGeometry(0.026, 0.13, 3, 6), p: [-0.105, 0.25, 0], r: [0, 0, 0.12], c: SHIRT },
+      { g: new THREE.CapsuleGeometry(0.026, 0.14, 3, 6), p: [0.1, 0.31, 0.09], r: [1.25, 0, 0], c: SHIRT },
+    ]);
+  }, []);
+  const tin = useFused(
+    () =>
+      fuse([
+        { g: cyl(0.055, 0.06, 0.1, 10), c: '#a9b8b4' },
+        { g: cyl(0.011, 0.017, 0.15, 6), p: [0, 0.03, 0.09], r: [1.05, 0, 0], c: '#a9b8b4' },
+        { g: cyl(0.032, 0.012, 0.026, 8), p: [0, 0.068, 0.155], r: [1.05, 0, 0], c: '#8fa09c' },
+        { g: hoop(0.045, 0.007, 10, Math.PI), p: [0, 0.05, 0], r: [0, Math.PI / 2, 0], c: '#8fa09c' },
+      ]),
+    [],
+  );
   return (
     <group ref={body} scale={1.25}>
-      {/* Boots and trousers. */}
-      {[-0.045, 0.045].map((x) => (
-        <mesh key={x} position={[x, 0.07, 0]}>
-          <boxGeometry args={[0.055, 0.14, 0.07]} />
-          <meshStandardMaterial color="#5a4a3a" roughness={0.9} />
-        </mesh>
-      ))}
-      {/* A cream shirt and a long green apron. */}
-      <mesh position={[0, 0.25, 0]}>
-        <capsuleGeometry args={[0.085, 0.14, 4, 10]} />
-        <meshStandardMaterial color="#f1ead8" roughness={0.9} />
+      <mesh geometry={figure}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.9} />
       </mesh>
-      <mesh position={[0, 0.21, 0.062]}>
-        <boxGeometry args={[0.13, 0.24, 0.05]} />
-        <meshStandardMaterial color="#4f8463" roughness={0.9} />
+      <mesh ref={can} geometry={tin} position={[0.1, 0.27, 0.2]}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.45} metalness={0.45} />
       </mesh>
-      <mesh position={[0, 0.34, 0.07]}>
-        <boxGeometry args={[0.08, 0.07, 0.035]} />
-        <meshStandardMaterial color="#4f8463" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.44, 0]}>
-        <sphereGeometry args={[0.068, 10, 8]} />
-        <meshStandardMaterial color="#e8c4a0" roughness={0.8} />
-      </mesh>
-      {/* The straw hat: the widest thing on him, which is what the camera sees. */}
-      <mesh position={[0, 0.492, 0]}>
-        <cylinderGeometry args={[0.165, 0.175, 0.016, 16]} />
-        <meshStandardMaterial color="#e6cb86" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.53, 0]}>
-        <cylinderGeometry args={[0.075, 0.088, 0.065, 12]} />
-        <meshStandardMaterial color="#dcbd72" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.508, 0]}>
-        <cylinderGeometry args={[0.091, 0.091, 0.02, 12]} />
-        <meshStandardMaterial color="#7a4a5c" roughness={0.8} />
-      </mesh>
-      {/* One arm at his side, the other out in front with the can. */}
-      <mesh position={[-0.105, 0.25, 0]} rotation={[0, 0, 0.12]}>
-        <capsuleGeometry args={[0.026, 0.13, 3, 6]} />
-        <meshStandardMaterial color="#f1ead8" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.1, 0.31, 0.09]} rotation={[1.25, 0, 0]}>
-        <capsuleGeometry args={[0.026, 0.14, 3, 6]} />
-        <meshStandardMaterial color="#f1ead8" roughness={0.9} />
-      </mesh>
-      <group ref={can} position={[0.1, 0.27, 0.2]}>
-        <mesh>
-          <cylinderGeometry args={[0.055, 0.06, 0.1, 10]} />
-          <meshStandardMaterial color="#a9b8b4" roughness={0.45} metalness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.03, 0.09]} rotation={[1.05, 0, 0]}>
-          <cylinderGeometry args={[0.011, 0.017, 0.15, 6]} />
-          <meshStandardMaterial color="#a9b8b4" roughness={0.45} metalness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.068, 0.155]} rotation={[1.05, 0, 0]}>
-          <cylinderGeometry args={[0.032, 0.012, 0.026, 8]} />
-          <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.05, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.045, 0.007, 5, 10, Math.PI]} />
-          <meshStandardMaterial color="#8fa09c" roughness={0.45} metalness={0.45} />
-        </mesh>
-      </group>
       <instancedMesh ref={drops} args={[undefined, undefined, DROPS]} frustumCulled={false}>
         <sphereGeometry args={[1, 6, 5]} />
         <meshBasicMaterial color="#d8f1fb" />
@@ -287,17 +269,34 @@ function Gardener() {
 
 /* ── the butterflies ──────────────────────────────────────────────── */
 
-/** [wing, its dark edge]. Soft, and none of them a die's face colour. */
-const SPECIES: [string, string][] = [
-  ['#f2952e', '#2a2228'],
-  ['#48a8f0', '#1f2a3a'],
-  ['#f6e27a', '#3a3028'],
-  ['#f08ab8', '#5a2a48'],
-  ['#ffffff', '#6a6e6e'],
-  ['#b99af0', '#3a2a5a'],
-  ['#8fe08a', '#243a2a'],
-  ['#f6a23c', '#2a2228'],
+/**
+ * [wing, its dark edge, how long the wing is, how deep]. Soft colours,
+ * and none of them a die's face colour. One wing is drawn (wingShapes);
+ * stretched or shortened it is eight kinds of butterfly: the big broad
+ * blue one, the long narrow-winged ones, the small round white.
+ */
+export const SPECIES: [string, string, number, number][] = [
+  ['#ee9a48', '#2a2228', 1.0, 1.0],
+  ['#48a8f0', '#1f2a3a', 1.12, 1.12],
+  ['#f6e27a', '#3a3028', 0.95, 1.16],
+  ['#f08ab8', '#5a2a48', 0.9, 0.9],
+  ['#ffffff', '#6a6e6e', 0.84, 0.96],
+  ['#b99af0', '#3a2a5a', 1.0, 0.85],
+  ['#8fe08a', '#243a2a', 1.2, 0.78],
+  ['#f6a23c', '#2a2228', 1.14, 0.8],
 ];
+
+/**
+ * Behind the far wall and in front of the near one stand the coloured
+ * figures, in the jail and on the pads. Only the white, the pink and the
+ * pale blue butterflies fly there, so none can be taken for a figure.
+ */
+export const CALM = [4, 3, 1] as const;
+
+/** A wing never reaches further from the body than this, whatever its kind and size. */
+export const WING_REACH = 0.29;
+/** The tip of the drawn wing, from its root (wingShapes). */
+const WING_TIP = 0.192;
 
 /** Which side of the board a butterfly keeps to. */
 type Side = 'left' | 'right' | 'far' | 'near';
@@ -333,8 +332,12 @@ export function butterflyRounds(): Round[] {
   ];
   const sides: Side[] = ['left', 'right', 'left', 'right', 'far', 'left', 'right', 'near', 'left', 'right', 'far'];
   const rounds: Round[] = [];
+  let calm = 0;
+  let wild = 0;
   for (let i = 0; i < BUTTERFLIES; i++) {
     const side = sides[i % sides.length];
+    // Counted separately, so every kind flies somewhere along the long walls.
+    const species = side === 'far' || side === 'near' ? CALM[calm++ % CALM.length] : wild++ % SPECIES.length;
     const pool = all.filter((p) => onSide(p, side));
     const want = Math.min(pool.length, 3 + (i % 2));
     // A shuffle of its own, by hash, and the first few of it.
@@ -357,7 +360,9 @@ export function butterflyRounds(): Round[] {
       facing.push(Math.atan2(a[0] - from[0], a[2] - from[2]));
       period += rest[j] + fly[j];
     }
-    rounds.push({ side, stops, rest, fly, facing, period, offset: jit(i, 9) * period, size: 1 + jit(i, 10) * 0.45, species: i % SPECIES.length });
+    // No two the same size, and a long-winged kind kept small enough that its tip stays in reach.
+    const size = Math.min(1 + jit(i, 10) * 0.45, WING_REACH / (WING_TIP * SPECIES[species][2]));
+    rounds.push({ side, stops, rest, fly, facing, period, offset: jit(i, 9) * period, size, species });
   }
   return rounds;
 }
@@ -449,6 +454,11 @@ function Butterflies() {
     // The panels sit a hair above the outline AND a hair below it: the
     // left wing is the right one turned over, so its underside is up.
     const top = new THREE.ShapeGeometry(shapes.panels, 5);
+    // The hind wing a shade deeper than the fore wing, whatever the colour.
+    const drawn = top.attributes.position;
+    const deep = new Float32Array(drawn.count * 3);
+    for (let k = 0; k < drawn.count; k++) deep.fill(drawn.getY(k) > 0.0225 ? 1 : 0.78, k * 3, k * 3 + 3);
+    top.setAttribute('color', new THREE.BufferAttribute(deep, 3));
     top.rotateX(Math.PI / 2);
     const under = top.clone();
     top.translate(0, 0.004, 0);
@@ -506,8 +516,10 @@ function Butterflies() {
           lift = 0.2 + 0.85 * Math.abs(Math.sin(t * 7.5 + i * 1.3));
         }
         const s = r.size;
+        const kind = SPECIES[r.species];
         o.position.copy(A);
-        o.scale.setScalar(s);
+        // Out along the wing, up, and toward the head.
+        o.scale.set(s * kind[2], s, s * kind[3]);
         o.rotation.set(0, heading, lift);
         o.updateMatrix();
         e.setMatrixAt(i * 2, o.matrix);
@@ -516,6 +528,7 @@ function Butterflies() {
         o.updateMatrix();
         e.setMatrixAt(i * 2 + 1, o.matrix);
         p.setMatrixAt(i * 2 + 1, o.matrix);
+        o.scale.setScalar(s);
         o.rotation.set(Math.PI / 2, heading, 0);
         o.updateMatrix();
         b.setMatrixAt(i, o.matrix);
@@ -537,7 +550,7 @@ function Butterflies() {
         <instancedBufferAttribute attach="instanceColor" args={[edgeHue, 3]} />
       </instancedMesh>
       <instancedMesh ref={panels} args={[panelGeo, undefined, BUTTERFLIES * 2]} frustumCulled={false}>
-        <meshStandardMaterial color="#ffffff" roughness={0.55} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.55} side={THREE.DoubleSide} />
         <instancedBufferAttribute attach="instanceColor" args={[panelHue, 3]} />
       </instancedMesh>
       <instancedMesh ref={bodies} args={[undefined, undefined, BUTTERFLIES]} frustumCulled={false}>
@@ -550,13 +563,37 @@ function Butterflies() {
 
 /* ── the light of the roof ────────────────────────────────────────── */
 
-const BANDS = 11;
+const BANDS = 14;
+/** The last three lie on the board's own floor. */
+const ON_FLOOR = 11;
+export const FLOOR_BANDS = BANDS - ON_FLOOR;
+/** How far a band on the floor is turned from lying straight across it. */
+export const FLOOR_SLANT = 0.42;
+const DIM = new THREE.Color();
+
+/**
+ * Band `k` of the light on the board's floor at second `t`: where its
+ * middle is (x, z) and how long and wide it is, into `out`; returns how
+ * bright it is, 0 to 0.45. It slides toward the player, fading in at
+ * the far end of its run and out at the near end.
+ */
+export function floorLight(k: number, t: number, out: THREE.Vector4): number {
+  const i = ON_FLOOR + k;
+  const z = ((((k * 2.4 + jit(i, 5) * 0.8 + t * 0.045) % 7.2) + 7.2) % 7.2) - 3.6;
+  out.set((k - 1) * 0.42 + (jit(i, 6) - 0.5) * 0.3, z, 2.5 - k * 0.25, 0.5 + jit(i, 7) * 0.2);
+  return 0.45 * smooth(-3.6, -2.7, z) * smooth(3.6, 2.7, z);
+}
+const F = new THREE.Vector4();
 
 /**
  * The light falling through the roof panes: slanted bands of pale light
- * lying on the ground in the strips and the far band, drifting slowly
- * as the sun moves. Flat additive sprites, one instanced draw; none of
- * them reaches the wall or the tray.
+ * lying on the ground in the strips and the far band, and three lying
+ * across the tiles of the board itself, all drifting slowly as the sun
+ * moves. Flat additive sprites a finger's width above the ground, one
+ * instanced draw. The three on the board are light and nothing else:
+ * fainter than the rest, under the dice, never touching a wall, and
+ * each fades in at the far end of the floor and out at the near end
+ * instead of arriving or leaving at an edge.
  */
 function LightBands() {
   const mesh = useRef<THREE.InstancedMesh | null>(null);
@@ -567,7 +604,14 @@ function LightBands() {
       if (!m) return;
       for (let i = 0; i < BANDS; i++) {
         const across = i >= 8;
-        if (across) {
+        let bright = 1;
+        if (i >= ON_FLOOR) {
+          // On the tiles, sliding toward the player.
+          bright = floorLight(i - ON_FLOOR, t, F);
+          o.position.set(F.x, 0.016, F.y);
+          o.rotation.set(-Math.PI / 2, 0, FLOOR_SLANT);
+          o.scale.set(F.z, F.w, 1);
+        } else if (across) {
           // Beyond the far wall, sliding sideways.
           const x = ((((i - 8) * 3.1 + jit(i, 1) + t * 0.05) % 8.4) + 8.4) % 8.4 - 4.2;
           o.position.set(x, 0.016, -7.75 - (i - 8) * 0.75);
@@ -583,8 +627,11 @@ function LightBands() {
         }
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
+        // Additive, so a darker tint is simply less light.
+        m.setColorAt(i, DIM.setScalar(bright));
       }
       m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
     },
     [o],
   );
@@ -630,8 +677,9 @@ function LightBands() {
 const STONE = ['#b9c9a2', '#c6d2ae', '#adc098'];
 
 /**
- * The gardener's path, the retreat's fountain and bench, and a few lily
- * pads on the retreat's pool. The path is flagstones laid by eye along
+ * The gardener's path, the retreat's fountain and bench, an orange tree
+ * in each of the retreat's two tubs, and a few lily pads on the
+ * retreat's pool. The path is flagstones laid by eye along
  * the lane he walks: no two the same size, some set crooked, and a gap
  * here and there where the planting has grown over one.
  */
@@ -671,141 +719,160 @@ function Garden() {
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   const water = ARENA_THEMES.butterflyhouse.retreat.pool;
+  // Everything here that stands still is one geometry: the fountain, the
+  // bench, the feeder, the two tubs and the lily pads.
+  const still = useFused(() => {
+    const PALE = '#e2dccb';
+    const CREAM = '#f1ede2';
+    const WHITE = '#f4f6f2';
+    const SLAT = '#4f8463';
+    // The fountain: an eight-sided basin, the shape of the floor's tiles,
+    // a stem and a shallow upper bowl. A flat side faces the player.
+    const fountain = fuse(
+      [
+        { g: cyl(FOUNTAIN.r - 0.03, FOUNTAIN.r, 0.14, 8), p: [0, 0.07, 0], c: PALE },
+        { g: hoop(0.375, 0.032, 8), p: [0, 0.14, 0], r: [Math.PI / 2, 0, 0], c: CREAM },
+        { g: cyl(0.045, 0.075, 0.24, 10), p: [0, 0.25, 0], c: PALE },
+        { g: cyl(0.19, 0.07, 0.08, 16), p: [0, 0.4, 0], c: CREAM },
+      ],
+      [FOUNTAIN.x, 0, FOUNTAIN.z],
+      [0, Math.PI / 8, 0],
+    );
+    // The bench: green slats on white iron ends, turned a little toward the fountain.
+    const seat: Part[] = [];
+    for (const z of [-0.14, -0.05, 0.04, 0.13]) seat.push({ g: box(0.92, 0.022, 0.07), p: [0, 0.25, z], c: SLAT });
+    seat.push({ g: box(0.92, 0.07, 0.022), p: [0, 0.34, 0.2], r: [-0.3, 0, 0], c: SLAT });
+    seat.push({ g: box(0.92, 0.07, 0.022), p: [0, 0.45, 0.235], r: [-0.3, 0, 0], c: SLAT });
+    for (const x of [-0.44, 0.44]) {
+      seat.push({ g: box(0.035, 0.25, 0.36), p: [x, 0.125, 0.02], c: WHITE });
+      seat.push({ g: box(0.035, 0.3, 0.035), p: [x, 0.36, 0.2], r: [-0.3, 0, 0], c: WHITE });
+      seat.push({ g: hoop(0.1, 0.016, 10, Math.PI), p: [x, 0.34, -0.02], r: [0, Math.PI / 2, 0], c: WHITE });
+    }
+    const bench = fuse(seat, [BENCH.x, 0, BENCH.z], [0, -0.32, 0]);
+    // The feeder: a white plate on an iron stand, halves of orange and a slice of melon on it.
+    const plate: Part[] = [
+      { g: cyl(0.09, 0.11, 0.024, 10), p: [0, 0.012, 0], c: WHITE },
+      { g: cyl(0.018, 0.024, FEEDER.y, 6), p: [0, FEEDER.y / 2, 0], c: WHITE },
+      { g: cyl(FEEDER.r, FEEDER.r * 0.6, 0.03, 18), p: [0, FEEDER.y - 0.012, 0], c: '#fbfaf4' },
+      { g: hoop(FEEDER.r - 0.008, 0.01, 20), p: [0, FEEDER.y + 0.004, 0], r: [Math.PI / 2, 0, 0], c: '#dfe6e2' },
+      { g: cyl(0.07, 0.07, 0.03, 10, Math.PI), p: [-0.045, FEEDER.y + 0.018, 0.085], r: [0, 0.7, 0], c: '#f08a9a' },
+      { g: cyl(0.078, 0.078, 0.024, 10, Math.PI), p: [-0.045, FEEDER.y + 0.016, 0.085], r: [0, 0.7, 0], c: '#6fae52' },
+    ];
+    const up = new THREE.Vector3();
+    const lean = new THREE.Euler();
+    for (const [x, z, r, tip] of [
+      [-0.07, -0.05, 0.062, 0.2],
+      [0.055, 0.07, 0.055, -0.3],
+      [0.06, -0.075, 0.045, 0.1],
+    ] as const) {
+      // Half an orange, lying a little crooked, its cut face up.
+      lean.set(tip * 0.4, 0, tip);
+      up.set(0, 0.016, 0).applyEuler(lean);
+      plate.push({ g: cyl(r, r * 0.92, 0.03, 12), p: [x, FEEDER.y + 0.016, z], r: [tip * 0.4, 0, tip], c: '#f0a450' });
+      plate.push({ g: cyl(r * 0.82, r * 0.82, 0.004, 12), p: [x + up.x, FEEDER.y + 0.016 + up.y, z + up.z], r: [tip * 0.4, 0, tip], c: '#f9cf8a' });
+    }
+    const feeder = fuse(plate, [FEEDER.x, 0, FEEDER.z]);
+    // The retreat's two boxes (ThemedArena draws them, in the white of
+    // the posts) are the square white tubs an orangery keeps its trees
+    // in: corner posts with a ball on each, a rail round the top and the
+    // bottom, and a small clipped orange tree in fruit.
+    const tubs = RETREAT_PROPS.map(([x, z], i) => {
+      const tub: Part[] = [{ g: box(0.44, 0.02, 0.44), p: [0, 0.515, 0], c: '#4a382c' }];
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          tub.push({ g: box(0.07, 0.6, 0.07), p: [sx * 0.25, 0.3, sz * 0.25], c: WHITE });
+          tub.push({ g: ball(0.05, 8, 6), p: [sx * 0.25, 0.64, sz * 0.25], c: WHITE });
+        }
+        for (const y of [0.085, 0.45]) {
+          tub.push({ g: box(0.44, 0.06, 0.03), p: [0, y, sx * 0.258], c: '#dde3da' });
+          tub.push({ g: box(0.03, 0.06, 0.44), p: [sx * 0.258, y, 0], c: '#dde3da' });
+        }
+      }
+      // The tree: a stem with a lean, a clipped head, lighter where the
+      // new growth is, and the oranges where the sun gets at them.
+      const head: V3 = [0.02 - i * 0.03, 1.02 + i * 0.05, 0.01];
+      const size = 0.23 + i * 0.02;
+      tub.push({ g: cyl(0.024, 0.034, 0.42, 6), p: [head[0] / 2, 0.72, 0], r: [0, 0, -head[0] * 0.5], c: '#7a5a3c' });
+      tub.push({ g: ball(size, 12, 9), p: head, s: [1, 0.88, 1], c: '#3f8442' });
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.05 + i * 0.6;
+        const tilt = 0.5 + jit(k + i * 9, 61) * 0.7;
+        tub.push({
+          g: ball(size * 0.5, 7, 5),
+          p: [head[0] + Math.sin(tilt) * Math.cos(a) * size * 0.66, head[1] + Math.cos(tilt) * size * 0.6, head[2] + Math.sin(tilt) * Math.sin(a) * size * 0.66],
+          c: k % 2 ? '#4f9a4a' : '#5fa852',
+        });
+      }
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.4 + i * 1.3;
+        const tilt = 0.25 + jit(k + i * 5, 62) * 1.05;
+        tub.push({
+          g: ball(0.042, 7, 5),
+          p: [head[0] + Math.sin(tilt) * Math.cos(a) * size, head[1] + Math.cos(tilt) * size * 0.9, head[2] + Math.sin(tilt) * Math.sin(a) * size],
+          c: '#f0a04a',
+        });
+      }
+      return fuse(tub, [x, 0, z], [0, i * 0.5, 0]);
+    });
+    // Lily pads on the part of the retreat's pool the camera sees, and one bud.
+    const pads: Part[] = (
+      [
+        [0.62, -0.52, 0.2, 0.6],
+        [0.3, -0.82, 0.15, 2.4],
+        [0.88, -0.2, 0.13, 4.1],
+      ] as const
+    ).map(([dx, dz, r, turn], k) => ({
+      g: new THREE.CircleGeometry(r, 16, 0.3, Math.PI * 2 - 0.6),
+      p: [RETREAT_POOL[0] + dx, 0.2, RETREAT_POOL[1] + dz],
+      r: [-Math.PI / 2, 0, turn],
+      c: k % 2 ? '#5d9a4a' : '#4f8a3f',
+    }));
+    pads.push({ g: ball(0.05, 8, 6), p: [RETREAT_POOL[0] + 0.5, 0.225, RETREAT_POOL[1] - 0.62], c: '#f4b8cc' });
+    return fuseAll([fountain, bench, feeder, ...tubs, fuse(pads)]);
+  }, []);
+  // The water in the fountain's two bowls, and the drops falling from the upper one.
+  const pools = useFused(
+    () =>
+      fuse(
+        [
+          { g: cyl(0.345, 0.345, 0.01, 8), p: [0, 0.143, 0], c: '#ffffff' },
+          { g: cyl(0.165, 0.165, 0.01, 16), p: [0, 0.438, 0], c: '#ffffff' },
+        ],
+        [FOUNTAIN.x, 0, FOUNTAIN.z],
+        [0, Math.PI / 8, 0],
+      ),
+    [],
+  );
+  const spray = useFused(
+    () =>
+      fuse(
+        [0, 1, 2, 3].map((k) => ({
+          g: ball(0.018, 6, 5),
+          p: [Math.cos(k * 1.571 + 0.5) * 0.24, 0.2, Math.sin(k * 1.571 + 0.5) * 0.24] as V3,
+          c: '#ffffff',
+        })),
+        [FOUNTAIN.x, 0, FOUNTAIN.z],
+      ),
+    [],
+  );
   return (
     <group>
       <Instanced items={flags}>
         <cylinderGeometry args={[1, 1, 1, 7]} />
         <meshStandardMaterial color="#ffffff" roughness={0.95} />
       </Instanced>
-
-      {/* The fountain: a round basin, a stem, a shallow upper bowl, the water bubbling up in it. */}
-      <group position={[FOUNTAIN.x, 0, FOUNTAIN.z]}>
-        <mesh position={[0, 0.07, 0]}>
-          <cylinderGeometry args={[0.4, 0.43, 0.14, 20]} />
-          <meshStandardMaterial color="#e2dccb" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.385, 0.03, 6, 22]} />
-          <meshStandardMaterial color="#f1ede2" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 0.143, 0]}>
-          <cylinderGeometry args={[0.36, 0.36, 0.01, 20]} />
-          <meshStandardMaterial color={water} roughness={0.08} />
-        </mesh>
-        <mesh position={[0, 0.25, 0]}>
-          <cylinderGeometry args={[0.045, 0.075, 0.24, 10]} />
-          <meshStandardMaterial color="#e2dccb" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 0.4, 0]}>
-          <cylinderGeometry args={[0.19, 0.07, 0.08, 16]} />
-          <meshStandardMaterial color="#f1ede2" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 0.438, 0]}>
-          <cylinderGeometry args={[0.165, 0.165, 0.01, 16]} />
-          <meshStandardMaterial color={water} roughness={0.08} />
-        </mesh>
-        <mesh ref={jet} position={[0, 0.47, 0]}>
-          <sphereGeometry args={[0.04, 10, 8]} />
-          <meshBasicMaterial color="#eaf9ff" />
-        </mesh>
-        {[0, 1, 2, 3].map((k) => (
-          <mesh key={k} position={[Math.cos(k * 1.571 + 0.5) * 0.24, 0.2, Math.sin(k * 1.571 + 0.5) * 0.24]}>
-            <sphereGeometry args={[0.018, 6, 5]} />
-            <meshBasicMaterial color="#eaf9ff" />
-          </mesh>
-        ))}
-      </group>
-
-      {/* The bench: green slats on white iron ends, turned a little toward the fountain. */}
-      <group position={[BENCH.x, 0, BENCH.z]} rotation={[0, -0.32, 0]}>
-        {[-0.14, -0.05, 0.04, 0.13].map((z) => (
-          <mesh key={z} position={[0, 0.25, z]}>
-            <boxGeometry args={[0.92, 0.022, 0.07]} />
-            <meshStandardMaterial color="#4f8463" roughness={0.8} />
-          </mesh>
-        ))}
-        {[0.34, 0.45].map((y, k) => (
-          <mesh key={y} position={[0, y, 0.2 + k * 0.035]} rotation={[-0.3, 0, 0]}>
-            <boxGeometry args={[0.92, 0.07, 0.022]} />
-            <meshStandardMaterial color="#4f8463" roughness={0.8} />
-          </mesh>
-        ))}
-        {[-0.44, 0.44].map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            <mesh position={[0, 0.125, 0.02]}>
-              <boxGeometry args={[0.035, 0.25, 0.36]} />
-              <meshStandardMaterial color="#f4f6f2" roughness={0.55} />
-            </mesh>
-            <mesh position={[0, 0.36, 0.2]} rotation={[-0.3, 0, 0]}>
-              <boxGeometry args={[0.035, 0.3, 0.035]} />
-              <meshStandardMaterial color="#f4f6f2" roughness={0.55} />
-            </mesh>
-            <mesh position={[0, 0.34, -0.02]} rotation={[0, Math.PI / 2, 0]}>
-              <torusGeometry args={[0.1, 0.016, 5, 10, Math.PI]} />
-              <meshStandardMaterial color="#f4f6f2" roughness={0.55} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-
-      {/* The feeder: a white plate on an iron stand, halves of orange and a slice of melon on it. */}
-      <group position={[FEEDER.x, 0, FEEDER.z]}>
-        <mesh position={[0, 0.012, 0]}>
-          <cylinderGeometry args={[0.09, 0.11, 0.024, 10]} />
-          <meshStandardMaterial color="#f4f6f2" roughness={0.55} />
-        </mesh>
-        <mesh position={[0, FEEDER.y / 2, 0]}>
-          <cylinderGeometry args={[0.018, 0.024, FEEDER.y, 6]} />
-          <meshStandardMaterial color="#f4f6f2" roughness={0.55} />
-        </mesh>
-        <mesh position={[0, FEEDER.y - 0.012, 0]}>
-          <cylinderGeometry args={[FEEDER.r, FEEDER.r * 0.6, 0.03, 18]} />
-          <meshStandardMaterial color="#fbfaf4" roughness={0.4} />
-        </mesh>
-        <mesh position={[0, FEEDER.y + 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[FEEDER.r - 0.008, 0.01, 5, 20]} />
-          <meshStandardMaterial color="#dfe6e2" roughness={0.4} />
-        </mesh>
-        {([
-          [-0.07, -0.05, 0.062, 0.2],
-          [0.055, 0.07, 0.055, -0.3],
-          [0.06, -0.075, 0.045, 0.1],
-        ] as const).map(([x, z, r, tip], k) => (
-          <group key={k} position={[x, FEEDER.y + 0.016, z]} rotation={[tip * 0.4, 0, tip]}>
-            <mesh>
-              <cylinderGeometry args={[r, r * 0.92, 0.03, 12]} />
-              <meshStandardMaterial color="#f0a450" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, 0.016, 0]}>
-              <cylinderGeometry args={[r * 0.82, r * 0.82, 0.004, 12]} />
-              <meshStandardMaterial color="#f9cf8a" roughness={0.5} />
-            </mesh>
-          </group>
-        ))}
-        <mesh position={[-0.045, FEEDER.y + 0.018, 0.085]} rotation={[0, 0.7, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.03, 10, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial color="#f08a9a" roughness={0.6} />
-        </mesh>
-        <mesh position={[-0.045, FEEDER.y + 0.016, 0.085]} rotation={[0, 0.7, 0]}>
-          <cylinderGeometry args={[0.078, 0.078, 0.024, 10, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial color="#6fae52" roughness={0.7} />
-        </mesh>
-      </group>
-
-      {/* Lily pads on the part of the retreat's pool the camera sees. */}
-      {([
-        [0.62, -0.52, 0.2, 0.6],
-        [0.3, -0.82, 0.15, 2.4],
-        [0.88, -0.2, 0.13, 4.1],
-      ] as const).map(([dx, dz, r, turn], k) => (
-        <mesh key={k} position={[RETREAT_POOL[0] + dx, 0.2, RETREAT_POOL[1] + dz]} rotation={[-Math.PI / 2, 0, turn]}>
-          <circleGeometry args={[r, 16, 0.3, Math.PI * 2 - 0.6]} />
-          <meshStandardMaterial color={k % 2 ? '#5d9a4a' : '#4f8a3f'} roughness={0.6} />
-        </mesh>
-      ))}
-      <mesh position={[RETREAT_POOL[0] + 0.5, 0.225, RETREAT_POOL[1] - 0.62]}>
-        <sphereGeometry args={[0.05, 8, 6]} />
-        <meshStandardMaterial color="#f4b8cc" roughness={0.6} />
+      <mesh geometry={still}>
+        <meshStandardMaterial color="#ffffff" vertexColors roughness={0.8} />
+      </mesh>
+      <mesh geometry={pools}>
+        <meshStandardMaterial color={water} roughness={0.08} />
+      </mesh>
+      <mesh geometry={spray}>
+        <meshBasicMaterial color="#eaf9ff" />
+      </mesh>
+      <mesh ref={jet} position={[FOUNTAIN.x, 0.47, FOUNTAIN.z]}>
+        <sphereGeometry args={[0.04, 10, 8]} />
+        <meshBasicMaterial color="#eaf9ff" />
       </mesh>
     </group>
   );

@@ -4,10 +4,23 @@ import { assert, assertEqual, note, suite, test } from './harness';
 import { ARENAS } from '../src/arena/arenas';
 import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { isWaterPit } from '../src/arena/hazardShapes';
-import { BEAM_TURN, GULL_REACH, GULLS, lightningAt, MAST } from '../src/arena/lighthouseLife';
+import {
+  BEAM_ON_BOARD,
+  BEAM_TURN,
+  GULL_REACH,
+  GULLS,
+  lightningAt,
+  MAST,
+  PENNANT_LENGTH,
+  PENNANT_SWAY,
+  PENNANT_Y,
+  PENNANT_YAW,
+  SEA_REACH,
+} from '../src/arena/lighthouseLife';
 import { HARBOUR_LAMP, LAMP, POINT_END_Z, POINT_HALF_WIDTH, POINT_LIGHT, shoreDistance, SPUR } from '../src/arena/lighthousePlace';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { fitCamera } from '../src/demo/cameraFit';
+import { PRISONER_COLORS } from '../src/game/colors';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
 import { JAIL_SLOTS } from '../src/game/stations';
@@ -139,6 +152,25 @@ suite(`${WHAT.name} · the point and the sea`, () => {
     assert(shoreDistance(0, -8.6) > 0.4, 'no sea beyond the far wall');
   });
 
+  test('the sea runs past the edge of every frame, an iPad\'s included', () => {
+    /*
+      The sea is one flat sheet. On a phone its first edges were out of
+      sight; an iPad's frame is half as wide again, and there the water
+      stopped at a ruled line beside the retreat with turf beyond it.
+    */
+    for (const [label, aspect] of [...PHONES, ['iPad', 3 / 4]] as const) {
+      const camera = new THREE.PerspectiveCamera();
+      fitCamera(camera, aspect);
+      camera.updateMatrixWorld(true);
+      for (const [nx, ny] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+        const ray = new THREE.Vector3(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
+        const ground = camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y);
+        assert(Math.abs(ground.x) < SEA_REACH.x - 0.5, `${label}: the frame reaches x ${ground.x.toFixed(1)}, past the sea's edge`);
+        assert(ground.z > SEA_REACH.far + 0.5 && ground.z < SEA_REACH.near - 0.5, `${label}: the frame reaches z ${ground.z.toFixed(1)}, past the sea's edge`);
+      }
+    }
+  });
+
   test('the shader draws the same shore the rocks stand on', () => {
     /*
       The sea's shader cannot call shoreDistance, so it carries its own
@@ -239,6 +271,86 @@ suite(`${WHAT.name} · the life`, () => {
     const r = reach(393 / 852, points);
     note(`${WHAT.name}, iPhone 15: the gulls reach ${(r * 100).toFixed(0)}% of the way to the frame's edge`);
     assert(r <= 1, 'a gull leaves the frame on an iPhone 15');
+  });
+
+  test('the two gulls over the sea keep to either side of the buoy there', () => {
+    /*
+      On the first render one of them hung straight over the buoy, and
+      the pair read as one muddle. Seen from this camera a thing in the
+      air is drawn further out than the ground under it, so the test is
+      made on the screen, not on the map.
+    */
+    const camera = new THREE.PerspectiveCamera();
+    fitCamera(camera, 393 / 852);
+    const across = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(camera).x;
+    const buoys = theme.props.filter((p) => p.kind === 'buoy' && Math.abs(p.x) < 3);
+    assert(buoys.length >= 1, 'no buoy out beyond the jail');
+    for (const b of buoys) {
+      const half = 0.3 * (b.scale ?? 1);
+      const left = across(b.x - half, 0.3, b.z);
+      const right = across(b.x + half, 0.3, b.z);
+      for (const g of GULLS.filter((g) => !g.sits && g.z < -OUT_Z)) {
+        const from = across(g.x - g.ax - GULL_REACH, g.y, g.z);
+        const to = across(g.x + g.ax + GULL_REACH, g.y, g.z);
+        assert(to < left || from > right, `the gull at x ${g.x} slides over the buoy at x ${b.x}`);
+      }
+    }
+  });
+
+  test('the pennant streams across the mast, where this camera can see it', () => {
+    /*
+      A pole standing behind the board is drawn as a line running up the
+      screen. A pennant streaming straight downwind lay along that line
+      and the two were one striped pole.
+    */
+    assert(PENNANT_YAW > 0.45 && PENNANT_YAW < 1.2, 'the pennant streams straight down the wind, or straight across it');
+    const tipX = MAST[0] + Math.sin(PENNANT_YAW) * PENNANT_LENGTH;
+    const tipZ = MAST[1] + Math.cos(PENNANT_YAW) * PENNANT_LENGTH;
+    // As far toward the frame's edge as the wind ever swings it.
+    const outX = MAST[0] + Math.sin(PENNANT_YAW + PENNANT_SWAY) * PENNANT_LENGTH;
+    const outZ = MAST[1] + Math.cos(PENNANT_YAW + PENNANT_SWAY) * PENNANT_LENGTH;
+    for (const [label, aspect] of PHONES) {
+      const camera = new THREE.PerspectiveCamera();
+      fitCamera(camera, aspect);
+      const foot = new THREE.Vector3(MAST[0], 0, MAST[1]).project(camera);
+      const head = new THREE.Vector3(MAST[0], PENNANT_Y, MAST[1]).project(camera);
+      const tip = new THREE.Vector3(tipX, PENNANT_Y, tipZ).project(camera);
+      // Screen directions, with the frame's own shape taken out.
+      const pole = new THREE.Vector2((head.x - foot.x) * aspect, head.y - foot.y).normalize();
+      const flag = new THREE.Vector2((tip.x - head.x) * aspect, tip.y - head.y).normalize();
+      const angle = (Math.acos(Math.abs(pole.dot(flag))) * 180) / Math.PI;
+      assert(angle > 30, `${label}: the pennant lies within ${angle.toFixed(0)} degrees of the pole's own line`);
+      // Wider than the tip by half the cloth, and the ripple.
+      const r = reach(aspect, [[outX + 0.1, PENNANT_Y, outZ], [MAST[0], PENNANT_Y + 0.2, MAST[1]]]);
+      note(`${WHAT.name}, ${label}: the pennant reaches ${(r * 100).toFixed(0)}% of the way to the frame's edge`);
+      assert(r <= 1, `${label}: the pennant streams out of the frame`);
+    }
+  });
+
+  test('the beam is held down over the board, so a face under it still reads as itself', () => {
+    /*
+      The beam is warm light added over whatever is under it. At the
+      strength it has over the sea it turned an Orange face halfway to
+      Yellow. Over the floor and the pen the shader holds it to
+      BEAM_ON_BOARD; this lays that much of it over each of the six
+      colours and checks the result is still far nearer its own colour
+      than any other.
+    */
+    assert(BEAM_ON_BOARD >= 0.08 && BEAM_ON_BOARD <= 0.18, `the beam adds ${BEAM_ON_BOARD} over the board`);
+    assert(/min\(lit, \$\{BEAM_ON_BOARD\.toFixed\(2\)\}\)/.test(life), 'the shader no longer holds the beam down over the board');
+    assert(/cameraPosition/.test(life), 'the beam no longer works out what it is seen over');
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const light = rgb('#ffdc96');
+    const far = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (const face of PRISONER_COLORS) {
+      const lit = rgb(face.hex).map((c, i) => Math.min(1, c + light[i] * BEAM_ON_BOARD));
+      const own = far(lit, rgb(face.hex));
+      for (const other of PRISONER_COLORS) {
+        if (other.id === face.id) continue;
+        const d = far(lit, rgb(other.hex));
+        assert(own < d * 0.7, `under the beam ${face.label} is ${own.toFixed(2)} from itself and ${d.toFixed(2)} from ${other.label}`);
+      }
+    }
   });
 
   test('the beam turns slowly, and the lightning is soft, slow and rare', () => {

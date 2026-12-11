@@ -22,6 +22,8 @@ const B = TUNING.butterfly;
 const HALF = TUNING.dieSize / 2;
 const FRAME = 1 / 60;
 const S = 64;
+/** How far a flying butterfly's wing tips are from its body: the forewing reaches 0.93 of its length sideways. */
+const WING_TIPS = B.wing * 0.95;
 
 function die(x = 0, z = 0, moving = false): DieSample {
   return { x, y: HALF, z, vx: 0, vy: 0, vz: 0, quaternion: new THREE.Quaternion(), moving };
@@ -169,7 +171,7 @@ suite('butterfly dice · the skin', () => {
 });
 
 suite('butterfly dice · butterflies on every corner', () => {
-  test('one to a corner, and every side is home to one that looks in at its colour', () => {
+  test('one to a corner, every one looking in at a colour, and every side is home to one', () => {
     const corners = new Set(PERCHES.map((p) => p.corner.join()));
     assertEqual(corners.size, 8, 'two butterflies share a corner, or a corner has none');
     for (const p of PERCHES) {
@@ -181,14 +183,28 @@ suite('butterfly dice · butterflies on every corner', () => {
       // little boats "read as yellow smudges at die size".
       assert(p.size >= 14, `the butterfly at ${p.corner.join()} has a forewing of ${p.size} texels: too small to read`);
     }
-    const facingIn = PERCHES.filter((p) => Math.abs(p.turn) < 45);
-    for (let face = 0; face < 6; face++) {
-      assertEqual(facingIn.filter((p) => p.face === face).length, 1, `side ${face} is not home to exactly one butterfly looking in at its colour`);
+    // Every one looks in at a colour. (Two used to look out over the point
+    // of their corner, and folded round it into a pale hook.)
+    for (const p of PERCHES) {
+      assert(Math.abs(p.turn) <= 12, `the butterfly at ${p.corner.join()} is turned ${p.turn} degrees away from its colour`);
     }
-    // Placed by hand, not stamped: no two the same size and turn, and not all in one pose.
+    // Every side is home to one. Eight corners and six sides: two sides
+    // are home to two, and those two face each other across the colour
+    // from opposite corners, one of each kind.
+    let pairs = 0;
+    for (let face = 0; face < 6; face++) {
+      const home = PERCHES.filter((p) => p.face === face);
+      assert(home.length === 1 || home.length === 2, `side ${face} is home to ${home.length} butterflies`);
+      if (home.length < 2) continue;
+      pairs++;
+      const apart = home[0].corner.filter((c, k) => c !== home[1].corner[k]).length;
+      assertEqual(apart, 2, `the two butterflies at home on side ${face} are not on opposite corners of it`);
+      assert(home[0].style !== home[1].style, `the two butterflies at home on side ${face} are the same kind`);
+    }
+    assertEqual(pairs, 2, 'eight butterflies on six sides should leave two sides with a pair');
+    // Placed by hand, not stamped: no two the same size and turn.
     const looks = new Set(PERCHES.map((p) => `${p.size}/${p.turn}`));
     assertEqual(looks.size, PERCHES.length, 'two butterflies are the same size turned the same way');
-    assert(facingIn.length < PERCHES.length, 'every butterfly sits the same way round');
     for (let style = 0; style < WING_STYLES.length; style++) {
       assertEqual(PERCHES.filter((p) => p.style === style).length, 4, 'the butterflies are not half rose and half aqua');
     }
@@ -256,6 +272,51 @@ suite('butterfly dice · butterflies on every corner', () => {
     }
     // Four wings and a body fill a good half of the square they sit in.
     assert(area > 250 && area < 620, `a butterfly covers ${area} of 760 samples: not a butterfly's outline`);
+  });
+});
+
+suite('butterfly dice · the outline everybody draws', () => {
+  test('a butterfly is wider than it is tall, and widest at its forewing tips', () => {
+    // Its first shape was as tall as it was wide, with the forewings
+    // held up like ears and an eyespot high on each: a face, not a
+    // butterfly. Wings and body only; the feelers are not outline.
+    let widest = 0;
+    let widestAt = 0;
+    let top = -Infinity;
+    let bottom = Infinity;
+    for (let y = -0.9; y < 1; y += 0.01) {
+      for (let x = 0; x < 1.05; x += 0.01) {
+        if (butterflyCover(x, y, 0.005) < 0.5) continue;
+        if (x > widest) {
+          widest = x;
+          widestAt = y;
+        }
+        top = Math.max(top, y);
+        bottom = Math.min(bottom, y);
+      }
+    }
+    const span = widest * 2;
+    const tall = top - bottom;
+    assert(span > tall * 1.25, `a butterfly ${span.toFixed(2)} across and ${tall.toFixed(2)} tall is not wider than it is tall`);
+    assert(widestAt > 0.35 && widestAt < top - 0.05, `its widest point is at ${widestAt.toFixed(2)}: not a forewing tip pointing out and up`);
+    // The eyespots sit out on the wings, well apart: not two eyes side by side.
+    const px = [0, 0, 0];
+    let eyeX = 0;
+    let eyes = 0;
+    for (let y = 0.1; y < 0.9; y += 0.01) {
+      for (let x = 0.05; x < 1; x += 0.01) {
+        px[0] = px[1] = px[2] = 0;
+        butterflyAt(x, y, WING_STYLES[0], 0.005, false, px, 0, 0);
+        // The heart of a rose butterfly's eyespot is its only aqua.
+        if (px[1] > px[0] + 60) {
+          eyeX += x;
+          eyes++;
+        }
+      }
+    }
+    assert(eyes > 20, 'a forewing has no eyespot');
+    assert(eyeX / eyes > 0.5, `the eyespots are ${((eyeX / eyes) * 2).toFixed(2)} forewings apart: close enough to read as a pair of eyes`);
+    note(`butterfly dice: a butterfly is ${span.toFixed(2)} forewings across and ${tall.toFixed(2)} tall`);
   });
 });
 
@@ -376,6 +437,25 @@ suite('butterfly dice · the effect', () => {
     }
   });
 
+  test('off a die that came straight down they go left and right, and away from the camera', () => {
+    // Such a die may lie still from the moment it lands, and the camera
+    // stands on the +z side: a butterfly that set off toward it would
+    // start out in front of the die.
+    for (let n = 0; n < 40; n++) {
+      const fx = new DiceButterfly(1);
+      const dice = [die(0, 0)];
+      fx.thrown();
+      dropOnto(fx, dice, 0, 0);
+      const [a, b] = fx.flyers;
+      assert(a.dx * b.dx < 0, 'both butterflies left on the same side of the die');
+      for (const f of [a, b]) {
+        assert(f.dz < 0, `a butterfly set off toward the camera (${f.dz.toFixed(2)})`);
+        assert(Math.abs(f.dx) > 0.6, `a butterfly set off straight up the board, not to the side (${f.dx.toFixed(2)})`);
+      }
+      fx.dispose();
+    }
+  });
+
   test('they do not set off toward the other die', () => {
     for (let turn = 0; turn < 24; turn++) {
       const fx = new DiceButterfly(2);
@@ -408,8 +488,20 @@ suite('butterfly dice · the effect', () => {
       dice[1] = die(f.x + f.dx * ahead, f.z + f.dz * ahead, false);
       run(fx, dice, B.flightSeconds, 0, () => {
         for (const g of fx.flyers.slice(0, B.flyers)) {
+          if (g.age < 0) continue;
           const p = g.body.position;
-          if (g.age < 0 || Math.hypot(p.x - dice[1].x, p.z - dice[1].z) >= HALF * 0.95) continue;
+          const away = Math.hypot(p.x - dice[1].x, p.z - dice[1].z);
+          // One that can be seen at all keeps even its WING TIPS off the
+          // colour, seen from straight above or leaning in from any side
+          // (the next test is the battle camera's own line of sight).
+          if (g.body.visible && g.material.opacity > 0.25) {
+            const lean = Math.max(0, p.y - HALF * 2) * 0.3;
+            assert(
+              away - WING_TIPS - lean > STICKER_FRACTION * HALF * 2,
+              `a butterfly's wing is over the colour of a die at rest (${away.toFixed(2)} away, ${p.y.toFixed(2)} up)`,
+            );
+          }
+          if (away >= HALF * 0.95) continue;
           hidden++;
           assert(!g.body.visible || g.material.opacity < 0.02, 'a butterfly was drawn over the colour of a die at rest');
         }
@@ -417,6 +509,69 @@ suite('butterfly dice · the effect', () => {
       fx.dispose();
     }
     assert(hidden > 0, 'no butterfly ever flew over the second die: this test is not testing anything');
+  });
+
+  test('nor between the camera and any side of one: from wherever the battle camera looks', () => {
+    // The battle camera stands over the near end of the board (+z) and
+    // looks down and away: its line of sight past a point carries on
+    // DOWN, toward -z by up to 0.6 for each unit of height, and to
+    // either side by up to 0.2 (cameraFit.ts). A butterfly hides a die
+    // when that line, carried on past any part of it, meets the die.
+    const sightMeets = (px: number, py: number, pz: number, d: DieSample, fore: number, side: number) => {
+      let from = Math.max(0, py - HALF * 2);
+      let to = py;
+      const slab = (at: number, rate: number, lo: number, hi: number) => {
+        if (rate === 0) {
+          if (at < lo || at > hi) to = -1;
+          return;
+        }
+        const a = (lo - at) / rate;
+        const b = (hi - at) / rate;
+        from = Math.max(from, Math.min(a, b));
+        to = Math.min(to, Math.max(a, b));
+      };
+      slab(px, side, d.x - HALF, d.x + HALF);
+      slab(pz, -fore, d.z - HALF, d.z + HALF);
+      return from <= to;
+    };
+    let dimmed = 0;
+    for (let turn = 0; turn < 36; turn++) {
+      const fx = new DiceButterfly(2);
+      const dice = [die(0, 0), die(9, 9, true)];
+      dice[1].y = 2;
+      fx.thrown();
+      dropOnto(fx, dice, 0, 0);
+      // The second die comes to rest beside the first butterfly's way:
+      // on it, north of it (so the butterfly passes in front), either side.
+      const f = fx.flyers[0];
+      const ahead = 0.9 + (turn % 4) * 0.35;
+      const north = [0, 0.5, 0.9, 1.4][Math.floor(turn / 4) % 4];
+      const aside = [0, 0.35, -0.35][Math.floor(turn / 12)];
+      dice[1] = die(f.x + f.dx * ahead + aside, f.z + f.dz * ahead - north, false);
+      run(fx, dice, B.flightSeconds, 0, () => {
+        for (const g of fx.flyers.slice(0, B.flyers)) {
+          if (g.age < 0) continue;
+          const p = g.body.position;
+          let meets = false;
+          // Its body, and its wings out to four fifths of their reach, level and lifted.
+          for (const [ox, oy, oz] of [[0, 0, 0], [0.8, 0, 0], [-0.8, 0, 0], [0, 0, 0.8], [0, 0, -0.8], [0.6, 0.6, 0], [-0.6, 0.6, 0], [0, 0.6, 0.6], [0, 0.6, -0.6]]) {
+            for (const fore of [0, 0.15, 0.3, 0.45, 0.6]) {
+              for (const side of [-0.2, 0, 0.2]) {
+                if (sightMeets(p.x + ox * WING_TIPS, p.y + oy * WING_TIPS, p.z + oz * WING_TIPS, dice[1], fore, side)) meets = true;
+              }
+            }
+          }
+          if (!meets) continue;
+          dimmed++;
+          assert(
+            !g.body.visible || g.material.opacity <= 0.25,
+            `a butterfly at (${(p.x - dice[1].x).toFixed(2)}, ${p.y.toFixed(2)}, ${(p.z - dice[1].z).toFixed(2)}) from a die at rest is drawn between it and the camera`,
+          );
+        }
+      });
+      fx.dispose();
+    }
+    assert(dimmed > 50, `only ${dimmed} frames had a butterfly in front of the second die: this test is hardly testing anything`);
   });
 
   test('they go once a throw, not at every bounce, and again on the next throw', () => {

@@ -104,7 +104,7 @@ export interface Perch {
   face: number;
   /** How far its body is from the middle of that side, along the diagonal to the corner, in texels. */
   out: number;
-  /** Degrees its head is turned from looking straight at the sticker: about 180 is looking out over the corner. */
+  /** Degrees its head is turned from looking straight at the sticker. */
   turn: number;
   /** The length of a forewing, in texels. */
   size: number;
@@ -118,16 +118,20 @@ export interface Perch {
   hang over its edges: which is the idea. One sits on each corner of the
   die, eight in all, four rose and four aqua.
 
-  Six of them, one at home on each side, sit with their tails at the
-  very point of the corner and look in at their side's colour the way a
-  butterfly sits on a flower: forewings on their own side, a hindwing
-  down over each of the two edges. The other two, on opposite corners,
-  face the other way, out over the point, and drape a forewing over each
-  edge. So every wing crosses an edge, every side has a butterfly of its
-  own and its neighbours' wings coming over its other corners, and no
-  two sides are the same picture. Placed by hand, each its own size and
-  turned its own way, so the die does not read as one stamp pressed
-  eight times.
+  Each sits with its tail at the very point of its corner and looks in
+  at a colour the way a butterfly sits on a flower: forewings on its own
+  side, reaching along the two edges as far as the sticker lets them,
+  and a hindwing down over each edge. Every side is home to one; the
+  top and the back are home to two, on opposite corners, a rose one and
+  an aqua one facing each other across the colour. So every wing
+  crosses an edge, every side has a butterfly of its own and its
+  neighbours' wings coming over its other corners, and no two sides are
+  the same picture. Placed by hand, each its own size and turned its
+  own way, so the die does not read as one stamp pressed eight times.
+
+  (Two of them used to face OUT over the point of their corner. Their
+  forewings and feelers met the die's rounded corner and folded round it
+  in pieces, which on a phone read as a pale hook, not a butterfly.)
 */
 export const PERCHES: readonly Perch[] = [
   { corner: [1, 1, 1], face: 4, out: 37.2, turn: 6, size: 17, style: 0 },
@@ -136,13 +140,15 @@ export const PERCHES: readonly Perch[] = [
   { corner: [-1, 1, -1], face: 5, out: 37.9, turn: -10, size: 15.5, style: 0 },
   { corner: [-1, -1, 1], face: 1, out: 37.4, turn: 9, size: 16.5, style: 1 },
   { corner: [-1, -1, -1], face: 3, out: 38.1, turn: -5, size: 15, style: 0 },
-  { corner: [-1, 1, 1], face: 1, out: 34.6, turn: 187, size: 16, style: 1 },
-  { corner: [1, -1, -1], face: 5, out: 34.4, turn: 172, size: 15.5, style: 0 },
+  { corner: [-1, 1, 1], face: 2, out: 37.5, turn: -7, size: 16, style: 0 },
+  { corner: [1, -1, -1], face: 5, out: 37.7, turn: 8, size: 15.5, style: 1 },
 ];
 
 /** The light on every side comes from its upper left, in that side's own u and v. */
 const LIGHT_U = -0.64;
 const LIGHT_V = 0.77;
+/** How strongly a perched butterfly's feelers are drawn: fine lines, not a pale "Y" on its head. */
+const FEELERS = 0.5;
 /** How far a butterfly's shadow falls from it, in texels. */
 const SHADOW = 1.7;
 /** Scales to a side, counted along an edge. Even, so a row of scales sits on every edge and folds over it whole. */
@@ -234,7 +240,7 @@ export function makeButterflyPainter(kit: PaintKit): (x: number, y: number) => R
       wing[0] = px[0];
       wing[1] = px[1];
       wing[2] = px[2];
-      if (butterflyAt(lx / L, ly / L, WING_STYLES[p.style], 0.5 / L, false, wing, light[0], light[1]) > 0) {
+      if (butterflyAt(lx / L, ly / L, WING_STYLES[p.style], 0.5 / L, false, wing, light[0], light[1], FEELERS) > 0) {
         px = [Math.round(wing[0]), Math.round(wing[1]), Math.round(wing[2])];
       }
     }

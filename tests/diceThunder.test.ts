@@ -241,6 +241,39 @@ suite('thunder dice · the storm on the shell', () => {
     note(`thunder dice, side by side: ${per.join(', ')}`);
   });
 
+  test('what the landing flash takes for cloud is the cloud, and the dark sky is left dark', () => {
+    /*
+      The shader has no map of the clouds: it takes the PALE part of the
+      paint for cloud (thunderGlow.ts, CLOUD_FROM and CLOUD_TO, as the
+      brightness the shader sees). So the paint has to keep its side of
+      that: the sky under the edge, both greys of the cloud over it.
+    */
+    const seen = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const source = readFileSync('src/dice/paintThunder.ts', 'utf8');
+    const named = (name: string) => {
+      const m = source.match(new RegExp(`const ${name} = rgb\\('(#[0-9a-f]{6})'\\)`));
+      if (!m) throw new Error(`paintThunder.ts has no colour called ${name}`);
+      return m[1];
+    };
+    const glow = readFileSync('src/dice/thunderGlow.ts', 'utf8');
+    const from = Number(glow.match(/const CLOUD_FROM = ([0-9.]+);/)?.[1]);
+    const to = Number(glow.match(/const CLOUD_TO = ([0-9.]+);/)?.[1]);
+    assert(from > 0 && to > from, 'the shader has lost its two measures of cloud');
+    for (const sky of ['BODY', 'DEEP', 'RIM']) {
+      assert(seen(named(sky)) < from, `${sky} is pale enough for the flash to light it as if it were cloud`);
+    }
+    assert(seen(named('GREY_LOW')) > from, 'the flash does not reach the darker grey of the cloud at all');
+    assert(seen(named('GREY_HIGH')) > to * 0.9, 'the flash only half lights the paler grey of the cloud');
+    assert(seen(named('GREY_LIT')) > to, 'the flash does not wholly light the crown of a cloud');
+  });
+
   test('a fork is one line over every edge of the die it crosses', () => {
     /*
       The paint and the light are both measured from the same line
@@ -393,6 +426,9 @@ suite('thunder dice · the light on the shell', () => {
       assert(/texture2D\(uThunderMap, vMapUv\)/.test(shader.fragmentShader), 'the fork map is not read');
       assert(/uThunderTime \* /.test(shader.fragmentShader), 'the clock does not move the strikes');
       assert(/uThunderRoll/.test(shader.fragmentShader) && /uThunderFlare/.test(shader.fragmentShader), 'rolling and landing do not reach the shader');
+      // The landing flash turns the CLOUD pale, by how pale the paint is; a lift of the whole shell alone was not seen.
+      assert(/float cloud = smoothstep\(/.test(shader.fragmentShader), 'the shader no longer tells cloud from sky');
+      assert(/cloud \* burst \* /.test(shader.fragmentShader), 'the landing flash no longer lights the cloud');
       assert(!/NaN|undefined/.test(shader.fragmentShader), 'a number from tuning.ts did not make it into the shader');
     }
     assert(compiled[0].uniforms.uThunderTime === compiled[4].uniforms.uThunderTime, 'the sides run on different clocks');
@@ -467,7 +503,7 @@ suite('thunder dice · the effect', () => {
     const dark = live(fx.pool, Kind.Storm);
     const pale = live(fx.pool, Kind.StormLit);
     assert(dark.length >= T.puffCount * 0.9, `only ${dark.length} puffs of cloud where the die came down`);
-    assert(pale.length >= T.puffLit * 0.9, `only ${pale.length} pale puffs: the cloud will not show on a dark floor`);
+    assert(pale.length >= T.puffCount * 0.9, `only ${pale.length} pale crowns: the cloud will not show on a dark floor`);
     // Born outside the foot of the die, and low: down by the floor.
     for (const [x, y, z] of [...dark, ...pale]) {
       assert(Math.hypot(x, z) > HALF * 1.1, 'a puff is born under the die, or on it');
@@ -487,6 +523,66 @@ suite('thunder dice · the effect', () => {
     }
     assertEqual(live(fx.pool).length, 0, 'a second and a half on, the cloud is still hanging about');
     fx.dispose();
+  });
+
+  test('the cloud is one cloud: every underside is laid before any crown, and each crown rides on its own', () => {
+    calm();
+    const fx = new DiceThunder(1);
+    const dice = [die(0, 0)];
+    fx.thrown();
+    dropOnto(fx, dice, 0, 0);
+    const p = fx.pool as unknown as { capacity: number; life: Float32Array; kind: Uint8Array; pos: Float32Array };
+    const dark: number[] = [];
+    const pale: number[] = [];
+    for (let i = 0; i < p.capacity; i++) {
+      if (p.life[i] < 0) continue;
+      if (p.kind[i] === Kind.Storm) dark.push(i);
+      if (p.kind[i] === Kind.StormLit) pale.push(i);
+    }
+    assertEqual(dark.length, T.puffCount, 'the undersides of the billows');
+    assertEqual(pale.length, T.puffCount, 'a billow has no crown, or two');
+    // The pool draws in the order it was filled. A dark underside laid
+    // after a crown cuts across it, and the cloud falls apart into balls.
+    assert(Math.max(...dark) < Math.min(...pale), 'an underside is laid over a crown');
+    // Each crown is on its own underside: near it, a little higher, never lower.
+    for (let k = 0; k < T.puffCount; k++) {
+      const a = dark[k] * 3;
+      const b = pale[k] * 3;
+      const apart = Math.hypot(p.pos[b] - p.pos[a], p.pos[b + 2] - p.pos[a + 2]);
+      assert(apart < T.puffSize * 0.3, `crown ${k} has drifted ${apart.toFixed(2)} from its underside`);
+      assert(p.pos[b + 1] > p.pos[a + 1], `crown ${k} is under its underside`);
+    }
+    // Uneven: no two billows the same size, and the biggest well over the smallest.
+    const sizes = dark.map((i) => (fx.pool as unknown as { s0: Float32Array }).s0[i]);
+    assert(Math.max(...sizes) > Math.min(...sizes) * 1.25, 'the billows are all one size: a ring of beads');
+    assert(Math.max(...sizes) <= T.puffSize + 1e-6, 'a billow is bigger than tuning.ts allows');
+    fx.dispose();
+    calm();
+  });
+
+  test('a die that is slid and never leaves the floor still has its flash, once, where it stops', () => {
+    calm();
+    const fx = new DiceThunder(1);
+    const dice = [die(0, 0, true)];
+    fx.thrown();
+    run(fx, dice, 0.3);
+    assertEqual(THUNDER_FLARE.value, 0, 'a die sliding along the floor flashed before it stopped');
+    assertEqual(live(fx.pool).length, 0, 'a die sliding along the floor is shedding cloud');
+    dice[0].moving = false;
+    run(fx, dice, FRAME);
+    assert(THUNDER_FLARE.value > 0.9, 'a die that never left the floor came to rest with no flash');
+    assertEqual(live(fx.pool, Kind.Storm).length, T.puffCount, 'and with no cloud');
+    assertEqual(overTheTop(live(fx.pool)), 0, 'the cloud of a die at rest is over the face on top');
+    // Nudged and stopped again in the same throw: it has had its flash.
+    run(fx, dice, 1.5);
+    dice[0].moving = true;
+    run(fx, dice, 0.1);
+    dice[0].moving = false;
+    run(fx, dice, 0.1);
+    assertEqual(THUNDER_FLARE.value, 0, 'the same throw flashed twice at rest');
+    assertEqual(live(fx.pool).length, 0, 'the same throw puffed twice at rest');
+    fx.dispose();
+    calm();
   });
 
   test('in the moat it goes quiet, and the next throw starts it again', () => {
@@ -521,7 +617,7 @@ suite('thunder dice · the effect', () => {
     assertEqual(fx.pool.capacity, T.particles, 'the pool is not the size tuning.ts gives it');
     assert(fx.pool.alive() <= T.particles, 'the pool grew');
     // Both dice landing, bouncing and landing again fit without one puff pushing another out.
-    assert((T.puffCount + T.puffLit) * 2 * 2 <= T.particles, 'two dice landing twice would not fit in the pool');
+    assert(T.puffCount * 2 * 2 * 2 <= T.particles, 'two dice landing twice would not fit in the pool');
     fx.dispose();
     calm();
   });

@@ -1346,8 +1346,9 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
         }
       }
     });
-    kit.scatter(new THREE.SphereGeometry(1, 8, 5), kit.std('#ffffff', { rough: 0.85 }), cushions);
-    kit.scatter(new THREE.SphereGeometry(1, 8, 5), kit.std('#ffffff', { rough: 0.6 }), blooms);
+    // Round enough to read as cushions of leaves, not eight-sided counters.
+    kit.scatter(new THREE.SphereGeometry(1, 13, 6), kit.std('#ffffff', { rough: 0.85 }), cushions);
+    kit.scatter(new THREE.SphereGeometry(1, 10, 5), kit.std('#ffffff', { rough: 0.6 }), blooms);
     kit.scatter(new THREE.SphereGeometry(1, 6, 4), kit.std('#ffffff', { rough: 0.6 }), hearts);
     // The dahlia on the top: a short stem, two leaves, two rounds of petals.
     const top = MOUND_TOP - 0.05;
