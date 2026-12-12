@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'raindrop';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -465,6 +465,48 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'snowglobe',
     pass: true,
     effect: 'snowglobe',
+  },
+  /*
+    THE THUNDER DICE (built 11 Dec 2026): the level 12 Gold die of the
+    season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md). A
+    storm: cloud in two greys heaped on the corners and banked along
+    the edges, forks of lightning through the dark between them
+    (paintThunder.ts). The forks crackle on the shell while it rolls
+    and flash once where it lands (thunderGlow.ts), and a grey cloud
+    puffs out round its foot (diceThunder.ts).
+
+    Dark storm-cloud slate, 77 ΔLab from the nearest face (Purple). The
+    lightning is white-blue, never yellow.
+  */
+  {
+    id: 'thunder',
+    name: 'Thunder',
+    body: '#2e3448',
+    pattern: 'thunder',
+    pass: true,
+    effect: 'thunder',
+  },
+  /*
+    THE RAINDROP DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md).
+    Rain on a window: a pane of rain-grey blue glass with beads of water
+    on it, a big one on every corner and middling and small ones between,
+    and thin trickles that run from some of them over an edge to a smaller
+    bead (paintRaindrop.ts). A fine spray of drops flicks off it as it
+    rolls, and where it lands a ring of ripples spreads out on the floor
+    and two drops hop up (diceRaindrop.ts).
+
+    Rain-grey blue as the plan gave it, 73 ΔLab from the nearest face
+    (Purple, which is far paler and far more vivid). The water is a deeper
+    blue with a white glint, never one of the face colours.
+  */
+  {
+    id: 'raindrop',
+    name: 'Raindrop',
+    body: '#5f8fa8',
+    pattern: 'raindrop',
+    pass: true,
+    effect: 'raindrop',
   },
 
   /*

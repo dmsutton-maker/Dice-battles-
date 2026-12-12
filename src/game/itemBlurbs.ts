@@ -76,6 +76,8 @@ export const DIE_BLURBS: Record<string, string> = {
   moon: 'A silver moon and stars in the night.',
   gingerbread: 'Iced gingerbread, with a puff of sugar.',
   snowglobe: 'A snow globe village, shaken every roll.',
+  thunder: 'Storm clouds with crackling lightning.',
+  raindrop: 'Raindrops on glass, with a splash.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -107,6 +109,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   moongarden: 'Lanterns and moths in a night garden.',
   gingerbread: 'A gingerbread village with a sweet train.',
   twinklemarket: 'A night market of lights and skaters.',
+  lighthouse: 'A stormy cliff with a sweeping light.',
+  rainforest: 'Rain, a waterfall and hopping frogs.',
 };
 
 export function dieBlurb(id: string): string {

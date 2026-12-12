@@ -26,6 +26,11 @@ async function main(): Promise<void> {
   await import('./dinoValley.test');
   await import('./season2.test');
   await import('./sugarSnow.test');
+  await import('./lighthouse.test');
+  await import('./rainforest.test');
+  await import('./diceThunder.test');
+  await import('./diceRaindrop.test');
+  await import('./rumbleRain.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

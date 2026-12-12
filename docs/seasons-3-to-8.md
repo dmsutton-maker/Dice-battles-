@@ -13,8 +13,9 @@ And I want it to go until the end of December, and for fire and ice to
 start on January first."
 
 So the calendar is: Season 1 Sugar & Snow runs October to December 2026;
-Season 2 Fire & Ice is January 2027; Seasons 3 to 6 are February to May
-2027, FOUR months for the FIVE planned below (one has to drop or move,
+Season 2 Fire & Ice is January 2027; Season 3 Rumble & Rain, built on
+11 Dec 2026, is February 2027; Seasons 4 to 6 are March to May 2027,
+THREE months for the FOUR still planned below (one has to drop or move,
 David's call); and Sun & Moon, already built, is Season 7 in June 2027.
 Each season is built a fortnight before it starts, shown to David, and
 shipped before the 1st (see "The season pass turns over on the 1st of
@@ -24,7 +25,8 @@ the month" in `AGENTS.md`).
 | --- | --- | --- | --- |
 | 1 | Oct–Dec 2026 | Sugar & Snow (built 8 Nov 2026, v1.172.0; Season 1 from v1.173.0) | Gingerbread & Glitter |
 | 2 | Jan 2027 | Fire & Ice (was Season 1 until 8 Nov 2026) | — |
-| 3–6 | Feb–May 2027 | four of: Rumble & Rain, Shield & Scale, Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk | Thunder & Rain, Dragon & Knight, —, Bamboo & Lotus, Circus & Fair |
+| 3 | Feb 2027 | Rumble & Rain (built 11 Dec 2026) | Thunder & Rain |
+| 4–6 | Mar–May 2027 | three of: Shield & Scale, Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk | Dragon & Knight, —, Bamboo & Lotus, Circus & Fair |
 | 7 | Jun 2027 | Sun & Moon | (built; moved from November) |
 
 The section headings below keep the numbers and months of the plan as
@@ -605,15 +607,16 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Oct–Dec 2026 | Sugar & Snow | Gingerbread Village | Gingerbread dice | Snow Globe dice | Twinkle Market |
 | 2 | Jan 2027 | Fire & Ice | Snowy Hollow | Fire dice | Ice dice | Volcano Rim |
-| 3 | Jan 2027 | Rumble & Rain | Lighthouse Point | Thunder dice | Raindrop dice | Rainforest Falls |
+| 3 | Feb 2027 (built) | Rumble & Rain | Lighthouse Point | Thunder dice | Raindrop dice | Rainforest Falls |
 | 4 | Feb 2027 | Shield & Scale | Jousting Field | Knight dice | Dragon dice | Dragon's Peak |
 | 5 | Mar 2027 | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
 | 6 | Apr 2027 | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
 | 7 | May 2027 | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
 | 7 | Jun 2027 | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
 
-Rows 3 to 7 above keep the plan's own numbering; since 8 Nov 2026 only
-February to May are free before Sun & Moon, so one of the five waits.
+Rumble & Rain is built and is Season 3 for February 2027. Rows 4 to 7
+above keep the plan's own numbering and months; only March to May are
+free before Sun & Moon, so one of the four still to build waits.
 
 ### What to decide before building
 
