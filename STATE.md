@@ -251,6 +251,19 @@ suite passes, and David has seen the pictures.**
 - **Found on the way:** the Snow Globe's shop card draws its corner
   cottages and trees upside down (shipped; not yet fixed).
 
+## Rumble & Rain: built, waiting on David's yes (12 Dec 2026)
+
+David, 12 Dec: "Work on the stuff for the next unbuilt season". All four
+items (Lighthouse Point, Thunder dice, Raindrop dice, Rainforest Falls)
+are built, reviewed and fixed, and sit ALONE (no other season's items) on
+branch `rumble-rain` (scratchpad worktree `rumble-wt`, commit `a0319da`,
+recorded on the dev branch by a `merge -s ours`), wired as Season 3 for
+`2027-02`. There: tsc clean, suite 1869 passed 0 failed. NOT yet in the
+published tree, not exported, not published. To ship after David's yes:
+`git checkout rumble-rain -- src assets tests docs`, bump GAME_VERSION,
+CHANGELOG, full suite and both exports here, then the OTA. The other four
+seasons stay paused on `season-build`.
+
 ## The launch plan, 11 Dec 2026
 
 David asked for everything in the launch plan (Docs artifact "Dice
