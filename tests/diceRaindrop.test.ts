@@ -198,16 +198,39 @@ suite('raindrop dice · the rain on the glass', () => {
     return Math.hypot(dot(F.u) - u, dot(F.v) - v, dot(F.n) - H);
   };
 
-  test('every side has beads of water of every size, and big ones on the corners', () => {
+  test('every side has beads of water of every size, big ones on the corners, and glass left between them', () => {
+    /*
+      Fewer beads than the first version, on purpose: with the glass
+      beaded all over there was no pane left for a trickle to run down,
+      and at phone size it read as a bubbly ice cube. So a floor on each
+      size, and a ceiling on the lot.
+    */
     for (let f = 0; f < 6; f++) {
       const on = rain.drops.filter((d) => farFromSide(f, d.c) < d.r);
       const big = on.filter((d) => d.r >= 8).length;
       const middling = on.filter((d) => d.r >= 4.5 && d.r < 8).length;
       const small = on.filter((d) => d.r < 4.5).length;
-      assert(big >= 1 && middling >= 2 && small >= 4, `side ${f} has ${big} big, ${middling} middling and ${small} small beads`);
+      assert(big >= 1 && middling >= 1 && small >= 1 && middling + small >= 4, `side ${f} has ${big} big, ${middling} middling and ${small} small beads`);
     }
     const corners = rain.drops.filter((d) => d.r >= 6.5 && d.c.every((v) => Math.abs(v) > 22));
     assert(corners.length >= 8, `only ${corners.length} of the eight corners have a big bead`);
+    assert(rain.drops.length <= 40, `${rain.drops.length} beads: the glass is beaded all over again`);
+  });
+
+  test('the trickles are thick enough and long enough to see on a phone, and every side has one', () => {
+    // A side is about 160 pixels on a phone, 2.5 to a texel: a thread a texel wide is not there at all.
+    assert(rain.trickles.length >= 4 && rain.trickles.length <= 6, `${rain.trickles.length} trickles, not 4 to 6`);
+    for (const t of rain.trickles) {
+      assert(t.total >= 35 && t.total <= 50, `a trickle is ${t.total.toFixed(1)} texels long, not 35 to 50`);
+      assert(t.half >= 2.6 && t.half <= 3.2, `a trickle is ${t.half.toFixed(2)} texels either side, not 2.6 to 3.2`);
+      // It leaves one of the big beads on the corners.
+      const from = t.pieces[0].a;
+      assert(rain.drops.some((d) => d.r >= 8 && Math.hypot(d.c[0] - from[0], d.c[1] - from[1], d.c[2] - from[2]) < d.r), 'a trickle does not start in a big bead');
+    }
+    for (let f = 0; f < 6; f++) {
+      const on = rain.trickles.filter((t) => t.pieces.some((p) => farFromSide(f, p.a) < 0.01 && farFromSide(f, p.b) < 0.01));
+      assert(on.length >= 1, `side ${f} has no trickle on it`);
+    }
   });
 
   test('no bead lies under the ring round a sticker', () => {
@@ -392,6 +415,61 @@ suite('raindrop dice · the effect', () => {
       for (const [x, y, z] of live(fx.pool)) if (Math.hypot(x - d.x, z) < HALF * 3) worst = Math.max(worst, y);
     }
     assert(worst < HALF * 2, `spray from a die on the floor reaches ${worst.toFixed(2)}, above its top`);
+    fx.dispose();
+  });
+
+  test('two dice landing together never take a ring that is still spreading', () => {
+    /*
+      The rings are a fixed handful used in turn. With too few, the ring
+      for one die's big drop was the ring still spreading round the other
+      die, which jumped across the floor part way through. So: both dice
+      down on the same frame, then at rest, and for a second and a half
+      no ring that is on show goes back to the start.
+    */
+    const fx = new DiceRaindrop(2);
+    const dice = [die(-1, 0, false), die(1, 0, false)];
+    fx.thrown();
+    for (let y = 2.5; y > HALF; y -= 0.15) {
+      for (const d of dice) {
+        d.y = y;
+        d.vy = -8;
+      }
+      fx.update(FRAME, 0, dice, 1000);
+    }
+    for (const d of dice) {
+      d.y = HALF;
+      d.vy = 0;
+    }
+    let most = 0;
+    const before = fx.rings.map(() => ({ showing: false, age: 0 }));
+    for (let t = 0; t < 1.5; t += FRAME) {
+      fx.rings.forEach((ring, i) => {
+        before[i].showing = ring.on && ring.age > 0 && ring.wait <= 0;
+        before[i].age = ring.age;
+      });
+      fx.update(FRAME, t, dice, 1000);
+      fx.rings.forEach((ring, i) => {
+        assert(!(before[i].showing && ring.on && ring.age < before[i].age), `ring ${i} was taken for a new ripple ${t.toFixed(2)} s in, while it was still spreading`);
+      });
+      most = Math.max(most, fx.rings.filter((ring) => ring.on).length);
+    }
+    assert(most >= 12, `only ${most} rings were ever out or waiting: the two dice did not both land`);
+    assert(most <= T.rings, `${most} rings at once, more than the ${T.rings} there are`);
+    note(`raindrop: two dice landing together have at most ${most} of the ${T.rings} rings out or waiting`);
+    fx.dispose();
+  });
+
+  test('the crown thrown out where a die lands has no white glints in it', () => {
+    // The crown is beside the stickers for half a second; the glints are kept for the spray and the big drops.
+    const fx = new DiceRaindrop(1);
+    const dice = [die(0, 0)];
+    fx.thrown();
+    dropOnto(fx, dice, 0, 0, false);
+    assert(live(fx.pool, Kind.Rain).length >= T.crown * 0.8, 'no crown where it landed');
+    assertEqual(live(fx.pool, Kind.RainGlint).length, 0, 'the crown carries glints');
+    // The big drops, a beat later, do have theirs.
+    run(fx, dice, 0.2);
+    assert(live(fx.pool, Kind.RainGlint).length >= T.hops, 'the big drops lost their glint too');
     fx.dispose();
   });
 

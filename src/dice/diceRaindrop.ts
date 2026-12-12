@@ -8,7 +8,8 @@ import type { DieEffect, DieSample } from './dieEffect';
 /**
  * The Raindrop dice: a fine spray of drops flicked off them as they
  * roll, and where one lands a ring of ripples spreads out on the floor
- * round it, a crown of small drops is thrown out low, and two big
+ * round it, a crown of small drops is thrown out low (no glint on
+ * those: they are beside the stickers), and two big
  * drops bounce up and come down again. The free-row die of the season
  * "Rumble & Rain" (docs/seasons-3-to-8.md, built 11 Dec 2026).
  *
@@ -235,10 +236,20 @@ export class DiceRaindrop implements DieEffect {
     this.pool.update(dt, time);
   }
 
+  /**
+   * A drop with no glint on it: the body alone. The crown is thrown out
+   * round the foot of a die, right beside its color stickers, and a ring
+   * of white specks there for half a second is in the way of reading them.
+   */
+  private dull(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number): void {
+    if (life < 0.05) return;
+    this.pool.spawn(Kind.Rain, x, y, z, vx, vy, vz, life, size, size * 0.8, -T.gravity, 0);
+  }
+
   /** One drop of water: a blue body and the glint on it, flying together. `life` is how long it flies. */
   private drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number): void {
     if (life < 0.05) return;
-    this.pool.spawn(Kind.Rain, x, y, z, vx, vy, vz, life, size, size * 0.8, -T.gravity, 0);
+    this.dull(x, y, z, vx, vy, vz, life, size);
     this.pool.spawn(Kind.RainGlint, x - size * 0.16, y + size * 0.2, z - size * 0.1, vx, vy, vz, life, size * 0.46, size * 0.3, -T.gravity, 0);
   }
 
@@ -281,7 +292,7 @@ export class DiceRaindrop implements DieEffect {
       this.drop(
         p.x + d.x, y, p.z + d.z,
         d.vx * 0.5 + (p.x / len) * kick + rand(-0.25, 0.25), vy, d.vz * 0.5 + (p.z / len) * kick + rand(-0.25, 0.25),
-        Math.min(rand(0.7, 1.2) * T.sprayLife, flight(vy, y)), rand(0.13, 0.2),
+        Math.min(rand(0.7, 1.2) * T.sprayLife, flight(vy, y)), rand(0.16, 0.24),
       );
     }
   }
@@ -297,9 +308,9 @@ export class DiceRaindrop implements DieEffect {
     for (let n = 0; n < crown; n++) {
       const a = (n / crown) * Math.PI * 2 + rand(-0.2, 0.2);
       const reach = HALF * rand(1.15, 1.3);
-      const vy = rand(0.9, 1.7) * strength;
+      const vy = rand(0.7, 1.3) * strength;
       const y = rand(0.05, 0.16);
-      this.drop(
+      this.dull(
         d.x + Math.cos(a) * reach, y, d.z + Math.sin(a) * reach,
         Math.cos(a) * rand(0.7, 1.6), vy, Math.sin(a) * rand(0.7, 1.6),
         Math.min(0.6, flight(vy, y)), rand(0.1, 0.15),

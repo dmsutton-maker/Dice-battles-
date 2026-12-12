@@ -675,7 +675,7 @@ export const TUNING = {
   raindrop: {
     particles: 460,
     /** Drops a second flicked off a tumbling die at full speed. */
-    sprayRate: 76,
+    sprayRate: 88,
     /** The speed, in world units a second, at which a die sheds its full share of spray; slower, less. */
     sprayFullSpeed: 2.5,
     /** How hard a drop is flicked out from the shell, in world units a second. */
@@ -694,8 +694,14 @@ export const TUNING = {
     rippleSeconds: 0.9,
     /** How far a ring spreads, in world units from the middle of the die (a die is 0.9 across). */
     rippleReach: 1.6,
-    /** The rings that can be on the floor at once: three for each of two dice, and room for the small ones where a hop comes down. */
-    rings: 10,
+    /**
+     * The rings there are to lay, used in turn. One die landing can have eight
+     * out or waiting at once (three where it lands, one where it comes to
+     * rest, and a small one for each of the two hops of its two big drops), so two dice
+     * that land together need sixteen: with fewer, a ring still spreading on
+     * the floor was taken for the next one and jumped (tests/diceRaindrop.test.ts).
+     */
+    rings: 16,
     /** Drops in the crown thrown out low round a die where it lands. */
     crown: 12,
     /** Big drops that bounce up off the floor where a die lands. */
