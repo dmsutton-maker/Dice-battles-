@@ -269,9 +269,11 @@ Battles launch plan") to be done.
 - **Subtitle and keywords** are changed in `store/` and wait for the next
   App Store version (no editable version exists; 1.60.0 is the live one).
   That is a submission, so the full test on Fable comes first.
-- **Fire & Ice In-App Event: DRAFT** (id `6846191513`, 1 to 31 Jan 2027,
-  USA, pictures from the game's own renders made in the scratch copy).
-  Not yet submitted for review; waiting on David to see the pictures.
+- **Fire & Ice In-App Event: SUBMITTED for review 12 Dec 2026** (id
+  `6846191513`, 1 to 31 Jan 2027, USA, shown from 18 Dec; pictures from
+  the game's own renders). Apple requires a deep link; it uses
+  `dicebattles://cups`, the Weekly Cup event's, because that is the only
+  link the game handles. David said "Submit the fire and ice stuff".
 - **Post drafts** are in the Docs artifact "Dice Battles post drafts".
 - **Not done by Claude, needs a person:** filming clips, posting in
   family and parent groups, sending press emails, the Product Hunt day.
