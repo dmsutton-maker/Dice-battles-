@@ -272,8 +272,8 @@ Battles launch plan") to be done.
 - **Fire & Ice In-App Event: SUBMITTED for review 12 Dec 2026** (id
   `6846191513`, 1 to 31 Jan 2027, USA, shown from 18 Dec; pictures from
   the game's own renders). Apple requires a deep link; it uses
-  `dicebattles://cups`, the Weekly Cup event's, because that is the only
-  link the game handles. David said "Submit the fire and ice stuff".
+  `dicebattles://cups`, copied from the Weekly Cup event. The game has no
+  handler for that path, so the link just opens the game. David said "Submit the fire and ice stuff".
 - **Post drafts** are in the Docs artifact "Dice Battles post drafts".
 - **Not done by Claude, needs a person:** filming clips, posting in
   family and parent groups, sending press emails, the Product Hunt day.
