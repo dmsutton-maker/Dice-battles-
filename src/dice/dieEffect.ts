@@ -10,6 +10,8 @@ import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
 import { DiceThunder } from './diceThunder';
 import { DiceRaindrop } from './diceRaindrop';
+import { DiceDragon } from './diceDragon';
+import { DiceKnight } from './diceKnight';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -68,6 +70,8 @@ export type DieEffectId =
   | 'gingerbread' | 'snowglobe'
   | 'thunder'
   | 'raindrop'
+  | 'knight'
+  | 'dragon'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -91,5 +95,8 @@ export function createDieEffect(
   if (id === 'thunder') return new DiceThunder(dice);
   // Rumble & Rain (11 Dec 2026): a spray of drops, and ripples on the floor where it lands.
   if (id === 'raindrop') return new DiceRaindrop(dice, moat);
+  // Shield & Scale (13 Dec 2026): a spark of gold where it lands, and the light on its steel.
+  if (id === 'knight') return new DiceKnight(dice);
+  if (id === 'dragon') return new DiceDragon(dice);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

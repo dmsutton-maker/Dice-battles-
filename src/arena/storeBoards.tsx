@@ -6,6 +6,8 @@ import type { ArenaTheme } from './themeData';
 import { LIVE, troughOf, WaterSurface } from './water';
 import { POINT_LIGHT } from './lighthousePlace';
 import { LogWall, StumpCorner } from './rainforestBoard';
+import { ListsFence, TentCorner } from './joustBoard';
+import { HoardWall, SpireCorner } from './dragonpeakBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2751,6 +2753,8 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'stringLights': return <LightsWall />;
     case 'whitewash': return <PointWall />;
     case 'mossLogs': return <LogWall />;
+    case 'listsFence': return <ListsFence />;
+    case 'hoardRock': return <HoardWall />;
     default: return null;
   }
 }
@@ -2773,6 +2777,8 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'stringLights': return <MarketCorner theme={theme} />;
     case 'whitewash': return <PointCorner theme={theme} />;
     case 'mossLogs': return <StumpCorner theme={theme} />;
+    case 'listsFence': return <TentCorner theme={theme} />;
+    case 'hoardRock': return <SpireCorner theme={theme} />;
     default: return null;
   }
 }

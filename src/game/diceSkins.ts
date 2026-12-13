@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'raindrop';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'raindrop' | 'knight' | 'dragon';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -507,6 +507,51 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'raindrop',
     pass: true,
     effect: 'raindrop',
+  },
+  /*
+    THE DRAGON DICE (built 13 Dec 2026): the free-row die at level 20 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A dragon's hide: big overlapping scales laid like roof tiles in rows
+    that run round the die as one belt and close over its top and bottom,
+    every scale somewhere between emerald and teal (paintDragon.ts). The
+    colour of the scales shifts as the die turns, and where it lands one
+    shimmer ripples over them from corner to corner (dragonGlow.ts). Two
+    thin wisps of smoke trail behind it while it rolls, and a smoke ring
+    puffs out round its foot where it lands (diceDragon.ts). Smoke, never
+    fire: the dragon is a friendly, sleepy one, and the Fire dice burn.
+
+    Deep emerald, 68 ΔLab from the nearest face (Green): far darker than
+    the Green sticker, which sits in a nearly black rim besides.
+  */
+  {
+    id: 'dragon',
+    name: 'Dragon',
+    body: '#1f4a3a',
+    pattern: 'dragon',
+    pass: true,
+    effect: 'dragon',
+  },
+  /*
+    THE KNIGHT DICE (built 13 Dec 2026): the Gold-row die at level 12 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A suit of armor: polished steel plates laid one over the next from
+    two corners of the die down to its waist, riveted, with a belt of
+    antique gold round the waist that carries a golden fleur-de-lis on
+    every side (paintKnight.ts). The steel catches the light in flashes
+    while it rolls, and where it lands the belt shines once round its
+    whole length (knightGlow.ts) and a small spark of gold jumps from
+    its foot (diceKnight.ts).
+
+    Brushed steel grey, 72 ΔLab from the nearest face (Purple). The gold
+    is a dark antique gold, 44 from Orange and further from Yellow.
+  */
+  {
+    id: 'knight',
+    name: 'Knight',
+    body: '#7d8794',
+    pattern: 'knight',
+    pass: true,
+    effect: 'knight',
   },
 
   /*

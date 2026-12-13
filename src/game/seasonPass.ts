@@ -169,13 +169,30 @@ export const SEASONS: readonly SeasonDef[] = [
     ],
   },
   /*
-    Seasons 4 to 6 (March to May 2027) are to be built from the plan in
-    docs/seasons-3-to-8.md (Shield & Scale, Wind & Wings, Bamboo &
-    Blossom, Big Top & Boardwalk: four planned, three months, one to
-    drop or move) and slot in here as they are built. Sun & Moon was
-    built as Season 2 for November; David moved it to June on 26 Oct
-    2026 ("Change the November season to be for June"), and the swap of
-    8 Nov 2026 made June the seventh season.
+    Season 4, Shield & Scale: March 2027. Built 13 Dec 2026 from the
+    plan in docs/seasons-3-to-8.md: the Jousting Field, the Knight dice,
+    the Dragon dice on the free row, and Dragon's Peak.
+  */
+  {
+    number: 4,
+    id: 'season-4',
+    name: 'Shield & Scale',
+    month: '2027-03',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'joust' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'knight' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'dragon' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'dragonpeak' }, track: 'gold' },
+    ],
+  },
+  /*
+    Seasons 5 and 6 (April and May 2027) are to be built from the plan
+    in docs/seasons-3-to-8.md (Wind & Wings, Bamboo & Blossom, Big Top &
+    Boardwalk: three planned, two months, one to drop or move) and slot
+    in here as they are built. Sun & Moon was built as Season 2 for
+    November; David moved it to June on 26 Oct 2026 ("Change the
+    November season to be for June"), and the swap of 8 Nov 2026 made
+    June the seventh season.
   */
   {
     number: 7,
@@ -197,10 +214,11 @@ export const SEASONS: readonly SeasonDef[] = [
  * A month no built season covers — between two seasons, or after the
  * last — is a one-month stand-in: the latest season that had started,
  * under the number the month would have had. Season 1 runs October to
- * December and is number 1; Fire & Ice in January is 2 and Rumble &
- * Rain in February is 3; March with nothing built would be "Season 4",
- * and Sun & Moon in June is number 7 because three months lie between. tests/seasonRotation.test.ts holds
- * the numbering to that.
+ * December and is number 1; Fire & Ice in January is 2, Rumble & Rain
+ * in February is 3 and Shield & Scale in March is 4; April with nothing
+ * built would be "Season 5", and Sun & Moon in June is number 7 because
+ * two months lie between. tests/seasonRotation.test.ts holds the
+ * numbering to that.
  */
 export function seasonAt(now: number = Date.now()): SeasonDef {
   const month = monthStamp(now);

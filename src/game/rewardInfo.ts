@@ -78,6 +78,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Storm cloud dice that crackle with lightning as they roll.'
                       : effect === 'raindrop'
                         ? 'Rainy glass dice that flick off spray, and splash where they land.'
+                      : effect === 'knight'
+                        ? 'Armored dice that flash as they roll, and strike a gold spark where they land.'
+                      : effect === 'dragon'
+                        ? 'Dragon scales that shimmer, with a puff of smoke where they land.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

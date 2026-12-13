@@ -78,6 +78,8 @@ export const DIE_BLURBS: Record<string, string> = {
   snowglobe: 'A snow globe village, shaken every roll.',
   thunder: 'Storm clouds with crackling lightning.',
   raindrop: 'Raindrops on glass, with a splash.',
+  knight: 'Shining armor with a golden crest.',
+  dragon: 'Shimmering scales and a puff of smoke.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -111,6 +113,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   twinklemarket: 'A night market of lights and skaters.',
   lighthouse: 'A stormy cliff with a sweeping light.',
   rainforest: 'Rain, a waterfall and hopping frogs.',
+  joust: 'Knights on hobby horses at a joust.',
+  dragonpeak: 'A sleepy dragon guards its gold.',
 };
 
 export function dieBlurb(id: string): string {

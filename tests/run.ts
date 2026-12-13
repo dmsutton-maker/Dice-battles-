@@ -31,6 +31,11 @@ async function main(): Promise<void> {
   await import('./diceThunder.test');
   await import('./diceRaindrop.test');
   await import('./rumbleRain.test');
+  await import('./joust.test');
+  await import('./dragonpeak.test');
+  await import('./diceKnight.test');
+  await import('./diceDragon.test');
+  await import('./shieldScale.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

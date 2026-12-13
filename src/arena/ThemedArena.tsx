@@ -30,6 +30,8 @@ import { ArenaProps } from './arenaProps';
 import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
 import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
 import { BigLeaf, Falls, GiantFern, MushroomLog, StiltHut, VinePost } from './rainforestBoard';
+import { BaleStack, HillCastle, LanceRack, Pavilion, TourneyBanner, ViewingStand } from './joustBoard';
+import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -955,6 +957,17 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
       case 'mushroomLog': return <MushroomLog seed={p.x * 13 + p.z * 7} />;
       case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
+      // The Jousting Field (Shield & Scale, 11 Dec 2026). `side` is which way is away from the board, along x.
+      case 'pavilion': return <Pavilion color={p.color} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
+      case 'lanceRack': return <LanceRack side={p.x < 0 ? -1 : 1} seed={p.x * 13 + p.z * 7} />;
+      case 'tourneyBanner': return <TourneyBanner color={p.color} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} seed={p.x * 13 + p.z * 7} />;
+      case 'baleStack': return <BaleStack side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} seed={p.x * 13 + p.z * 7} />;
+      case 'hillCastle': return <HillCastle side={p.x < 0 ? -1 : 1} />;
+      // Dragon's Peak (Shield & Scale, 13 Dec 2026).
+      case 'coinHeap': return <CoinHeap seed={p.x * 13 + p.z * 7} />;
+      case 'hoardChest': return <HoardChest side={p.x < 0 ? -1 : 1} />;
+      case 'peakCrystal': return <PeakCrystal seed={p.x * 13 + p.z * 7} />;
+      case 'peakRock': return <PeakRock seed={p.x * 13 + p.z * 7} />;
     }
   })();
   return (
@@ -1299,6 +1312,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'mossLogs':
       // Rainforest Falls: a little hut on stilts, thatched with palm leaves.
       return <StiltHut theme={theme} />;
+    case 'listsFence':
+      // The Jousting Field: the royal viewing stand, a little crowd under a striped awning.
+      return <ViewingStand theme={theme} />;
+    case 'hoardRock':
+      // Dragon's Peak: a cave mouth in a lump of rock, a lantern hung in it.
+      return <CaveMouth theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1534,6 +1553,10 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'whitewash':
     // Rumble & Rain (11 Dec 2026): Rainforest Falls.
     case 'mossLogs':
+    // Shield & Scale (11 Dec 2026): the Jousting Field.
+    case 'listsFence':
+    // Shield & Scale (13 Dec 2026): Dragon's Peak.
+    case 'hoardRock':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1585,6 +1608,8 @@ function ThemedCorners({
       case 'stringLights':
       case 'whitewash':
       case 'mossLogs':
+      case 'listsFence':
+      case 'hoardRock':
       default:
         return <StoreCorner theme={theme} />;
     }

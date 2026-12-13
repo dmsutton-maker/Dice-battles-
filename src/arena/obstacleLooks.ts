@@ -47,6 +47,10 @@ export type MoundKind =
   | 'ropePile'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
   | 'mossyLog'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's heap of loose hay, a knight's helmet dropped on top.
+  | 'hayPile'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's heap of gold coins, a crown on top and a goblet tipped over in it.
+  | 'goldHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -68,6 +72,10 @@ export type PitKind =
   | 'rockPool'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
   | 'plungePool'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's horse trough, a timber frame round the water, an iron horseshoe on the rim.
+  | 'horseTrough'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's treasure hole, a hole in the rock with the dragon's coins at the bottom.
+  | 'treasureHole'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

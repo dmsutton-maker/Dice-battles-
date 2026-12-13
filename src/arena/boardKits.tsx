@@ -16,6 +16,8 @@ import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
 import { LighthouseLife } from './lighthouseLife';
 import { RainforestLife } from './rainforestLife';
+import { JoustLife } from './joustLife';
+import { DragonLife } from './dragonLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1581,6 +1583,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'whitewash' && <LighthouseLife />}
       {/* Rumble & Rain (11 Dec 2026): rain, a toucan, frogs on the lily pond, butterflies and mist at Rainforest Falls. */}
       {theme.structure === 'mossLogs' && <RainforestLife />}
+      {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
+      {theme.structure === 'listsFence' && <JoustLife />}
+      {/* Shield & Scale (13 Dec 2026): a big friendly dragon asleep round the far end of Dragon's Peak, smoke rings, a swishing tail, small birds circling. */}
+      {theme.structure === 'hoardRock' && <DragonLife />}
     </group>
   );
 }

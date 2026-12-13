@@ -74,6 +74,8 @@ suite('fire dice · the skin', () => {
       'gingerbread:gingerbread', 'snowglobe:snowglobe',
       'thunder:thunder',
       'raindrop:raindrop',
+      'knight:knight',
+      'dragon:dragon',
       // Season dice with effects go ABOVE this comment, one line per season.
     ];
     const moving = DICE_SKINS.filter((s) => s.effect !== undefined).map((s) => `${s.id}:${s.effect}`);
@@ -206,8 +208,16 @@ suite('fire dice · it never hides the roll', () => {
       './thunderGlow',
       // Rumble & Rain (11 Dec 2026): the Raindrop dice, checked the same way.
       './diceRaindrop',
+      // Shield & Scale (13 Dec 2026): the Knight dice, and the light on
+      // their steel and their gold belt.
+      './diceKnight',
+      './knightGlow',
+      // Shield & Scale (13 Dec 2026): the Dragon dice, and the shimmer on
+      // its scales.
+      './diceDragon',
+      './dragonGlow',
     ]);
-    for (const file of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

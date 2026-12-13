@@ -1806,6 +1806,198 @@ const DESIGNS: Record<JailKind, Design> = {
     },
   },
 
+  /*
+    The Jousting Field, Season 4 of the pass, Shield & Scale (11 Dec
+    2026): a pair of wooden stocks, kept comic and gentle. Nobody is in
+    them. A long beam of oak lies across the back of the pen between two
+    stout posts, six round holes bored along it and a lid on a hinge
+    that someone has left unlatched, one end propped up a hand's width,
+    a padlock hanging open from its hasp. A string of little navy, cream
+    and gold flags is hung between the posts, as at any fair. The deck is
+    boards laid across, no two the same width. A bucket of sponges stands
+    at the front corner, with one sponge on the deck and one perched on
+    the lid, and straw is trodden into the planks. The figures stand in
+    front of the beam, never in it.
+  */
+  woodenStocks: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      deck: { color: '#94744c', rough: 0.95 },
+      wood: { color: p.bars, rough: 0.85 },
+      iron: { color: '#454a54', metal: 0.5, rough: 0.5 },
+      gold: { color: '#c9a23d', rough: 0.4, metal: 0.4 },
+      cream: { color: '#efe6cf', rough: 0.8 },
+      navy: { color: '#26345f', rough: 0.8 },
+      dark: { color: '#241c15', rough: 1 },
+      straw: { color: '#d6b45e', rough: 1 },
+    }),
+    build(k) {
+      platform(k);
+      // The deck: boards laid across the pen, alternating tones, none the same width or length.
+      [-0.88, -0.65, -0.41, -0.17, 0.07, 0.31, 0.55, 0.79].forEach((z, i) => {
+        const len = PLATFORM_W - 0.06 - jit(i + 9) * 0.14;
+        k.box(i % 2 ? 'deck' : 'platform', [len, 0.03, 0.205 + jit(i + 3) * 0.03], [(jit(i + 20) - 0.5) * 0.1, 0.015, z]);
+      });
+      // Straw trodden into the boards, flat.
+      for (const [x, z, a] of [[-2.15, -0.5, 0.4], [2.1, 0.25, 1.9], [1.4, 0.75, 0.9], [-0.95, 0.62, 2.6]] as const) {
+        for (let i = 0; i < 3; i++) k.box('straw', [0.22, 0.012, 0.016], [x + i * 0.03, 0.036, z + i * 0.024], [0, a + i * 0.5, 0]);
+      }
+      const BZ = -0.84;
+      // The two posts: stout, with an iron band round each at three heights, a cap and a gold ball.
+      for (const s of [-1, 1]) {
+        k.box('wood', [0.34, 0.16, 0.34], [s * 2.3, 0.08, BZ]);
+        k.box('wood', [0.26, 0.98, 0.26], [s * 2.3, 0.6, BZ]);
+        for (const y of [0.3, 0.62, 0.95]) k.box('iron', [0.285, 0.05, 0.285], [s * 2.3, y, BZ]);
+        k.box('wood', [0.32, 0.05, 0.32], [s * 2.3, 1.115, BZ]);
+        k.ball('gold', 0.065, [s * 2.3, 1.19, BZ], [1, 1, 1], 8);
+      }
+      // The fixed beam, and the holes bored along it, dark rings seen from the front.
+      k.box('wood', [4.34, 0.24, 0.22], [0, 0.56, BZ]);
+      for (const x of [-1.8, -1.08, -0.36, 0.36, 1.08, 1.8]) {
+        k.cyl('dark', 0.085, 0.085, 0.228, 12, [x, 0.68, BZ], [PI / 2, 0, 0]);
+      }
+      k.box('iron', [0.07, 0.26, 0.24], [-2.06, 0.56, BZ]);
+      k.box('iron', [0.07, 0.26, 0.24], [2.06, 0.56, BZ]);
+      // The lid, hinged at the right-hand post and propped open a hand's width at the other end.
+      k.in('lid', [2.17, 0.68, BZ], [0, 0, -0.035]);
+      k.box('wood', [4.34, 0.24, 0.22], [-2.17, 0.12, 0]);
+      k.box('iron', [0.07, 0.26, 0.24], [-0.11, 0.12, 0]);
+      k.box('iron', [0.55, 0.05, 0.235], [-0.3, 0.12, 0]);
+      k.box('iron', [0.07, 0.26, 0.24], [-4.23, 0.12, 0]);
+      // The hasp at the free end, and the padlock hanging open from it.
+      k.box('iron', [0.1, 0.09, 0.05], [-4.23, 0.06, 0.135]);
+      k.ring('iron', 0.032, 0.008, [-4.23, -0.02, 0.15], [0, 0, 0], PI * 2, 8);
+      k.box('iron', [0.075, 0.095, 0.045], [-4.23, -0.1, 0.15]);
+      // A sponge perched on the lid.
+      k.ball('straw', 0.07, [-3.3, 0.29, 0.0], [1.35, 0.8, 1.05], 8);
+      k.in('base');
+      // The bunting: a string from post to post, a little in front of the beam, a flag every hand's width.
+      const sag = (x: number) => 1.1 - 0.17 * (1 - (x / 2.3) * (x / 2.3));
+      k.tube('dark', [-2.3, -1.15, 0, 1.15, 2.3].map((x) => [x, sag(x), BZ + 0.2] as [number, number, number]), 0.006, 14);
+      const flags = ['navy', 'cream', 'gold', 'cream', 'navy', 'gold', 'cream', 'navy', 'gold', 'navy', 'cream'];
+      flags.forEach((mat, i) => {
+        const x = -2.0 + i * 0.4 + (jit(i + 50) - 0.5) * 0.06;
+        k.cone(mat, 0.09, 0.15, 3, [x, sag(x) - 0.085, BZ + 0.2], [PI, jit(i + 70) * 0.5, 0], [1, 1, 0.14]);
+      });
+      // The bucket of sponges at the front left corner, a quill standing in it.
+      k.cyl('wood', 0.145, 0.115, 0.2, 10, [-2.08, 0.13, 0.58]);
+      k.cyl('iron', 0.15, 0.15, 0.02, 10, [-2.08, 0.19, 0.58]);
+      k.cyl('iron', 0.123, 0.123, 0.02, 10, [-2.08, 0.07, 0.58]);
+      k.ball('straw', 0.085, [-2.12, 0.245, 0.56], [1.1, 0.85, 1], 8);
+      k.ball('straw', 0.075, [-2.03, 0.255, 0.62], [1, 0.9, 1.1], 8);
+      k.cyl('cream', 0.006, 0.006, 0.34, 4, [-2.05, 0.4, 0.55], [0.22, 0, -0.15]);
+      k.ball('cream', 0.03, [-2.0, 0.55, 0.52], [0.5, 2.2, 0.25], 6, [0.22, 0, -0.15]);
+      // One sponge on the boards beside it.
+      k.ball('straw', 0.07, [-1.78, 0.05, 0.74], [1.4, 0.7, 1.1], 8);
+    },
+  },
+
+  /*
+    Dragon's Peak, Season 4 of the pass, Shield & Scale (13 Dec 2026): a
+    cage of quartz. Not the cavern's leaning shards: these are bars.
+    Six-sided columns of pale quartz stand in a row across the back of
+    the pen, a pace apart, each grown to its own height and ending in a
+    point, bluer at the root where they come up through a sill of rough
+    rock. A gold chain is slung along them and locked in the middle with
+    a padlock as big as a fist, which swings; somebody's crown has been
+    hung on the tip of one bar and coins lie about the slab. Three
+    shorter columns close each end, a leaning cluster stands at each
+    back corner, and the front is open and low. The quartz has a light
+    of its own that comes and goes slowly.
+  */
+  quartzCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      rock: { color: '#8d7f8a', rough: 0.95 },
+      rockDark: { color: '#5e5364', rough: 0.95 },
+      quartz: { color: p.bars, rough: 0.16, metal: 0.05, glow: '#58b0cc', glowAmount: 0.35 },
+      root: { color: '#8cc4da', rough: 0.2, metal: 0.05, glow: '#3f8fb0', glowAmount: 0.3 },
+      gold: { color: '#f0c445', rough: 0.35, metal: 0.25, glow: '#6a4c08', glowAmount: 0.25 },
+      dark: { color: '#3a2c14', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      // The slab's own stone: a few big flat flags let into it, so it is not a plain box.
+      for (const [x, z, w, d, i] of [[-1.7, 0.45, 1.3, 0.7, 0], [-0.3, 0.5, 1.2, 0.62, 1], [1.2, 0.42, 1.5, 0.74, 2], [-1.0, -0.3, 1.5, 0.6, 3], [0.7, -0.32, 1.6, 0.56, 4], [2.05, -0.2, 0.7, 0.6, 5]] as const) {
+        k.box(i % 2 ? 'rock' : 'rockDark', [w, 0.016, d], [x, 0.008, z], [0, (jit(i + 3) - 0.5) * 0.12, 0]);
+      }
+      // A column of quartz: its foot at (x, z), leaning `lx` to the side and `lz` back, with a point on it.
+      const bar = (x: number, z: number, h: number, r: number, lx: number, lz: number, i: number) => {
+        const ux = -Math.sin(lx);
+        const uy = Math.cos(lx) * Math.cos(lz);
+        const uz = Math.cos(lx) * Math.sin(lz);
+        const turn = jit(i + 40) * 1.05;
+        const at = (d: number): [number, number, number] => [x + ux * d, uy * d, z + uz * d];
+        k.put('quartz', new THREE.CylinderGeometry(r * 0.92, r, h, 6).rotateY(turn), at(h / 2), [lz, 0, lx]);
+        k.put('root', new THREE.CylinderGeometry(r * 1.07, r * 1.14, h * 0.3, 6).rotateY(turn), at(h * 0.15), [lz, 0, lx]);
+        k.put('quartz', new THREE.ConeGeometry(r * 0.92, r * 2.1, 6).rotateY(turn), at(h + r * 1.05), [lz, 0, lx]);
+      };
+      const BZ = -0.8;
+      // The sill the bars come up through: rough rock along the back, no two lumps alike.
+      span(-2.25, 2.25, 13).forEach((x, i) => {
+        k.put(i % 3 ? 'rock' : 'rockDark', new THREE.DodecahedronGeometry(0.2, 0), [x + (jit(i) - 0.5) * 0.1, 0.05, BZ - 0.02 + (jit(i + 9) - 0.5) * 0.06], [jit(i + 2) * 3, jit(i + 5) * 3, 0], [1.15, 0.5 + jit(i + 7) * 0.3, 0.85]);
+      });
+      // The bars: eleven of them, evenly spaced, tall and short by turns and tallest toward the middle.
+      const heights = [0.82, 1.02, 0.9, 1.14, 0.98, 1.22, 1.0, 1.16, 0.88, 1.04, 0.84];
+      span(-1.98, 1.98, 11).forEach((x, i) => {
+        bar(x, BZ, heights[i], 0.078 + jit(i + 20) * 0.016, (jit(i + 11) - 0.5) * 0.09, -0.04 - jit(i + 13) * 0.05, i);
+        // A small point beside every other one, where a second crystal has started.
+        if (i % 2 === 0) bar(x + 0.15, BZ + 0.05, 0.26 + jit(i + 31) * 0.14, 0.04, -0.3, 0.1, i + 60);
+      });
+      // Each end: three shorter columns down the side, and a leaning cluster at the back corner.
+      for (const s of [-1, 1]) {
+        [[-0.42, 0.74], [-0.06, 0.6], [0.3, 0.44]].forEach(([z, h], i) => bar(s * 2.3, z, h, 0.07, -s * 0.07, 0, i + 80 + s));
+        bar(s * 2.26, BZ, 1.26, 0.1, -s * 0.06, -0.05, 90 + s);
+        bar(s * 2.38, BZ + 0.14, 0.86, 0.075, -s * 0.36, 0.05, 92 + s);
+        bar(s * 2.16, BZ - 0.06, 0.66, 0.06, s * 0.3, -0.2, 94 + s);
+        // A stub at the open front corner, knee high.
+        bar(s * 2.26, 0.72, 0.2, 0.05, -s * 0.25, 0.3, 96 + s);
+        k.put('rock', new THREE.DodecahedronGeometry(0.13, 0), [s * 2.28, 0.03, 0.7], [0.4, s, 0], [1.2, 0.55, 1]);
+      }
+      // The chain, slung along the bars from end to end, sagging between the ones it is hooked on.
+      const hooks = [-2.26, -1.19, 0, 1.19, 2.26];
+      const chain: [number, number, number][] = [];
+      hooks.forEach((x, i) => {
+        chain.push([x, 0.74, BZ + 0.11]);
+        if (i < hooks.length - 1) chain.push([(x + hooks[i + 1]) / 2, 0.6, BZ + 0.13]);
+      });
+      k.tube('gold', chain, 0.017, 32);
+      // Its links, as beads along it, so that it is a chain and not a wire.
+      for (let i = 0; i < 28; i++) {
+        const x = -2.2 + (i + 0.5) * (4.4 / 28);
+        const seg = Math.min(3, Math.floor((x + 2.26) / 1.13));
+        const f = ((x + 2.26) / 1.13 - seg) * 2 - 1;
+        k.ball('gold', 0.03, [x, 0.6 + 0.14 * f * f, BZ + 0.125], [1.3, 0.8, 0.8], 6);
+      }
+      // The crown, hung on the tip of the fourth bar.
+      const cx = span(-1.98, 1.98, 11)[3];
+      k.put('gold', new THREE.CylinderGeometry(0.115, 0.1, 0.07, 12, 1, true), [cx + 0.01, 1.2, BZ - 0.06], [0.3, 0, 0.2]);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2;
+        k.cone('gold', 0.032, 0.085, 4, [cx + 0.01 + Math.cos(a) * 0.108, 1.27 + Math.sin(a) * 0.03, BZ - 0.06 + Math.sin(a) * 0.105]);
+      }
+      // Coins on the slab, between where the figures stand and at the ends, and a stack of them.
+      for (const [x, z, i] of [[-1.44, -0.45, 0], [-0.72, -0.5, 1], [0.02, -0.46, 2], [0.72, -0.52, 3], [1.44, -0.44, 4], [2.2, 0.36, 5], [-2.18, 0.3, 6], [-1.44, 0.62, 7], [0.74, 0.66, 8]] as const) {
+        k.cyl('gold', 0.06, 0.06, 0.016, 10, [x + (jit(i + 50) - 0.5) * 0.1, 0.012, z], [0, jit(i) * 3, 0]);
+      }
+      for (let i = 0; i < 4; i++) k.cyl('gold', 0.06, 0.06, 0.016, 10, [2.14 + (jit(i + 70) - 0.5) * 0.014, 0.012 + i * 0.017, -0.38]);
+      // The padlock, hanging from the middle of the chain, and swinging.
+      k.in('lock', [0, 0.74, BZ + 0.13]);
+      k.ring('gold', 0.05, 0.015, [0, -0.06, 0], [0, 0, 0], PI * 2, 10);
+      k.box('gold', [0.17, 0.15, 0.07], [0, -0.19, 0]);
+      k.box('dark', [0.03, 0.05, 0.075], [0, -0.2, 0]);
+      k.ball('dark', 0.022, [0, -0.17, 0.02], [1, 1, 1.2], 6);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lock;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.1);
+      const q = live.mats.quartz;
+      if (q) std(q).emissiveIntensity = 0.3 + 0.14 * Math.sin(t * 0.9);
+      const r = live.mats.root;
+      if (r) std(r).emissiveIntensity = 0.26 + 0.12 * Math.sin(t * 0.9 + 1.4);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

@@ -636,6 +636,132 @@ export const TUNING = {
     farewell: 8,
   },
   /**
+   * The Knight dice (diceKnight.ts, knightGlow.ts), built 13 Dec 2026
+   * for the season "Shield & Scale": polished steel that catches the
+   * light in flashes while a die rolls, each flash with a glint that
+   * stands off the die for a moment; where it lands, a small spark of
+   * gold struck off the floor at its foot, and a shine that runs once
+   * round its gold belt. Looks only.
+   */
+  knight: {
+    particles: 96,
+    /** Beats a second: on each one the steel may catch the light. */
+    glintsPerSecond: 3.2,
+    /** How late into its beat a flash may start, as a share of the beat: uneven gaps are light, even ones a lighthouse. */
+    glintJitter: 0.4,
+    /** The share of beats on which a ROLLING die catches the light. */
+    rollChance: 0.85,
+    /** The share of beats on which a die AT REST does, and how strongly (1 is a rolling die's flash). */
+    idleChance: 0.07,
+    idleGain: 0.3,
+    /** Seconds a flash takes to cross the die from one corner to the other. */
+    sweepSeconds: 0.3,
+    /** How wide the streak of light is, as a share of the die. */
+    sweepWidth: 0.13,
+    /** How much light a flash adds to the steel: to all of it, and more to the bright backs of the plates. */
+    steelLift: 0.1,
+    steelGain: 0.75,
+    /** How far the middle of the streak is turned to white on polished steel. */
+    steelCore: 0.8,
+    /** How pale the paint has to be to count as polished: from none to all. */
+    polishFrom: 0.1,
+    polishTo: 0.45,
+    /** Seconds for the flashes to come up when a die starts to roll, and to die away when it stops. */
+    riseSeconds: 0.1,
+    calmSeconds: 0.45,
+    /** Seconds the shine takes to run once round the belt where a die lands. */
+    lapSeconds: 0.8,
+    /** How bright the head of the shine is, the tail behind it, and the lift of the whole belt while it runs. */
+    shineGain: 1.15,
+    shineTail: 0.5,
+    beltLift: 0.22,
+    /** A second die landing after this share of the lap sends the shine round again, so it has one of its own. */
+    lapAgain: 0.4,
+    /** Seconds a glint stands off a rolling die, and how big it is across, in world units (a die is 0.9). */
+    glintSeconds: 0.26,
+    glintSize: 0.95,
+    /** Seconds the gold spark shows at the foot of a die that has landed, and how big it is across. */
+    sparkSeconds: 0.34,
+    sparkSize: 0.8,
+    /** Flecks of gold thrown off the floor with it, and how big a fleck is. */
+    flecks: 11,
+    fleckSize: 0.085,
+    /** Flecks of gold that drift off when a die goes under. */
+    sinkFlecks: 8,
+  },
+  /**
+   * The Dragon dice (diceDragon.ts, dragonGlow.ts), built 13 Dec 2026
+   * for the season "Shield & Scale": scales that shift between emerald
+   * and teal as a die turns, two thin wisps of smoke trailing behind it
+   * while it rolls, and where it lands a smoke ring round its foot and
+   * one shimmer rippling over the scales from corner to corner. Smoke,
+   * never fire. Looks only.
+   */
+  dragon: {
+    particles: 520,
+    /** How far round the colours a scale goes between facing the eye and lying edge on to it, in radians. */
+    viewTurn: 4.4,
+    /** How far apart the scales are set from each other in the same colours, in radians. */
+    ownTurn: 2.4,
+    /** How fast the colours drift on a die at rest, in radians a second: slow, a hide breathing. */
+    restTurn: 0.4,
+    /** How much faster they drift while a die rolls, in radians a second. */
+    rollTurn: 5,
+    /** Seconds for the drift to quicken when a die starts rolling, and to slow again when it stops. */
+    riseSeconds: 0.15,
+    calmSeconds: 0.9,
+    /** How far a scale is pushed between emerald and teal, 0 (the paint as it is) to 1. */
+    hueGain: 0.95,
+    /** A scale at its most emerald: the share of its painted red, green and blue that is kept. A deep forest green. */
+    emeraldRed: 0.85,
+    emeraldGreen: 0.9,
+    emeraldBlue: 0.5,
+    /** A scale at its most teal: the share of its red and green kept, and of its green added as blue. */
+    tealRed: 0.65,
+    tealGreen: 0.92,
+    tealBlue: 0.32,
+    /** The glint along the keel and tip of a scale leaning hard to teal. */
+    glintGain: 0.16,
+    /** Seconds the ripple of a landing takes from one corner of the die to the opposite one. */
+    rippleSeconds: 0.8,
+    /** How wide the band of the ripple is, as a share of the way across the die. */
+    rippleWidth: 0.12,
+    /** How far the ripple lifts the keel and tip of a scale toward pale mint, and the rest of it. */
+    rippleGain: 0.75,
+    rippleWash: 0.14,
+    /** A second die landing winds the ripple back to this much left to run, and no further. */
+    rippleJoin: 0.7,
+    /** How far a die goes between one puff of a wisp and the next, in board units: an even thread at any speed. */
+    wispGap: 0.07,
+    /** Puffs a second from each wisp of a die that tumbles on the spot. */
+    wispIdleRate: 9,
+    /** The most puffs a wisp is given in one frame, however far the die jumped. */
+    wispMostAFrame: 4,
+    /** How far each wisp starts to one side of the die's path, and how far behind its middle, in die halves. */
+    wispApart: 0.5,
+    wispBehind: 1.15,
+    /** How a wisp wavers from side to side as it is laid: how many radians a board unit, and how far, in board units. */
+    wispWaver: 5.5,
+    wispSway: 0.07,
+    /** How big a puff of a wisp is when it is laid, in board units (a die is 0.9), and how long it lasts. */
+    wispSize: 0.15,
+    wispSeconds: 0.5,
+    /** Seconds for smoke to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    wispClear: 0.07,
+    /** Puffs in the smoke ring of one landing: enough to run together into one ring. */
+    ringPuffs: 34,
+    /** How big each is when the ring leaves the die, and how far out from its middle it starts, in die halves. */
+    ringSize: 0.4,
+    ringStart: 1.6,
+    /** How fast the ring rolls outward, in board units a second, and how long it lasts. */
+    ringSpeed: 1.25,
+    ringSeconds: 0.85,
+    /** How far the pale crown of a puff sits toward the light from its dark underside, in puff sizes. */
+    crownLean: 0.13,
+    /** Puffs off a die that goes under. */
+    sinkPuffs: 7,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.
