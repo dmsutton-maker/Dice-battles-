@@ -299,6 +299,16 @@ Top & Boardwalk (Circus dice in review, Carousel dice in build, Big Top
 and Seaside Fair not started) remain; one of them has no month before
 June's Sun & Moon, which is David's call.
 
+**Bamboo & Blossom (13 Dec):** Panda Grove, Bamboo dice, Lotus dice,
+Lotus Pond built, reviewed, fixed; on branch `bamboo-blossom` (scratchpad
+`bamboo-wt`, commit `3685f01`) = `wind-wings` (now with Butterfly House's
+repainted floor, `aa6bd6a`) plus Season 6 for `2027-05`; tsc clean, suite
+2154 passed 0 failed. Shipping `bamboo-blossom` ships Seasons 4, 5 and 6
+together. Every month to June 2027 is then built; Big Top & Boardwalk is
+planned as Season 8 for July (David has not confirmed the month). Circus
+dice (raspberry, not the plan's navy: David's call) reviewed; Carousel
+dice and Big Top in build; Seaside Fair not started.
+
 WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
 and silently drops every unfinished item from the working tree. To level
