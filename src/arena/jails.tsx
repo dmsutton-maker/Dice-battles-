@@ -2388,16 +2388,86 @@ const DESIGNS: Record<JailKind, Design> = {
     },
   },
   /*
-    Kite Hill's jail (Wind & Wings, 13 Dec 2026): SKELETON.
+    Kite Hill's jail (Wind & Wings, 13 Dec 2026): a picnic hamper. The
+    slab is the hamper itself, pale willow with darker stakes and bands
+    woven round its ends, a rolled border round its top and a checked
+    cloth spread inside it for the figures to stand on. Its lid stands
+    propped open behind them, and the lid is the bars: canes from a rail
+    at the hinge to a woven band at the top, plates strapped to the
+    inside of it and a knife, fork and spoon between, two buckled straps
+    hanging loose and the carrying handle on top. A cord at each end
+    holds the lid up. A flask and a bowl of lemons have been left in the
+    two ends of the hamper. The lid stirs in the wind.
   */
   picnicBasket: {
     looks: (p) => ({
       platform: { color: p.platform, rough: 0.9 },
       cane: { color: p.bars, rough: 0.85 },
+      cloth: { color: '#f8f3e4', rough: 0.95 },
+      check: { color: '#5fb0a8', rough: 0.95 },
+      leather: { color: '#7a4a2e', rough: 0.6 },
+      china: { color: '#fbf9f2', rough: 0.4 },
+      gold: { color: '#e8c84a', rough: 0.55 },
     }),
     build(k) {
       platform(k);
-      for (let i = 0; i < 12; i++) k.cyl('cane', 0.04, 0.04, 1.0, 8, [-2.2 + i * 0.4, 0.5, -0.8]);
+      // The weave round the two ends and along the back: upright stakes, and bands between them.
+      for (const s of [-1, 1]) {
+        span(-0.72, 0.72, 9).forEach((z) => k.cyl('cane', 0.024, 0.024, FLOOR - 0.04, 5, [s * (PLATFORM_W / 2 + 0.008), -FLOOR / 2, z]));
+        for (let j = 0; j < 6; j++) k.box('cane', [0.024, 0.05, PLATFORM_D - 0.06], [s * (PLATFORM_W / 2 + 0.002), -0.14 - j * 0.18, 0]);
+        // The rolled border along each end, and a handle of twisted cane hung on it.
+        k.cyl('cane', 0.05, 0.05, PLATFORM_D, 7, [s * (PLATFORM_W / 2 - 0.03), 0.02, 0], [PI / 2, 0, 0]);
+        k.ring('cane', 0.2, 0.022, [s * (PLATFORM_W / 2 + 0.03), -0.2, 0], [0, PI / 2, 0], PI, 10);
+      }
+      k.cyl('cane', 0.05, 0.05, PLATFORM_W, 7, [0, 0.02, -PLATFORM_D / 2 + 0.03], [0, 0, PI / 2]);
+      k.box('cane', [PLATFORM_W, 0.04, 0.06], [0, 0.02, PLATFORM_D / 2 - 0.03]);
+      // The cloth spread in it: cream, checked. Flat: the figures stand on it.
+      k.box('cloth', [PLATFORM_W - 0.2, 0.012, PLATFORM_D - 0.2], [0, 0.006, 0]);
+      span(-0.56, 0.56, 5).forEach((z) => k.box('check', [PLATFORM_W - 0.2, 0.004, 0.09], [0, 0.014, z]));
+      span(-2.16, 2.16, 13).forEach((x) => k.box('check', [0.09, 0.004, PLATFORM_D - 0.2], [x, 0.017, 0]));
+      // What has been left in the two ends of the hamper, behind where the figures stand: a flask, a bowl of lemons.
+      k.cyl('check', 0.07, 0.075, 0.26, 10, [-2.2, 0.13, -0.5]);
+      k.cyl('china', 0.05, 0.07, 0.07, 10, [-2.2, 0.295, -0.5]);
+      k.cyl('china', 0.15, 0.09, 0.08, 12, [2.18, 0.05, -0.5]);
+      for (const [x, y, z] of [[2.13, 0.11, -0.47], [2.23, 0.11, -0.5], [2.17, 0.11, -0.56], [2.18, 0.16, -0.5]] as const) k.ball('gold', 0.05, [x, y, z], [1.2, 0.95, 0.95], 7);
+      // The cords that hold the lid up, one at each end.
+      for (const s of [-1, 1]) k.tube('cane', [[s * 2.36, 0.9, -1.0], [s * 2.39, 0.42, -0.24], [s * 2.4, 0.05, 0.56]], 0.012, 8);
+
+      // The lid, hinged along the back and leaning away: everything from here is measured from the hinge.
+      k.in('lid', [0, 0.05, -0.8], [-0.2, 0, 0]);
+      const H = 1.0;
+      k.cyl('cane', 0.035, 0.035, 4.74, 7, [0, 0.02, 0], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.cyl('cane', 0.035, 0.035, H, 7, [s * 2.35, H / 2, 0]);
+      // The canes: the bars.
+      span(-2.06, 2.06, 13).forEach((x) => k.cyl('cane', 0.026, 0.026, H, 6, [x, H / 2, 0]));
+      // The woven band along the top, the rolled border on it, and a thinner band half way up.
+      k.box('platform', [4.74, 0.16, 0.05], [0, H - 0.06, 0]);
+      span(-2.2, 2.2, 23).forEach((x, i) => k.box('cane', [0.035, 0.07, 0.056], [x, H - 0.06 + (i % 2 ? 0.035 : -0.035), 0]));
+      k.cyl('cane', 0.04, 0.04, 4.8, 7, [0, H + 0.03, 0], [0, 0, PI / 2]);
+      k.box('platform', [4.7, 0.06, 0.04], [0, 0.46, 0]);
+      // Strapped to the inside of it: three plates, and a knife, fork and spoon between each two.
+      for (const x of [-1.44, 0, 1.44]) {
+        k.cyl('china', 0.17, 0.17, 0.02, 16, [x, 0.5, 0.04], [PI / 2, 0, 0]);
+        k.ring('check', 0.125, 0.012, [x, 0.5, 0.052], [0, 0, 0], PI * 2, 16);
+        k.box('leather', [0.44, 0.04, 0.014], [x, 0.5, 0.062]);
+      }
+      for (const x of [-0.72, 0.72]) {
+        for (const [dx, h] of [[-0.07, 0.3], [0, 0.32], [0.07, 0.28]] as const) k.box('china', [0.022, h, 0.01], [x + dx, 0.5, 0.036]);
+        k.ball('china', 0.03, [x + 0.07, 0.65, 0.036], [0.9, 1.3, 0.4], 6);
+        k.box('china', [0.05, 0.07, 0.01], [x, 0.66, 0.036]);
+        k.box('leather', [0.24, 0.04, 0.014], [x, 0.48, 0.045]);
+      }
+      // Two straps hanging loose from the top, a buckle on each, and the handle.
+      for (const s of [-1, 1]) {
+        k.box('leather', [0.07, 0.3, 0.014], [s * 1.9, H - 0.14, 0.045], [0, 0, s * 0.08]);
+        k.box('gold', [0.1, 0.06, 0.02], [s * 1.9 - s * 0.012, H - 0.2, 0.05]);
+      }
+      k.ring('leather', 0.15, 0.022, [0, H + 0.04, 0], [0, 0, 0], PI, 10);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lid;
+      if (l) l.rotation.x = -0.2 + 0.025 * Math.sin(t * 1.2) + 0.01 * Math.sin(t * 2.9);
     },
   },
 };

@@ -57,7 +57,19 @@ export const LEAN_SIDE = 0.2;
 const PETAL_REACH = T.petalLength * 0.56;
 /** How far a flower's open petals reach from its middle, and where its middle lies from the die's. */
 const FLOWER_REACH = T.bloomLength * 1.08;
-const FLOWER_AWAY = HALF * 1.1 + FLOWER_REACH * 0.8;
+/*
+  Beyond the die's corners (0.64 from its middle, whichever way it has
+  turned) by the whole of the longest petal, heel and all: at 0.8 of the
+  reach from the die's side, as first built, the petals stood up to 0.15
+  into the die.
+*/
+const FLOWER_AWAY = HALF * 1.42 + FLOWER_REACH * 1.12;
+/**
+ * A die down on the floor this near to the middle of a flower is standing
+ * in it, its petals through its sides: the flower goes. Nearer than a
+ * flower is ever opened beside its own die, so that one is left alone.
+ */
+const FLOWER_CROWD = HALF * 1.1 + FLOWER_REACH * 0.55;
 /** The floor of the board a petal keeps to, and a flower keeps to, in from the walls. */
 const ROOM_X = TUNING.tray.innerWidth / 2 - PETAL_REACH * 1.1;
 const ROOM_Z = TUNING.tray.innerDepth / 2 - PETAL_REACH * 1.1;
@@ -330,6 +342,22 @@ export class DiceLotus implements DieEffect {
         this.bloomBeside(i, d, dice, true);
       } else {
         this.bloomBeside(i, d, dice, false);
+      }
+    }
+    /*
+      NOTHING LEFT UNDER A DIE, WHICHEVER DIE IT IS. A flower opens beside
+      the die that landed, clear of the other as it stood then; but that
+      die may slide on, or the other roll in afterwards, and stop in the
+      flower with petals through its sides and round its colours. A die
+      down on the floor that near to a flower hurries it out (what
+      pool.clearOver is to the dice that shed specks), and if it is the
+      flower's own die, coming to rest opens another beside it.
+    */
+    for (const b of this.blooms) {
+      if (!b.active) continue;
+      for (let j = 0; j < dice.length; j++) {
+        const d = dice[j];
+        if (d.y - HALF < 0.3 && Math.hypot(b.x - d.x, b.z - d.z) < FLOWER_CROWD) this.hurry(b);
       }
     }
     let live = false;

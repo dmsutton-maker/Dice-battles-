@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -621,23 +621,49 @@ export const DICE_SKINS: DiceSkin[] = [
   /*
     THE KITE DICE (built 13 Dec 2026): the Gold die at level 12 of the
     season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
-    Every side is a diamond kite: two crossed sticks, and four panels of
-    teal, coral, sky and kite paper that each carry on over an edge, with
-    a ribbon tail tied with bows going once round the whole die
-    (paintKite.ts). Three ribbons stream out behind it as it rolls, and
-    where it lands a gust ruffles the floor and the ribbons settle with
-    a flick (diceKite.ts).
+    A breezy blue sky with white clouds, and two diamond kites flying
+    whole on every side, in teal, coral and kite-paper white, each with
+    a ribbon tail and two bows going round the color beside it
+    (paintKite.ts). Three ribbon tails stream out behind it as it
+    rolls, and where it lands a gust ruffles the floor and the ribbons
+    settle with a flick (diceKite.ts).
 
-    Kite-paper white, 71 ΔLab from the nearest face (Green). The panels
-    are pastel and greyed: coral is 38 from Red, the closest any comes.
+    The plan's shell was kite-paper white (#f2eee4) with pastel panels.
+    Built that way it read as a pale patchwork at the size of a die on
+    a phone, so the review of 13 Dec 2026 put the kites in a sky. Sky
+    blue, 67 ΔLab from the nearest face (Purple) and far paler than the
+    Blue face. Coral is 33 from Red, the closest any color comes.
   */
   {
     id: 'kite',
     name: 'Kite',
-    body: '#f2eee4',
+    body: '#74b4e2',
     pattern: 'kite',
     pass: true,
     effect: 'kite',
+  },
+  /*
+    THE BIG TOP DICE (built 13 Dec 2026): the Gold die at level 12 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A circus tent: broad stripes of deep navy
+    and tent cream fan out from a gold knob on one corner, sweep round
+    the die and gather at a second knob on the opposite corner, with big
+    gold stars on the navy and a ring of gold rope round every color
+    (paintCircus.ts). A trail of confetti follows it as it rolls, and
+    where it lands the confetti pops (diceCircus.ts).
+
+    Tent cream, 71 ΔLab from the nearest face (Green). Navy, not red, as
+    the plan asked: red and cream would read as the Red face and as
+    Candy Cane. The navy is 68 from Purple and further from Blue; the
+    gold is antique, 39 from Yellow.
+  */
+  {
+    id: 'circus',
+    name: 'Big Top',
+    body: '#f4ece0',
+    pattern: 'circus',
+    pass: true,
+    effect: 'circus',
   },
   /*
     WON, NEVER BOUGHT.

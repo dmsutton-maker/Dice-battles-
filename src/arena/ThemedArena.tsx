@@ -994,7 +994,7 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'hillWindmill': return <HillWindmill />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
-      case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} />;
+      case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
       case 'rockLantern': return <RockLantern seed={p.x * 13 + p.z * 7} />;
       case 'willowTree': return <WillowTree seed={p.x * 13 + p.z * 7} />;
     }

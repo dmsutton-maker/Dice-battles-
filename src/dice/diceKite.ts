@@ -6,7 +6,8 @@ import { Kind, ParticlePool, rand, WATER_Y } from './particles';
 import type { DieEffect, DieSample } from './dieEffect';
 
 /**
- * The Kite dice: three short ribbon tails, teal, coral and sky, that
+ * The Kite dice: three short ribbon tails, teal, coral and sky, tied
+ * at one knot and each with two bows in it as a kite's tail has, that
  * stream out behind a die while it rolls and flutter; where it lands a
  * gust of air ruffles the floor round it; and when it comes to rest
  * the ribbons are let go, drop beside it with a little flick, and
@@ -17,7 +18,10 @@ import type { DieEffect, DieSample } from './dieEffect';
  * A ribbon has a SHAPE, and the soft round dot the particle pool draws
  * is not one, so each ribbon here is a real strip of cloth: a short
  * chain of points towed behind the die like a rope, with a band drawn
- * along it, its dark hems and its notched end painted once. Six strips
+ * along it: a narrow ribbon with dark hems, two bows and a notched end,
+ * painted once. The three are tied at ONE knot and fan out from it, the
+ * middle one longest: three strips side by side across the back of a
+ * die, each as wide as a finger, read as the arms of a jellyfish. Six strips
  * for two dice, built here, moved in place every frame, nothing made
  * while the dice roll. The gust is a flat picture of curling wind
  * lines on the floor, spun and spread and faded, with a few puffs of
@@ -33,13 +37,13 @@ import type { DieEffect, DieSample } from './dieEffect';
  *
  * NEVER OVER THE TOP FACE AT REST. The face on top is the roll. A die
  * that is only sitting there has no ribbons at all. A ribbon is towed
- * BEHIND its die; the moment any die is down on the floor every ribbon
- * is kept out from over it, pushed aside the way cloth slides off a
- * box, and any part of one that would still come between the camera
- * and the top of a die that is down is not drawn (the other die's
- * ribbons too, flying past). Let go, they fall to the floor beside the
- * die and are gone in under a second. The gust lies flat on the floor
- * and its dust never rises as high as a die.
+ * BEHIND its die and streams out straight behind it; from the moment
+ * any die is down on the floor, whatever part of any ribbon would come
+ * between the camera and that die's top is not drawn (the other die's
+ * ribbons too, flying past). Let go, they slide off anything they lie
+ * over, fall to the floor beside the die and are gone in under a
+ * second. The gust lies flat on the floor and its dust never rises as
+ * high as the middle of a die.
  *
  * Pure JavaScript and three.js, so it ships over the air.
  */
@@ -57,6 +61,8 @@ export const LEAN_FORE = 0.6;
 export const LEAN_SIDE = 0.2;
 /** A ribbon keeps this far from the middle of any die that is down: clear of its corners, whichever way it has turned. */
 const BERTH = HALF * 1.5;
+/** How far from one of its points a ribbon is ever drawn: its flutter, its flick, and half its width. */
+const SWING = Math.max(T.flutter, T.flick) * 1.2 + T.ribbonWidth / 2;
 /** A die is "down" when its underside is this close to the floor. */
 const DOWN = 0.35;
 /** A ribbon lying on the floor is drawn this high: just clear of it. */
@@ -95,6 +101,10 @@ export interface Ribbon {
   clear: Float32Array;
   /** Its own beat, so no two flutter together. */
   beat: number;
+  /** The length of cloth between two of its points: the middle ribbon is the longest. */
+  link: number;
+  /** How hard it is drawn aside from straight behind its die, and to which side: nothing for the middle one. */
+  fan: number;
   /** Afloat: the way it drifts. */
   driftX: number;
   driftZ: number;
@@ -128,23 +138,44 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** How much of the strip's width the ribbon itself takes: the rest is room for its bows. */
+const BAND = 0.38;
+/** Where along a ribbon its two bows are tied, how far each wing reaches along it, and how much of the width its knot takes. */
+const BOWS: readonly number[] = [0.33, 0.66];
+const BOW_REACH = 0.062;
+const BOW_KNOT = 0.16;
+
 /**
- * The cloth of a ribbon, 32 texels along and 8 across, in greys: the
- * strip's own color comes from its points. Dark hems, a pale middle
- * with the light along one side, a crease every so often, and the end
- * cut in a swallowtail.
+ * The cloth of a ribbon, in greys: the strip's own color comes from
+ * its points. A KITE'S TAIL: a narrow ribbon down the middle of the
+ * strip with dark hems and the light along one side, two bows tied in
+ * it (each two wings widening from a dark knot to the full width of
+ * the strip, with a dark edge), and the end cut in a swallowtail.
+ * `along` runs 0 at the die to 1 at the free end, `across` 0 to 1.
  */
 export function ribbonClothAt(along: number, across: number): { shade: number; a: number } {
-  const edge = Math.abs(across - 0.5) * 2;
-  let shade = edge > 0.72 ? 0.42 : across < 0.5 ? 1 : 0.86;
+  const off = Math.abs(across - 0.5) * 2;
+  // The bows first: they lie over the ribbon.
+  for (let n = 0; n < BOWS.length; n++) {
+    const s = Math.abs(along - BOWS[n]);
+    if (s > BOW_REACH) continue;
+    const wide = BOW_KNOT + (1 - BOW_KNOT) * (s / BOW_REACH);
+    if (off > wide) continue;
+    // The knot, the outer edge of each wing, and its slanting sides, are dark; a wing is lit on the same side as the ribbon.
+    const edge = s < BOW_REACH * 0.2 || s > BOW_REACH * 0.84 || off > wide - 0.2;
+    return { shade: edge ? 0.4 : across < 0.5 ? 1 : 0.84, a: 1 };
+  }
+  if (off > BAND) return { shade: 0.42, a: 0 };
+  const edge = off / BAND;
+  let shade = edge > 0.6 ? 0.42 : across < 0.5 ? 1 : 0.86;
   if (Math.abs(((along * 4) % 1) - 0.5) < 0.07) shade *= 0.8;
-  const notch = along > 0.9 && edge < ((along - 0.9) / 0.1) * 0.7 ? 0 : 1;
+  const notch = along > 0.9 && edge < ((along - 0.9) / 0.1) * 0.6 ? 0 : 1;
   return { shade, a: notch };
 }
 
 function paintRibbon(): THREE.DataTexture {
-  const w = 32;
-  const h = 8;
+  const w = 128;
+  const h = 16;
   const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -247,6 +278,7 @@ export class DiceKite implements DieEffect {
     });
     this.ribbonMaterials.push(cloth);
     const tint = new THREE.Color();
+    const middle = (T.ribbons - 1) / 2;
     for (let i = 0; i < dice; i++) {
       this.flyers.push({ sunk: false, headX: 0, headZ: -1 });
       for (let n = 0; n < T.ribbons; n++) {
@@ -283,6 +315,8 @@ export class DiceKite implements DieEffect {
           die: i, index: n, mode: RIBBON_OFF, age: 0, show: 0,
           points: new Float32Array(JOINTS * 3), clear: new Float32Array(JOINTS).fill(1),
           beat: n * 2.1 + i * 3.7, driftX: 0, driftZ: 0,
+          link: LINK * (n === middle ? 1 : T.ribbonShorter),
+          fan: (n - middle) * T.ribbonFan,
           mesh, position, color,
         });
       }
@@ -361,12 +395,25 @@ export class DiceKite implements DieEffect {
       const f = this.flyers[i];
       const d = dice[i];
       if (!d) continue;
-      // Which way it is going on the flat. A die that is hardly moving keeps the heading it had.
+      /*
+        Which way it is going on the flat. A die that is hardly moving
+        keeps the heading it had. The heading TURNS toward the way the
+        die is going, a share of the angle each frame, so the knot
+        swings round the side of the die: blending the two directions
+        instead stalls when a die bounces straight back off a wall
+        (the blend of a direction and its opposite is the direction it
+        started with), and left the ribbons tied in FRONT of the die
+        for half a second or for good.
+      */
       const flat = Math.hypot(d.vx, d.vz);
       if (flat > 0.4) {
-        const k = Math.min(1, 10 * dt);
-        const hx = f.headX + (d.vx / flat - f.headX) * k;
-        const hz = f.headZ + (d.vz / flat - f.headZ) * k;
+        const tx = d.vx / flat;
+        const tz = d.vz / flat;
+        const turn = Math.atan2(f.headX * tz - f.headZ * tx, f.headX * tx + f.headZ * tz) * Math.min(1, T.ribbonTurn * dt);
+        const c = Math.cos(turn);
+        const n = Math.sin(turn);
+        const hx = f.headX * c - f.headZ * n;
+        const hz = f.headX * n + f.headZ * c;
         const len = Math.hypot(hx, hz) || 1;
         f.headX = hx / len;
         f.headZ = hz / len;
@@ -410,7 +457,7 @@ export class DiceKite implements DieEffect {
     }
   }
 
-  /** Where a ribbon is tied: behind its die, the three side by side, level with its middle (lower once it is down). */
+  /** Where a ribbon is tied: behind its die, the three at all but one knot, level with its middle (lower once it is down). */
   private tie(r: Ribbon, f: Flyer, d: DieSample, out: Float32Array, at: number): void {
     const aside = (r.index - (T.ribbons - 1) / 2) * T.ribbonSpread * HALF;
     out[at] = d.x - f.headX * HALF * T.ribbonBehind - f.headZ * aside;
@@ -463,21 +510,38 @@ export class DiceKite implements DieEffect {
     }
 
     if (r.mode !== RIBBON_AFLOAT) {
-      const headX = this.flyers[r.die].headX;
-      const headZ = this.flyers[r.die].headZ;
-      // Once its die is down on the floor the cloth drops after it, and trails along the floor.
+      /*
+        Straight out behind its die, and drawn aside by its own share
+        of the fan. The faster the die goes the more its own wind
+        streams the three together; as it slows they spread.
+      */
+      const f = this.flyers[r.die];
+      const headX = f.headX + f.headZ * r.fan;
+      const headZ = f.headZ - f.headX * r.fan;
+      const link = r.link;
       const low = dice[r.die].y - HALF < DOWN;
-      const sag = r.mode === RIBBON_SETTLING ? T.settleFall : low ? T.ribbonDrop : T.ribbonSag;
-      for (let k = r.mode === RIBBON_STREAMING ? 1 : 0; k < JOINTS; k++) {
+      // How far toward streaming straight out a towed ribbon comes this frame: the more once its die is down.
+      const stream = 1 - Math.exp(-(low ? T.ribbonStream * 1.8 : T.ribbonStream) * dt);
+      for (let k = 0; k < JOINTS; k++) {
         const at = k * 3;
-        // It sinks, slowly while it is towed and quickly once it is let go, as far as the floor.
-        p[at + 1] = Math.max(FLOOR_Y + k * 0.0015, p[at + 1] - sag * dt);
-        // The wind of its own going: a towed ribbon is blown back the way the die came, the free end most,
-        // so one that has dropped straight down is laid out behind its die and not heaped beside it.
-        if (r.mode === RIBBON_STREAMING) {
-          const blow = ((low ? T.ribbonWind * 2.4 : T.ribbonWind) * dt * k) / (JOINTS - 1);
-          p[at] -= headX * blow;
-          p[at + 2] -= headZ * blow;
+        const floor = FLOOR_Y + k * 0.0015;
+        if (r.mode === RIBBON_STREAMING && k === 0) {
+          // The knot stays where it is tied.
+        } else if (r.mode === RIBBON_STREAMING) {
+          /*
+            THE WIND OF ITS OWN GOING. Each point is drawn toward the
+            place one link behind the point before it, back the way
+            the die came and a little lower (down on the floor, once
+            the die is): so a ribbon streams out straight behind its
+            die however the die got there, and one that has dropped
+            straight down is laid out behind it, not heaped beside it.
+          */
+          p[at] += (p[at - 3] - headX * link - p[at]) * stream;
+          p[at + 2] += (p[at - 1] - headZ * link - p[at + 2]) * stream;
+          p[at + 1] = Math.max(floor, p[at + 1] + ((low ? floor : p[at - 2] - T.ribbonSag * link) - p[at + 1]) * stream);
+        } else {
+          // Let go, it falls as far as the floor.
+          p[at + 1] = Math.max(floor, p[at + 1] - T.settleFall * dt);
         }
         // Towed like a rope: each point is pulled after the one before, and no further.
         if (k > 0) {
@@ -485,8 +549,8 @@ export class DiceKite implements DieEffect {
           const dy = p[at + 1] - p[at - 2];
           const dz = p[at + 2] - p[at - 1];
           const len = Math.hypot(dx, dy, dz);
-          if (len > LINK) {
-            const s = LINK / len;
+          if (len > link) {
+            const s = link / len;
             p[at] = p[at - 3] + dx * s;
             p[at + 1] = Math.max(FLOOR_Y + k * 0.0015, p[at - 2] + dy * s);
             p[at + 2] = p[at - 1] + dz * s;
@@ -513,17 +577,17 @@ export class DiceKite implements DieEffect {
               p[at] = d.x + (ox / off) * BERTH;
               p[at + 2] = d.z + (oz / off) * BERTH;
             } else {
-              const f = this.flyers[r.die];
               p[at] = d.x - f.headX * BERTH;
               p[at + 2] = d.z - f.headZ * BERTH;
             }
           }
-          const above = p[at + 1] + T.ribbonWidth - (d.y + HALF);
+          // The strip is drawn round this point: as far to either side as it flutters and is wide, and as far above.
+          const above = p[at + 1] + SWING - (d.y + HALF);
           if (above > 0) {
             const dz = p[at + 2] - d.z;
             const across = Math.max(0, Math.abs(p[at] - d.x) - above * LEAN_SIDE);
             const along = dz > 0 ? Math.max(0, dz - above * LEAN_FORE) : -dz;
-            clear = Math.min(clear, smoothstep(0, 0.15, Math.hypot(across, along) - HALF - T.ribbonWidth));
+            clear = Math.min(clear, smoothstep(0, 0.15, Math.hypot(across, along) - HALF - SWING));
           }
         }
         // Hidden at once, shown again gently.

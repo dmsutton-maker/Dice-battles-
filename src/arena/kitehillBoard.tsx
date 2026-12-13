@@ -262,11 +262,14 @@ function wallTexture(): THREE.Texture {
     let r = base[0] * f;
     let g = base[1] * f;
     let b = base[2] * f;
-    // Lichen on one stone in six: a pale yellow-green bloom in the middle of it.
-    if (jit(id, 7) < 0.17 && edge > 2.5 && jit(Math.floor(x / 3) + id * 3, Math.floor(y / 3)) < 0.6) {
-      r = r * 0.55 + 190 * 0.45;
-      g = g * 0.55 + 188 * 0.45;
-      b = b * 0.55 + 128 * 0.45;
+    // Lichen on one stone in six: a pale yellow-green bloom, thickest in the middle of it.
+    if (jit(id, 7) < 0.17) {
+      const mx = (x - (at(k) + at(k + 1)) / 2) / ((at(k + 1) - at(k)) * 0.42);
+      const my = (y - (BEDS[c] + BEDS[c + 1]) / 2) / ((BEDS[c + 1] - BEDS[c]) * 0.42);
+      const bloom = Math.max(0, 1 - Math.hypot(mx, my)) * (0.5 + 0.3 * grain);
+      r = r * (1 - bloom) + 190 * bloom;
+      g = g * (1 - bloom) + 188 * bloom;
+      b = b * (1 - bloom) + 128 * bloom;
     }
     return [Math.min(255, r), Math.min(255, g), Math.min(255, b), 255];
   });
@@ -317,8 +320,8 @@ export function DryStoneWall() {
     const blooms: Placement[] = [];
     const grey = (seed: number): string => {
       const k = jit(seed, 11);
-      if (k < 0.13) return LICHEN[Math.floor(jit(seed, 12) * LICHEN.length)];
-      if (k < 0.2) return MOSSY[Math.floor(jit(seed, 12) * MOSSY.length)];
+      if (k < 0.08) return LICHEN[Math.floor(jit(seed, 12) * LICHEN.length)];
+      if (k < 0.125) return MOSSY[Math.floor(jit(seed, 12) * MOSSY.length)];
       return STONE[Math.floor(jit(seed, 13) * STONE.length)];
     };
     const tuft = (x: number, y: number, z: number, size: number, seed: number) => {
@@ -357,14 +360,15 @@ export function DryStoneWall() {
       while (s < to - 0.08) {
         const seed = run.id * 1000 + 500 + i;
         const thick = 0.085 + jit(seed, 1) * 0.085;
-        const tall = (i % 2 ? 0.2 : 0.29) + jit(seed, 2) * 0.09;
+        // Lower along the far wall, so that the figures in the jail behind it show from the knee up.
+        const tall = ((i % 2 ? 0.2 : 0.29) + jit(seed, 2) * 0.09) * (run.id === 2 ? 0.6 : 1);
         const m = s + thick / 2;
         const off = (jit(seed, 4) - 0.5) * 0.05;
         const x = run.ax + run.tx * m + run.nx * off;
         const z = run.az + run.tz * m + run.nz * off;
         stones.push({
           position: [x, wallHeight + 0.06 + tall / 2, z],
-          rotation: [0, run.yaw + (jit(seed, 5) - 0.5) * 0.3, (jit(seed, 6) - 0.5) * 0.42],
+          rotation: [0, run.yaw + (jit(seed, 5) - 0.5) * 0.16, (jit(seed, 6) - 0.5) * 0.3],
           order: 'YXZ',
           scale: [thick, tall, wallThickness - 0.02 + jit(seed, 7) * 0.1],
           color: grey(seed),
@@ -710,27 +714,28 @@ export function OakTree() {
 /* ── wind socks ───────────────────────────────────────────────────── */
 
 /**
- * A wind sock: a striped sleeve on a hoop at the top of a white pole,
- * streaming flat downwind and wagging. Coral and white, not the orange
+ * A wind sock: a striped sleeve on a hoop at the top of a white pole
+ * taller than the wall (or the wall hides the one that streams toward
+ * it), streaming flat downwind and wagging. Coral and white, not the orange
  * of a real one, which is a die's face.
  */
 export function WindSock({ seed = 0 }: { seed?: number }) {
   const pole = useFused(() => {
     const parts: Part[] = [];
-    parts.push({ g: cyl(0.028, 0.036, 1.3, 7), p: [0, 0.53, 0], c: '#f4f1e8' });
+    parts.push({ g: cyl(0.028, 0.038, 1.95, 7), p: [0, 0.85, 0], c: '#f4f1e8' });
     parts.push({ g: cyl(0.07, 0.09, 0.06, 8), p: [0, -0.09, 0], c: STONE[1], flat: true });
-    parts.push({ g: ball(0.036, 8, 6), p: [0, 1.2, 0], c: '#d8b65a' });
+    parts.push({ g: ball(0.04, 8, 6), p: [0, 1.85, 0], c: '#d8b65a' });
     return fuse(parts);
   }, []);
   const sock = useFused(() => {
     const parts: Part[] = [];
-    // Along +x from the pole: the hoop, then five rings of cloth, each narrower, drooping a little.
+    // Along +x from the pole: the hoop, then six rings of cloth, each a little narrower, drooping, open at the end.
     parts.push({ g: new THREE.TorusGeometry(0.15, 0.014, 5, 12), p: [0.05, 0, 0], r: [0, Math.PI / 2, 0], c: '#5a5560' });
-    const LEN = 0.21;
-    for (let i = 0; i < 5; i++) {
-      const r0 = 0.15 - i * 0.02;
-      const r1 = 0.15 - (i + 1) * 0.02;
-      const droop = -0.012 * i * i;
+    const LEN = 0.17;
+    for (let i = 0; i < 6; i++) {
+      const r0 = 0.15 - i * 0.012;
+      const r1 = 0.15 - (i + 1) * 0.012;
+      const droop = -0.009 * i * i;
       parts.push({
         g: new THREE.CylinderGeometry(r1, r0, LEN, 10, 1, true),
         p: [0.05 + LEN * (i + 0.5), droop - 0.012 * (i + 0.5), 0],
@@ -759,7 +764,7 @@ export function WindSock({ seed = 0 }: { seed?: number }) {
       <mesh geometry={pole}>
         <meshStandardMaterial vertexColors roughness={0.7} />
       </mesh>
-      <group ref={sleeve} position={[0, 1.08, 0]}>
+      <group ref={sleeve} position={[0, 1.7, 0]}>
         <mesh geometry={sock}>
           <meshStandardMaterial vertexColors roughness={0.85} side={THREE.DoubleSide} />
         </mesh>
@@ -820,7 +825,8 @@ export function PicnicRug({ seed = 0, side = 0 }: { seed?: number; side?: number
       // The hamper, its lid shut and its handle up; a plate of sandwiches cut in triangles; a flask on its side.
       parts.push({ g: box(0.3, 0.16, 0.2), p: [-0.12, y + 0.08, -0.22], r: [0, 0.3, 0], c: '#c9a468' });
       parts.push({ g: box(0.32, 0.025, 0.22), p: [-0.12, y + 0.17, -0.22], r: [0, 0.3, 0], c: '#b58c50' });
-      for (let i = 0; i < 4; i++) parts.push({ g: box(0.31, 0.012, 0.012), p: [-0.12 + 0.03 * Math.sin(0.3), y + 0.045 + i * 0.035, -0.118 - 0.0], r: [0, 0.3, 0], c: '#a47a40' });
+      // The bands of its weave, across the side that faces the player.
+      for (let i = 0; i < 4; i++) parts.push({ g: box(0.31, 0.012, 0.012), p: [-0.12 + 0.1 * Math.sin(0.3), y + 0.045 + i * 0.035, -0.22 + 0.1 * Math.cos(0.3)], r: [0, 0.3, 0], c: '#a47a40' });
       parts.push({ g: new THREE.TorusGeometry(0.09, 0.012, 5, 10, Math.PI), p: [-0.12, y + 0.18, -0.22], r: [0, 0.3 + Math.PI / 2, 0], c: '#8a6238' });
       parts.push({ g: cyl(0.11, 0.1, 0.014, 14), p: [0.12, y + 0.012, 0.08], c: '#f8f6ee' });
       for (let i = 0; i < 3; i++) {
@@ -914,9 +920,10 @@ export function Dandelions({ seed = 0 }: { seed?: number }) {
  * The retreat's shelter: a young tree, on each post, which is its
  * trunk. Its crown is five low masses of leaf with blossom on them, no
  * wider than a pace and not a dome, so that from above it is a tree
- * and not an umbrella. It sits a hand's width toward the board, because
- * a phone as narrow as this board cuts off what stands on the post's
- * far side.
+ * and not an umbrella. The crown leans in toward the board and forward
+ * toward the pads on one bough: a phone as narrow as this board cuts
+ * off what stands over the post itself, and the wall's corner post
+ * hides what stands beside it.
  */
 export function SaplingShelter({ theme }: { theme: ArenaTheme }) {
   const ref = useRef<THREE.Group>(null);
@@ -943,13 +950,13 @@ export function SaplingShelter({ theme }: { theme: ArenaTheme }) {
     parts.push({ g: rod([[0, 1.3, 0], [-0.12, 1.36, 0.04], [-0.22, 1.38, 0.08]], 0.028, 4, 5), c: theme.retreat.post });
     parts.push({ g: rod([[0, 1.3, 0], [0.12, 1.36, 0.05], [0.2, 1.39, 0.1]], 0.028, 4, 5), c: theme.retreat.post });
     // And the one that carries the crown in from the post, which stands a hand's width further out.
-    parts.push({ g: rod([[Math.sign(leanOut) * 0.3, 1.18, 0], [Math.sign(leanOut) * 0.16, 1.3, 0.01], [0, 1.36, 0]], 0.034, 4, 5), c: theme.retreat.post });
+    parts.push({ g: rod([[Math.sign(leanOut) * 0.3, 1.16, -0.37], [Math.sign(leanOut) * 0.17, 1.3, -0.2], [0, 1.36, 0]], 0.034, 5, 5), c: theme.retreat.post });
     return fuse(parts);
   }, [leaf, theme.retreat.post, leanOut]);
   return (
     <group ref={ref}>
       {side !== 0 && (
-        <group position={[-side * 0.3, 0, 0]}>
+        <group position={[-side * 0.3, 0, 0.37]}>
           <mesh geometry={geo}>
             <meshStandardMaterial vertexColors roughness={0.9} />
           </mesh>

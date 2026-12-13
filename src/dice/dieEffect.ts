@@ -16,6 +16,7 @@ import { DiceLotus } from './diceLotus';
 import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
 import { DiceKite } from './diceKite';
+import { DiceCircus } from './diceCircus';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -80,6 +81,7 @@ export type DieEffectId =
   | 'knight'
   | 'dragon'
   | 'kite'
+  | 'circus'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -114,5 +116,6 @@ export function createDieEffect(
   if (id === 'dragon') return new DiceDragon(dice);
   // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
   if (id === 'kite') return new DiceKite(dice, moat);
+  if (id === 'circus') return new DiceCircus(dice);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

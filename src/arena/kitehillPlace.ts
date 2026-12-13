@@ -52,27 +52,32 @@ export interface Flyer {
 }
 
 /** How far downwind of the child the middle of a kite's flight is, and how high. */
-export const KITE_DOWNWIND = 1.5;
+export const KITE_DOWNWIND = 1.15;
 export const KITE_HEIGHT = 2.3;
+/** How far up and down the wall a kite goes from the middle of its figure of eight. */
+export const KITE_SWING = 0.45;
 /** Where over the wall and the strip the kites fly: this far out from the middle of the board. */
-export const KITE_X = 3.02;
+export const KITE_X = 2.76;
 /** The biggest any kite is across, nose to tail or tip to tip. A test holds every kite's whole span outside the tray. */
-export const KITE_SPAN = 0.74;
+export const KITE_SPAN = 0.76;
 
 /**
  * Six children and their six kites, no two the same shape. The two
  * nearest the player stand closer in, because an iPhone 15 shows less
  * ground to the side down there (the frame is narrowest at the near
- * end). Kites fly over z from about (z - 2.2) to (z - 0.8), and no two
- * of those stretches on one side overlap.
+ * end). Each stands where nothing stands against the wall beside it
+ * (themeData.ts has the props). A kite flies over z from (z - 1.6) to
+ * (z - 0.7), and from overhead it LOOKS about 0.65 further up the board
+ * than that, because it is high; the children on one side stand 2.6
+ * apart, so no kite is ever drawn over the next child's hat.
  */
 export const FLYERS: readonly Flyer[] = [
-  { side: -1, x: -3.3, z: 4.0, shape: 'diamond', a: '#f08c78', b: '#fbf0d2', hat: '#f2dc96', top: '#5f8fb8', rate: 0.52, phase: 0.4 },
-  { side: -1, x: -3.42, z: 1.75, shape: 'butterfly', a: '#f6d778', b: '#f3a08c', hat: '#f3a08c', top: '#f4efe2', rate: 0.44, phase: 2.6 },
-  { side: -1, x: -3.46, z: -0.6, shape: 'box', a: '#b9a2e6', b: '#fbf0d2', hat: '#8fc9c2', top: '#e8b25a', rate: 0.38, phase: 4.3 },
-  { side: 1, x: 3.32, z: 3.1, shape: 'delta', a: '#44b4ac', b: '#fbf0d2', hat: '#e8b25a', top: '#d98a9a', rate: 0.48, phase: 1.5 },
-  { side: 1, x: 3.42, z: 0.7, shape: 'star', a: '#8fd6b4', b: '#ffffff', hat: '#b9a2e6', top: '#6aa87a', rate: 0.41, phase: 5.2 },
-  { side: 1, x: 3.46, z: -1.8, shape: 'hexagon', a: '#3f6fa8', b: '#fbf0d2', hat: '#fbf0d2', top: '#f08c78', rate: 0.5, phase: 3.3 },
+  { side: -1, x: -3.05, z: 3.0, shape: 'diamond', a: '#f08c78', b: '#fbf0d2', hat: '#f2dc96', top: '#5f8fb8', rate: 0.52, phase: 0.4 },
+  { side: -1, x: -3.12, z: 0.4, shape: 'butterfly', a: '#e9879c', b: '#f6d778', hat: '#f3a08c', top: '#f4efe2', rate: 0.44, phase: 2.6 },
+  { side: -1, x: -3.12, z: -2.2, shape: 'box', a: '#a4b4ea', b: '#fbf0d2', hat: '#8fc9c2', top: '#e8b25a', rate: 0.38, phase: 4.3 },
+  { side: 1, x: 3.05, z: 2.9, shape: 'delta', a: '#44b4ac', b: '#fbf0d2', hat: '#e8b25a', top: '#d98a9a', rate: 0.48, phase: 1.5 },
+  { side: 1, x: 3.12, z: 0.3, shape: 'star', a: '#58c2a0', b: '#fbf7e6', hat: '#c9b8e0', top: '#6aa87a', rate: 0.41, phase: 5.2 },
+  { side: 1, x: 3.12, z: -2.3, shape: 'hexagon', a: '#3f6fa8', b: '#fbf0d2', hat: '#fbf0d2', top: '#f08c78', rate: 0.5, phase: 3.3 },
 ];
 
 /** A kite's place and attitude at one moment. Filled in, never made: a tick allocates nothing. */
@@ -95,11 +100,11 @@ export function kiteAt(i: number, t: number, out: KitePose): KitePose {
   const u = t * f.rate + f.phase;
   const along = Math.sin(u);
   const dip = Math.sin(2 * u + 0.6);
-  out.x = f.side * (KITE_X + 0.11 * Math.sin(u * 1.31 + f.phase));
-  out.y = KITE_HEIGHT + 0.36 * dip + 0.1 * Math.sin(u * 0.37 + 1);
-  out.z = f.z - KITE_DOWNWIND + 0.62 * along;
+  out.x = f.side * (KITE_X + 0.04 * Math.sin(u * 1.31 + f.phase));
+  out.y = KITE_HEIGHT + 0.2 * dip + 0.06 * Math.sin(u * 0.37 + 1);
+  out.z = f.z - KITE_DOWNWIND + KITE_SWING * along;
   out.lean = -f.side * 0.12 + 0.5 * Math.cos(u) + 0.12 * Math.sin(u * 2.3);
-  out.pitch = 0.52 + 0.16 * dip;
+  out.pitch = 0.36 + 0.1 * dip;
   return out;
 }
 
@@ -134,14 +139,14 @@ const KEEP: readonly Keep[] = [
   { x: 3.3, z: 5.35, r: 0.3 },
   { x: MILL.x, z: MILL.z, r: 0.75 },
   { x: OAK.x, z: OAK.z, r: 0.5 },
-  { x: -3.05, z: -3.7, r: 0.2 },
-  { x: -3.06, z: -1.0, r: 0.36 },
-  { x: -3.05, z: 0.5, r: 0.32 },
-  { x: -3.32, z: 2.8, r: 0.62 },
-  { x: 3.05, z: -4.5, r: 0.2 },
-  { x: 3.32, z: -2.75, r: 0.62 },
-  { x: 3.06, z: 1.9, r: 0.36 },
-  { x: 3.05, z: 4.3, r: 0.2 },
+  { x: -3.05, z: 4.75, r: 0.2 },
+  { x: -3.32, z: 1.9, r: 0.62 },
+  { x: -3.05, z: -0.9, r: 0.32 },
+  { x: -3.06, z: -3.4, r: 0.36 },
+  { x: 3.05, z: 4.75, r: 0.2 },
+  { x: 3.06, z: 1.7, r: 0.36 },
+  { x: 3.32, z: -0.9, r: 0.62 },
+  { x: 3.06, z: -3.5, r: 0.36 },
   { x: -0.9, z: -8.9, r: 0.42 },
   { x: 0.9, z: -8.85, r: 0.65 },
   { x: 3.95, z: -9.15, r: 0.4 },

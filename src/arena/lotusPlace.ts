@@ -166,3 +166,111 @@ export function koiTailGeometry(kind: number): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
+
+/** A koi in one piece, for one that swims as a whole: its body with the tail fused on behind. */
+export function koiGeometry(kind: number): THREE.BufferGeometry {
+  const body = koiBodyGeometry(kind);
+  const tail = koiTailGeometry(kind);
+  tail.translate(0, 0, -KOI_LENGTH / 2);
+  const parts = [body, tail].map((g) => {
+    const flat = g.toNonIndexed();
+    g.dispose();
+    return flat;
+  });
+  const count = parts[0].getAttribute('position').count + parts[1].getAttribute('position').count;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  let at = 0;
+  for (const g of parts) {
+    pos.set(g.getAttribute('position').array as Float32Array, at * 3);
+    col.set(g.getAttribute('color').array as Float32Array, at * 3);
+    at += g.getAttribute('position').count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.computeVertexNormals();
+  return out;
+}
+
+/* ── the water, and what floats on it ─────────────────────────────── */
+
+/** Heights: the bed of the pond (the painted ground), the water's surface, the koi's backs just breaking it, and what floats on it. */
+export const POND_BED = -0.12;
+export const KOI_Y = -0.064;
+export const POND_SURFACE = -0.07;
+export const PAD_Y = -0.052;
+
+/** One leaf of a lotus plant, measured from where the plant is planted. */
+export interface LotusPad {
+  x: number;
+  z: number;
+  r: number;
+  /** Which way its notch points. */
+  turn: number;
+}
+
+/**
+ * The three leaves of a lotus plant. The first is the big one the
+ * blossom stands over; the other two lie away from the deck (`out` is -1
+ * for a plant on the left of it, 1 on the right), one up the board and
+ * one down it, and are the two a frog hops between.
+ */
+export function lotusPads(seed: number, out: number): LotusPad[] {
+  const b1 = 0.55 + jit(seed, 1) * 0.5;
+  const b2 = -(0.6 + jit(seed, 2) * 0.5);
+  const d1 = 0.43 + jit(seed, 3) * 0.05;
+  const d2 = 0.4 + jit(seed, 4) * 0.06;
+  return [
+    { x: 0, z: 0, r: 0.27, turn: jit(seed, 5) * 6.28 },
+    { x: out * Math.cos(b1) * d1, z: Math.sin(b1) * d1, r: 0.2, turn: jit(seed, 6) * 6.28 },
+    { x: out * Math.cos(b2) * d2, z: Math.sin(b2) * d2, r: 0.17, turn: jit(seed, 7) * 6.28 },
+  ];
+}
+
+/** The number a lotus plant is seeded with, from where it stands (ThemedArena.tsx hands the same to the prop). */
+export const lotusSeed = (x: number, z: number) => x * 13 + z * 7;
+
+/**
+ * A long loop with round ends, for a koi: `u` is 0 to 1 round it.
+ * Centred on (cx, cz), `across` wide to its outer edges and `along` long;
+ * it runs up and down the board, or across it when `sideways`. Writes
+ * the place into `out` and returns the heading. Allocates nothing.
+ */
+export function koiLoop(u: number, cx: number, cz: number, across: number, along: number, sideways: boolean, out: THREE.Vector3): number {
+  const r = across / 2;
+  const straight = Math.max(0, along - across);
+  const bend = Math.PI * r;
+  const total = 2 * straight + 2 * bend;
+  let d = (u - Math.floor(u)) * total;
+  let a: number; // along the loop's long axis
+  let b: number; // across it
+  let heading: number; // 0 is toward +along
+  if (d < straight) {
+    a = -straight / 2 + d;
+    b = r;
+    heading = 0;
+  } else if ((d -= straight) < bend) {
+    const t = d / r;
+    a = straight / 2 + Math.sin(t) * r;
+    b = Math.cos(t) * r;
+    heading = t;
+  } else if ((d -= bend) < straight) {
+    a = straight / 2 - d;
+    b = -r;
+    heading = Math.PI;
+  } else {
+    const t = (d - straight) / r;
+    a = -straight / 2 - Math.sin(t) * r;
+    b = -Math.cos(t) * r;
+    heading = Math.PI + t;
+  }
+  // The velocity is (cos heading) along and (-sin heading) across.
+  if (sideways) {
+    out.set(cx + a, 0, cz + b);
+    return Math.atan2(Math.cos(heading), -Math.sin(heading));
+  }
+  out.set(cx + b, 0, cz + a);
+  return Math.atan2(-Math.sin(heading), Math.cos(heading));
+}

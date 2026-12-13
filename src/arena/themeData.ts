@@ -1742,7 +1742,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       stepping stones for the hazards. Everything outside the rail is
       water: lotus leaves and blossoms floating on it, paper lanterns on
       mooring posts, stone lanterns on little rocks, a willow dipping its
-      branches in at the far left corner. Koi swim slow loops under the
+      branches in at the far left. Koi swim slow loops under the
       water beside the deck, frogs sit on the lily pads and hop, the
       lanterns swell with light as it gets dark and dragonflies dart
       (lotusLife.tsx). The retreat is a landing at the near end, under
@@ -1755,7 +1755,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     meadow: '#3d7c7a', hill: '#58968e', mountain: null, cloud: '#f6d9c8',
     floor: { a: '#b89a78', b: '#a88a6a' },
     wall: { color: '#7a2a2a', cap: '#cdb27a' },
-    tower: { body: '#8a2f2c', roof: '#3e4a58' },
+    tower: { body: '#8a2f2c', roof: '#4f6676' },
     jail: { platform: '#6a4a3a', bars: '#8f3330' },
     retreat: { padA: '#dccaa4', padB: '#cbb48c', post: '#5a3a2c', canopy: '#f2b45a', pool: '#5a9a92' },
     sky: { sun: { color: '#ffc89a', size: 1.3 }, stars: false, body: null },
@@ -1770,14 +1770,14 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'lotusBloom', x: 3.1, z: -2.1, scale: 1.0 },
       { kind: 'rockLantern', x: 3.04, z: 0.1, scale: 0.8 },
       { kind: 'lotusBloom', x: 3.08, z: 2.5, scale: 0.9 },
-      { kind: 'lotusBloom', x: -2.2, z: -8.95, scale: 1.1 },
-      { kind: 'paperLantern', x: 0.9, z: -8.9, scale: 0.95 },
-      { kind: 'lotusBloom', x: 2.65, z: -9.05, scale: 1.0 },
-      { kind: 'willowTree', x: -3.95, z: -9.15, scale: 0.95 },
-      { kind: 'rockLantern', x: 3.95, z: -9.15, scale: 0.9 },
+      { kind: 'lotusBloom', x: -0.9, z: -8.95, scale: 1.1 },
+      { kind: 'paperLantern', x: 0.75, z: -8.9, scale: 0.95 },
+      { kind: 'lotusBloom', x: 2.3, z: -9.0, scale: 1.0 },
+      { kind: 'willowTree', x: -3.05, z: -8.8, scale: 0.95 },
+      { kind: 'rockLantern', x: 3.55, z: -8.75, scale: 0.9 },
     ],
     look: look(
-      { kind: 'steppingStones', color: '#8d9a8a', roughness: 0.95, metalness: 0 },
+      { kind: 'steppingStones', color: '#bdbfb0', roughness: 0.95, metalness: 0 },
       { kind: 'koiPond', water: true, depths: '#123a3f', surface: '#4a9a96', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#f0f8f2', border: { kind: 'stone', color: '#9a9a8c' } },
       'koi pond', 'stepping stones', 'Splash! A die fell in with the koi!',
@@ -1915,9 +1915,9 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       seeds drift across, the long grass ripples and cloud shadows slide
       over the hill (kiteLife.tsx).
 
-      The children stand OUTSIDE what is against the walls (x about
-      3.3 to 3.45) and the kites fly over the walls and the strips, never
-      over the tray. The ground is a deeper green than the board, so the
+      The children stand in the strips between the things that are
+      against the walls, and the kites fly over the walls, never over
+      the tray (kitehillPlace.ts; tests/kitehill.test.ts holds both). The ground is a deeper green than the board, so the
       board is the sunlit crown of the hill.
     */
     structure: 'dryStone',
@@ -1930,17 +1930,17 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     retreat: { padA: '#f6f1e2', padB: '#e6dfc8', post: '#7a5a3c', canopy: '#5f9a4a', pool: '#6fb7d6' },
     sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
     props: [
-      // Tall things (the wind socks) stand where no kite flies; the low
-      // ones (dandelions, the rugs) go anywhere. kitehillPlace.ts has
+      // Tall things (the wind socks) stand at the near end, where no kite
+      // flies; the low ones (dandelions, the rugs) stand between the children. kitehillPlace.ts has
       // where the children stand and the kites fly.
-      { kind: 'windSock', x: -3.05, z: -3.7, scale: 0.9 },
-      { kind: 'dandelions', x: -3.06, z: -1.0, scale: 0.9 },
-      { kind: 'dandelions', x: -3.05, z: 0.5, scale: 0.75 },
-      { kind: 'picnicRug', x: -3.1, z: 2.8, scale: 0.9 },
-      { kind: 'windSock', x: 3.05, z: -4.5, scale: 0.85 },
-      { kind: 'picnicRug', x: 3.1, z: -2.75, scale: 0.9 },
-      { kind: 'dandelions', x: 3.06, z: 1.9, scale: 0.9 },
-      { kind: 'windSock', x: 3.05, z: 4.3, scale: 0.8 },
+      { kind: 'dandelions', x: -3.06, z: -3.4, scale: 0.9 },
+      { kind: 'dandelions', x: -3.05, z: -0.9, scale: 0.75 },
+      { kind: 'picnicRug', x: -3.1, z: 1.9, scale: 0.9 },
+      { kind: 'windSock', x: -3.05, z: 4.75, scale: 0.8 },
+      { kind: 'dandelions', x: 3.06, z: -3.5, scale: 0.9 },
+      { kind: 'picnicRug', x: 3.1, z: -0.9, scale: 0.9 },
+      { kind: 'dandelions', x: 3.06, z: 1.7, scale: 0.8 },
+      { kind: 'windSock', x: 3.05, z: 4.75, scale: 0.8 },
       { kind: 'hillWindmill', x: -3.1, z: -7.9, scale: 1.0 },
       { kind: 'oakTree', x: 3.1, z: -7.4, scale: 0.85 },
       { kind: 'dandelions', x: -0.9, z: -8.9, scale: 1.1 },

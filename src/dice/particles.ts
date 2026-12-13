@@ -64,6 +64,10 @@ export const Kind = {
   DragonPuff: 46,
   // Wind & Wings (13 Dec 2026): the Kite dice's puff of blown dust, where a gust ruffles the floor.
   Gust: 50,
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top dice's confetti, three papers: rose, aqua and sky.
+  ConfettiRose: 70,
+  ConfettiAqua: 71,
+  ConfettiSky: 72,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -280,7 +284,8 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake;
+        k === Kind.Sugar || k === Kind.Flake ||
+        k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
       this.vel[p] = this.vel[p] * damp + wx;
@@ -467,6 +472,22 @@ export class ParticlePool {
         r = 0.6; g = 0.66; b = 0.74;
         a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.3) * 0.5;
         glow = 0;
+      } else if (k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky) {
+        // A piece of confetti off the Big Top dice: rose, aqua or sky
+        // paper, soft party colors each far from every face. It COVERS
+        // and hardly shines, which is what shows it on a pale floor,
+        // and it flashes its pale back as it turns over in the air.
+        if (k === Kind.ConfettiRose) {
+          r = 0.94; g = 0.47; b = 0.66;
+        } else if (k === Kind.ConfettiAqua) {
+          r = 0.24; g = 0.77; b = 0.75;
+        } else {
+          r = 0.38; g = 0.66; b = 0.94;
+        }
+        const turned = 0.5 + 0.5 * Math.sin(time * 13 + this.seed[i] * 7);
+        r = lerp(r, 1, turned * 0.22); g = lerp(g, 1, turned * 0.22); b = lerp(b, 1, turned * 0.22);
+        a = Math.min(1, t / 0.05) * (1 - t * t * t) * (0.8 + 0.2 * turned);
+        glow = 0.06;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

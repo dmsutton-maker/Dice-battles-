@@ -432,6 +432,104 @@ suite('lotus dice · where it lands', () => {
 /** A repeatable stand-in for a place on the floor. */
 const rand = (n: number) => Math.sin(n * 12.9898) * 1.4;
 
+suite('lotus dice · found in review, 13 Dec 2026', () => {
+  test('a die that stops in a flower, its own or the other die\'s, is not left standing in it', () => {
+    /*
+      A flower opens clear of both dice as they stand at that moment. The
+      other die can roll in afterwards and stop on it, and the die it
+      belongs to can slide back into it: the petals then stood through the
+      sides of the die. Whichever die it is, the flower is hurried out.
+    */
+    for (const who of [0, 1]) {
+      for (let n = 0; n < 12; n++) {
+        const fx = build(2);
+        const dice = [die(0, 0), die(-2.4, 2.4)];
+        fx.thrown();
+        dropOnto(fx, dice, 0, 0);
+        dice[0].moving = false;
+        run(fx, dice, 0.4);
+        const flower = fx.blooms.find((b) => b.active);
+        assert(!!flower, 'no flower opened beside the die that landed');
+        if (!flower) continue;
+        // The die rolls in along the floor and stops in the flower.
+        const d = dice[who];
+        d.moving = true;
+        d.x = flower.x + rand(n) * 0.15;
+        d.z = flower.z + rand(n + 4) * 0.15;
+        run(fx, dice, 0.15);
+        d.moving = false;
+        run(fx, dice, 0.4);
+        for (const strip of fx.visibleStrips(true)) {
+          const inside = Math.max(Math.abs(strip.x - d.x), Math.abs(strip.z - d.z)) < HALF;
+          assert(!inside, `die ${who} came to rest in a flower and it was left lying under it`);
+        }
+        // Its own die still ends with a flower by its side.
+        if (who === 0) assert(fx.blooms.some((f) => f.active && f.age < f.life - f.fade), 'the die that slid into its own flower has none beside it now');
+        fx.dispose();
+      }
+    }
+  });
+
+  test('a flower lies clear of the die it opened beside: no petal of it reaches into the die', () => {
+    let nearest = Infinity;
+    for (let n = 0; n < 40; n++) {
+      const fx = build(1);
+      const dice = [die(0, 0)];
+      fx.thrown();
+      dropOnto(fx, dice, 0, 0);
+      dice[0].moving = false;
+      run(fx, dice, T.bloomOpen + 0.5);
+      const geometry = (fx.group.children[0] as THREE.Mesh).geometry;
+      const pos = geometry.attributes.position.array as Float32Array;
+      const col = geometry.attributes.color.array as Float32Array;
+      // The first strip of a flower is its shadow, which lies flat on the floor and may run under anything.
+      const first = T.petals;
+      for (let q = first; q < fx.petalStripCount(); q++) {
+        if ((q - first) % FLOWER_STRIPS === 0 || col[q * 24 + 3] <= 0.01) continue;
+        for (let v = 0; v < 6; v++) nearest = Math.min(nearest, Math.max(Math.abs(pos[(q * 6 + v) * 3]), Math.abs(pos[(q * 6 + v) * 3 + 2])));
+      }
+      fx.dispose();
+    }
+    assert(nearest > HALF, `a petal of the flower reaches ${(HALF - nearest).toFixed(2)} into the die it opened beside`);
+  });
+
+  test('two dice thrown hard never run out of petals: none is cut off in the air to make another', () => {
+    let peak = 0;
+    for (let n = 0; n < 30; n++) {
+      const fx = build(2);
+      const dice = [die(-0.6, 3), die(0.6, 3)];
+      fx.thrown();
+      const speed = 5 + (n % 4);
+      for (let t = 0; t < 3; t += FRAME) {
+        dice.forEach((d, i) => {
+          if (t < 0.7) {
+            d.moving = true;
+            d.vz = -speed;
+            d.vy = 3 - 9 * t;
+            d.y = Math.max(HALF, HALF + 1.2 + 3 * t - 4.5 * t * t);
+          } else if (t < 1.6 + i * 0.2) {
+            const k = (t - 0.7) / (0.9 + i * 0.2);
+            d.vz = -speed * (1 - k) * 0.8;
+            d.vy = 0;
+            d.y = HALF + Math.abs(Math.sin(k * 6)) * 0.25 * (1 - k);
+          } else {
+            d.moving = false;
+            d.vx = d.vz = d.vy = 0;
+            d.y = HALF;
+          }
+          d.z = Math.max(-3, d.z + d.vz * FRAME);
+        });
+        fx.update(FRAME, t, dice, 1000);
+        peak = Math.max(peak, fx.showing());
+      }
+      fx.dispose();
+    }
+    note(`lotus dice: at most ${peak} of ${T.petals} petals out at once over 30 hard throws of two dice`);
+    assert(peak < T.petals, `all ${T.petals} petals were out at once: the oldest is being cut off in the air`);
+  });
+});
+
+
 suite('lotus dice · nothing over the top face', () => {
   test('once a die is down, nothing is drawn between the camera and its top', () => {
     /*

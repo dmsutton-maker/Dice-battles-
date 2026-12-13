@@ -79,6 +79,8 @@ suite('fire dice · the skin', () => {
       'lotus:lotus',
       'knight:knight',
       'dragon:dragon',
+      'kite:kite',
+      'circus:circus',
       // Season dice with effects go ABOVE this comment, one line per season.
     ];
     const moving = DICE_SKINS.filter((s) => s.effect !== undefined).map((s) => `${s.id}:${s.effect}`);
@@ -232,8 +234,11 @@ suite('fire dice · it never hides the roll', () => {
       // its scales.
       './diceDragon',
       './dragonGlow',
+      // Wind & Wings (13 Dec 2026): the Kite dice, checked the same way.
+      './diceKite',
+      './diceCircus',
     ]);
-    for (const file of ['diceFire', 'diceDragon', 'diceKnight', 'diceLotus', 'lotusPetal','diceRaindrop','diceBamboo', 'bambooLeaf','diceButterfly', 'butterflyWing','diceThunder', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceCircus', 'diceKite', 'diceDragon', 'diceKnight', 'diceLotus', 'lotusPetal','diceRaindrop','diceBamboo', 'bambooLeaf','diceButterfly', 'butterflyWing','diceThunder', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

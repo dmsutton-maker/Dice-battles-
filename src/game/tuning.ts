@@ -722,8 +722,11 @@ export const TUNING = {
    * only.
    */
   lotus: {
-    /** Petals there are to drift with, for both dice together: a fixed handful, the oldest used again. */
-    petals: 30,
+    /**
+     * Petals there are to drift with, for both dice together: a fixed handful, the oldest used again.
+     * Two dice thrown hard have up to 34 out at once; at 30, three a throw were cut off while still plain to see.
+     */
+    petals: 40,
     /** The length of a drifting petal, in world units (a die is 0.9 across). */
     petalLength: 0.38,
     /** Petals a second drifting off a die tumbling at full speed. */
@@ -891,18 +894,22 @@ export const TUNING = {
     ribbonJoints: 12,
     /** How long a ribbon is once it is drawn out, in world units (a die is 0.9 across). */
     ribbonLength: 1.25,
-    /** How wide a ribbon is. */
-    ribbonWidth: 0.15,
+    /** How wide a ribbon's strip is: its bows are this wide, the ribbon between them about a third of it. */
+    ribbonWidth: 0.25,
     /** How far behind the middle of the die the ribbons are tied, in die halves. */
     ribbonBehind: 1.12,
-    /** How far apart the three are tied, in die halves. */
-    ribbonSpread: 0.42,
-    /** How fast a towed ribbon sinks, in world units a second. */
-    ribbonSag: 0.5,
-    /** How fast the free end of a towed ribbon is blown back the way its die came, in world units a second. */
-    ribbonWind: 1.5,
-    /** How fast it drops once its die is down on the floor, so it trails along the floor behind it. */
-    ribbonDrop: 2.2,
+    /** How far apart the three are tied, in die halves: all but one knot. */
+    ribbonSpread: 0.07,
+    /** How hard each outer ribbon is drawn aside from straight behind the die, in ribbon links a link: the three fan out, wider as the die slows. */
+    ribbonFan: 2.2,
+    /** How long the two outer ribbons are, as a share of the middle one. */
+    ribbonShorter: 0.8,
+    /** How quickly the knot comes round behind a die that has changed its way: so much of the angle each second. */
+    ribbonTurn: 10,
+    /** How quickly a towed ribbon comes round to streaming straight out behind its die: so much of the way each second. */
+    ribbonStream: 7,
+    /** How far a towed ribbon droops, as a share of its own length. */
+    ribbonSag: 0.18,
     /** How far the free end of a ribbon swings each way as it flutters. */
     flutter: 0.11,
     /** How fast it flutters, in radians a second. */
@@ -928,6 +935,46 @@ export const TUNING = {
     gustDust: 14,
     /** Seconds dust over the top of a die that has stopped is given to go. */
     dustClear: 0.07,
+  },
+  /**
+   * The Big Top dice (diceCircus.ts), built 13 Dec 2026 for the season
+   * "Big Top & Boardwalk": a trail of confetti behind a die while it
+   * rolls, and a confetti pop where it lands. Three papers, rose, aqua
+   * and sky. Silent. Looks only.
+   */
+  circus: {
+    particles: 360,
+    /** How far a die goes between one piece of the trail and the next, in board units: as thick at any speed. */
+    trailGap: 0.1,
+    /** Pieces a second off a die that tumbles on the spot. */
+    trailIdleRate: 14,
+    /** The most pieces the trail is given in one frame, however far the die jumped. */
+    trailMostAFrame: 3,
+    /** How far behind the middle of the die the trail starts, and how far to each side it spreads, in die halves. */
+    trailBehind: 1.15,
+    trailSpread: 0.9,
+    /** How big a piece of the trail is, in board units (a die is 0.9), and how long it lasts. */
+    trailSize: 0.18,
+    trailSeconds: 0.8,
+    /** How fast a piece of the trail comes to fall: paper, so slowly. */
+    flutterFall: 2.6,
+    /** Pieces in the pop where a die lands. */
+    popCount: 44,
+    /** How far out from the middle of the die the pop starts, in die halves: outside its foot. */
+    popStart: 1.3,
+    /** How fast the pop is thrown outward and upward, in board units a second, and what pulls it down again. */
+    popSpeed: 2.3,
+    popRise: 3.4,
+    popFall: 6.5,
+    /** How big a piece of the pop is, and how long it lasts. */
+    popSize: 0.21,
+    popSeconds: 1.1,
+    /** How strong the pop is for a die that slid to a stop and never landed: low, below its top. */
+    popAtRest: 0.3,
+    /** Seconds for paper to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Pieces that drift off when a die goes under. */
+    sinkPieces: 9,
   },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.

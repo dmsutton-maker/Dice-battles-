@@ -2053,94 +2053,33 @@ const DECK_PETALS: readonly (readonly [number, number, number, number])[] = [
   [91, 29, -1.1, 2.2],
   [51, 99, 1.9, 2.0],
 ];
-/** The pond's ripples, in its 128-unit tile: middle and how far the outer ring reaches. None is near an edge. */
-const POND_RINGS: readonly (readonly [number, number, number])[] = [
-  [22, 40, 11],
-  [86, 24, 9],
-  [60, 76, 13],
-  [108, 98, 10],
-  [30, 112, 8],
-  [98, 62, 7],
-];
-
 /**
  * Lotus Pond's floor (Bamboo & Blossom, built 11 Dec 2026): a wooden
  * deck out over a pond. Six wide boards run the length of it, each cut
  * to its own length and pinned at both ends; a band of boards laid
  * across closes each end. The middle is worn pale where feet have gone,
  * the wood is dark and damp along the rails, and a few pink petals have
- * dropped on it. Outside the tray: the pond. Dark green water with the
- * sky's peach lying on it in streaks, rings where something has
- * touched the surface, and lily pads, each with its notch, a few
- * carrying a blossom.
+ * dropped on it. Outside the tray: the bed of the pond, broad and soft,
+ * for the water that lies over it.
  */
 function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
   if (!tray) {
-    // The water: two teals in slow patches, darker where it is deep.
-    const slow = noise(x / 16, y / 16, 8) * 0.6 + noise(x / 8, y / 8, 16) * 0.4;
-    let c = mix(p.a, p.b, smoothstep(0.25, 0.8, slow));
-    const deep = noise(x / 4 + 5, y / 4 + 3, 32);
-    c = mix(c, shade(p.a, 0.8), smoothstep(0.6, 0.2, deep) * 0.28);
-    // The sky lying on it: peach, in soft streaks across the water.
-    const sky = noise(x / 8 + 11, y / 16 + 4, 16);
-    c = mix(c, [236, 188, 170], smoothstep(0.62, 0.9, sky) * 0.2);
-    let h = 0.5 + (slow - 0.5) * 0.04;
-    // Rings spreading from where something has touched the water.
-    for (let i = 0; i < POND_RINGS.length; i++) {
-      const [rx, ry, reach] = POND_RINGS[i];
-      const d = Math.hypot(x - rx, y - ry);
-      if (d < reach) {
-        const ring = smoothstep(0.55, 0, Math.abs(((d * 0.62) % 1.9) - 0.95) - 0.38) * (1 - d / reach);
-        c = mix(c, lift(p.b, 0.4), ring * 0.34);
-        h += ring * 0.05;
-      }
-    }
-    // Lily pads: one cell in three has one, inside its own 32-unit square.
-    const cell = 32;
-    const col = Math.floor(x / cell);
-    const row = Math.floor(y / cell);
-    const own = hash(col * 3 + 1, row * 5 + 2);
-    if (own > 0.4) {
-      const r = 5.2 + hash(col + 9, row + 4) * 3.4;
-      const cx = (col + 0.5) * cell + (hash(col + 2, row + 7) - 0.5) * (cell - 2 * r - 3);
-      const cy = (row + 0.5) * cell + (hash(col + 6, row + 1) - 0.5) * (cell - 2 * r - 3);
-      const lx = x - cx;
-      const ly = y - cy;
-      const d = Math.hypot(lx, ly);
-      // The shadow it throws on the water below it, and a darker ring where it meets it.
-      c = mix(c, shade(p.a, 0.62), smoothstep(r + 1.8, r - 0.2, d) * 0.4);
-      if (d < r) {
-        const turn = own * 31;
-        let a = Math.atan2(ly, lx) - turn;
-        a = Math.atan2(Math.sin(a), Math.cos(a));
-        const notch = Math.abs(a) < 0.2 + (d < r * 0.3 ? 0.2 : 0);
-        if (!notch) {
-          const tone = hash(col + 12, row + 3);
-          let pad: Rgb = tone < 0.34 ? [92, 148, 78] : tone < 0.7 ? [108, 162, 88] : [76, 134, 76];
-          // Veins from the middle, a little lighter; darker at the rim, lit on the side toward the light.
-          const vein = smoothstep(0.1, 0, Math.abs(Math.sin(a * 6)) * d * 0.16 - 0.04) * smoothstep(0.1, 0.4, d / r);
-          pad = mix(pad, lift(pad, 0.28), vein * 0.5);
-          pad = mix(pad, shade(pad, 0.7), smoothstep(r - 1.3, r, d) * 0.7);
-          const lit = (lx * LX + ly * LY) / Math.max(d, 0.001);
-          pad = mix(pad, lift(pad, 0.3), smoothstep(0.2, 1, lit) * smoothstep(r * 0.4, r * 0.95, d) * 0.5);
-          c = pad;
-          h += 0.08;
-          // A blossom on one pad in five: pink round a yellow heart.
-          if (hash(col + 20, row + 11) > 0.8) {
-            const bx = lx - r * 0.18;
-            const by = ly + r * 0.1;
-            const bd = Math.hypot(bx, by);
-            const petals = 0.5 + 0.5 * Math.cos(Math.atan2(by, bx) * 8 + own * 9);
-            const bloom = smoothstep(2.9, 2.2, bd * (1.12 - petals * 0.22));
-            c = mix(c, [244, 170, 192], bloom * 0.95);
-            c = mix(c, [250, 232, 150], smoothstep(1.0, 0.5, bd) * 0.9);
-            c = mix(c, [214, 128, 156], bloom * smoothstep(1.8, 2.7, bd) * 0.35);
-            h += bloom * 0.05;
-          }
-        }
-      }
-    }
-    SIDE.h = h;
+    /*
+      The BED of the pond, not its surface: the water itself is a sheet
+      of moving water lying over this (PondBackdrop, lotuspondBoard.tsx),
+      and the lily pads, the koi and the rings are real things on and
+      under it. So this is only broad and soft: two teals in slow
+      patches, deep pools between them, a paler bar of sand here and
+      there. Nothing small, nothing with an edge: the ground picture is
+      too coarse to draw one cleanly.
+    */
+    const slow = noise(x / 32, y / 32, 4) * 0.65 + noise(x / 16 + 3, y / 16 + 7, 8) * 0.35;
+    let c = mix(shade(p.a, 0.86), p.b, smoothstep(0.3, 0.75, slow));
+    const deep = noise(x / 32 + 9, y / 32 + 5, 4);
+    c = mix(c, shade(p.a, 0.6), smoothstep(0.52, 0.22, deep) * 0.5);
+    const sand = noise(x / 16 + 21, y / 32 + 13, 8);
+    c = mix(c, lift(p.b, 0.22), smoothstep(0.66, 0.9, sand) * 0.3);
+    SIDE.h = 0.5;
     return c;
   }
 
@@ -2175,7 +2114,7 @@ function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
     // Two pegs near each cut end, one at either side of the board.
     const pv = Math.min(v - 3.2, len - 3.2 - v);
     const pu = Math.min(Math.abs(u - 3.4), Math.abs(u - (w - 3.4)));
-    pegs = Math.hypot(pv, pu * 1.0) < 1.7 && hash(k + 5, b + 31) > 0.12 ? 1 : 0;
+    pegs = hash(k + 5, b + 31) > 0.12 ? smoothstep(1.25, 0.85, Math.hypot(pv, pu)) : 0;
     // Where the boards run into the end bands the joint is a seam too.
     c = mix(p.a, p.b, smoothstep(0.1, 0.9, id));
     // Grain runs the length of the board.
@@ -2213,22 +2152,22 @@ function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
     const join = smoothstep(0.7, 0.18, near ? FIELD0 - y : y - FIELD1);
     seam = Math.max(seam, join);
     const pv = Math.min(v - 3.2, len - 3.2 - v);
-    pegs = Math.hypot(pv, u - w / 2) < 1.5 && hash(k + 3, bd + 77) > 0.3 ? 1 : 0;
+    pegs = hash(k + 3, bd + 77) > 0.3 ? smoothstep(1.15, 0.8, Math.hypot(pv, u - w / 2)) : 0;
     c = mix(c, lift(c, 0.15), (smoothstep(w - 1.3, w - 0.6, u) - smoothstep(w - 0.6, w - 0.2, u)) * 0.4);
   }
   let h = 0.52;
 
   // Worn pale down the middle where feet go; dark and damp along the rails.
   const trod = smoothstep(30, 4, Math.abs(dx)) * smoothstep(100, 70, Math.abs(dy)) * (0.5 + 0.5 * noise(x / 4, y / 8, 512));
-  c = mix(c, lift(c, 0.12), trod * 0.35);
+  c = mix(c, lift(c, 0.1), trod * 0.16);
   const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 3);
   const damp = smoothstep(-9, -0.5, inner) * (0.55 + 0.45 * noise(x / 4 + 9, y / 4 + 2, 512));
   c = mix(c, mix(shade(c, 0.78), [92, 96, 74], 0.18), damp * 0.55);
 
   // The pegs: a dark plug with a pale ring, sunk a little.
   if (pegs > 0) {
-    c = mix(c, shade(p.b, 0.55), 0.82);
-    h -= 0.07;
+    c = mix(c, shade(p.b, 0.6), pegs * 0.8);
+    h -= pegs * 0.05;
   }
 
   // Petals that have come down from the lotus.
@@ -2748,7 +2687,7 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
       const fy = (gy + 0.3 + hash(kx + 53, ky + 29) * 0.4) * 8;
       const r = Math.hypot(x - fx, y - fy);
       const fleck = smoothstep(2.1, 0.7, r);
-      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [226, 236, 208] : [220, 206, 112], fleck * 0.42);
+      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [214, 232, 190] : [206, 204, 112], fleck * 0.26);
       h += fleck * 0.04;
     }
     SIDE.h = h;
