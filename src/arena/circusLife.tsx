@@ -22,14 +22,15 @@ import { cachedTexture } from './textureCache';
  * A performer walks a big painted ball across the front, between the
  * near kerb and the pads, a fan in each hand, and turns at each end. The ringmaster
  * stands beside the jail in a raspberry tailcoat; every so often he
- * sweeps off his top hat and bows to the ring. And three pools of warm
- * spotlight wander over the tent floor outside the kerb.
+ * sweeps off his top hat and bows to the ring. And each of the four has
+ * a follow-spot: a pool of warm light on the carpet that goes where
+ * the act goes.
  *
  * The plan has the ringmaster bow "when a round is won" and the
  * spotlights "sweep the ring". Scenery is given no game state, so the
  * bow is on a timer; and nothing may lie over the tray where the dice
- * are read, so the spotlights sweep the floor round the ring and never
- * the ring itself. The trapeze swings along the strip, never over the
+ * are read, so the spotlights follow the acts round the ring and never
+ * fall on the ring itself. The trapeze swings along the strip, never over the
  * tray.
  *
  * Built to be read from above: the hat, the ruff, the spread arms, the
@@ -161,9 +162,10 @@ function Trapeze() {
 /* ── the juggler ──────────────────────────────────────────────────── */
 
 const BALLS = 5;
-const BALL_HUES = [GOLD, '#f4ecd8', TEAL, RASP, '#f3d98a'];
+// Five colours that are plainly five from above (two of them were near enough the same pale gold).
+const BALL_HUES = ['#f3d98a', '#fbf6ea', TEAL, RASP, NAVY];
 /** Where his hands are, in his own space: either side, a little in front. */
-const HAND: V3 = [0.26, 0.5, 0.1];
+const HAND: V3 = [0.33, 0.5, 0.1];
 /** How high the balls go over his hands, in his own space. */
 const THROW = 0.6;
 
@@ -242,7 +244,8 @@ function Juggler() {
         <Fused geo={geo} rough={0.75} />
       </group>
       <instancedMesh ref={balls} args={[undefined, undefined, BALLS]} frustumCulled={false}>
-        <sphereGeometry args={[0.052, 10, 8]} />
+        {/* Big enough to be counted on a phone: at 0.052 they were five specks. */}
+        <sphereGeometry args={[0.074, 12, 9]} />
         <meshStandardMaterial color="#ffffff" roughness={0.4} />
       </instancedMesh>
     </group>
@@ -325,7 +328,7 @@ function Ringmaster() {
     () => (t: number) => {
       const b = bowAt(t);
       if (upper.current) {
-        upper.current.rotation.x = b * 1.0 + 0.02 * Math.sin(t * 1.1);
+        upper.current.rotation.x = b * 0.8 + 0.02 * Math.sin(t * 1.1);
         upper.current.rotation.y = 0.06 * Math.sin(t * 0.5) * (1 - b);
       }
       // The hat comes off a moment before he goes down and goes back on a moment after he is up.
@@ -355,6 +358,8 @@ function Ringmaster() {
 
 /* ── the ball walker ──────────────────────────────────────────────── */
 
+/** How far through her trip the ball walker is when the board opens. */
+const RIDE_START = 0.2;
 const RIDE_GO = 0.42;
 const RIDE_TURN = 0.08;
 
@@ -431,7 +436,7 @@ function BallWalker() {
   });
   const tick = useMemo(
     () => (t: number) => {
-      const u = t / RIDE_SECONDS + 0.2;
+      const u = t / RIDE_SECONDS + RIDE_START;
       const x = riderX(u);
       const heading = riderHeading(u);
       if (whole.current) {
@@ -475,12 +480,13 @@ function spotTexture(): THREE.Texture {
       for (let x = 0; x < N; x++) {
         const d = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2);
         // Even across the pool, a little brighter toward the middle, and a soft edge a lamp's width wide.
-        const edge = Math.max(0, Math.min(1, (0.97 - d) / 0.14));
+        const edge = Math.max(0, Math.min(1, (0.97 - d) / 0.07));
         const a = edge * edge * (3 - 2 * edge) * (0.78 + 0.22 * Math.max(0, 1 - d * d));
         const i = (y * N + x) * 4;
+        // Lamplight, warm: on the plum carpet a paler light came out as a pink smudge.
         data[i] = 255;
-        data[i + 1] = 236;
-        data[i + 2] = 190;
+        data[i + 1] = 206;
+        data[i + 2] = 120;
         data[i + 3] = Math.round(a * 255);
       }
     }
@@ -493,10 +499,25 @@ function spotTexture(): THREE.Texture {
   });
 }
 
-/** Where pool `i` is at `t` seconds: x and z of its middle, written into `out`. */
+/**
+ * Where pool `i` is at `t` seconds, written into `out`: on the carpet
+ * under its act. The acrobat's goes up and down the strip with her
+ * swing, the ball walker's crosses the front with her, and the other
+ * two drift a hand's width about the feet of the juggler and the
+ * ringmaster, as a lamp does that somebody is holding.
+ */
 export function spotAt(t: number, i: number, out: THREE.Vector3): THREE.Vector3 {
-  const s = SPOTS[i];
-  return out.set(s.x + s.ax * Math.sin(t * s.rate * 1.7 + s.phase * 2), GROUND + 0.02 + i * 0.002, s.z + s.az * Math.sin(t * s.rate + s.phase));
+  const y = GROUND + 0.02 + i * 0.002;
+  switch (SPOTS[i].act) {
+    case 'acrobat':
+      return out.set(TRAPEZE.x - 0.12, y, TRAPEZE.z + Math.sin(swingAngle(t)) * TRAPEZE.rope);
+    case 'juggler':
+      return out.set(JUGGLER.x + 0.04 * Math.sin(t * 0.5), y, JUGGLER.z + 0.07 * Math.sin(t * 0.37 + 1));
+    case 'ringmaster':
+      return out.set(RINGMASTER.x + 0.05 * Math.sin(t * 0.43 + 2), y, RINGMASTER.z + 0.12 + 0.05 * Math.sin(t * 0.31));
+    default:
+      return out.set(riderX(t / RIDE_SECONDS + RIDE_START), y, RIDE.z);
+  }
 }
 
 function Spotlights() {
@@ -523,7 +544,7 @@ function Spotlights() {
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, SPOTS.length]} frustumCulled={false} renderOrder={1}>
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial map={map} transparent opacity={0.26} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      <meshBasicMaterial map={map} transparent opacity={0.46} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
     </instancedMesh>
   );
 }

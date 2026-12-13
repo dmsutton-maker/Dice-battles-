@@ -37,6 +37,7 @@ import { LotusBloom, MoonGateShelter, PaperLantern, RockLantern, WillowTree } fr
 import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
 import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
 import { CircusBall, HoopStack, JugglingPins, PopcornCart, RingStand, StarTub, TentPole, Unicycle } from './bigtopBoard';
+import { BalloonBunch, Deckchairs, FlossStall, IceCreamKiosk, PierLamp, RowBoat } from './seasidefairBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1001,6 +1002,12 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'hoopStack': return <HoopStack seed={p.x * 13 + p.z * 7} />;
       case 'starTub': return <StarTub color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'popcornCart': return <PopcornCart side={p.x < 0 ? -1 : 1} />;
+      // The Seaside Fair (Big Top & Boardwalk, 13 Dec 2026).
+      case 'balloonBunch': return <BalloonBunch seed={p.x * 13 + p.z * 7} />;
+      case 'pierLamp': return <PierLamp seed={p.x * 13 + p.z * 7} />;
+      case 'deckchairs': return <Deckchairs color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'flossStall': return <FlossStall seed={p.x * 13 + p.z * 7} />;
+      case 'rowBoat': return <RowBoat color={p.color} seed={p.x * 13 + p.z * 7} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1371,6 +1378,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'ringKerb':
       // The Big Top: the ringmaster's stand, a striped round stand with his hat or his megaphone left on it.
       return <RingStand theme={theme} />;
+    case 'pierRail':
+      // The Seaside Fair: an ice-cream kiosk's striped roof, a giant cornet or an ice lolly lying on it.
+      return <IceCreamKiosk theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1620,6 +1630,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'dryStone':
     // Big Top & Boardwalk (13 Dec 2026): the Big Top.
     case 'ringKerb':
+    // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair.
+    case 'pierRail':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1678,6 +1690,7 @@ function ThemedCorners({
       case 'hoardRock':
       case 'dryStone':
       case 'ringKerb':
+      case 'pierRail':
       default:
         return <StoreCorner theme={theme} />;
     }

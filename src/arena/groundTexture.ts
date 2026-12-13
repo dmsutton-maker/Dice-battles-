@@ -2924,7 +2924,8 @@ function ringSawdust(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
   const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
   const CREAM = p.accent;
   const NAVY: Rgb = [34, 48, 90];
-  const GOLD: Rgb = [172, 128, 44];
+  // Paler than the kerb's gold: on the deepened sawdust the darker gold was lost.
+  const GOLD: Rgb = [222, 180, 88];
 
   // The three rings: where they are, how big, and how wide the painted band is.
   const END = 62;
@@ -2936,8 +2937,10 @@ function ringSawdust(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
 
   // Sawdust: one tan inside a ring, a shade deeper round it. Richer than the plan's two colours as written,
   // which are nearly the dice's own ivory under the spotlights.
-  const inside: Rgb = mix(shade(p.a, 0.86), [196, 160, 98], 0.5);
-  const outside: Rgb = mix(shade(p.b, 0.84), [174, 138, 82], 0.5);
+  // Deepened again in review (13 Dec 2026): measured in the home-screen picture the first tan stood only 37
+  // from an ivory die in Lab; this one stands 45 or more, and is a warmer, fuller colour for it.
+  const inside: Rgb = mix(shade(p.a, 0.7), [176, 124, 54], 0.5);
+  const outside: Rgb = mix(shade(p.b, 0.66), [158, 108, 46], 0.5);
   let c = mix(inside, outside, smoothstep(R - 0.4, R + 0.4, rd));
   // A fine grain, and a shaving here and there: a short pale fleck, lying any way.
   const grain = noise(x * 2.7 + 11, y * 2.7 + 5, 512);
@@ -2994,7 +2997,188 @@ function ringSawdust(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
   SIDE.h = h;
   return c;
 }
+/**
+ * The Seaside Fair's floor (Big Top & Boardwalk, built 13 Dec 2026): a
+ * games court painted on the pier. The boards are laid in herringbone
+ * and painted a sea teal, two close tones by the way a board runs, with
+ * a dark seam between every pair and the grain showing through the
+ * paint. On them, in thin cream lines: a border a pace in from the
+ * railing with a quarter fan in each corner, a big beach ball in the
+ * middle (its ring, six curved seams and a cap), and a starfish toward
+ * each end. The panels of the ball are told apart by tone only, so the
+ * floor stays one calm teal under the dice; a thin coral line runs
+ * inside the border and round the ball.
+ *
+ * The plan's floor is the pale pier boards. Those are nearly the dice's
+ * own ivory, so they are the deck outside the railing instead, and this
+ * teal is a good deal darker than the dice and far duller than the
+ * Green and Blue faces.
+ *
+ * Outside the tray: the pier's deck, sun-bleached planks laid across
+ * it in the plan's two colours, butt joints staggered, two nail heads
+ * at every board end.
+ */
+function pierCourt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Planks across the pier: 6.4 units wide, twenty to the tile; lengths of 64, staggered row by row.
+    const W = 6.4;
+    const row = Math.floor(y / W);
+    const fy = y / W - row;
+    const r = ((row % 20) + 20) % 20;
+    const off = Math.floor(hash(r + 3, 71) * 8) * 8;
+    const lx = (((x + off) % 64) + 64) % 64;
+    const board = Math.floor((x + off - lx) / 64 + 0.5);
+    const id = hash(r * 7 + 1, (((board % 2) + 2) % 2) * 13 + 5);
+    let c = mix(p.a, p.b, id);
+    // Grain along the board, and a slow change of tone along its length.
+    const grain = noise(x * 0.25 + r * 3.1, y * 2.5, 32);
+    const streak = noise(x * 0.0625 + r * 5.3, y * 0.3125 + 9, 8);
+    c = shade(c, 0.955 + grain * 0.05 + streak * 0.045);
+    // The seam between boards, and the butt joint at each end.
+    const seam = Math.min(fy, 1 - fy) * W;
+    const butt = Math.min(lx, 64 - lx);
+    const gap = Math.max(smoothstep(0.55, 0.15, seam), smoothstep(0.45, 0.12, butt));
+    c = mix(c, shade(p.b, 0.56), gap * 0.85);
+    // The lit edge of each board, just inside the seam on the side the sun is on.
+    c = mix(c, lift(c, 0.2), smoothstep(1.3, 0.7, fy * W) * (1 - gap) * 0.35);
+    // Two nail heads at each end of a board.
+    const nx = Math.min(Math.abs(lx - 2.6), Math.abs(lx - 61.4));
+    const ny = Math.min(Math.abs(fy * W - 1.7), Math.abs(fy * W - 4.7));
+    const nail = smoothstep(0.62, 0.3, Math.hypot(nx, ny));
+    c = mix(c, shade(p.b, 0.48), nail * 0.8);
+    SIDE.h = 0.5 - gap * 0.2 + (grain - 0.5) * 0.03 - nail * 0.05;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the playable board, 0 at the foot of the railing.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
+
+  // Herringbone: boards 5.5 units wide and four times as long, laid on the diagonal.
+  const W = 5.5;
+  const N = 4;
+  const u = (dx + dy) * 0.70710678 / W + 400;
+  const v = (dx - dy) * 0.70710678 / W + 400;
+  const iu = Math.floor(u);
+  const iv = Math.floor(v);
+  const m = (((iu - iv) % (N * 2)) + N * 2) % (N * 2);
+  let along: number;
+  let across: number;
+  let id: number;
+  const lying = m < N;
+  if (lying) {
+    along = (u - (iu - m)) / N;
+    across = v - iv;
+    id = hash(iu - m, iv);
+  } else {
+    const k = N * 2 - 1 - m;
+    along = (v - (iv - k)) / N;
+    across = u - iu;
+    id = hash(iu + 57, iv - k + 31);
+  }
+  let c = lying ? p.a : p.b;
+  // No two boards took the paint quite alike; the grain runs along each.
+  const gx = lying ? u : v;
+  const gy = lying ? v : u;
+  const grain = noise(gx * 1.3 + id * 40, gy * 9 + id * 17, 512);
+  const fine = noise(gx * 4 + 7, gy * 22 + 3, 512);
+  c = shade(c, 0.95 + id * 0.07 + (grain - 0.5) * 0.05 + (fine - 0.5) * 0.025);
+  // The seams: a dark line between boards, a paler lip on the lit side of it.
+  const seamAcross = Math.min(across, 1 - across) * W;
+  const seamAlong = Math.min(along, 1 - along) * W * N;
+  const seam = Math.min(seamAcross, seamAlong);
+  const gap = smoothstep(0.5, 0.16, seam);
+  let h = 0.5 + (grain - 0.5) * 0.025 - gap * 0.16;
+
+  // The paint: cream lines, a coral accent, and panels told apart by tone alone.
+  const CREAM: Rgb = shade(p.accent, 0.9);
+  const CORAL: Rgb = [214, 132, 118];
+  let line = 0;
+  let accent = 0;
+  let panel = 0;
+
+  // The border, and a thin coral line inside it.
+  line = Math.max(line, smoothstep(1.25, 0.75, Math.abs(inner + 6)));
+  accent = Math.max(accent, smoothstep(0.7, 0.35, Math.abs(inner + 9.6)));
+
+  // A quarter fan in each corner of the border: an arc and four rays.
+  {
+    const cx = TRAY_W / 2 - RIM - 6 - Math.abs(dx);
+    const cy = TRAY_H / 2 - RIM - 6 - Math.abs(dy);
+    if (cx > 0 && cy > 0 && cx < 22 && cy < 22) {
+      const rr = Math.hypot(cx, cy);
+      const a = Math.atan2(cy, cx);
+      line = Math.max(line, smoothstep(1.0, 0.55, Math.abs(rr - 17)));
+      accent = Math.max(accent, smoothstep(0.65, 0.3, Math.abs(rr - 6.5)));
+      if (rr > 6.5 && rr < 17) {
+        const t = (a / (Math.PI / 2)) * 5;
+        const k = Math.floor(t);
+        const cell = t - k;
+        if (k > 0 || cell > 0.5) if (k < 4 || cell < 0.5) line = Math.max(line, smoothstep(0.95, 0.5, Math.min(cell, 1 - cell) * (Math.PI / 10) * rr));
+        panel = k % 2 === 0 ? 0.5 : -0.35;
+      }
+    }
+  }
+
+  // The beach ball: a ring, six seams that curl a little as they run out, and a cap.
+  {
+    const rr = Math.hypot(dx, dy);
+    const R = 27;
+    if (rr < R + 4) {
+      line = Math.max(line, smoothstep(1.25, 0.75, Math.abs(rr - R)));
+      accent = Math.max(accent, smoothstep(0.7, 0.35, Math.abs(rr - (R + 2.9))));
+      if (rr < R) {
+        const a = Math.atan2(dy, dx) + rr * 0.022 + 0.3;
+        const t = (a / (Math.PI * 2)) * 6;
+        const cell = t - Math.floor(t);
+        const k = ((Math.floor(t) % 6) + 6) % 6;
+        if (rr > 5.2) {
+          const d = Math.min(cell, 1 - cell) * ((Math.PI * 2) / 6) * rr;
+          line = Math.max(line, smoothstep(1.0, 0.55, d));
+          panel = k % 2 === 0 ? 0.6 : -0.4;
+        } else {
+          panel = 0.6;
+        }
+        line = Math.max(line, smoothstep(1.0, 0.55, Math.abs(rr - 5.2)));
+        accent = Math.max(accent, smoothstep(1.5, 1.1, rr));
+      }
+    }
+  }
+
+  // A starfish toward each end, one arm pointing down the board.
+  {
+    const sy = dy - (dy < 0 ? -60 : 60);
+    const rr = Math.hypot(dx, sy);
+    if (rr < 15) {
+      const a = Math.atan2(dx, sy * (dy < 0 ? -1 : 1));
+      const arm = 0.5 + 0.5 * Math.cos(a * 5);
+      const edge = 3.6 + 8.4 * arm * arm * arm;
+      const d = rr - edge;
+      line = Math.max(line, smoothstep(0.95, 0.5, Math.abs(d) * (0.45 + 0.55 * arm)));
+      if (d < 0) panel = 0.55;
+      accent = Math.max(accent, smoothstep(0.9, 0.55, rr));
+    }
+  }
+
+  // Panels: the same paint a shade lighter or deeper. Lines: cream, a coat proud of the boards, thinned
+  // at every seam where the brush skipped.
+  c = panel > 0 ? mix(c, lift(c, 0.3), panel * 0.42) : shade(c, 1 + panel * 0.2);
+  c = mix(c, shade(c, 0.6), gap * 0.9);
+  const worn = 0.86 + 0.14 * fine;
+  c = mix(c, CORAL, accent * 0.85 * worn * (1 - gap * 0.55));
+  c = mix(c, CREAM, line * 0.94 * worn * (1 - gap * 0.55));
+  h += line * 0.03;
+
+  // The railing's shadow along its foot.
+  c = mix(c, shade(c, 0.78), smoothstep(-3.2, 0, inner) * 0.5);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair.
+  pierRail: pierCourt,
   // Big Top & Boardwalk (13 Dec 2026): the Big Top.
   ringKerb: ringSawdust,
   // Wind & Wings (13 Dec 2026): Kite Hill.
@@ -4142,6 +4326,8 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's herringbone has a seam between every board; nothing glows.
+  pierRail: { bump: true, glow: false },
   // Big Top & Boardwalk (13 Dec 2026): the Big Top's painted rings stand a coat of paint proud of the sawdust; nothing glows.
   ringKerb: { bump: true, glow: false },
   dryStone: { bump: true, glow: false },

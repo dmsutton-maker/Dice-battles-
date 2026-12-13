@@ -1389,7 +1389,8 @@ suite('arenas · the floor is not cut in half', () => {
       // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
       dryStone: [1490731450, 582681979],
       // Big Top (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even tan sawdust, three rings painted on it in cream between thin navy lines, a navy star edged in gold in the middle one and the outline of a star in each end ring, a thin navy line round the floor and a small gold star in each corner; outside, a plum carpet woven in big diamonds with a gold thread and small gold stars.
-      ringKerb: [392748770, 2590319387],
+      // Re-pinned the same day by its reviewer: the sawdust deepened to a warm caramel tan, 48 from an ivory die in Lab where the first stood 37.
+      ringKerb: [329977174, 2590319387],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

@@ -44,6 +44,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'dragonpeak',
        'kitehill',
        'bigtop',
+       'seasidefair',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1275,6 +1276,69 @@ def g_bigtop(d, c):
         d.polygon(pts, fill=gold)
 
 
+def g_seasidefair(d, c):
+    # The Seaside Fair, Big Top & Boardwalk: a Ferris wheel on a pier
+    # over a turquoise sea, the carousel beside it, bunting overhead.
+    import math
+    cream = (246, 239, 220)
+    coral = (227, 127, 118)
+    teal = (47, 143, 138)
+    butter = (239, 196, 92)
+    white = (248, 245, 236)
+    # The sea behind the pier, and a line of foam where it meets the deck.
+    d.rectangle([0, 168, 348, 236], fill=(37, 168, 196))
+    d.rectangle([0, 168, 348, 182], fill=(28, 127, 180))
+    for x, y, w in ((14, 190, 52), (92, 204, 44), (214, 194, 56), (286, 210, 46), (150, 186, 36)):
+        d.arc([x, y, x + w, y + 16], 200, 340, fill=(214, 244, 240), width=4)
+    # The deck: boards across it, and the white railing along its far edge.
+    deck = (200, 176, 144)
+    d.rectangle([0, 236, 348, 348], fill=deck)
+    for y in (262, 292, 322):
+        d.line([(0, y), (348, y)], fill=darken(deck, 0.16), width=3)
+    d.rectangle([0, 222, 348, 229], fill=white)
+    for x in range(8, 348, 30):
+        d.rectangle([x, 222, x + 6, 246], fill=white)
+    d.rectangle([0, 244, 348, 250], fill=darken(deck, 0.28))
+    # The wheel: two legs, a rim, spokes, eight cars, a boss.
+    cx, cy, r = 138, 142, 104
+    d.polygon([(cx, cy), (cx - 78, 262), (cx - 60, 262)], fill=teal)
+    d.polygon([(cx, cy), (cx + 78, 262), (cx + 60, 262)], fill=teal)
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        d.line([(cx, cy), (cx + math.cos(a) * r, cy + math.sin(a) * r)], fill=white, width=5)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=white, width=10)
+    d.ellipse([cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5], outline=coral, width=6)
+    cars = (coral, butter, teal, (242, 166, 184), cream, coral, butter, teal)
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        x = cx + math.cos(a) * r
+        y = cy + math.sin(a) * r
+        d.polygon([(x - 20, y + 2), (x + 20, y + 2), (x, y - 12)], fill=darken(cars[k], 0.12))
+        d.rounded_rectangle([x - 17, y + 2, x + 17, y + 28], radius=7, fill=cars[k])
+    d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=butter)
+    # The carousel: a striped canopy, a drum, three horses' poles.
+    bx, by = 286, 186
+    d.rectangle([bx - 40, by + 34, bx + 40, by + 78], fill=cream)
+    for x in (bx - 26, bx, bx + 26):
+        d.line([(x, by + 34), (x, by + 78)], fill=butter, width=4)
+    d.rectangle([bx - 50, by + 76, bx + 50, by + 88], fill=coral)
+    for k in range(6):
+        x0 = bx - 54 + k * 18
+        d.polygon([(bx, by - 20), (x0, by + 34), (x0 + 18, by + 34)], fill=coral if k % 2 == 0 else cream)
+    d.rectangle([bx - 54, by + 30, bx + 54, by + 40], fill=teal)
+    d.ellipse([bx - 7, by - 32, bx + 7, by - 18], fill=butter)
+    # Bunting across the top.
+    pts = [(0, 14), (60, 38), (120, 46), (180, 44), (240, 36), (300, 22), (348, 8)]
+    d.line(pts, fill=white, width=3)
+    flags = (coral, cream, teal, butter, (242, 166, 184), coral, cream, teal, butter)
+    for k in range(9):
+        t = (k + 0.5) / 9
+        x = t * 348
+        y = 14 + 32 * math.sin(t * math.pi) - (6 if t > 0.5 else 0) * (t - 0.5) * 2
+        d.polygon([(x - 13, y), (x + 13, y), (x, y + 26)], fill=flags[k])
+    birds(d, [(34, 104, 1.5), (322, 118, 1.3)], col=(250, 250, 250))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1292,6 +1356,7 @@ GLYPHS = {
     'dragonpeak': g_dragonpeak,
     'kitehill': g_kitehill,
     'bigtop': g_bigtop,
+    'seasidefair': g_seasidefair,
 }
 
 for tid in IDS:

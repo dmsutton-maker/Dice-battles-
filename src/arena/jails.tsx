@@ -2560,6 +2560,73 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.y = PI / 2 + 0.12 + 0.07 * Math.sin(t * 0.9) + 0.02 * Math.sin(t * 2.3);
     },
   },
+  /*
+    The Seaside Fair, Big Top & Boardwalk (13 Dec 2026): the coconut
+    shy. A fairground stall seen from the front: a striped canvas back
+    in cream and coral, a white post at each end, a scalloped awning
+    along the top, and a shelf of coconuts on their cups along the back,
+    one of them still rocking from the last throw. A tub of wooden
+    balls stands at one end of the deck and a ball has rolled to the
+    other. The figures stand in front of the coconuts.
+  */
+  coconutShy: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      coral: { color: p.bars, rough: 0.8, twoSided: true },
+      cream: { color: '#f6efdc', rough: 0.8, twoSided: true },
+      white: { color: '#f8f5ec', rough: 0.6 },
+      wood: { color: '#8a6a48', rough: 0.85 },
+      nut: { color: '#6b4a30', rough: 1 },
+      straw: { color: '#dcc48c', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      // The canvas back: twelve widths, cream and coral by turns, hung from a rail.
+      span(-2.2, 2.2, 12).forEach((x, i) => k.box(i % 2 === 0 ? 'coral' : 'cream', [0.4, 1.02, 0.03], [x, 0.53, -0.78]));
+      k.box('white', [4.72, 0.05, 0.06], [0, 1.06, -0.76]);
+      // A white post at each end, a ball on it.
+      for (const s of [-1, 1]) {
+        k.cyl('white', 0.05, 0.055, 1.2, 8, [s * 2.3, 0.6, -0.72]);
+        k.ball('straw', 0.07, [s * 2.3, 1.25, -0.72], ONE, 10);
+      }
+      // The awning: boards of canvas sloping down toward the front, and a scalloped edge hanging from it.
+      span(-2.2, 2.2, 12).forEach((x, i) => k.box(i % 2 === 0 ? 'cream' : 'coral', [0.4, 0.03, 0.4], [x, 1.16, -0.6], [0.3, 0, 0]));
+      span(-2.3, 2.3, 24).forEach((x, i) => k.cone(i % 2 === 0 ? 'coral' : 'cream', 0.1, 0.11, 4, [x, 1.05, -0.405], [PI, 0, 0], [1, 1, 0.3]));
+      // The shelf, and the coconuts on their cups: a stick, a straw cup, a hairy nut with a tuft.
+      k.box('wood', [4.5, 0.05, 0.18], [0, 0.4, -0.56]);
+      for (const s of [-1, 1]) k.box('wood', [0.06, 0.4, 0.14], [s * 2.1, 0.2, -0.56]);
+      const stand = (x: number) => {
+        k.cyl('wood', 0.02, 0.028, 0.2, 6, [x, 0.52, -0.56]);
+        k.cyl('straw', 0.085, 0.05, 0.07, 10, [x, 0.645, -0.56]);
+      };
+      const nut = (x: number, y: number, z: number) => {
+        k.ball('nut', 0.105, [x, y + 0.1, z], [1, 1.12, 1], 10);
+        k.cone('straw', 0.035, 0.06, 6, [x, y + 0.225, z]);
+      };
+      const stands = [-1.8, -1.08, -0.36, 0.36, 1.08, 1.8];
+      stands.forEach((x, i) => {
+        stand(x);
+        if (i !== 4) nut(x, 0.67, -0.56);
+      });
+      // The tub of wooden balls at the right-hand end of the deck, and one that got away.
+      k.cyl('wood', 0.13, 0.11, 0.15, 12, [2.2, 0.075, 0.52]);
+      k.ring('white', 0.13, 0.012, [2.2, 0.15, 0.52], [PI / 2, 0, 0], PI * 2, 14);
+      for (const [x, y, z] of [[2.15, 0.17, 0.5], [2.25, 0.17, 0.55], [2.2, 0.21, 0.49], [2.24, 0.17, 0.46]] as const) k.ball('straw', 0.045, [x, y, z]);
+      k.ball('straw', 0.045, [-2.22, 0.045, 0.5]);
+
+      // The coconut that was just hit: it rocks in its cup. Measured from the cup.
+      k.in('rock', [1.08, 0.67, -0.56]);
+      k.ball('nut', 0.105, [0, 0.1, 0], [1, 1.12, 1], 10);
+      k.cone('straw', 0.035, 0.06, 6, [0, 0.225, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.rock;
+      // A knock every eight seconds or so, dying away.
+      const since = t % 8;
+      if (l) l.rotation.z = 0.5 * Math.exp(-since * 0.7) * Math.sin(since * 6);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

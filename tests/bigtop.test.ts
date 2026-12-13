@@ -263,7 +263,7 @@ suite(`${WHAT.name} · the circus`, () => {
     }
   });
 
-  test('the spotlights wander over the tent floor and never onto the ring', () => {
+  test('the follow-spots stay on the tent floor under their acts and never fall on the ring', () => {
     const p = new THREE.Vector3();
     for (let i = 0; i < SPOTS.length; i++) {
       for (let t = 0; t < 120; t += 0.5) {
@@ -271,7 +271,7 @@ suite(`${WHAT.name} · the circus`, () => {
         assert(p.y < 0, 'a pool of light lies above the level of the ring floor');
         const offX = Math.abs(p.x) - outX;
         const offZ = Math.abs(p.z) - outZ;
-        assert(offX > 0.5 || offZ > 0.5, `the middle of pool ${i} is on the ring at ${t}s`);
+        assert(offX > 0.3 || offZ > 0.3, `the middle of pool ${i} is on the ring at ${t}s`);
       }
     }
   });

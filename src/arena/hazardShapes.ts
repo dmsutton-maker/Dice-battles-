@@ -2015,10 +2015,12 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     const along = (s: number, lift = 0): [number, number, number] => [0, top + 0.06 + Math.cos(tilt) * s + lift, -0.2 + Math.sin(tilt) * s];
     const barrel = paintFaces(
       new THREE.LatheGeometry(
-        [[0.001, 0], [0.14, 0], [0.175, 0.04], [0.175, 0.12], [0.145, 0.16], [0.135, 0.5], [0.172, 0.53], [0.18, 0.62], [0.132, 0.62], [0.126, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)),
-        20,
+        // A ring of the profile at every edge of a gold band: a band painted by face across one long facet came
+        // out saw-toothed, half of each quad gold and half navy.
+        [[0.001, 0], [0.14, 0], [0.175, 0.04], [0.175, 0.12], [0.145, 0.16], [0.1418, 0.27], [0.15, 0.275], [0.15, 0.325], [0.14, 0.33], [0.135, 0.5], [0.172, 0.53], [0.18, 0.62], [0.132, 0.62], [0.126, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)),
+        28,
       ),
-      (c) => col(c.y < 0.13 || c.y > 0.51 || (c.y > 0.27 && c.y < 0.33) ? '#c9a23d' : '#22305a'),
+      (c) => col(c.y < 0.125 || c.y > 0.505 || (c.y > 0.274 && c.y < 0.326) ? '#c9a23d' : '#22305a'),
     );
     kit.mesh(barrel, kit.std('#ffffff', { painted: true, rough: 0.45, metal: 0.15, side: THREE.DoubleSide }), along(0), { ...crown, rot: [tilt, 0, 0] });
     // The dark of the bore, and the cannonball looking out of it: a cream helmet with a raspberry stripe and goggles.
@@ -2036,6 +2038,80 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.scatter(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 8), kit.std('#c9a23d', { rough: 0.5 }), wheels.map((w) => ({ position: w.position.clone(), up: w.up })), { crown: true });
     const spokes = wheels.flatMap((w) => [0, 1, 2].map((i) => ({ position: w.position.clone(), up: new THREE.Vector3(0, Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)) })));
     kit.scatter(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 5), kit.std('#c9a23d', { rough: 0.5 }), spokes, { crown: true });
+  },
+  /*
+    The Seaside Fair's bump (Big Top & Boardwalk, 13 Dec 2026): the
+    sandcastle. Not Treasure Beach's, which is a keep with tiers and
+    battlements: this is what a child makes on a pier with one pail of
+    sand. A patted heap, damp and darker round the foot, finger grooves
+    raked down it, shells and a starfish pressed into the sides; one
+    pail-shaped tower turned out on the top with a paper windmill stuck
+    in it; the spade left standing beside the tower and the pail lying
+    where it was dropped.
+  */
+  pailCastle: (kit, look) => {
+    const rand = rng(881);
+    const heap = paintVertices(domeGeometry(40, 14, 0, 0.95), (c) => {
+      const up = Math.min(1, Math.max(0, (c.y + C) / MOUND_TOP));
+      // Finger grooves raked down the heap, and the damp at its foot.
+      const groove = 0.5 + 0.5 * Math.sin(Math.atan2(c.z, c.x) * 14 + up * 3);
+      return mixed('#a98a56', look.color, 0.18 + up * 0.62 + groove * 0.14 + rand() * 0.06);
+    });
+    kit.mesh(heap, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    // Shells pressed into the sand: little fans, pale pink, cream and white.
+    const fan = new THREE.SphereGeometry(0.055, 9, 5, 0, Math.PI, 0, Math.PI / 2);
+    fan.scale(1, 0.5, 1.15);
+    const shells = domeSpots(882, 22, 0.32, 0.82).map(({ p, n, rand: r }) => ({
+      position: p.clone().addScaledVector(n, -0.004),
+      up: n,
+      spin: r() * 6,
+      scale: 0.75 + r() * 0.6,
+      color: ['#f6d9d2', '#fbf3e0', '#f1c9b8', '#ffffff', '#e9d2b0'][Math.floor(r() * 5)],
+    }));
+    kit.scatter(fan, kit.std('#ffffff', { rough: 0.5 }), shells);
+    // Pebbles round the foot.
+    const pebbles = domeSpots(883, 16, 0.7, 0.86).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.7 + r() * 0.7, 0.5, 0.6 + r() * 0.6),
+      color: ['#9aa4a8', '#c9bfae', '#7f8a8e', '#d9d2c4'][Math.floor(r() * 4)],
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.04, 7, 5), kit.std('#ffffff', { rough: 0.7 }), pebbles);
+    // The starfish, lying on the slope toward the player.
+    const lie = onDome(0.5, 1.25);
+    const starfish = new THREE.ExtrudeGeometry(starShape(5, 0.13, 0.055), { depth: 0.025, bevelEnabled: false });
+    starfish.rotateX(-Math.PI / 2);
+    kit.scatter(starfish, kit.std('#e37f76', { rough: 0.8 }), [{ position: lie.p.clone().addScaledVector(lie.n, -0.01), up: lie.n, spin: 0.4 }]);
+
+    // On the top: the one tower turned out of the pail, a doorway scooped in it.
+    const top = MOUND_TOP - 0.035;
+    const crown = { flags: { crown: true } };
+    const sand = kit.std(mixed(look.color, '#fff4d6', 0.25).getStyle(), { rough: 1 });
+    kit.mesh(new THREE.CylinderGeometry(0.105, 0.15, 0.2, 18), sand, [-0.02, top + 0.1, -0.03], crown);
+    kit.mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.022, 18), sand, [-0.02, top + 0.2, -0.03], crown);
+    kit.mesh(new THREE.BoxGeometry(0.06, 0.09, 0.02), kit.std('#8a6e44', { rough: 1 }), [-0.02, top + 0.05, 0.115], crown);
+    // The paper windmill: a stick, and four sails turned to face the player.
+    const hub: [number, number, number] = [-0.02, top + 0.52, -0.01];
+    kit.mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.34, 5), kit.std('#fbf5e6', { rough: 0.7 }), [-0.02, top + 0.36, -0.03], crown);
+    const sailColors = ['#e37f76', '#fbf5e6', '#2f8f8a', '#efc45c'];
+    const face = new THREE.Vector3(0, 0.62, 0.78).normalize();
+    for (let i = 0; i < 4; i++) {
+      const sail = new THREE.BufferGeometry();
+      sail.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.15, 0, 0.0, 0.075, 0, -0.085]), 3));
+      sail.computeVertexNormals();
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, face).multiply(new THREE.Quaternion().setFromAxisAngle(UP, (i * Math.PI) / 2 + 0.3));
+      sail.applyQuaternion(q);
+      kit.mesh(sail, kit.std(sailColors[i], { rough: 0.7, side: THREE.DoubleSide }), hub, crown);
+    }
+    kit.mesh(new THREE.SphereGeometry(0.02, 8, 6), kit.std('#efc45c', { rough: 0.5 }), hub, crown);
+    // The spade, stood in the sand beside the tower, and the pail on its side.
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), kit.std('#e37f76', { rough: 0.6 }), [0.2, top + 0.13, 0.04], { rot: [0.15, 0, -0.3], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.075, 0.09, 0.012), kit.std('#e37f76', { rough: 0.6 }), [0.165, top + 0.01, 0.03], { rot: [0.15, 0, -0.3], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.07, 0.02, 0.02), kit.std('#e37f76', { rough: 0.6 }), [0.243, top + 0.275, 0.05], { rot: [0.15, 0, -0.3], flags: { crown: true } });
+    const pail = new THREE.CylinderGeometry(0.085, 0.062, 0.13, 14, 1, true);
+    kit.mesh(pail, kit.std('#efc45c', { rough: 0.5, side: THREE.DoubleSide }), [-0.24, top + 0.035, 0.16], { rot: [Math.PI / 2 - 0.25, 0, 0.9], flags: { crown: true } });
+    kit.mesh(new THREE.TorusGeometry(0.085, 0.008, 5, 12, Math.PI), kit.std('#fbf5e6', { rough: 0.6 }), [-0.285, top + 0.05, 0.215], { rot: [-0.3, 0.9, 0.2], flags: { crown: true } });
   },
 };
 
@@ -2157,6 +2233,7 @@ export const WATER_PITS: readonly PitKind[] = [
   'brook',
   'koiPond',
   'horseTrough',
+  'pierGap',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -3626,6 +3703,68 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     starGeo.rotateX(-Math.PI / 2);
     const stars = ringSpots(952, 5, [0.3, 0.5]).map(({ p, rand }) => ({ position: p.setY(0.012), spin: rand() * 6, color: rand() > 0.5 ? '#f3d98a' : '#f1e6c8' }));
     kit.scatter(starGeo, kit.std('#ffffff', { rough: 0.7, side: THREE.DoubleSide }), stars);
+  },
+  /*
+    The Seaside Fair's pit (Big Top & Boardwalk, 13 Dec 2026): the gap
+    in the boards, with the sea below (real moving water). The deck's
+    boards run up to the hole from both sides and stop short, each
+    broken off at its own length with the raw wood showing at the
+    break; a trimmer is nailed across each end; somebody has put the
+    pier's striped trestle across the far side and hung a lifebelt on a
+    post by it; and a child's sandal has been left at the edge.
+    Nothing over the opening.
+  */
+  pierGap: (kit, look) => {
+    const rand = rng(891);
+    const timber = look.border?.color ?? '#8a7458';
+    const boards: Item[] = [];
+    const breaks: Item[] = [];
+    const nails: Item[] = [];
+    const n = 9;
+    const bw = (MOAT.size + 0.36) / n;
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < n; i++) {
+        const z = -H - 0.18 + (i + 0.5) * bw;
+        const inner = H + 0.02 + rand() * 0.12;
+        const outer = H + 0.46 + rand() * 0.06;
+        const h = 0.04 + rand() * 0.014;
+        boards.push({ position: new THREE.Vector3(s * (inner + outer) / 2, h / 2, z), scale: new THREE.Vector3(outer - inner, h, bw - 0.012), color: mixed('#3b828a', '#2c6870', rand()) });
+        // The break: a sliver of raw wood, skewed, a hair proud of the paint.
+        breaks.push({ position: new THREE.Vector3(s * (inner + 0.022), h / 2 + 0.002, z), spin: (rand() - 0.5) * 0.5, scale: new THREE.Vector3(0.05, h, bw - 0.03), color: mixed('#e2c79a', '#c9a876', rand()) });
+        nails.push({ position: new THREE.Vector3(s * (outer - 0.07), h + 0.002, z), color: '#4a4f58' });
+      }
+    }
+    // A trimmer across each end, bare timber, and a short one beside it.
+    for (const s of [-1, 1]) {
+      boards.push({ position: new THREE.Vector3(0, 0.03, s * (H + 0.1)), scale: new THREE.Vector3(MOAT.size + 0.9, 0.06, 0.17), color: mixed(timber, '#b89a72', 0.4 + rand() * 0.3) });
+      for (const x of [-0.8, 0, 0.8]) nails.push({ position: new THREE.Vector3(x + (rand() - 0.5) * 0.1, 0.062, s * (H + 0.1)), color: '#4a4f58' });
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.85 }), boards);
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 1 }), breaks);
+    kit.scatter(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 6), kit.std('#ffffff', { rough: 0.4, metal: 0.5 }), nails);
+
+    // The trestle across the far side: two pairs of splayed legs and a striped board on them.
+    const tz = -(H + 0.36);
+    const legs: Item[] = [];
+    for (const x of [-0.72, 0.72]) {
+      for (const lean of [-1, 1]) {
+        legs.push({ position: new THREE.Vector3(x, 0.14, tz + lean * 0.07), up: new THREE.Vector3(0, 1, -lean * 0.42).normalize(), scale: new THREE.Vector3(1, 1, 1), color: '#f8f5ec' });
+      }
+    }
+    kit.scatter(new THREE.BoxGeometry(0.05, 0.3, 0.03), kit.std('#ffffff', { rough: 0.7 }), legs);
+    striped(kit, '#fbf5e6', '#e37f76', 0.2, 0.6)(new THREE.BoxGeometry(1.8, 0.11, 0.035, 36, 2, 1), [0, 0.27, tz]);
+
+    // The lifebelt on its post, at the near right corner, leaned back so that it is a ring from above.
+    const px = H + 0.42;
+    const pz = H + 0.4;
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.32, 8), kit.std('#f8f5ec', { rough: 0.7 }), [px, 0.16, pz]);
+    const belt = paintFaces(new THREE.TorusGeometry(0.13, 0.045, 8, 24), (c) => col(Math.floor(((Math.atan2(c.y, c.x) + Math.PI) / (Math.PI * 2)) * 8 + 1e-4) % 2 === 0 ? '#f8f5ec' : '#e37f76'));
+    kit.mesh(belt, kit.std('#ffffff', { painted: true, rough: 0.6 }), [px, 0.27, pz + 0.05], { rot: [-1.05, 0, 0] });
+
+    // The sandal: a pink sole with a strap, left at the near left edge.
+    kit.mesh(new THREE.BoxGeometry(0.075, 0.016, 0.17), kit.std('#f2a6b8', { rough: 0.8 }), [-(H + 0.3), 0.068, H + 0.3], { rot: [0, 0.5, 0] });
+    kit.mesh(new THREE.TorusGeometry(0.036, 0.008, 5, 10, Math.PI), kit.std('#fbf5e6', { rough: 0.7 }), [-(H + 0.3) + 0.02, 0.076, H + 0.3 + 0.035], { rot: [0, 0.5, 0] });
+    void look;
   },
 };
 

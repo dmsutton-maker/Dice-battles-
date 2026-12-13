@@ -56,11 +56,16 @@ export const RIDER_SCALE = 1.3;
 /** One trip across and back, in seconds. */
 export const RIDE_SECONDS = 36;
 
-/** The pools of spotlight on the tent floor: where each one's middle roams (x, z) and how big it is. Never on the tray. */
-export const SPOTS: readonly { x: number; z: number; ax: number; az: number; rate: number; phase: number; r: number }[] = [
-  { x: -3.75, z: -1.2, ax: 0.18, az: 3.0, rate: 0.19, phase: 0.4, r: 0.85 },
-  { x: 3.75, z: -0.6, ax: 0.18, az: 3.2, rate: 0.16, phase: 2.6, r: 0.85 },
-  { x: 0, z: -8.2, ax: 3.1, az: 0.3, rate: 0.14, phase: 1.3, r: 0.95 },
+/**
+ * The follow-spots: one pool of light on the carpet under each act, as
+ * big across as this (its radius). They go where their acts go
+ * (circusLife.tsx, spotAt), so never onto the ring.
+ */
+export const SPOTS: readonly { act: 'acrobat' | 'juggler' | 'ringmaster' | 'walker'; r: number }[] = [
+  { act: 'acrobat', r: 0.62 },
+  { act: 'juggler', r: 0.66 },
+  { act: 'ringmaster', r: 0.62 },
+  { act: 'walker', r: 0.45 },
 ];
 
 /** The points the life reaches, for the test that holds them inside both phone frames: x, z and the height. */

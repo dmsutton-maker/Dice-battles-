@@ -126,6 +126,7 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   dragonpeak: 'A sleepy dragon guards its gold.',
   kitehill: 'Kites swooping over a windy hill.',
   bigtop: 'Acrobats and clowns under the big top.',
+  seasidefair: 'A Ferris wheel and a carousel on a pier.',
 };
 
 export function dieBlurb(id: string): string {

@@ -419,14 +419,16 @@ export function RingKerb() {
   }, []);
   const matA = useRef<THREE.MeshBasicMaterial>(null);
   const matB = useRef<THREE.MeshBasicMaterial>(null);
-  const tick = useMemo(
-    () => (t: number) => {
+  const tick = useMemo(() => {
+    // The two colours are made once: a tick allocates nothing.
+    const lit = new THREE.Color(BULB_LIT);
+    const dim = new THREE.Color(BULB_DIM);
+    return (t: number) => {
       const first = Math.floor(t * 0.9) % 2 === 0;
-      matA.current?.color.set(first ? BULB_LIT : BULB_DIM);
-      matB.current?.color.set(first ? BULB_DIM : BULB_LIT);
-    },
-    [],
-  );
+      matA.current?.color.copy(first ? lit : dim);
+      matB.current?.color.copy(first ? dim : lit);
+    };
+  }, []);
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (

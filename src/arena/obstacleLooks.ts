@@ -61,6 +61,8 @@ export type MoundKind =
   | 'molehill'
   // Big Top & Boardwalk (13 Dec 2026): the Big Top's cannon, the human-cannonball cannon on its striped carriage, its barrel pointing up out of the top.
   | 'circusCannon'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's sandcastle, a heap of sand tipped out of a pail and patted round, shells pressed into it, a paper windmill stuck in the top.
+  | 'pailCastle'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -96,6 +98,8 @@ export type PitKind =
   | 'rabbitHole'
   // Big Top & Boardwalk (13 Dec 2026): the Big Top's trap door in the ring, its two leaves hanging open, a crash mat and confetti down below.
   | 'trapDoor'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's gap in the boards, broken planks round a hole in the pier with the sea below, a striped trestle put across the end of it.
+  | 'pierGap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
