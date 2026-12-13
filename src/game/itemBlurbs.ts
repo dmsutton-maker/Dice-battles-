@@ -83,6 +83,7 @@ export const DIE_BLURBS: Record<string, string> = {
   lotus: 'Lotus petals that bloom where it lands.',
   knight: 'Shining armor with a golden crest.',
   dragon: 'Shimmering scales and a puff of smoke.',
+  kite: 'Kite panels with fluttering ribbons.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',

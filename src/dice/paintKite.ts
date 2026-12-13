@@ -140,11 +140,11 @@ function stick(P: readonly number[]): [number, number] {
 }
 
 /** A kite: half its width, and how far from where its sticks cross to its nose and to its foot. Texels. */
-const KITE_WIDE = 8.6;
-const KITE_UP = 11;
-const KITE_DOWN = 17;
+const KITE_WIDE = 9.4;
+const KITE_UP = 11.5;
+const KITE_DOWN = 17.5;
 /** How far along its edge from the corner a kite's sticks cross. */
-const KITE_IN = 9.6;
+const KITE_IN = 10.2;
 /** Half the width of a tail's ribbon, with its dark edges. */
 const TAIL_HALF = 2.1;
 /** A tail runs round the color on the side its kite's foot is on, at this distance from that side's middle. */
@@ -346,7 +346,7 @@ function tailOver(px: Rgb, along: number, across: number, kind: number): Rgb {
 }
 
 /** How strongly the panels of the cloth are washed with their color: the kites on it are full strength. */
-const WASH = 0.3;
+const WASH = 0.38;
 
 /** A bow painted over `px`: its dark edge, its two wings (one toward the sun), a crease down each, and the knot. */
 function bowOver(px: Rgb, deep: number, along: number, across: number, cloth: Rgb): Rgb {

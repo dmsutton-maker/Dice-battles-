@@ -2560,6 +2560,8 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   let c = mix(p.a, p.b, smoothstep(0.1, 0.9, hash(VORO.cq * 5 + 9, VORO.cr * 2 + 4)));
   // Slate is a blue-grey stone: cooler than the plan's two tones alone, which the low sun turns brown.
   c = mix(c, [74, 82, 104], 0.3);
+  // No two plates quite the same depth of grey.
+  c = shade(c, 0.93 + hash(VORO.cq * 13 + 2, VORO.cr * 11 + 6) * 0.16);
   if (id > 0.8) c = mix(c, [70, 84, 112], 0.4);
   else if (id < 0.16) c = mix(c, [104, 92, 108], 0.35);
 
@@ -2746,7 +2748,7 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
       const fy = (gy + 0.3 + hash(kx + 53, ky + 29) * 0.4) * 8;
       const r = Math.hypot(x - fx, y - fy);
       const fleck = smoothstep(2.1, 0.7, r);
-      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [232, 238, 218] : [226, 208, 110], fleck * 0.75);
+      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [226, 236, 208] : [220, 206, 112], fleck * 0.42);
       h += fleck * 0.04;
     }
     SIDE.h = h;

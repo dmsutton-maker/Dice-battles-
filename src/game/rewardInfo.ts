@@ -88,6 +88,8 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Armored dice that flash as they roll, and strike a gold spark where they land.'
                       : effect === 'dragon'
                         ? 'Dragon scales that shimmer, with a puff of smoke where they land.'
+                      : effect === 'kite'
+                        ? 'Kite dice that trail fluttering ribbons as they roll.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

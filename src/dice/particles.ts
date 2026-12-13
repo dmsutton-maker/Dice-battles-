@@ -62,6 +62,8 @@ export const Kind = {
   // underside and the pale crown that rides on it.
   DragonSmoke: 45,
   DragonPuff: 46,
+  // Wind & Wings (13 Dec 2026): the Kite dice's puff of blown dust, where a gust ruffles the floor.
+  Gust: 50,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -460,6 +462,11 @@ export class ParticlePool {
         r = lerp(0.83, 0.68, t); g = lerp(0.82, 0.67, t); b = lerp(0.8, 0.66, t);
         a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.2) * 0.78;
         glow = 0.03;
+      } else if (k === Kind.Gust) {
+        // Dust on a gust of air: a middle grey-blue that covers, so it shows on a pale floor and on a dark one.
+        r = 0.6; g = 0.66; b = 0.74;
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.3) * 0.5;
+        glow = 0;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

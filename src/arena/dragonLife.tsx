@@ -4,7 +4,7 @@ import { useSceneryTick } from './sceneryClock';
 import { cachedTexture } from './textureCache';
 import { ARENA_THEMES } from './themeData';
 import { ball, box, coin, cyl, fuse, GoldMaterial, goldMound, Part, useFused, V3 } from './dragonpeakBoard';
-import { BIRDS, BREATH, eyeOpen, HEAD, HOARD, jit, SMOKE, SPINE, TAIL, TAIL_SWISH } from './dragonPlace';
+import { BIRDS, BREATH, EAR, eyeOpen, HEAD, HOARD, jit, SMOKE, SPINE, TAIL, TAIL_SWISH } from './dragonPlace';
 
 /*
   The life of Dragon's Peak (Shield & Scale, built 13 Dec 2026): a big
@@ -514,7 +514,7 @@ function Dragon() {
         const u = (t * 0.13 + i * 0.37) % 1;
         const flick = u < 0.08 ? Math.sin((u / 0.08) * Math.PI) : 0;
         // Laid well back along the head: the one on the board's side must not reach out over the tray, flick and all.
-        e.rotation.set(0, (i === 0 ? Math.PI : 0) + (i === 0 ? -1 : 1) * (1.3 - flick * 0.3), (i === 0 ? -1 : 1) * 0.25, 'YXZ');
+        e.rotation.set(0, (i === 0 ? Math.PI : 0) + (i === 0 ? -1 : 1) * (EAR.back - flick * EAR.flick), (i === 0 ? -1 : 1) * 0.25, 'YXZ');
       }
       // The tail: a slow swish that runs down it to the tip.
       const tg = tail.current;
@@ -604,7 +604,7 @@ function Dragon() {
               ears.current[i] = m;
             }}
             geometry={earGeo}
-            position={[sx * 0.37, 0.36, -0.06]}
+            position={[sx * EAR.root, 0.4, -0.06]}
           >
             {skin}
           </mesh>

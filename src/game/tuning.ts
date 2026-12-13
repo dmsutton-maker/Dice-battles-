@@ -876,6 +876,60 @@ export const TUNING = {
     sinkPuffs: 7,
   },
   /**
+   * The Kite dice (diceKite.ts), the level 12 Gold die of the season
+   * "Wind & Wings", 13 Dec 2026: three ribbon tails that stream out
+   * behind a die as it rolls and flutter, a gust of air on the floor
+   * where it lands, and the ribbons let go with a flick where it comes
+   * to rest. Looks only.
+   */
+  kite: {
+    /** The pool of blown dust, for both dice: a gust uses fourteen puffs. */
+    particles: 72,
+    /** Ribbons to a die. */
+    ribbons: 3,
+    /** Points along one ribbon: the more, the smoother it bends. */
+    ribbonJoints: 12,
+    /** How long a ribbon is once it is drawn out, in world units (a die is 0.9 across). */
+    ribbonLength: 1.25,
+    /** How wide a ribbon is. */
+    ribbonWidth: 0.15,
+    /** How far behind the middle of the die the ribbons are tied, in die halves. */
+    ribbonBehind: 1.12,
+    /** How far apart the three are tied, in die halves. */
+    ribbonSpread: 0.42,
+    /** How fast a towed ribbon sinks, in world units a second. */
+    ribbonSag: 0.5,
+    /** How fast the free end of a towed ribbon is blown back the way its die came, in world units a second. */
+    ribbonWind: 1.5,
+    /** How fast it drops once its die is down on the floor, so it trails along the floor behind it. */
+    ribbonDrop: 2.2,
+    /** How far the free end of a ribbon swings each way as it flutters. */
+    flutter: 0.11,
+    /** How fast it flutters, in radians a second. */
+    flutterRate: 19,
+    /** Seconds from a die coming to rest to its ribbons being gone. */
+    settleSeconds: 0.8,
+    /** How fast a ribbon that has been let go falls, in world units a second. */
+    settleFall: 2.6,
+    /** The flick as they are let go: how far it throws the ribbon aside, and how long it takes to run down it. */
+    flick: 0.13,
+    flickSeconds: 0.3,
+    /** Seconds the ribbons lie where a die went under. */
+    floatSeconds: 1.0,
+    /** How far out from the die the gust spreads, in world units. */
+    gustReach: 1.55,
+    /** Seconds a gust lasts. */
+    gustSeconds: 0.6,
+    /** How far round a gust turns as it spreads, in radians. */
+    gustSpin: 1.3,
+    /** Seconds between the gust's two rings. */
+    gustBeat: 0.07,
+    /** Puffs of dust a gust blows out. */
+    gustDust: 14,
+    /** Seconds dust over the top of a die that has stopped is given to go. */
+    dustClear: 0.07,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

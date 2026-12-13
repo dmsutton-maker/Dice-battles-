@@ -1378,8 +1378,8 @@ suite('arenas · the floor is not cut in half', () => {
       // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
       // with horseshoe prints, a shield in a ring at the middle.
       listsFence: [1108701630, 4037314978],
-      // Dragon's Peak (Shield & Scale), pinned 13 Dec 2026 after it was looked at in the arena preview: plates of dark cleft slate in two or three layers, fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with scree, grass and edelweiss outside.
-      hoardRock: [3432108093, 451962333],
+      // Dragon's Peak (Shield & Scale), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview: plates of dark cleft slate, each one clean face and half of them cleft once along a straight line (the layers in patches read as blotches), fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with grass and edelweiss outside (the painted scree came out as smudges and is real stones now).
+      hoardRock: [3640549088, 1810232520],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

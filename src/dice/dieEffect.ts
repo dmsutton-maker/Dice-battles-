@@ -15,6 +15,7 @@ import { DiceRaindrop } from './diceRaindrop';
 import { DiceLotus } from './diceLotus';
 import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
+import { DiceKite } from './diceKite';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -111,5 +112,7 @@ export function createDieEffect(
   // Shield & Scale (13 Dec 2026): a spark of gold where it lands, and the light on its steel.
   if (id === 'knight') return new DiceKnight(dice);
   if (id === 'dragon') return new DiceDragon(dice);
+  // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
+  if (id === 'kite') return new DiceKite(dice, moat);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

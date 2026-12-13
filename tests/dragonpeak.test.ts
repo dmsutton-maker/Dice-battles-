@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { assert, assertEqual, note, suite, test } from './harness';
 import { ARENAS } from '../src/arena/arenas';
-import { BIRDS, EYE, eyeOpen, HEAD, HOARD, LIFE_REACH, SPINE, TAIL, TAIL_SWISH, TAIL_X } from '../src/arena/dragonPlace';
+import { BIRDS, EYE, EAR_REACH, eyeOpen, HEAD, HEAD_HALF, HOARD, LIFE_REACH, SMOKE, SPINE, TAIL, TAIL_SWISH, TAIL_X } from '../src/arena/dragonPlace';
 import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { isWaterPit } from '../src/arena/hazardShapes';
 import { PIT_MODES } from '../src/arena/pitShader';
@@ -122,8 +122,8 @@ suite(`${WHAT.name} · the dragon`, () => {
     return best;
   };
 
-  test('it lies round the far end: head down the left strip, back behind the jail, tail down the right', () => {
-    assert(HEAD.x < -OUT_X && HEAD.z > -OUT_Z && HEAD.z < 0, 'the head is not in the far half of the left strip');
+  test('it lies round the far end: head at the left wall, back behind the jail, tail down the right', () => {
+    assert(HEAD.x < 0 && HEAD.z > -OUT_Z && HEAD.z < 0, 'the head is not along the far half of the left wall');
     const tip = TAIL[TAIL.length - 1];
     assert(tip[0] > OUT_X && tip[1] > -OUT_Z && tip[1] < 0, 'the tail does not end in the far half of the right strip');
     const behind = SPINE.filter(([x]) => Math.abs(x) < 2.4);
@@ -144,8 +144,39 @@ suite(`${WHAT.name} · the dragon`, () => {
     for (const [x, , r] of TAIL) assert(x - r >= OUT_X, `the tail at x ${x} is ${r} thick and lies on the wall`);
     assert(TAIL_X.min > OUT_X, `the swishing tail comes to x ${TAIL_X.min.toFixed(2)}, on to the wall at ${OUT_X}`);
     assert(Math.abs(HOARD.x) - HOARD.r >= OUT_X, 'its heap of gold lies on the wall');
-    // The head is 0.41 wide either side of its middle before it is scaled.
-    assert(Math.abs(HEAD.x) - 0.41 * HEAD.scale >= OUT_X + 0.1, 'its head lies on the wall');
+  });
+
+  test('its chin rests on top of the left wall, and nothing of its head is over the tray', () => {
+    /*
+      Reviewed 13 Dec 2026. On the ground in the strip the head could be
+      no wider than the strip and was 45 pixels across on a phone; on the
+      wall it is nearer the camera and half as big again. It may cover
+      the wall. It may not reach past the wall's inside face.
+    */
+    const inside = TUNING.tray.innerWidth / 2;
+    assert(HEAD.y >= TUNING.tray.wallHeight, 'the head is below the top of the wall, and would be in it');
+    assert(HEAD.y <= TUNING.tray.wallHeight + 0.2, 'the head floats above the wall');
+    assert(HEAD.x + HEAD_HALF <= -inside - 0.02, `the head reaches x ${(HEAD.x + HEAD_HALF).toFixed(2)}, over the tray, whose wall is at ${-inside}`);
+    assert(HEAD.x - HEAD_HALF < -OUT_X, 'the head is narrower than the wall it lies on: it can be bigger');
+    assert(HEAD.scale >= 1.5, 'the head is no bigger than it was on the ground');
+    // The snout points along the wall, not across it: turned, its end would be over the tray.
+    assert(Math.abs(HEAD.yaw) <= 0.06, 'the head is turned across the wall');
+    // The ear on the board's side is laid back, flick and all.
+    assert(HEAD.x + EAR_REACH <= -inside - 0.02, `the ear on the board's side reaches x ${(HEAD.x + EAR_REACH).toFixed(2)}`);
+    // The neck comes up to it: its first ring is off the ground and under the skull.
+    assert(SPINE[0][4] > 0.8 && SPINE[0][4] + SPINE[0][2] * 2 > HEAD.y, 'the neck does not come up to the head');
+    assert(SPINE[SPINE.length - 1][4] === 0 && SPINE[4][4] === 0, 'the body is off the ground');
+  });
+
+  test('the smoke rings are a trail, not a bullseye', () => {
+    // Rings leave a third of a life apart. Two neighbours must not overlap, whichever two.
+    const size = (u: number) => SMOKE.from + (SMOKE.to - SMOKE.from) * (1 - (1 - u) * (1 - u));
+    for (let k = 0; k < 20; k++) {
+      const u = (k / 20) * (1 - 1 / SMOKE.rings);
+      const v = u + 1 / SMOKE.rings;
+      const apart = SMOKE.drift / SMOKE.rings;
+      assert(apart > size(u) + size(v), `two rings ${apart.toFixed(2)} apart are ${size(u).toFixed(2)} and ${size(v).toFixed(2)} across: they overlap`);
+    }
   });
 
   test('nothing that stands round the tray stands in the dragon', () => {
@@ -237,10 +268,17 @@ suite(`${WHAT.name} · the life`, () => {
         worst = Math.max(worst, Math.abs(ndc.x), Math.abs(ndc.y));
       }
       // The middle of its face, which is the thing a player has to be able to see.
-      const face = new THREE.Vector3(HEAD.x, 0.6, HEAD.z + 0.4 * HEAD.scale).project(camera);
+      const face = new THREE.Vector3(HEAD.x, HEAD.y + 0.4 * HEAD.scale, HEAD.z + 0.4 * HEAD.scale).project(camera);
       assert(Math.abs(face.x) < 0.94, `${label}: the dragon's face is at ${(Math.abs(face.x) * 100).toFixed(0)}% of the way to the frame's edge`);
       note(`${WHAT.name}, ${label}: the life reaches ${(worst * 100).toFixed(0)}% of the way to the frame's edge`);
-      assert(worst <= 1, `${label}: the life leaves the frame`);
+      // Not ON the edge either: a bird has wings and a ring has a thickness, and neither is counted here.
+      assert(worst <= 0.97, `${label}: the life reaches ${(worst * 100).toFixed(1)}% of the way to the frame's edge`);
+      // The sides of the dragon, at the height of its back: inside the frame with a little to spare, not on its edge.
+      let side = 0;
+      for (const [x, z, hh, w, lift] of SPINE) side = Math.max(side, Math.abs(new THREE.Vector3(x + Math.sign(x) * w, lift + hh, z).project(camera).x));
+      for (const [x, z, r] of TAIL) side = Math.max(side, Math.abs(new THREE.Vector3(x + r, r, z).project(camera).x));
+      note(`${WHAT.name}, ${label}: the dragon's sides reach ${(side * 100).toFixed(0)}% of the way to the frame's edge`);
+      assert(side <= 0.985, `${label}: the dragon's side is at ${(side * 100).toFixed(1)}% of the way to the frame's edge`);
     }
   });
 });

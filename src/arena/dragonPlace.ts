@@ -47,7 +47,17 @@ export const HOARD = { x: -3.46, z: -0.72, r: 0.62, h: 0.27 } as const;
  * it is scaled the head is 0.41 wide either side of its middle and its
  * snout ends 0.94 in front.
  */
-export const HEAD = { x: -3.0, z: -2.8, y: WALL_TOP + 0.05, yaw: 0.03, scale: 1.58 } as const;
+export const HEAD = { x: -2.97, z: -2.8, y: WALL_TOP + 0.05, yaw: 0.03, scale: 1.52 } as const;
+/**
+ * The ears, in the head's own measure: how far out from the middle each
+ * is rooted, how long it is, how far back along the head it is laid
+ * (radians from straight out sideways) and how far a flick brings it
+ * forward again. Laid well back, so the one on the board's side never
+ * reaches out over the tray and the other never leaves the frame.
+ */
+export const EAR = { root: 0.31, long: 0.29, back: 1.45, flick: 0.25 } as const;
+/** How far out from the head's middle an ear ever reaches, in world units. */
+export const EAR_REACH = (EAR.root + EAR.long * Math.cos(EAR.back - EAR.flick)) * HEAD.scale;
 /** Half the width of the head as it lies. */
 export const HEAD_HALF = 0.41 * HEAD.scale;
 
@@ -126,7 +136,7 @@ export function eyeOpen(t: number): number {
  * so they are a trail of separate puffs: when they rose on the spot,
  * each inside the last, they made a bullseye.
  */
-export const SMOKE = { rings: 3, rise: 0.7, from: 0.1, to: 0.24, drift: 1.65 } as const;
+export const SMOKE = { rings: 3, rise: 0.7, from: 0.12, to: 0.27, drift: 1.7 } as const;
 
 /* ── the birds ────────────────────────────────────────────────────── */
 
@@ -138,7 +148,8 @@ export const SMOKE = { rings: 3, rise: 0.7, from: 0.1, to: 0.24, drift: 1.65 } a
 export const BIRDS: readonly (readonly [number, number, number, number, number, number, number])[] = [
   [3.46, -5.2, 0.32, 0.5, 1.7, 11, 0],
   [3.42, -5.3, 0.26, 0.62, 1.95, 14, 2.4],
-  [-3.34, 1.3, 0.2, 1.0, 1.6, 16, 1.1],
+  // (This one's round first reached 99.8% of the way to an iPhone 15's edge, wings not counted.)
+  [-3.2, 1.2, 0.16, 0.8, 1.5, 16, 1.1],
 ];
 
 /**
@@ -151,7 +162,7 @@ export const LIFE_REACH: readonly (readonly [number, number, number])[] = [
   [TAIL_X.max, 0.15, TAIL[TAIL.length - 1][1]],
   [TAIL[2][0] + TAIL[2][2], 0.4, TAIL[2][1]],
   [HEAD.x - HEAD_HALF, HEAD.y + 0.3 * HEAD.scale, HEAD.z + 0.06 * HEAD.scale],
-  [HEAD.x - 0.5 * HEAD.scale, HEAD.y + 0.4 * HEAD.scale, HEAD.z - 0.1 * HEAD.scale],
+  [HEAD.x - EAR_REACH, HEAD.y + 0.42 * HEAD.scale, HEAD.z - 0.1 * HEAD.scale],
   // The last smoke ring, as high and as far along as it gets.
   [HEAD.x - SMOKE.to, HEAD.y + 0.52 * HEAD.scale + SMOKE.rise, HEAD.z + 0.86 * HEAD.scale + 0.3 + SMOKE.drift],
   ...BIRDS.flatMap((b) => [
