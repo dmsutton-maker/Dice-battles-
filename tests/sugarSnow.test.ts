@@ -279,15 +279,34 @@ suite('sugar & snow · the Gingerbread dice shed crumbs', () => {
 
 suite('sugar & snow · the Snow Globe dice swirl with snow', () => {
   test('snow swirls round a rolling die and none round one at rest from a standing start', () => {
+    /*
+      The flakes are thrown with Math.random, and over 2,000 runs this
+      second of rolling leaves 20 to 30 of them alive, 25 most often. So
+      the bar below (more than 20) failed about one run in 700, by luck
+      alone (seen on 13 Dec 2026). The count is taken with a fixed run of
+      random numbers now: the bar is the same and the answer no longer
+      depends on the day.
+    */
+    const realRandom = Math.random;
+    let seed = 20261213;
+    Math.random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const fx = new DiceSnowGlobe(1);
     const d = die(-2, 0, true);
-    fx.thrown();
-    for (let t = 0; t < 1; t += FRAME) {
-      d.x += 2 * FRAME;
-      d.vx = 2;
-      fx.update(FRAME, t, [d], 1000);
+    let flakes: [number, number, number][];
+    try {
+      fx.thrown();
+      for (let t = 0; t < 1; t += FRAME) {
+        d.x += 2 * FRAME;
+        d.vx = 2;
+        fx.update(FRAME, t, [d], 1000);
+      }
+      flakes = live(fx.pool, Kind.Flake);
+    } finally {
+      Math.random = realRandom;
     }
-    const flakes = live(fx.pool, Kind.Flake);
     assert(flakes.length > 20, `only ${flakes.length} flakes round a rolling Snow Globe die`);
     // Every flake is near the die, where the globe's snow would be.
     // Near the die, or trailing a little behind it the way shaken snow lags.
