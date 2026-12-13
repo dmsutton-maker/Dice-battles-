@@ -49,6 +49,8 @@ export const Kind = {
   Storm: 30,
   StormLit: 31,
   Crackle: 32,
+  // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
+  WingDust: 55,
   // Rumble & Rain (11 Dec 2026): the Raindrop dice's drop of rain water,
   // and the glint that sits on it.
   Rain: 35,
@@ -60,6 +62,8 @@ export const Kind = {
   // underside and the pale crown that rides on it.
   DragonSmoke: 45,
   DragonPuff: 46,
+  // Wind & Wings (13 Dec 2026): the Kite dice's puff of blown dust, where a gust ruffles the floor.
+  Gust: 50,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -222,7 +226,7 @@ export class ParticlePool {
    * it by up to `fore` for each unit of height, and to either side by
    * up to `aside`; with both at 0 it is the column straight above.
    * Each particle found is given `within` seconds more at most. For a
-   * die at rest, whose top face is the roll (diceRaindrop.ts).
+   * die at rest, whose top face is the roll (diceButterfly.ts).
    */
   clearOver(x: number, y: number, z: number, radius: number, fore = 0, aside = 0, within = 0.07): void {
     for (let i = 0; i < this.capacity; i++) {
@@ -408,6 +412,17 @@ export class ParticlePool {
         r = lerp(0.3, 0.8, hot); g = lerp(0.52, 0.9, hot); b = 1;
         a = Math.pow(1 - t, 0.6);
         glow = 0.3;
+      } else if (k === Kind.WingDust) {
+        // Wing dust: a grain of rose or of aqua, one or the other by the
+        // grain, twinkling as it turns. Mostly covering, so it shows on
+        // a pale floor as well as a dark one.
+        if (this.seed[i] % 2 < 1) {
+          r = 1; g = 0.36; b = 0.66;
+        } else {
+          r = 0.15; g = 0.72; b = 0.82;
+        }
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 0.8) * (0.7 + 0.3 * Math.sin(time * 15 + this.seed[i] * 7));
+        glow = 0.3;
       } else if (k === Kind.Rain) {
         // A drop of rain water off the Raindrop dice: a clear blue, deeper
         // than the sky-blue floor it falls on and well off the Blue face,
@@ -447,6 +462,11 @@ export class ParticlePool {
         r = lerp(0.83, 0.68, t); g = lerp(0.82, 0.67, t); b = lerp(0.8, 0.66, t);
         a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.2) * 0.78;
         glow = 0.03;
+      } else if (k === Kind.Gust) {
+        // Dust on a gust of air: a middle grey-blue that covers, so it shows on a pale floor and on a dark one.
+        r = 0.6; g = 0.66; b = 0.74;
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.3) * 0.5;
+        glow = 0;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

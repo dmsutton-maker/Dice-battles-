@@ -45,7 +45,8 @@ import { SEASON_1_PASS } from '../src/game/products';
   Season 2 is Fire & Ice, January 2027; and Sun & Moon is Season 7, in
   June 2027, with four seasons to be built between. The first of those,
   Rumble & Rain, was built on 11 Dec 2026 and is Season 3, February 2027;
-  the second, Shield & Scale, on 13 Dec 2026, and is Season 4, March 2027.
+  the second, Shield & Scale, on 13 Dec 2026, and is Season 4, March 2027;
+  the third, Wind & Wings, on 13 Dec 2026, and is Season 5, April 2027.
 */
 const at = (iso: string) => Date.parse(iso);
 const OCT = at('2026-10-15T12:00:00Z');
@@ -55,6 +56,7 @@ const JAN = at('2027-01-15T12:00:00Z');
 const FEB = at('2027-02-15T12:00:00Z');
 const MAR = at('2027-03-15T12:00:00Z');
 const APR = at('2027-04-15T12:00:00Z');
+const MAY = at('2027-05-15T12:00:00Z');
 
 suite('season pass · one season a month, New York time', () => {
   test('the seasons run on from October 2026, in order, never overlapping', () => {
@@ -86,6 +88,9 @@ suite('season pass · one season a month, New York time', () => {
     const shieldScale = SEASONS.find((s) => s.name === 'Shield & Scale')!;
     assertEqual(`${shieldScale.number} ${shieldScale.month}`, '4 2027-03', 'Shield & Scale is Season 4, March 2027');
     assertEqual(seasonEndMonth(shieldScale), '2027-04', 'Shield & Scale runs one month');
+    const windWings = SEASONS.find((s) => s.name === 'Wind & Wings')!;
+    assertEqual(`${windWings.number} ${windWings.month}`, '5 2027-04', 'Wind & Wings is Season 5, April 2027');
+    assertEqual(seasonEndMonth(windWings), '2027-05', 'Wind & Wings runs one month');
     const sunMoon = SEASONS.find((s) => s.name === 'Sun & Moon')!;
     assertEqual(sunMoon.month, '2027-06', 'Sun & Moon is June 2027');
     assertEqual(sunMoon.number, 7, 'Sun & Moon is Season 7 (since the swap of 8 Nov 2026)');
@@ -153,6 +158,11 @@ suite('season pass · one season a month, New York time', () => {
     assertEqual(seasonEndsAt(MAR), at('2027-04-01T04:00:00Z'), 'Season 4 ends on 1 April, in summer time');
     assertEqual(seasonAt(at('2027-04-01T03:59:59Z')).number, 4, 'the last second of March');
     assertEqual(seasonAt(at('2027-04-01T04:00:00Z')).number, 5, 'the first of April');
+    assertEqual(seasonAt(APR).name, 'Wind & Wings', 'April');
+    // April and May are both summer time in New York: 04:00 UTC.
+    assertEqual(seasonEndsAt(APR), at('2027-05-01T04:00:00Z'), 'Season 5 ends on 1 May');
+    assertEqual(seasonAt(at('2027-05-01T03:59:59Z')).number, 5, 'the last second of April');
+    assertEqual(seasonAt(at('2027-05-01T04:00:00Z')).number, 6, 'the first of May');
     assertEqual(seasonEndsAt(OCT), at('2027-01-01T05:00:00Z'), 'Season 1 ends on 1 January');
     assertEqual(seasonEndsAt(NOV), at('2027-01-01T05:00:00Z'), 'still 1 January from November');
     assertEqual(seasonEndsAt(DEC), at('2027-01-01T05:00:00Z'), 'still 1 January from December');
@@ -202,6 +212,14 @@ suite('season pass · one season a month, New York time', () => {
       assertEqual(apr.name, 'Season 5', 'a stand-in has a plain name');
       assertEqual(apr.items, SEASONS.find((x) => x.name === 'Shield & Scale')!.items, "Shield & Scale's items stand in");
     }
+    // May, the first month after Wind & Wings with nothing built:
+    // April's items stand in, as "Season 6".
+    if (!SEASONS.some((x) => x.month === '2027-05')) {
+      const may = seasonAt(MAY);
+      assertEqual(may.number, 6, 'May with nothing built is "Season 6"');
+      assertEqual(may.name, 'Season 6', 'a stand-in has a plain name');
+      assertEqual(may.items, SEASONS.find((x) => x.name === 'Wind & Wings')!.items, "Wind & Wings' items stand in");
+    }
     // And before the first season, the first.
     assertEqual(seasonAt(at('2026-09-01T00:00:00Z')).id, 'season-1', 'before the start');
   });
@@ -224,6 +242,9 @@ suite('season pass · one season a month, New York time', () => {
     const march = addXp(february.state, 70, MAR);
     assertEqual(march.state.season, 'season-4', 'March');
     assertEqual(march.state.xp, 70, "Season 3's experience carried into Season 4");
+    const april = addXp(march.state, 90, APR);
+    assertEqual(april.state.season, 'season-5', 'April');
+    assertEqual(april.state.xp, 90, "Season 4's experience carried into Season 5");
     assertEqual(claimGold(october, JAN).state.season, 'season-2', 'Gold claimed against the old season');
   });
 
@@ -283,6 +304,9 @@ suite('season pass · an item knows which season it was on', () => {
     assertEqual(passTag('dice', 'knight', FEB), 'Season 4 pass', 'Shield & Scale, waiting for March');
     assertEqual(passTag('dice', 'knight', MAR), 'Gold Pass level 12', 'Shield & Scale in March');
     assertEqual(passTag('dice', 'dragon', MAR), 'Pass level 20', "Shield & Scale's free row");
+    assertEqual(passTag('dice', 'kite', MAR), 'Season 5 pass', 'Wind & Wings, waiting for April');
+    assertEqual(passTag('dice', 'kite', APR), 'Gold Pass level 12', 'Wind & Wings in April');
+    assertEqual(passTag('dice', 'butterfly', APR), 'Pass level 20', "Wind & Wings' free row");
     assertEqual(passTag('dice', 'sun', OCT), 'Season 7 pass', 'a season still to come');
     assertEqual(passTag('dice', 'ivory', OCT), null, 'a die that was never on a pass');
   });

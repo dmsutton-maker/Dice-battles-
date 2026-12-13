@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'raindrop' | 'knight' | 'dragon';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'raindrop' | 'knight' | 'dragon' | 'kite';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -487,6 +487,26 @@ export const DICE_SKINS: DiceSkin[] = [
     effect: 'thunder',
   },
   /*
+    THE BUTTERFLY DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    Eight butterflies resting on a dusky wing, one on every corner, four
+    rose and four aqua, each with its wings spread over the two edges
+    that meet there (paintButterfly.ts, butterflyWing.ts). Wing dust
+    comes off it as it rolls, and where it lands two butterflies lift
+    off, flutter up and away, and fade (diceButterfly.ts).
+
+    Dusky plum, 69 ΔLab from the nearest face (Purple, which is far
+    paler). The butterflies are rose and aqua, the two hues no face has.
+  */
+  {
+    id: 'butterfly',
+    name: 'Butterfly',
+    body: '#3a2a4a',
+    pattern: 'butterfly',
+    pass: true,
+    effect: 'butterfly',
+  },
+  /*
     THE RAINDROP DICE (built 11 Dec 2026): the free-row die at level 20
     of the season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md).
     Rain on a window: a pane of rain-grey blue glass with beads of water
@@ -553,7 +573,30 @@ export const DICE_SKINS: DiceSkin[] = [
     pass: true,
     effect: 'knight',
   },
+  /*
+    THE KITE DICE (built 13 Dec 2026): the Gold die at level 12 of the
+    season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    A breezy blue sky with white clouds, and two diamond kites flying
+    whole on every side, in teal, coral and kite-paper white, each with
+    a ribbon tail and two bows going round the color beside it
+    (paintKite.ts). Three ribbon tails stream out behind it as it
+    rolls, and where it lands a gust ruffles the floor and the ribbons
+    settle with a flick (diceKite.ts).
 
+    The plan's shell was kite-paper white (#f2eee4) with pastel panels.
+    Built that way it read as a pale patchwork at the size of a die on
+    a phone, so the review of 13 Dec 2026 put the kites in a sky. Sky
+    blue, 67 ΔLab from the nearest face (Purple) and far paler than the
+    Blue face. Coral is 33 from Red, the closest any color comes.
+  */
+  {
+    id: 'kite',
+    name: 'Kite',
+    body: '#74b4e2',
+    pattern: 'kite',
+    pass: true,
+    effect: 'kite',
+  },
   /*
     WON, NEVER BOUGHT.
 

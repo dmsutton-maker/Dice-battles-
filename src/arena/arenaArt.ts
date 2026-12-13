@@ -72,7 +72,9 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   gingerbread: require('../../assets/arenas/gingerbread.png'),
   twinklemarket: require('../../assets/arenas/twinklemarket.png'),
   lighthouse: require('../../assets/arenas/lighthouse.png'),
+  butterflyhouse: require('../../assets/arenas/butterflyhouse.png'),
   rainforest: require('../../assets/arenas/rainforest.png'),
   joust: require('../../assets/arenas/joust.png'),
   dragonpeak: require('../../assets/arenas/dragonpeak.png'),
+  kitehill: require('../../assets/arenas/kitehill.png'),
 };

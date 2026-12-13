@@ -36,9 +36,11 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'suntemple', 'moongarden',
        'gingerbread', 'twinklemarket',
        'lighthouse',
+       'butterflyhouse',
        'rainforest',
        'joust',
        'dragonpeak',
+       'kitehill',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -713,6 +715,94 @@ def g_lighthouse(d, c):
     birds(d, ((236, 150, 1.0), (296, 176, 0.8), (40, 150, 0.8)), (244, 246, 246))
 
 
+def butterfly(d, cx, cy, s, wing, edge, tilt=0.0):
+    """A butterfly seen flat: four wings with a dark edge, a body, two feelers."""
+    ca, sa = math.cos(tilt), math.sin(tilt)
+
+    def at(x, y):
+        return (cx + (x * ca - y * sa) * s, cy + (x * sa + y * ca) * s)
+
+    # A forewing swept back to a point and a rounder hindwing under it:
+    # the outline of each, and the coloured panel let into it.
+    fore = ((2, -3), (9, -24), (27, -33), (37, -25), (35, -10), (22, 1), (4, 2))
+    hind = ((3, 3), (22, 3), (31, 13), (27, 27), (15, 31), (6, 22))
+
+    def panel(shape, side, shrink, col):
+        mx = sum(p[0] for p in shape) / len(shape)
+        my = sum(p[1] for p in shape) / len(shape)
+        d.polygon([at(side * (mx + (x - mx) * shrink), my + (y - my) * shrink) for x, y in shape], fill=col)
+
+    for side in (-1, 1):
+        panel(fore, side, 1.0, edge)
+        panel(hind, side, 1.0, edge)
+        panel(fore, side, 0.66, wing)
+        panel(hind, side, 0.6, lighten(wing, 0.2))
+        d.line([at(side * 1, -14), at(side * 9, -34)], fill=edge, width=max(2, int(2 * s)))
+    d.line([at(0, -14), at(0, 24)], fill=edge, width=max(4, int(6 * s)))
+
+
+def g_butterflyhouse(d, c):
+    # Butterfly House, Wind & Wings: a Victorian glasshouse of white iron
+    # and glass with a dome in the middle, a palm showing through it, a
+    # bed of flowers along its front, and three big butterflies.
+    glass = (168, 212, 206)
+    pale = (196, 230, 226)
+    iron = (250, 251, 248)
+    stone = (221, 214, 196)
+    leaf = (79, 154, 74)
+    # The two wings, their lean-to roofs rising toward the middle.
+    for x0, x1 in ((30, 110), (238, 318)):
+        d.rectangle([x0, 214, x1, 290], fill=glass)
+        inner = x1 if x0 < 100 else x0
+        outer = x0 if x0 < 100 else x1
+        d.polygon([(outer, 214), (inner, 176), (inner, 214)], fill=pale)
+    # The middle: tall walls and the dome over them.
+    d.rectangle([110, 150, 238, 290], fill=glass)
+    d.pieslice([110, 74, 238, 226], 180, 360, fill=pale)
+    # The palm inside, behind the glazing bars.
+    d.rectangle([170, 176, 178, 262], fill=(122, 90, 60))
+    for dx, dy in ((-44, 4), (-34, -26), (-8, -40), (22, -34), (42, -6), (30, 20), (-30, 22)):
+        d.polygon([(174, 176), (174 + dx * 0.5 - dy * 0.14, 176 + dy * 0.5 + dx * 0.14), (174 + dx, 176 + dy),
+                   (174 + dx * 0.5 + dy * 0.14, 176 + dy * 0.5 - dx * 0.14)], fill=leaf if dx < 20 else lighten(leaf, 0.2))
+    for x, y, col in ((66, 250, (232, 138, 168)), (282, 246, (185, 160, 224)), (54, 268, leaf), (294, 266, leaf)):
+        d.ellipse([x - 16, y - 14, x + 16, y + 14], fill=col)
+    # White iron: the dome's ribs and ring, the eaves, the bars.
+    for w in (64, 40, 14):
+        d.arc([174 - w, 74, 174 + w, 226], 180, 360, fill=iron, width=5)
+    d.arc([110, 74, 238, 226], 180, 360, fill=iron, width=7)
+    d.line([(110, 150), (238, 150)], fill=iron, width=8)
+    d.line([(110, 214), (238, 214)], fill=iron, width=5)
+    for x in (110, 142, 206, 238):
+        d.line([(x, 150), (x, 290)], fill=iron, width=7 if x in (110, 238) else 5)
+    for x0, x1 in ((30, 110), (238, 318)):
+        inner = x1 if x0 < 100 else x0
+        outer = x0 if x0 < 100 else x1
+        d.line([(outer, 214), (inner, 176)], fill=iron, width=7)
+        d.line([(x0, 214), (x1, 214)], fill=iron, width=6)
+        for x in range(x0, x1 + 1, 20):
+            d.line([(x, 214), (x, 290)], fill=iron, width=7 if x in (30, 318) else 4)
+    # The finial on the dome, the door, the stone the house stands on.
+    d.line([(174, 46), (174, 76)], fill=iron, width=6)
+    d.ellipse([165, 36, 183, 54], fill=iron)
+    d.rectangle([156, 230, 192, 290], fill=(116, 172, 170))
+    d.pieslice([156, 212, 192, 248], 180, 360, fill=(116, 172, 170))
+    d.arc([156, 212, 192, 248], 180, 360, fill=iron, width=5)
+    d.line([(174, 214), (174, 290)], fill=iron, width=4)
+    d.rectangle([22, 286, 326, 300], fill=stone)
+    # A bed along the front: clay edging, soil, flowers in a row.
+    d.rectangle([40, 304, 308, 332], fill=(90, 67, 52))
+    d.rectangle([36, 326, 312, 338], fill=(184, 98, 60))
+    for i, x in enumerate(range(54, 300, 22)):
+        col = ((232, 138, 168), (255, 246, 234), (185, 160, 224), (243, 217, 138), (242, 154, 122))[i % 5]
+        d.ellipse([x - 13, 296 + (i % 3) * 3, x + 13, 322 + (i % 3) * 3], fill=leaf if i % 4 == 3 else col)
+        if i % 4 != 3:
+            d.ellipse([x - 4, 305 + (i % 3) * 3, x + 4, 313 + (i % 3) * 3], fill=(238, 195, 90))
+    # The butterflies: one big one, two smaller.
+    butterfly(d, 74, 112, 1.9, (242, 149, 46), (42, 34, 40), -0.35)
+    butterfly(d, 290, 96, 1.3, (72, 168, 240), (31, 42, 58), 0.4)
+    butterfly(d, 296, 172, 0.9, (240, 138, 184), (90, 42, 72), -0.2)
+
+
 def g_rainforest(d, c):
     # Rainforest Falls, Rumble & Rain: a waterfall coming down a mossy
     # rock face in two leaps into a pool, big leaves in front, a frog on
@@ -932,6 +1022,60 @@ def g_dragonpeak(d, c):
     sparkles(d, [(270, 282, 5), (60, 310, 4), (318, 300, 4)], (255, 252, 230))
 
 
+def g_kitehill(d, c):
+    # Kite Hill, Wind & Wings: one big diamond kite up in the wind, four
+    # panels in coral, teal and cream with dark spars, its tail of bows
+    # streaming away below it and the string going down to the hill; a
+    # little white windmill on the hilltop and daisies in the grass.
+    coral = (236, 132, 110)
+    coral_dark = (206, 104, 86)
+    teal = (72, 176, 168)
+    cream = (250, 240, 214)
+    spar = (70, 62, 78)
+    white = (246, 242, 232)
+    shade = (214, 208, 196)
+    roof = (168, 96, 74)
+    grass = (98, 164, 76)
+    # A round hilltop in the board's own grass colours, in front of the scene's hills.
+    d.ellipse([-70, 214, 418, 520], fill=grass)
+    d.ellipse([-30, 232, 250, 480], fill=(122, 186, 94))
+    # The windmill, small, on the right of the hilltop: a tapering white tower, a russet cap, four sails.
+    mx, my = 276, 250
+    d.polygon([(mx - 30, 312), (mx + 30, 312), (mx + 19, my), (mx - 19, my)], fill=white)
+    d.polygon([(mx + 6, 312), (mx + 30, 312), (mx + 19, my), (mx + 4, my)], fill=shade)
+    d.pieslice([mx - 24, my - 26, mx + 24, my + 22], 180, 360, fill=roof)
+    d.rectangle([mx - 8, 284, mx + 8, 312], fill=(120, 88, 60))
+    for (ax, ay) in ((-50, -34), (34, -50), (50, 34), (-34, 50)):
+        d.line([(mx, my - 4), (mx + ax, my - 4 + ay)], fill=spar, width=5)
+        px, py = -ay * 0.26, ax * 0.26
+        d.polygon([(mx + ax * 0.3, my - 4 + ay * 0.3), (mx + ax, my - 4 + ay),
+                   (mx + ax + px, my - 4 + ay + py), (mx + ax * 0.3 + px, my - 4 + ay * 0.3 + py)], fill=cream)
+    d.ellipse([mx - 7, my - 11, mx + 7, my + 3], fill=spar)
+    # The string, from the hill up to the kite.
+    d.line([(96, 300), (118, 236), (150, 170)], fill=(250, 250, 244), width=3)
+    # The kite: a diamond, top, right, bottom, left; its cross is a third of the way down.
+    top, right, bottom, left, mid = (160, 14), (250, 96), (148, 216), (62, 92), (156, 94)
+    d.polygon([top, right, mid], fill=coral)
+    d.polygon([top, mid, left], fill=cream)
+    d.polygon([left, mid, bottom], fill=teal)
+    d.polygon([mid, right, bottom], fill=coral_dark)
+    d.line([top, bottom], fill=spar, width=6)
+    d.line([left, right], fill=spar, width=6)
+    d.line([top, right, bottom, left, top], fill=spar, width=5)
+    # The tail: a line curling away to the left with three bows on it.
+    tail = [(148, 216), (128, 244), (96, 250), (72, 232), (44, 236), (22, 262)]
+    d.line(tail, fill=spar, width=4)
+    for (bx, by), col in zip(((126, 245), (78, 235), (30, 254)), (coral, teal, cream)):
+        d.polygon([(bx, by), (bx - 17, by - 13), (bx - 17, by + 13)], fill=col)
+        d.polygon([(bx, by), (bx + 17, by - 13), (bx + 17, by + 13)], fill=col)
+    # Daisies in the grass along the front.
+    for (fx, fy) in ((40, 318), (112, 330), (188, 316), (316, 332)):
+        for k in range(6):
+            a = k * math.pi / 3
+            d.ellipse([fx + math.cos(a) * 9 - 6, fy + math.sin(a) * 9 - 6, fx + math.cos(a) * 9 + 6, fy + math.sin(a) * 9 + 6], fill=white)
+        d.ellipse([fx - 5, fy - 5, fx + 5, fy + 5], fill=(236, 200, 80))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -941,9 +1085,11 @@ GLYPHS = {
     'suntemple': g_suntemple, 'moongarden': g_moongarden,
     'gingerbread': g_gingerbread, 'twinklemarket': g_twinklemarket,
     'lighthouse': g_lighthouse,
+    'butterflyhouse': g_butterflyhouse,
     'rainforest': g_rainforest,
     'joust': g_joust,
     'dragonpeak': g_dragonpeak,
+    'kitehill': g_kitehill,
 }
 
 for tid in IDS:

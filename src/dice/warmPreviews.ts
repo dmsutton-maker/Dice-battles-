@@ -10,6 +10,7 @@ import { circuitPulseJob } from './circuitPulse';
 import { neonGlowJob } from './neonGlow';
 import { oceanChopJob, oceanSwellJob } from './oceanFlow';
 import { thunderGlowJob } from './thunderGlow';
+import { wingPictureJobs } from './butterflyWing';
 import { knightGlowJob } from './knightGlow';
 import { dragonGlowJob } from './dragonGlow';
 import type { DiceSkin } from '../game/diceSkins';
@@ -312,6 +313,8 @@ export function dieJobs(skin: DiceSkin): PaintStep[] {
   if (skin.pattern === 'circuit') jobs.push(...present(faces.map(circuitPulseJob)));
   if (skin.pattern === 'neon') jobs.push(...present(faces.map(neonGlowJob)));
   if (skin.pattern === 'thunder') jobs.push(...present(faces.map(thunderGlowJob)));
+  // The wings of the Butterfly dice's two flying butterflies (diceButterfly.ts): none once they are painted.
+  if (skin.pattern === 'butterfly') jobs.push(...wingPictureJobs());
   if (skin.pattern === 'knight') jobs.push(...present(faces.map(knightGlowJob)));
   if (skin.pattern === 'dragon') jobs.push(...present(faces.map(dragonGlowJob)));
   if (skin.pattern === 'ocean') {

@@ -1,9 +1,11 @@
 import { DiceSkin } from '../game/diceSkins';
 import { cardSquare, neonTubesAt, PatternId, sheetToCube, shellSampler, SMOOTH_EDGES, squareJob } from './patterns';
 import { paintThunderCard } from './paintThunder';
+import { paintButterflyCard } from './paintButterfly';
 import { paintRaindropCard } from './paintRaindrop';
 import { paintDragonCard } from './paintDragon';
 import { paintKnightCard } from './paintKnight';
+import { paintKiteCard } from './paintKite';
 
 /**
  * A picture of a dice skin for the Store and the Inventory.
@@ -224,9 +226,11 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'gingerbread') paintGingerbread(rgb);
         if (skin.effect === 'snowglobe') paintSnowGlobe(rgb);
         if (skin.effect === 'thunder') paintThunderCard(rgb);
+        if (skin.effect === 'butterfly') paintButterflyCard(rgb);
         if (skin.effect === 'raindrop') paintRaindropCard(rgb);
         if (skin.effect === 'knight') paintKnightCard(rgb);
         if (skin.effect === 'dragon') paintDragonCard(rgb);
+        if (skin.effect === 'kite') paintKiteCard(rgb);
       }
       cache.set(skin.id, encodePng(rgb, size, size));
       for (const listener of listeners) {

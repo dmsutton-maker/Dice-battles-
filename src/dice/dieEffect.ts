@@ -9,9 +9,11 @@ import { DiceOcean } from './diceOcean';
 import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
 import { DiceThunder } from './diceThunder';
+import { DiceButterfly } from './diceButterfly';
 import { DiceRaindrop } from './diceRaindrop';
 import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
+import { DiceKite } from './diceKite';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -69,9 +71,11 @@ export type DieEffectId =
   // Season 1, Sugar & Snow (8 Nov 2026).
   | 'gingerbread' | 'snowglobe'
   | 'thunder'
+  | 'butterfly'
   | 'raindrop'
   | 'knight'
   | 'dragon'
+  | 'kite'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -93,10 +97,14 @@ export function createDieEffect(
   if (id === 'snowglobe') return new DiceSnowGlobe(dice);
   // Rumble & Rain (11 Dec 2026): a flash on the forks and a cloud where it lands.
   if (id === 'thunder') return new DiceThunder(dice);
+  // Wind & Wings (11 Dec 2026): wing dust, and two butterflies that fly off where it lands.
+  if (id === 'butterfly') return new DiceButterfly(dice);
   // Rumble & Rain (11 Dec 2026): a spray of drops, and ripples on the floor where it lands.
   if (id === 'raindrop') return new DiceRaindrop(dice, moat);
   // Shield & Scale (13 Dec 2026): a spark of gold where it lands, and the light on its steel.
   if (id === 'knight') return new DiceKnight(dice);
   if (id === 'dragon') return new DiceDragon(dice);
+  // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
+  if (id === 'kite') return new DiceKite(dice, moat);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

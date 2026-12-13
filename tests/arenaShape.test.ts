@@ -1364,12 +1364,20 @@ suite('arenas · the floor is not cut in half', () => {
       // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; outside, a forest floor of deep and bright moss with ferns, russet leaves and twigs lying on it, sun coming through in patches, and standing rain.
       // (Re-pinned 11 Dec 2026 after a review: the puddles are a shade darker and bluer, so that a die's white body reads when it rests on one.)
       mossLogs: [1328079293, 392179019],
+      // Butterfly House (Wind & Wings), pinned 11 Dec 2026 after it was
+      // looked at in the arena preview: eight-sided terracotta tiles with
+      // pale squares at their corners, three oblongs of roof light lying
+      // on them, green in the joints at the edges; low planting with
+      // daisies outside.
+      ironGlass: [4217190879, 4143615506],
       // Jousting Field, re-pinned 13 Dec 2026 after its third floor was looked at in the arena preview: a short lawn mown in
       // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
       // with horseshoe prints, a shield in a ring at the middle.
       listsFence: [1108701630, 4037314978],
       // Dragon's Peak (Shield & Scale), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview: plates of dark cleft slate, each one clean face and half of them cleft once along a straight line (the layers in patches read as blotches), fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with grass and edelweiss outside (the painted scree came out as smudges and is real stones now).
       hoardRock: [3640549088, 1810232520],
+      // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
+      dryStone: [1490731450, 582681979],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

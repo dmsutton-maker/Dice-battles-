@@ -1171,6 +1171,144 @@ function marketBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
 }
 
 /**
+ * The Butterfly House's floor (Wind & Wings, built 11 Dec 2026): a
+ * Victorian glasshouse floor of terracotta quarry tiles. Eight-sided
+ * tiles, seven across and fifteen along, with a small pale square let
+ * in at every corner where four of them meet; a course of long tiles
+ * laid round the edge inside a pale line; the clay a little different
+ * from tile to tile, as fired clay is. Two things a glasshouse floor
+ * has and no other: the light of the roof panes lying across it in
+ * slanted oblongs, and green in the joints along the damp edges, with
+ * a few petals and leaves blown in. Outside the tray: a soft carpet of
+ * low green planting with small daisies in it.
+ */
+function glasshouseTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Low green planting: soft cushions, darker between them.
+    const blob = fbm(x * 0.5, y * 0.5, SIZE / 2);
+    let c = mix(p.b, p.a, smoothstep(0.28, 0.72, blob));
+    const tuft = noise(x, y, SIZE);
+    c = mix(c, shade(p.b, 0.86), smoothstep(0.55, 0.9, tuft) * 0.4);
+    c = mix(c, lift(p.a, 0.16), smoothstep(0.42, 0.1, tuft) * 0.4);
+    SIDE.h = 0.5 + (blob - 0.5) * 0.22 - smoothstep(0.55, 0.9, tuft) * 0.05;
+    // Daisies in about a quarter of the cells, and now and then a pink one.
+    const cell = 16;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const h = hash(col + 53, row + 19);
+    if (h > 0.74) {
+      const dx = x - col * cell - cell / 2 - (hash(col + 4, row + 1) - 0.5) * 9;
+      const dy = y - row * cell - cell / 2 - (hash(col + 8, row + 6) - 0.5) * 9;
+      const d = Math.hypot(dx, dy);
+      const petal = 1.25 + 0.55 * Math.cos(Math.atan2(dy, dx) * 6 + h * 11);
+      const on = smoothstep(petal + 0.5, petal - 0.3, d);
+      c = mix(c, h > 0.93 ? [240, 176, 200] : p.accent, on * 0.9);
+      c = mix(c, [236, 196, 92], smoothstep(0.75, 0.2, d));
+    }
+    return c;
+  }
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // Negative inside the playable board, 0 at the foot of the walls.
+  const inner = Math.max(Math.abs(x - TRAY_W / 2) - HX, Math.abs(y - TRAY_H / 2) - HY);
+  const P = 11.5;
+  const BORDER = P / 2;
+  const mottle = fbm(x * 0.9 + 11, y * 0.9 + 3, SIZE);
+  let c: Rgb;
+  let joint: number;
+  if (inner > -BORDER) {
+    // The edge course: long tiles laid end to end along each wall, a
+    // step darker than the field.
+    const side = Math.abs(x - TRAY_W / 2) - HX > Math.abs(y - TRAY_H / 2) - HY;
+    const along = side ? y - RIM : x - RIM;
+    const k = Math.floor(along / P);
+    const la = along - k * P;
+    const tone = hash(k + 71, side ? (x > TRAY_W / 2 ? 5 : 9) : y > TRAY_H / 2 ? 15 : 19);
+    c = shade(mix(p.b, p.a, tone * 0.5), 0.93);
+    joint = Math.min(la, P - la, -inner + 0.2, Math.abs(inner + BORDER) + 0.2);
+  } else {
+    // The field: eight-sided tiles with a small square at each corner.
+    const fx = x - RIM - BORDER;
+    const fy = y - RIM - BORDER;
+    const ti = Math.floor(fx / P);
+    const tj = Math.floor(fy / P);
+    const lx = fx - ti * P - P / 2;
+    const ly = fy - tj * P - P / 2;
+    const ex = P / 2 - Math.abs(lx);
+    const ey = P / 2 - Math.abs(ly);
+    const corner = ex + ey;
+    const DOT = 3.3;
+    if (corner < DOT) {
+      // Which corner of the lattice this is, so each little square has one tone.
+      const ci = ti + (lx > 0 ? 1 : 0);
+      const cj = tj + (ly > 0 ? 1 : 0);
+      c = mix(mix(p.accent, p.a, 0.5), p.a, hash(ci + 7, cj + 91) * 0.25);
+      joint = (DOT - corner) * Math.SQRT1_2;
+    } else {
+      // A quiet chequer of the two clays, each tile its own firing.
+      const fired = hash(ti + 3, tj + 47);
+      const tone = ((ti + tj) & 1 ? 0.3 : 0.7) + (fired - 0.5) * 0.5;
+      c = mix(p.b, p.a, tone);
+      if (fired > 0.93) c = shade(c, 0.92);
+      else if (fired < 0.06) c = lift(c, 0.08);
+      joint = Math.min(ex, ey, (corner - DOT) * Math.SQRT1_2);
+    }
+    joint = Math.min(joint, -inner - BORDER + 0.2);
+  }
+  // The clay's own mottle, and a soft wear toward the middle of each tile.
+  c = mix(c, shade(c, 0.93), smoothstep(0.5, 0.85, mottle) * 0.5);
+  c = mix(c, lift(c, 0.06), smoothstep(0.45, 0.15, mottle) * 0.5);
+  const inJoint = smoothstep(0.75, 0.3, joint);
+  // The pale line between the edge course and the field.
+  const line = smoothstep(0.9, 0.4, Math.abs(inner + BORDER));
+  const grout: Rgb = mix(shade(p.b, 0.74), mix(p.accent, p.a, 0.4), line);
+  c = mix(c, grout, inJoint);
+  // Green in the joints along the damp edges, thinning toward the middle.
+  // (Only worked out near the walls: it is nothing everywhere else, and the noise is the dear part.)
+  const damp = inner > -26 ? smoothstep(-26, -2, inner) * smoothstep(0.35, 0.7, fbm(x * 0.7 + 60, y * 0.7 + 21, SIZE)) : 0;
+  c = mix(c, [112, 150, 92], inJoint * damp * 0.75);
+  c = mix(c, [128, 160, 104], damp * (1 - inJoint) * smoothstep(-9, -1, inner) * 0.18);
+  let h = 0.53 - inJoint * 0.1;
+  // The roof's light: where the sun comes through three of the roof
+  // lights it lies on the tiles as a slanted oblong, two panes wide and
+  // three long, with the shade of the glazing bars across it.
+  let sun = 0;
+  for (let k = 0; k < 3; k++) {
+    const dy = y - (k === 0 ? 152 : k === 1 ? 97 : 42);
+    const dx = x - (k === 0 ? 38 : k === 1 ? 76 : 43) + dy * 0.42;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax > 16 || ay > 23) continue;
+    const frame = smoothstep(0, 1.6, 16 - ax) * smoothstep(0, 1.6, 23 - ay);
+    const bars = Math.max(smoothstep(1.5, 0.5, ax), smoothstep(1.5, 0.5, Math.abs(ay - 7.67)));
+    sun = Math.max(sun, frame * (1 - bars * 0.8) * (k === 1 ? 1 : 0.85));
+  }
+  c = mix(c, lift(c, 0.6), sun * 0.2);
+  // Petals and the odd leaf, mostly near the walls where the beds are.
+  const cell = 13;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hp = hash(col + 29, row + 61);
+  const nearWall = smoothstep(-30, -6, inner);
+  if (hp > 0.9 - nearWall * 0.22 && inner < -1.5) {
+    const lx = x - col * cell - cell / 2 - (hash(col + 1, row + 2) - 0.5) * 7;
+    const ly = y - row * cell - cell / 2 - (hash(col + 5, row) - 0.5) * 7;
+    const a = hp * 23;
+    const u = lx * Math.cos(a) + ly * Math.sin(a);
+    const v = -lx * Math.sin(a) + ly * Math.cos(a);
+    const leaf = hash(col + 9, row + 4) > 0.72;
+    const on = smoothstep(1, 0.7, Math.hypot(u / (leaf ? 2.6 : 1.7), v / (leaf ? 1.1 : 1.15)));
+    const pick = hash(col + 2, row + 8);
+    const tint: Rgb = leaf ? [118, 158, 92] : pick < 0.4 ? [244, 206, 220] : pick < 0.75 ? [250, 244, 234] : [240, 222, 160];
+    c = mix(c, tint, on * 0.9);
+    if (leaf) c = mix(c, [92, 132, 74], on * smoothstep(0.35, 0.1, Math.abs(v)) * 0.6);
+    h += on * 0.03;
+  }
+  SIDE.h = h;
+  return c;
+}
+
+/**
  * Lighthouse Point's floor (Rumble & Rain, built 11 Dec 2026; repainted
  * 13 Dec 2026 after David saw it: "the water and the arena floor are not
  * good"). A pier deck of warm, oiled timber: planks laid across the
@@ -2081,7 +2219,220 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/** Kite Hill: the wind blows up the board and a little to the right. In painter units, a unit vector. */
+const HILL_WIND_X = 0.26;
+const HILL_WIND_Y = 0.966;
+
+/** Stones that have come off Kite Hill's wall and lie in the grass at its foot: [x, y, half-length, half-width, turn]. */
+const HILL_STONES: readonly (readonly [number, number, number, number, number])[] = [
+  [15.2, 31.5, 2.5, 1.6, 0.5], [18.6, 28.2, 1.5, 1.1, 2.1], [97.4, 118.4, 2.3, 1.5, 1.3],
+  [95.6, 179.2, 2.6, 1.7, 2.7], [91.8, 182.6, 1.4, 1.0, 0.4], [14.6, 151.0, 2.0, 1.4, 1.9],
+];
+
+/**
+ * The kite mown into Kite Hill's grass: how far a point is OUTSIDE the
+ * mown part (negative inside it). A diamond with its cross a third of
+ * the way down, the two spars left standing as lines of long grass, and
+ * a tail curling away toward the player with three bows on it.
+ */
+function mownKite(x: number, y: number): number {
+  const ax = Math.abs(x - 56);
+  // The diamond: top (56, 178), sides (20 and 92, 142), bottom (56, 78).
+  const diamond = Math.max((ax * 36 + (y - 178) * 36) / 50.91, ((ax - 36) * 64 - (y - 142) * 36) / 73.43);
+  // The spars, standing: a strip of long grass down the middle and one across.
+  const spar = Math.min(ax, Math.abs(y - 142)) - 1.3;
+  let d = Math.max(diamond, -spar);
+  if (y < 82 && y > 12) {
+    // The tail: a line that swings from side to side as it comes down the board.
+    const tailX = (yy: number) => 56 + 9 * Math.sin((78 - yy) * 0.14);
+    const slope = 1.26 * Math.cos((78 - y) * 0.14);
+    // It stops short of the near wall.
+    const stop = y < 22 ? 22 - y : 0;
+    d = Math.min(d, Math.abs(x - tailX(y)) / Math.sqrt(1 + slope * slope) - 2.3 + stop);
+    // Three bows tied on it, one at each turn of the swing: two triangles point to point, and the knot between.
+    for (let k = 0; k < 3; k++) {
+      const by = 66.8 - k * 22.44;
+      const u = Math.abs(x - tailX(by));
+      const v = Math.abs(y - by);
+      d = Math.min(d, Math.max(v - u * 0.66, u - 10), Math.hypot(u, v) - 2.8);
+    }
+  }
+  return d;
+}
+
+/**
+ * Kite Hill's floor (Wind & Wings, built 13 Dec 2026): the top of a
+ * grassy hill. Long spring grass, combed one way by the wind so that
+ * every tuft shows its pale tips on the same side, thick with daisies
+ * in drifts; and mown into it, short and
+ * light, a great kite: a diamond in four panels cut at two heights, its
+ * spars left standing as lines of long grass, and its tail curling down
+ * the board toward the player with three bows tied on it. Every edge is
+ * a hard one, the edge of the long grass where the mower stopped. A few
+ * stones have come off the wall and lie at its foot. Outside the tray:
+ * the meadow the hill is covered in, deeper and longer, in clumps, with
+ * daisies, buttercups and clover.
+ *
+ * The six face colours and the dice's own faces have to read on this:
+ * the grass is close greens, the daisies are small and white, and the
+ * mown kite is one soft step lighter than the grass round it.
+ */
+function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Every scale here divides the 128-unit tile, so the meadow wraps.
+    const lie = noise(x / 32 + 1, y / 32 + 2, 4);
+    const clump = noise(x / 8 + 3, y / 8 + 9, 16) * 0.65 + noise(x / 4 + 3, y / 4 + 9, 32) * 0.35;
+    const blade = noise(x + 5, y / 4 + 1, 32);
+    const speck = noise(x * 2, y * 2, 256);
+    let c = shade(mix(p.a, p.b, 0.15 + smoothstep(0.3, 0.7, lie) * 0.7), 0.94);
+    // Clumps of longer grass, hard-edged, pale on the side the wind lays them; the dark between.
+    const tall = smoothstep(0.55, 0.6, clump + (blade - 0.5) * 0.16);
+    const low = smoothstep(0.44, 0.39, clump + (blade - 0.5) * 0.16);
+    const lee = noise((x + HILL_WIND_X * 2.4) / 8 + 3, (y + HILL_WIND_Y * 2.4) / 8 + 9, 16) * 0.65 + noise((x + HILL_WIND_X * 2.4) / 4 + 3, (y + HILL_WIND_Y * 2.4) / 4 + 9, 32) * 0.35 - clump;
+    c = mix(c, mix(c, [120, 176, 84], 0.5), tall * (0.5 + Math.max(-0.3, Math.min(0.4, -lee * 5))));
+    c = mix(c, shade(c, 0.84), low * 0.7);
+    c = shade(c, 0.965 + blade * 0.05 + speck * 0.02);
+    c = mix(c, shade(c, 0.88), smoothstep(0.36, 0.28, blade) * 0.4);
+    c = mix(c, lift(c, 0.1), smoothstep(0.66, 0.74, blade) * tall * 0.6);
+    // Clover: dark round leaves in patches, where the grass is low.
+    const clover = smoothstep(0.62, 0.66, noise(x / 8 + 7, y / 8 + 4, 16)) * smoothstep(0.5, 0.64, noise(x / 1.6, y / 1.6, 80));
+    c = mix(c, [66, 122, 62], clover * (1 - tall) * 0.7);
+    let h = 0.5 + tall * 0.07 - low * 0.05 + (blade - 0.5) * 0.06;
+    // Flowers a long way off, in drifts: no more than a pale fleck each at this scale (the
+    // daisies and dandelions anybody can count are solid ones, kitehillBoard.tsx).
+    const gx = Math.floor(x / 8);
+    const gy = Math.floor(y / 8);
+    const kx = ((gx % 16) + 16) % 16;
+    const ky = ((gy % 16) + 16) % 16;
+    const pick = hash(kx * 3 + 11, ky * 7 + 5);
+    const drift = noise(x / 16 + 6, y / 16 + 3, 8);
+    if (pick < 0.05 + smoothstep(0.45, 0.75, drift) * 0.55) {
+      const fx = (gx + 0.3 + hash(kx + 31, ky + 17) * 0.4) * 8;
+      const fy = (gy + 0.3 + hash(kx + 53, ky + 29) * 0.4) * 8;
+      const r = Math.hypot(x - fx, y - fy);
+      const fleck = smoothstep(2.1, 0.7, r);
+      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [214, 232, 190] : [206, 204, 112], fleck * 0.26);
+      h += fleck * 0.04;
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the playable board, 0 at the foot of the wall.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
+
+  // The grass grows in tufts, and everything here is cut along them.
+  voronoi(x, y, 3.4, 0.16, 0.68, 97, 13, 41, 7, 59);
+  const cx = VORO.cx;
+  const cy = VORO.cy;
+  const seam = VORO.d2 - VORO.d1; // 0 on the line between two tufts
+  const pick = hash(VORO.cq * 3 + 2, VORO.cr * 5 + 1);
+  const pick2 = hash(VORO.cq * 7 + 3, VORO.cr * 3 + 8);
+  // Where this texel is along the wind and across it; the blades all lie that way, give or take.
+  const lean = (pick2 - 0.5) * 0.5;
+  const wx = HILL_WIND_X * Math.cos(lean) - HILL_WIND_Y * Math.sin(lean);
+  const wy = HILL_WIND_X * Math.sin(lean) + HILL_WIND_Y * Math.cos(lean);
+  const along = x * wx + y * wy;
+  const across = x * wy - y * wx;
+  // Broad and soft: anything finer than a texel or two turns to grit when the floor is drawn big.
+  const blade = noise(across * 0.5 + pick * 40 + 80, along / 5 + pick2 * 40 + 80, 256);
+  // The far side of each tuft, where the wind lays the blades over and their pale backs show.
+  const lee = ((x - cx) * wx + (y - cy) * wy) / 3.4;
+  const sun = ((x - cx) * LIGHT_X + (y - cy) * LIGHT_Y) / 3.4;
+
+  // The mown kite: its edge is the edge of the blades that hang over it.
+  // A clean cut: the edge wavers by a blade's width and no more, so the kite's outline is a crisp one.
+  const fray = (noise(across * 0.55 + 9, along / 3.4 + 4, 256) - 0.5) * 0.45;
+  const kite = mownKite(x, y) + fray;
+  const mown = kite < 0 && inner < -4.5;
+
+  let c: Rgb;
+  let h: number;
+  if (mown) {
+    // Short grass, cut at two heights by the panel: fine, even, a little speckled, the mower's
+    // clippings lying pale in it.
+    const high = (x < TRAY_W / 2) !== (y < 142) && y > 80;
+    const fine = noise(x * 1.7 + 3, y * 1.7 + 8, 256);
+    let turf = high ? shade(p.b, 0.9) : lift(p.a, 0.06);
+    turf = mix(turf, high ? [112, 170, 78] : [150, 204, 104], 0.3);
+    turf = shade(turf, 0.98 + fine * 0.04 + Math.max(-0.012, Math.min(0.015, sun * 0.03)));
+    turf = mix(turf, shade(turf, 0.94), smoothstep(0.42, 0.1, seam) * 0.2);
+    turf = mix(turf, lift(turf, 0.12), smoothstep(0.74, 0.86, blade) * 0.3);
+    // The long grass leans over the cut edge, and its shadow lies on the short.
+    turf = mix(turf, shade(turf, 0.8), smoothstep(-1.5, -0.1, kite) * 0.55);
+    c = turf;
+    h = 0.44 + (fine - 0.5) * 0.02;
+  } else {
+    // Long grass, a tuft at a time: the two greens and a deeper one, pale along the lee
+    // side, dark where it meets the next, its blades showing.
+    const drift = noise(x / 30 + 4, y / 30 + 9, 64);
+    // (Reviewed 13 Dec 2026: the tufts are kept QUIET. Drawn at full strength they made a
+    // cobbled, gritty floor, the "mush" David turned down on another board; what he took was
+    // a clean lawn with crisp shapes on it. So this is one even, deep green with only a
+    // breath of the tufts and the wind in it, and the kite and the daisies are the shapes.)
+    let turf = mix(shade(p.b, 0.66), shade(p.a, 0.72), 0.3 + drift * 0.3 + pick * 0.05);
+    turf = mix(turf, [48, 116, 50], 0.42);
+    turf = shade(turf, 1 + Math.max(-0.02, Math.min(0.02, sun * 0.04)));
+    turf = mix(turf, mix(turf, p.a, 0.42), smoothstep(0.05, 0.5, lee) * 0.16);
+    turf = mix(turf, lift(turf, 0.1), smoothstep(0.56, 0.72, blade) * 0.3);
+    turf = mix(turf, shade(turf, 0.86), smoothstep(0.42, 0.28, blade) * 0.3);
+    turf = mix(turf, shade(turf, 0.9), smoothstep(0.5, 0.05, seam) * 0.14);
+    c = turf;
+    h = 0.52 + smoothstep(0.1, 1.2, seam) * 0.02 + (blade - 0.5) * 0.03 + Math.max(0, lee) * 0.012;
+
+    // Daisies, one to a cell of six units, thick in drifts and thin between; never in the cut.
+    const gx = Math.floor(x / 6);
+    const gy = Math.floor(y / 6);
+    const fpick = hash(gx * 3 + 19, gy * 7 + 23);
+    const fdrift = noise(x / 19 + 2, y / 19 + 7, 64);
+    if (fpick < 0.1 + smoothstep(0.42, 0.72, fdrift) * 0.72) {
+      const fx = (gx + 0.3 + hash(gx + 37, gy + 13) * 0.4) * 6;
+      const fy = (gy + 0.3 + hash(gx + 59, gy + 31) * 0.4) * 6;
+      const size = 1.35 + hash(gx + 5, gy + 97) * 0.5;
+      const r = Math.hypot(x - fx, y - fy);
+      // The whole flower stands clear of the mown edge and of the wall.
+      if (r < size + 0.6 && mownKite(fx, fy) > size + 1.6 && Math.abs(fx - 56) < 42 && fy > 14 && fy < 190) {
+        const turn = Math.atan2(y - fy, x - fx);
+        // Daisies only: the dandelion clocks that used to be painted among them were grey smudges at this size.
+        const petal = size * (0.74 + 0.26 * Math.cos(turn * 8 + fpick * 20));
+        c = mix(c, shade(c, 0.74), smoothstep(size + 0.5, size - 0.3, Math.hypot(x - fx - 0.45, y - fy + 0.45)) * 0.55);
+        c = mix(c, [246, 244, 234], smoothstep(petal + 0.16, petal - 0.16, r));
+        c = mix(c, [232, 196, 76], smoothstep(size * 0.36, size * 0.24, r));
+        h += smoothstep(petal + 0.2, petal - 0.2, r) * 0.1;
+      }
+    }
+  }
+
+  // Stones off the wall, lying in the grass at its foot: pale on top, lit on the sunny side.
+  for (let i = 0; i < HILL_STONES.length; i++) {
+    const s = HILL_STONES[i];
+    const ox = x - s[0];
+    const oy = y - s[1];
+    if (Math.abs(ox) > 4 || Math.abs(oy) > 4) continue;
+    const u = ox * Math.cos(s[4]) + oy * Math.sin(s[4]);
+    const v = -ox * Math.sin(s[4]) + oy * Math.cos(s[4]);
+    const e = Math.pow(Math.pow(Math.abs(u) / s[2], 2.6) + Math.pow(Math.abs(v) / s[3], 2.6), 1 / 2.6);
+    c = mix(c, shade(c, 0.66), smoothstep(1.5, 0.9, Math.pow(Math.pow(Math.abs(u + 0.5) / s[2], 2.6) + Math.pow(Math.abs(v - 0.5) / s[3], 2.6), 1 / 2.6)) * 0.6);
+    const lit = (ox * LIGHT_X + oy * LIGHT_Y) / s[2];
+    const stone = shade(mix(p.accent, [150, 146, 134], 0.35 + 0.3 * hash(i, 7)), 0.94 + lit * 0.12 + noise(x * 1.4, y * 1.4, 256) * 0.08);
+    const on = smoothstep(1.04, 0.92, e);
+    c = mix(c, stone, on);
+    c = mix(c, [150, 166, 96], on * smoothstep(0.55, 0.7, noise(x / 1.3 + i * 9, y / 1.3, 256)) * 0.5);
+    h = h * (1 - on) + (0.62 + (1 - e) * 0.06) * on;
+  }
+
+  // Longer, darker grass and the wall's shadow along its foot.
+  c = mix(c, shade(c, 0.9), smoothstep(-9, -2, inner) * 0.5);
+  c = mix(c, shade(c, 0.78), smoothstep(-3.2, 0, inner) * 0.55);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Wind & Wings (13 Dec 2026): Kite Hill.
+  dryStone: hillGrass,
   // Shield & Scale (13 Dec 2026): Dragon's Peak.
   hoardRock: slateLedge,
   // Shield & Scale (11 Dec 2026): the Jousting Field.
@@ -2093,6 +2444,8 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
   stringLights: marketBrick,
   // Rumble & Rain (11 Dec 2026): Lighthouse Point.
   whitewash: pierDeck,
+  // Wind & Wings (11 Dec 2026): the Butterfly House.
+  ironGlass: glasshouseTile,
   fernRock: dinoEarth,
   // Season 2 of the pass (21 Oct 2026).
   sunstone: templeStone,
@@ -3219,6 +3572,7 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  dryStone: { bump: true, glow: false },
   // Shield & Scale (13 Dec 2026): Dragon's Peak's slate is cleft in plates with cracks between; nothing glows.
   hoardRock: { bump: true, glow: false },
   // Shield & Scale (11 Dec 2026): the Jousting Field's divots and chalk are relief; nothing glows.
@@ -3241,6 +3595,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   whitewash: { bump: true, glow: false },
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' flagstones stand proud of their mossy joints; nothing glows.
   mossLogs: { bump: true, glow: false },
+  // Wind & Wings (11 Dec 2026): the Butterfly House's tiles have joints; nothing glows.
+  ironGlass: { bump: true, glow: false },
 };
 
 /** A picture as a texture, filtered the way every surface here is. */

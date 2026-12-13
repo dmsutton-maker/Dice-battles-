@@ -77,9 +77,11 @@ export const DIE_BLURBS: Record<string, string> = {
   gingerbread: 'Iced gingerbread, with a puff of sugar.',
   snowglobe: 'A snow globe village, shaken every roll.',
   thunder: 'Storm clouds with crackling lightning.',
+  butterfly: 'Butterfly wings, and two fly away.',
   raindrop: 'Raindrops on glass, with a splash.',
   knight: 'Shining armor with a golden crest.',
   dragon: 'Shimmering scales and a puff of smoke.',
+  kite: 'Kite panels with fluttering ribbons.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -112,9 +114,11 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   gingerbread: 'A gingerbread village with a sweet train.',
   twinklemarket: 'A night market of lights and skaters.',
   lighthouse: 'A stormy cliff with a sweeping light.',
+  butterflyhouse: 'A greenhouse full of butterflies.',
   rainforest: 'Rain, a waterfall and hopping frogs.',
   joust: 'Knights on hobby horses at a joust.',
   dragonpeak: 'A sleepy dragon guards its gold.',
+  kitehill: 'Kites swooping over a windy hill.',
 };
 
 export function dieBlurb(id: string): string {

@@ -15,9 +15,10 @@ start on January first."
 So the calendar is: Season 1 Sugar & Snow runs October to December 2026;
 Season 2 Fire & Ice is January 2027; Season 3 Rumble & Rain, built on
 11 Dec 2026, is February 2027; Season 4 Shield & Scale, built on 13 Dec
-2026, is March 2027; Seasons 5 and 6 are April and May 2027, TWO months
-for the THREE still planned below (one has to drop or move, David's
-call); and Sun & Moon, already built, is Season 7 in June 2027.
+2026, is March 2027; Season 5 Wind & Wings, built on 13 Dec 2026, is
+April 2027; Season 6 is May 2027, ONE month for the TWO still planned
+below (one has to drop or move, David's call); and Sun & Moon, already
+built, is Season 7 in June 2027.
 Each season is built a fortnight before it starts, shown to David, and
 shipped before the 1st (see "The season pass turns over on the 1st of
 the month" in `AGENTS.md`).
@@ -28,7 +29,8 @@ the month" in `AGENTS.md`).
 | 2 | Jan 2027 | Fire & Ice (was Season 1 until 8 Nov 2026) | — |
 | 3 | Feb 2027 | Rumble & Rain (built 11 Dec 2026) | Thunder & Rain |
 | 4 | Mar 2027 | Shield & Scale (built 13 Dec 2026) | Dragon & Knight |
-| 5–6 | Apr–May 2027 | two of: Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk | —, Bamboo & Lotus, Circus & Fair |
+| 5 | Apr 2027 | Wind & Wings (built 13 Dec 2026) | — |
+| 6 | May 2027 | one of: Bamboo & Blossom, Big Top & Boardwalk | Bamboo & Lotus, Circus & Fair |
 | 7 | Jun 2027 | Sun & Moon | (built; moved from November) |
 
 The section headings below keep the numbers and months of the plan as
@@ -398,6 +400,10 @@ It starts on 1 March. Build it by 15 February.
   mistaken for a face colour. Check coral against Red and Orange when it
   is built.
 - **Blurb:** "Kite panels with fluttering ribbons." (36)
+- **Note, 13 Dec 2026:** as built, the shell is sky blue (`#74b4e2`),
+  not white. The white shell with pastel panels read as a pale
+  patchwork at the size of a die on a phone, so the review put the
+  kites in a blue sky with white clouds (see `src/game/diceSkins.ts`).
 
 ### Butterfly dice · Free, level 20
 
@@ -611,15 +617,16 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 | 2 | Jan 2027 | Fire & Ice | Snowy Hollow | Fire dice | Ice dice | Volcano Rim |
 | 3 | Feb 2027 (built) | Rumble & Rain | Lighthouse Point | Thunder dice | Raindrop dice | Rainforest Falls |
 | 4 | Mar 2027 (built) | Shield & Scale | Jousting Field | Knight dice | Dragon dice | Dragon's Peak |
-| 5 | Mar 2027 | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
+| 5 | Apr 2027 (built) | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
 | 6 | Apr 2027 | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
 | 7 | May 2027 | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
 | 7 | Jun 2027 | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
 
 Rumble & Rain is built and is Season 3 for February 2027; Shield &
-Scale is built and is Season 4 for March 2027. Rows 5 to 7 above keep
-the plan's own numbering and months; only April and May are free before
-Sun & Moon, so one of the three still to build waits.
+Scale is built and is Season 4 for March 2027; Wind & Wings is built
+and is Season 5 for April 2027. Rows 6 and 7 above keep the plan's own
+numbering and months; only May is free before Sun & Moon, so one of the
+two still to build waits.
 
 ### What to decide before building
 

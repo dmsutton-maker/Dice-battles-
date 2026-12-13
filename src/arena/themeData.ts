@@ -79,10 +79,12 @@ export type PropKind =
   // the Moon Garden's stone lanterns.
   | 'obelisk'       // a tall sandstone needle with a gold tip
   | 'stoneLantern'  // a stone garden lantern, its window lit
+  | 'borderBed' | 'hangingBasket' | 'wateringCan' | 'orchid' // butterfly house (Wind & Wings)
   | 'ropeCoil' | 'creels' | 'buoy' | 'seaGrass' | 'seaRock' // lighthouse point (Rumble & Rain)
   | 'falls' | 'giantFern' | 'bigLeaf' | 'mushroomLog' | 'vinePost' // rainforest falls (Rumble & Rain)
   | 'pavilion' | 'lanceRack' | 'tourneyBanner' | 'baleStack' | 'hillCastle' // jousting field (Shield & Scale)
   | 'coinHeap' | 'hoardChest' | 'peakCrystal' | 'peakRock' // dragon's peak (Shield & Scale)
+  | 'windSock' | 'oakTree' | 'picnicRug' | 'dandelions' | 'hillWindmill' // kite hill (Wind & Wings)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -150,10 +152,12 @@ export type ArenaStructure =
   | 'lanternWall' // moon garden: a low wall of dark stone, paper lanterns on posts, bamboo
   | 'icedBiscuit' // gingerbread village: gingerbread slabs under an icing cap, gumdrops along it
   | 'stringLights' // twinkle market: low snowy stone strung with warm bulbs between posts
+  | 'ironGlass' // butterfly house: white-painted iron glazing bars and glass panes, a little glazed roof along the top
   | 'whitewash' // lighthouse point: whitewashed stone under a navy coping, a rope lying along it through iron cleats
   | 'mossLogs' // rainforest falls: big fallen logs laid end to end, moss along their tops, bracket fungus and ferns
   | 'listsFence' // jousting field: a post-and-rail fence of painted boards, cream and navy by the panel, gold-capped posts, shields leaned against it, a striped tent on each far corner
   | 'hoardRock' // dragon's peak: rough mountain rock piled round the ledge, gold coins wedged in its cracks, a stone spire on each far corner
+  | 'dryStone' // kite hill: a dry-stone wall, flat field stones laid without mortar under a row of cope stones set on edge, lichen and daisies along it, a windmill on each far corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -211,10 +215,12 @@ export type ThemedArenaId =
   | 'dino'
   | 'suntemple' | 'moongarden'
   | 'gingerbread' | 'twinklemarket'
+  | 'butterflyhouse'
   | 'lighthouse'
   | 'rainforest'
   | 'joust'
   | 'dragonpeak'
+  | 'kitehill'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1486,6 +1492,65 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     lighting: night('#4a5a90', '#202640', '#ffe6c0'),
   },
 
+  butterflyhouse: {
+    /*
+      Butterfly House, Season 5 of the pass, Wind & Wings (April 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A Victorian glasshouse:
+      terracotta quarry tiles for the board, walls of white-painted iron
+      glazing bars and glass with a little glazed roof along their tops,
+      a potted palm on each far corner, a white wire flower stand shaped
+      like a bird cage for the jail, a lily pool and a flower bed, and
+      butterflies everywhere while a gardener waters the beds
+      (butterflyLife.tsx).
+
+      The strips beside the walls hold the long border beds at x ±3.0,
+      built up against the wall; the gardener's path runs outside them
+      at ±3.36 and has to stay inside an iPhone's frame, so nothing in
+      a strip may stand further out than a bed does.
+    */
+    structure: 'ironGlass',
+    // No mountain: the ground painter's accent (the daisies) is then the
+    // wall's white, and the shop picture draws no peaks behind a glasshouse.
+    meadow: '#86b86c', hill: '#6fa45c', mountain: null, cloud: null,
+    floor: { a: '#c88a6a', b: '#b87a5c' },
+    wall: { color: '#cfe6dc', cap: '#f4f6f2' },
+    tower: { body: '#b8623c', roof: '#4f9a4a' },
+    jail: { platform: '#5c7468', bars: '#f4f6f2' },
+    retreat: { padA: '#f1ede2', padB: '#e2dccb', post: '#eef0ea', canopy: '#e88aa8', pool: '#6fb7c4' },
+    sky: { sun: { color: '#fffbe8', size: 1.6 }, stars: false, body: null },
+    props: [
+      // Set out by eye, not on a grid: no two beds the same length, and
+      // nothing on one side of the board level with its like on the other.
+      // The first thing down each long wall starts clear of the pier the
+      // palm stands on, which comes 0.3 out of the wall as far as z -4.76.
+      { kind: 'borderBed', x: -3.0, z: -3.9, scale: 1.05, color: '#e88aa8' },
+      { kind: 'hangingBasket', x: -3.04, z: -2.4, scale: 0.95, color: '#b9a0e0' },
+      { kind: 'borderBed', x: -3.02, z: 0.1, scale: 0.9, color: '#f3d98a' },
+      { kind: 'orchid', x: -3.03, z: 2.95, scale: 0.85 },
+      { kind: 'orchid', x: 3.0, z: -4.2, scale: 0.94 },
+      { kind: 'borderBed', x: 3.0, z: -2.65, scale: 0.95, color: '#f29a7a' },
+      { kind: 'wateringCan', x: 3.02, z: 0.75, scale: 0.9 },
+      { kind: 'borderBed', x: 3.0, z: 2.5, scale: 1.05, color: '#b9a0e0' },
+      { kind: 'orchid', x: -2.3, z: -8.75, scale: 1.2 },
+      { kind: 'hangingBasket', x: 0.45, z: -9.0, scale: 1.1, color: '#e88aa8' },
+      { kind: 'orchid', x: 2.75, z: -8.9, scale: 1.05, color: '#f6ecc0' },
+      { kind: 'hangingBasket', x: -3.95, z: -9.15, scale: 1.0, color: '#f29a7a' },
+      { kind: 'borderBed', x: 3.95, z: -9.15, scale: 1.0, color: '#e88aa8' },
+    ],
+    look: look(
+      { kind: 'flowerBed', color: '#6b4a34', roughness: 0.95, metalness: 0 },
+      { kind: 'lilyPool', water: true, depths: '#1f4a4a', surface: '#5fb0a8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#eaf6ee', border: { kind: 'stone', color: '#e9e4d6' } },
+      'lily pool', 'flower bed', 'Splash! A die fell in the lily pool!',
+    ),
+    // Soft, bright, diffused glasshouse light: a strong pale sky, a gentle key.
+    lighting: {
+      hemisphere: { sky: '#f4fff6', ground: '#b8a888', intensity: 1.15 },
+      key: { position: [4, 12, 6], intensity: 1.9, color: '#fff8e6' },
+      fill: { position: [-6, 8, -4], intensity: 0.9, color: '#dff0e6' },
+    },
+  },
+
   lighthouse: {
     /*
       Lighthouse Point, Season 3 of the pass, Rumble & Rain (built
@@ -1712,6 +1777,67 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.8, color: '#b4a6ee' },
     },
   },
+
+  kitehill: {
+    /*
+      Kite Hill, Season 5 of the pass, Wind & Wings (April 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md). The top of a grassy hill on
+      a breezy spring day: short grass with daisies for the board, the
+      wind combed through it, a dry-stone wall round it, a little
+      windmill on each far corner with its sails turning, a picnic
+      hamper for the jail with its lid propped up as the bars, a rabbit
+      hole and a molehill. Six children stand in the strips flying six
+      kites, no two the same shape, over the walls; a big windmill turns
+      beside the jail and an oak stands on the other side; dandelion
+      seeds drift across, the long grass ripples and cloud shadows slide
+      over the hill (kiteLife.tsx).
+
+      The children stand in the strips between the things that are
+      against the walls, and the kites fly over the walls, never over
+      the tray (kitehillPlace.ts; tests/kitehill.test.ts holds both). The ground is a deeper green than the board, so the
+      board is the sunlit crown of the hill.
+    */
+    structure: 'dryStone',
+    // No peaks: this IS the top of the hill. (So the ground painter's third colour is the wall's pale cope stone.)
+    meadow: '#4f9442', hill: '#43823a', mountain: null, cloud: '#ffffff',
+    floor: { a: '#a8d07a', b: '#98c06c' },
+    wall: { color: '#8f8a7e', cap: '#c4bdaa' },
+    tower: { body: '#f1ece0', roof: '#a8604a' },
+    jail: { platform: '#c9a468', bars: '#8a6238' },
+    retreat: { padA: '#f6f1e2', padB: '#e6dfc8', post: '#7a5a3c', canopy: '#5f9a4a', pool: '#6fb7d6' },
+    sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
+    props: [
+      // Tall things (the wind socks) stand at the near end, where no kite
+      // flies; the dandelions stand between the children, under the kites; a rug lies at the feet of the
+      // nearest child on each side, short of where that child's kite is seen (a kite over a rug was a muddle). kitehillPlace.ts has
+      // where the children stand and the kites fly.
+      { kind: 'dandelions', x: -3.06, z: -3.4, scale: 0.9 },
+      { kind: 'dandelions', x: -3.05, z: -0.9, scale: 0.75 },
+      { kind: 'picnicRug', x: -3.1, z: 2.45, scale: 0.7 },
+      { kind: 'windSock', x: -3.05, z: 4.75, scale: 0.8 },
+      { kind: 'dandelions', x: 3.06, z: -3.5, scale: 0.9 },
+      { kind: 'dandelions', x: 3.06, z: -0.9, scale: 0.8 },
+      { kind: 'picnicRug', x: 3.1, z: 2.35, scale: 0.7 },
+      { kind: 'windSock', x: 3.05, z: 4.75, scale: 0.8 },
+      { kind: 'hillWindmill', x: -3.1, z: -7.9, scale: 1.0 },
+      { kind: 'oakTree', x: 3.1, z: -7.4, scale: 0.85 },
+      { kind: 'dandelions', x: -0.9, z: -8.9, scale: 1.1 },
+      { kind: 'picnicRug', x: 0.9, z: -8.85, scale: 1.0 },
+      { kind: 'dandelions', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'molehill', color: '#6b4a32', roughness: 1, metalness: 0 },
+      { kind: 'rabbitHole', depths: '#2a1c12', surface: '#8a6a48', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#f4efe6', border: { kind: 'bank', color: '#7a5a3c' } },
+      'rabbit hole', 'molehill', 'Whoops! A die fell down a rabbit hole!',
+    ),
+    // Bright spring sun, high and a little to one side; a clear blue sky filling the shade.
+    lighting: {
+      hemisphere: { sky: '#eaf6ff', ground: '#86a86a', intensity: 1.08 },
+      key: { position: [4, 13, 6], intensity: 2.3, color: '#fff6dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfe6f6' },
+    },
+  },
 };
 
 /**
@@ -1780,6 +1906,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Season 1 of the pass, Sugar & Snow (October to December 2026; built 8 Nov): won on the pass only.
   gingerbread: { name: 'Gingerbread Village', short: 'Village', skyColor: '#cfe4f2', pass: true },
   twinklemarket: { name: 'Twinkle Market', short: 'Market', skyColor: '#1a2448', pass: true },
+  // Season 5 of the pass, Wind & Wings (April 2027; built 11 Dec 2026): won on the pass only.
+  butterflyhouse: { name: 'Butterfly House', short: 'Butterflies', skyColor: '#d8eee0', pass: true },
   // Season 3 of the pass, Rumble & Rain (built 11 Dec 2026): won on the pass only.
   lighthouse: { name: 'Lighthouse Point', short: 'Lighthouse', skyColor: '#4a5a6e', pass: true },
   rainforest: { name: 'Rainforest Falls', short: 'Rainforest', skyColor: '#7ea88a', pass: true },
@@ -1787,4 +1915,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   joust: { name: 'Jousting Field', short: 'Joust', skyColor: '#a8d0f0', pass: true },
   // Season 4 of the pass, Shield & Scale (March 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
   dragonpeak: { name: "Dragon's Peak", short: 'Peak', skyColor: '#e8a878', pass: true },
+  // Season 5 of the pass, Wind & Wings (April 2027; built 13 Dec 2026): won on the pass only.
+  kitehill: { name: 'Kite Hill', short: 'Kites', skyColor: '#8fcff5', pass: true },
 };

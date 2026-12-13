@@ -43,6 +43,8 @@ export type MoundKind =
   | 'sunAltar' | 'moonLantern'
   // Sugar & Snow (8 Nov 2026): a drift of sugar snow; a heap of wrapped parcels.
   | 'sugarDrift' | 'parcelPile'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's round bed of flowers.
+  | 'flowerBed'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
   | 'ropePile'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
@@ -51,6 +53,8 @@ export type MoundKind =
   | 'hayPile'
   // Shield & Scale (13 Dec 2026): Dragon's Peak's heap of gold coins, a crown on top and a goblet tipped over in it.
   | 'goldHeap'
+  // Wind & Wings (13 Dec 2026): Kite Hill's molehill, fresh crumbly earth with the mole looking out of the top.
+  | 'molehill'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -68,6 +72,8 @@ export type PitKind =
   | 'sunWell' | 'moonPond'
   // Sugar & Snow (8 Nov 2026): a pond of hot chocolate; a hole in a skating pond's ice.
   | 'cocoaPond' | 'skatingPond'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's lily pool.
+  | 'lilyPool'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
   | 'rockPool'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
@@ -76,6 +82,8 @@ export type PitKind =
   | 'horseTrough'
   // Shield & Scale (13 Dec 2026): Dragon's Peak's treasure hole, a hole in the rock with the dragon's coins at the bottom.
   | 'treasureHole'
+  // Wind & Wings (13 Dec 2026): Kite Hill's rabbit hole, a burrow in the turf with a rabbit looking up out of it.
+  | 'rabbitHole'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

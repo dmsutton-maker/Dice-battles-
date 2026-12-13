@@ -29,9 +29,11 @@ import { buildRim, RimSpot } from './rim';
 import { ArenaProps } from './arenaProps';
 import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
 import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
+import { bedWall, BorderBed, GlasshouseShelter, HangingBasket, Orchid, WateringCan } from './butterflyhouseBoard';
 import { BigLeaf, Falls, GiantFern, MushroomLog, StiltHut, VinePost } from './rainforestBoard';
 import { BaleStack, HillCastle, LanceRack, Pavilion, TourneyBanner, ViewingStand } from './joustBoard';
 import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
+import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -957,6 +959,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
       case 'mushroomLog': return <MushroomLog seed={p.x * 13 + p.z * 7} />;
       case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
+      // The Butterfly House (Wind & Wings, 11 Dec 2026).
+      case 'borderBed': return <BorderBed color={p.color} seed={p.x * 13 + p.z * 7} wall={bedWall(p.x)} />;
+      case 'hangingBasket': return <HangingBasket color={p.color} />;
+      case 'wateringCan': return <WateringCan />;
+      case 'orchid': return <Orchid color={p.color} wall={bedWall(p.x, p.z)} />;
       // The Jousting Field (Shield & Scale, 11 Dec 2026). `side` is which way is away from the board, along x.
       case 'pavilion': return <Pavilion color={p.color} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
       case 'lanceRack': return <LanceRack side={p.x < 0 ? -1 : 1} seed={p.x * 13 + p.z * 7} />;
@@ -968,6 +975,12 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'hoardChest': return <HoardChest side={p.x < 0 ? -1 : 1} />;
       case 'peakCrystal': return <PeakCrystal seed={p.x * 13 + p.z * 7} />;
       case 'peakRock': return <PeakRock seed={p.x * 13 + p.z * 7} />;
+      // Kite Hill (Wind & Wings, 13 Dec 2026).
+      case 'windSock': return <WindSock seed={p.x * 13 + p.z * 7} />;
+      case 'oakTree': return <OakTree />;
+      case 'picnicRug': return <PicnicRug seed={p.x * 13 + p.z * 7} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
+      case 'dandelions': return <Dandelions seed={p.x * 13 + p.z * 7} />;
+      case 'hillWindmill': return <HillWindmill />;
     }
   })();
   return (
@@ -1306,6 +1319,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
           </mesh>
         </>
       );
+    case 'ironGlass':
+      // The Butterfly House: a basket of flowers hanging from the post.
+      return <GlasshouseShelter theme={theme} />;
     case 'whitewash':
       // Lighthouse Point: the lifeboat shed's roof, a life ring on it.
       return <LifeboatShelter theme={theme} />;
@@ -1318,6 +1334,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'hoardRock':
       // Dragon's Peak: a cave mouth in a lump of rock, a lantern hung in it.
       return <CaveMouth theme={theme} />;
+    case 'dryStone':
+      // Kite Hill: a young tree, its crown a few low lumps of leaf with blossom on them.
+      return <SaplingShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1549,6 +1568,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     // Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit':
     case 'stringLights':
+    // Wind & Wings (11 Dec 2026): the Butterfly House.
+    case 'ironGlass':
     // Rumble & Rain (11 Dec 2026): Lighthouse Point.
     case 'whitewash':
     // Rumble & Rain (11 Dec 2026): Rainforest Falls.
@@ -1557,6 +1578,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'listsFence':
     // Shield & Scale (13 Dec 2026): Dragon's Peak.
     case 'hoardRock':
+    // Wind & Wings (13 Dec 2026): Kite Hill.
+    case 'dryStone':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1606,10 +1629,12 @@ function ThemedCorners({
       case 'lanternWall':
       case 'icedBiscuit':
       case 'stringLights':
+      case 'ironGlass':
       case 'whitewash':
       case 'mossLogs':
       case 'listsFence':
       case 'hoardRock':
+      case 'dryStone':
       default:
         return <StoreCorner theme={theme} />;
     }

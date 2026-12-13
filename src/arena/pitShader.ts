@@ -43,6 +43,8 @@ export const PIT_MODES = {
   well: 15,
   // Dragon's Peak's treasure hole, Shield & Scale, 13 Dec 2026.
   coins: 16,
+  // Kite Hill's rabbit hole, Wind & Wings, 13 Dec 2026.
+  burrow: 17,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -260,6 +262,18 @@ const FRAGMENT = `
     vec3 col = uB * (0.6 + 0.6 * k);
     col *= 1.0 - 0.4 * smoothstep(0.86, 1.0, fract(y * 4.0 + 0.6 * noise(vec2(u * 2.0, 3.0))));
     return col * (1.05 - 0.6 * d) + uA * 0.22 * smoothstep(0.35, 1.0, d);
+  #elif MODE == 17
+    // The burrow's sides: crumbly earth going dark, small stones in it,
+    // pale roots hanging down from the turf, and the grass at the lip.
+    float k = fbm(vec2(u * 5.0, y * 7.0));
+    vec3 col = uA * (0.6 + 0.6 * k);
+    col = mix(col, uA * 1.4, smoothstep(0.74, 0.8, noise(vec2(u * 11.0, y * 13.0 + 3.0))) * 0.6);
+    float strand = floor(u * 2.6);
+    float root = smoothstep(0.045, 0.01, abs(fract(u * 2.6 + 0.25 * noise(vec2(y * 5.0, strand))) - 0.5))
+               * smoothstep(0.35 + 0.5 * hash(vec2(strand, 2.0)), 0.1, d) * step(0.35, hash(vec2(strand, 5.0)));
+    col = mix(col, srgb(vec3(0.84, 0.76, 0.6)), root * 0.75);
+    col = mix(col, srgb(vec3(0.36, 0.62, 0.27)) * (0.8 + 0.4 * k), smoothstep(0.11, 0.03, d));
+    return col * (1.05 - 0.6 * d);
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -388,6 +402,41 @@ const FRAGMENT = `
       col = mix(col, coin, body);
     }
     return col * heap;
+  #elif MODE == 17
+    // The bottom of the burrow: dark earth with a little straw in it, and
+    // a rabbit sitting there looking up. Two long ears (one twitches), a
+    // round head, white cheeks, a pink nose that never stops, bright eyes
+    // that blink now and then. +y here is toward the player, so the ears
+    // are at the top of the screen and the chin at the bottom.
+    vec3 col = uB * (0.9 + 0.8 * fbm(q * 3.0));
+    col = mix(col, srgb(vec3(0.74, 0.62, 0.38)), smoothstep(0.78, 0.84, noise(q * vec2(19.0, 5.0) + 7.0)) * 0.45);
+    vec3 fur = srgb(vec3(0.74, 0.62, 0.49));
+    vec3 furDark = srgb(vec3(0.58, 0.46, 0.36));
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? -1.0 : 1.0;
+      float lean = s * 0.3 + (i == 0 ? 0.0 : 0.22 * smoothstep(0.6, 1.0, sin(t * 0.8)) * sin(t * 9.0));
+      vec2 e = q - vec2(s * 0.17, -0.2);
+      e = vec2(cos(lean) * e.x + sin(lean) * e.y, -sin(lean) * e.x + cos(lean) * e.y) - vec2(0.0, -0.3);
+      float ear = length(e / vec2(0.115, 0.33));
+      col = mix(col, furDark, smoothstep(1.04, 0.96, ear));
+      col = mix(col, srgb(vec3(0.95, 0.72, 0.72)), smoothstep(1.05, 0.9, length((e - vec2(0.0, 0.03)) / vec2(0.06, 0.25))));
+    }
+    float head = length((q - vec2(0.0, 0.06)) / vec2(0.34, 0.31));
+    col = mix(col, fur * (1.08 - 0.22 * head), smoothstep(1.03, 0.97, head));
+    float muzzle = length((q - vec2(0.0, 0.2)) / vec2(0.2, 0.135));
+    col = mix(col, uC, smoothstep(1.05, 0.85, muzzle));
+    col = mix(col, furDark, smoothstep(0.012, 0.004, abs(q.x)) * step(0.17, q.y) * step(q.y, 0.3) * step(muzzle, 1.0));
+    float nose = length((q - vec2(0.0, 0.14 + 0.008 * sin(t * 6.0))) / vec2(0.05, 0.038));
+    col = mix(col, srgb(vec3(0.9, 0.52, 0.58)), smoothstep(1.1, 0.8, nose));
+    float blink = smoothstep(0.985, 0.995, sin(t * 0.9));
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? -1.0 : 1.0;
+      vec2 ey = q - vec2(s * 0.155, 0.0);
+      float eye = length(ey / vec2(0.052, mix(0.062, 0.012, blink)));
+      col = mix(col, srgb(vec3(0.1, 0.07, 0.07)), smoothstep(1.1, 0.85, eye));
+      col = mix(col, vec3(1.0), smoothstep(0.024, 0.012, length(ey - vec2(0.018, -0.022))) * (1.0 - blink));
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -445,6 +494,7 @@ const DEPTHS: Record<PitMode, number> = {
   tar: 0.08,
   well: 1.1,
   coins: 0.85,
+  burrow: 0.8,
 };
 
 /**

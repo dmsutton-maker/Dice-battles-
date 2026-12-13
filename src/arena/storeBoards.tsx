@@ -5,9 +5,11 @@ import { cachedTexture } from './textureCache';
 import type { ArenaTheme } from './themeData';
 import { LIVE, troughOf, WaterSurface } from './water';
 import { POINT_LIGHT } from './lighthousePlace';
+import { PalmCorner } from './butterflyhouseBoard';
 import { LogWall, StumpCorner } from './rainforestBoard';
 import { ListsFence, TentCorner } from './joustBoard';
 import { HoardWall, SpireCorner } from './dragonpeakBoard';
+import { DryStoneWall, MillCorner } from './kitehillBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2322,6 +2324,245 @@ function MarketCorner({ theme }: { theme: ArenaTheme }) {
   );
 }
 
+/* ── Butterfly House ─────────────────────────────────────────────── */
+
+const IRON = '#f4f6f2';
+const CLAY = ['#b8623c', '#c26f45', '#a85a36', '#cc7a50'];
+const GREENERY = ['#4f9a4a', '#6bb05a', '#3f8442', '#7cbf6a'];
+const BLOOMS = ['#e88aa8', '#fff6ea', '#f3d98a', '#b9a0e0', '#f29a7a'];
+
+/**
+ * The Butterfly House's wall, Season 5 of the pass, Wind & Wings
+ * (11 Dec 2026): white-painted iron and glass. Along the top of every
+ * wall runs a little glazed roof, the kind a cold frame has: two rails
+ * at the eaves, a ridge with a row of small spikes and ball finials, a
+ * glazing bar every hand's width and a pane of glass in each bay, with
+ * rows of seedlings in clay pots on the staging underneath and a seed
+ * tray here and there under the low front of the glass. It is a
+ * three-quarter span: the ridge stands toward the outside, so the long
+ * slope of glass faces the board, with the sky lying whiter in the top
+ * of each pane. A few of the short outer panes are propped open on a
+ * stay, as somebody leaves them on a warm day, and one pane in a dozen
+ * has been whitewashed against the sun. Down the faces of the wall:
+ * glazing bars and rails over a low course of pale stone. Every
+ * repeated piece is one instanced draw.
+ *
+ * (The ridge is off the middle for a second reason. tools/arena-preview/
+ * audit.js reads the picture along the middle of each wall top; with a
+ * white ridge exactly there it read one long wall as bare white and the
+ * other as glass, by a pixel's rounding, and failed the two for not
+ * matching. Now it reads panes, bars and pots on all four.)
+ */
+function GlasshouseWall() {
+  const { iron, knobs, glass, solid, pots, leaves, blooms } = useMemo(() => {
+    const iron: Inst[] = [];
+    const knobs: Inst[] = [];
+    const glass: Inst[] = [];
+    const solid: Inst[] = [];
+    const pots: Inst[] = [];
+    const leaves: Inst[] = [];
+    const blooms: Inst[] = [];
+    const EAVE = wallHeight + 0.035;
+    const RIDGE = wallHeight + 0.25;
+    const HALF = wallThickness / 2 - 0.03;
+    // A three-quarter span: the ridge stands outside the middle of the
+    // wall, so the long slope is the one that faces the board (and the
+    // player), and the short steep one faces the garden.
+    const OFF = 0.085;
+    const RISE = RIDGE - EAVE;
+    /** How far it is from the ridge to an eave, on the ground: side -1 is the inner slope, +1 the outer. */
+    const reach = (side: number) => HALF - side * OFF;
+    const slope = (side: number) => Math.hypot(reach(side), RISE);
+    const pitch = (side: number) => Math.atan2(RISE, reach(side));
+    /** The middle of a slope, across the wall. */
+    const middle = (side: number) => (side * HALF + OFF) / 2;
+    const OPEN = 0.14;
+    for (const run of RUNS) {
+      const alongZ = run.tz !== 0;
+      // The long walls stop short of the corner piers; the end walls fill between them.
+      const inset = alongZ ? 0.37 : 0.03;
+      const span = run.len - inset * 2;
+      const n = Math.round(span / 0.36);
+      const bay = span / n;
+      const out = alongZ ? run.nx : run.nz;
+      const at = (s: number, o: number, y: number): [number, number, number] => [
+        run.ax + run.tx * s + run.nx * o,
+        y,
+        run.az + run.tz * s + run.nz * o,
+      ];
+      /** A box `across` the wall by `thick` high by `along` it. */
+      const box = (across: number, thick: number, along: number): [number, number, number] =>
+        alongZ ? [across, thick, along] : [along, thick, across];
+      /** Lying on a slope: side +1 is the outer one, -1 the inner. */
+      const tilt = (side: number, angle: number): [number, number, number] =>
+        alongZ ? [0, 0, -side * out * angle] : [side * out * angle, 0, 0];
+      const mid = inset + span / 2;
+
+      // Eaves, ridge, and the staging the pots stand on.
+      for (const o of [-HALF, HALF]) iron.push({ p: at(mid, o, EAVE), s: box(0.05, 0.05, span + 0.04), c: IRON });
+      iron.push({ p: at(mid, OFF, RIDGE), s: box(0.045, 0.05, span + 0.06), c: IRON });
+      solid.push({ p: at(mid, 0, wallHeight + 0.008), s: box(HALF * 2 - 0.04, 0.016, span), c: '#6a7a70' });
+
+      // A glazing bar on each slope at every bay line, and the ridge's cresting.
+      for (let k = 0; k <= n; k++) {
+        const s = inset + k * bay;
+        for (const side of [-1, 1]) {
+          iron.push({ p: at(s, middle(side), (EAVE + RIDGE) / 2), r: tilt(side, pitch(side)), s: box(slope(side), 0.022, 0.026), c: IRON });
+        }
+        const end = k === 0 || k === n;
+        iron.push({ p: at(s, OFF, RIDGE + (end ? 0.08 : 0.05)), s: [0.02, end ? 0.14 : 0.07, 0.02], c: IRON });
+        if (end || k % 3 === 0) knobs.push({ p: at(s, OFF, RIDGE + (end ? 0.17 : 0.1)), s: end ? 0.042 : 0.024, c: IRON });
+      }
+
+      // The panes, the propped vents, and what grows under them.
+      for (let k = 0; k < n; k++) {
+        const s = inset + (k + 0.5) * bay;
+        const seed = run.id * 1000 + k * 7.13;
+        for (const side of [-1, 1]) {
+          const washed = h1(seed + side * 2.7) < 0.09;
+          // The slope that faces the board catches more of the sky than the one that faces away.
+          const tint = washed ? '#ffffff' : side < 0 ? (h1(seed + side) > 0.5 ? '#d9f1ec' : '#cdebe6') : h1(seed + side) > 0.5 ? '#bfe0e4' : '#b2d6dc';
+          const vent = side === 1 && k > 0 && k < n - 1 && h1(seed + 3.1) < 0.15;
+          if (!vent) {
+            glass.push({
+              p: at(s, middle(side), (EAVE + RIDGE) / 2 - 0.004),
+              r: tilt(side, pitch(side)),
+              s: box(slope(side) - 0.02, washed ? 0.012 : 0.006, bay - 0.03),
+              c: tint,
+            });
+            // The sky in the glass: the top of most of the long panes is
+            // a shade whiter, not quite the same height from one to the next.
+            if (side < 0 && !washed && h1(seed + 5.3) < 0.78) {
+              const share = 0.32 + h1(seed + 6.1) * 0.2;
+              const up = (1 - share) / 2;
+              glass.push({
+                p: at(s, middle(side) + reach(side) * up, (EAVE + RIDGE) / 2 + RISE * up),
+                r: tilt(side, pitch(side)),
+                s: box((slope(side) - 0.02) * share, 0.004, bay - 0.03),
+                c: '#ffffff',
+              });
+            }
+            continue;
+          }
+          // Hinged at the ridge and pushed open: its own frame, its pane, a stay.
+          const co = Math.cos(OPEN) * slope(1);
+          const dy = Math.sin(OPEN) * slope(1);
+          const lift = 0.02;
+          glass.push({ p: at(s, OFF + co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(slope(1) - 0.02, 0.006, bay - 0.05), c: '#e6f6f2' });
+          for (const e of [-1, 1]) {
+            iron.push({ p: at(s + e * (bay / 2 - 0.02), OFF + co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(slope(1), 0.02, 0.024), c: IRON });
+          }
+          iron.push({ p: at(s, OFF + co, RIDGE - dy + lift), s: box(0.024, 0.022, bay - 0.02), c: IRON });
+          iron.push({ p: at(s, HALF + 0.02, (EAVE + RIDGE - dy + lift) / 2), s: [0.012, RIDGE - dy + lift - EAVE, 0.012], c: IRON });
+        }
+        // Under the low front of the glass, where no pot fits: a seed
+        // tray in about every other bay, some sown and up, some bare soil.
+        if (h1(seed + 21.7) < 0.55) {
+          const long = bay * (0.5 + h1(seed + 22.9) * 0.3);
+          const ts = s + (h1(seed + 23.3) - 0.5) * (bay - long - 0.04);
+          const y0 = wallHeight + 0.016;
+          solid.push({ p: at(ts, -0.165, y0 + 0.012), s: box(0.075, 0.024, long), c: '#8a6d48' });
+          solid.push({ p: at(ts, -0.165, y0 + 0.02), s: box(0.055, 0.014, long - 0.02), c: h1(seed + 24.1) < 0.6 ? '#86c46e' : '#4a382c' });
+        }
+        // Two rows of clay pots on the staging, not every place taken.
+        for (const row of [-1, 1]) {
+          for (const half of [-1, 1]) {
+            const q = seed + row * 11.3 + half * 5.9;
+            if (h1(q) < 0.24) continue;
+            const ps = s + half * bay * 0.25 + (h1(q + 1) - 0.5) * 0.05;
+            // Both rows under the high part of the roof, either side of the ridge.
+            const po = (row < 0 ? -0.06 : 0.08) + (h1(q + 2) - 0.5) * 0.03;
+            const big = h1(q + 3) < 0.14;
+            const y0 = wallHeight + 0.016;
+            pots.push({ p: at(ps, po, y0 + 0.03), s: [big ? 0.062 : 0.048, 0.06, big ? 0.062 : 0.048], c: CLAY[Math.floor(h1(q + 4) * CLAY.length)] });
+            const r = big ? 0.085 : 0.045 + h1(q + 5) * 0.02;
+            leaves.push({ p: at(ps, po, y0 + 0.075), s: [r, big ? 0.07 : 0.045, r], c: GREENERY[Math.floor(h1(q + 6) * GREENERY.length)] });
+            if (h1(q + 7) < (big ? 0.8 : 0.3)) {
+              blooms.push({
+                p: at(ps + (h1(q + 8) - 0.5) * 0.03, po + (h1(q + 9) - 0.5) * 0.03, y0 + (big ? 0.14 : 0.115)),
+                s: big ? 0.034 : 0.026,
+                c: BLOOMS[Math.floor(h1(q + 10) * BLOOMS.length)],
+              });
+            }
+          }
+        }
+      }
+
+      // The faces: glazing bars over a low course of pale stone. The
+      // inner face stands a centimetre proud and no more. The far wall's
+      // outer face is behind the jail and gets none.
+      const faces = run.id === 2 ? [-1] : [-1, 1];
+      const m = Math.round(run.len / 0.46);
+      for (const f of faces) {
+        const o = f * (wallThickness / 2 + 0.004);
+        for (let j = 0; j <= m; j++) {
+          iron.push({ p: at((j * run.len) / m, o, wallHeight / 2 + 0.2), s: box(0.024, wallHeight - 0.42, 0.034), c: IRON });
+        }
+        iron.push({ p: at(run.len / 2, o, wallHeight - 0.03), s: box(0.026, 0.06, run.len), c: IRON });
+        iron.push({ p: at(run.len / 2, o, 0.43), s: box(0.03, 0.05, run.len), c: IRON });
+        solid.push({ p: at(run.len / 2, o - f * 0.002, 0.2), s: box(0.016, 0.4, run.len), c: '#ddd6c4' });
+      }
+    }
+    // The two near corners are plain capped posts on every board. Here
+    // each gets what a glasshouse door has beside it: a clipped ball of
+    // box in a clay pot, low and small, and glazing bars down its face.
+    for (const sx of [-1, 1]) {
+      const cap = wallHeight + 0.25;
+      const face = OUT_Z + (wallThickness + 0.125) / 2 + 0.006;
+      // A slab of the same pale stone the palms' piers are capped with,
+      // set a little askew, so the pot stands on something.
+      solid.push({ p: [sx * OUT_X, cap + 0.014, OUT_Z], r: [0, sx * 0.05, 0], s: [0.5, 0.028, 0.5], c: '#e6dfcd' });
+      pots.push({ p: [sx * OUT_X, cap + 0.038, OUT_Z], s: [0.16, 0.02, 0.16], c: '#a85a36' });
+      pots.push({ p: [sx * OUT_X, cap + 0.118, OUT_Z], s: [0.13, 0.15, 0.13], c: CLAY[sx > 0 ? 0 : 2] });
+      // Round, so in the smooth mesh the finials are drawn with.
+      knobs.push({ p: [sx * OUT_X, cap + 0.3, OUT_Z], s: [0.17, 0.155, 0.17], c: sx > 0 ? '#3f8442' : '#4a9248' });
+      for (const dx of [-0.29, 0, 0.29]) {
+        iron.push({ p: [sx * OUT_X + dx, wallHeight / 2 + 0.2, face], s: [0.034, wallHeight - 0.42, 0.024], c: IRON });
+      }
+      iron.push({ p: [sx * OUT_X, 0.43, face], s: [0.62, 0.05, 0.03], c: IRON });
+      solid.push({ p: [sx * OUT_X, 0.2, face - 0.002], s: [0.63, 0.4, 0.016], c: '#ddd6c4' });
+    }
+    return { iron, knobs, glass, solid, pots, leaves, blooms };
+  }, []);
+  return (
+    <group>
+      <Instanced items={solid}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.95} />
+      </Instanced>
+      <Instanced items={pots}>
+        <cylinderGeometry args={[1, 0.72, 1, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </Instanced>
+      <Instanced items={leaves}>
+        <sphereGeometry args={[1, 7, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </Instanced>
+      <Instanced items={blooms}>
+        <sphereGeometry args={[1, 6, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={iron}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
+      </Instanced>
+      <Instanced items={knobs}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={glass} renderOrder={2}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.12} transparent opacity={0.56} depthWrite={false} />
+      </Instanced>
+    </group>
+  );
+}
+
+/** A far corner of the Butterfly House: the palm on its pier, which lives with the board's other pieces. */
+function GlasshouseCorner({ theme }: { theme: ArenaTheme }) {
+  return <PalmCorner theme={theme} />;
+}
+
 /* ── Lighthouse Point ────────────────────────────────────────────── */
 
 const NAVY = ['#27344a', '#222d41', '#2c3a53', '#1f293b'];
@@ -2753,8 +2994,10 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'stringLights': return <LightsWall />;
     case 'whitewash': return <PointWall />;
     case 'mossLogs': return <LogWall />;
+    case 'ironGlass': return <GlasshouseWall />;
     case 'listsFence': return <ListsFence />;
     case 'hoardRock': return <HoardWall />;
+    case 'dryStone': return <DryStoneWall />;
     default: return null;
   }
 }
@@ -2777,8 +3020,10 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'stringLights': return <MarketCorner theme={theme} />;
     case 'whitewash': return <PointCorner theme={theme} />;
     case 'mossLogs': return <StumpCorner theme={theme} />;
+    case 'ironGlass': return <GlasshouseCorner theme={theme} />;
     case 'listsFence': return <TentCorner theme={theme} />;
     case 'hoardRock': return <SpireCorner theme={theme} />;
+    case 'dryStone': return <MillCorner theme={theme} />;
     default: return null;
   }
 }
