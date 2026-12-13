@@ -452,10 +452,15 @@ suite('bamboo dice · the effect', () => {
       of random numbers now; the bar is the same.
     */
     const realRandom = Math.random;
+    // mulberry32: a plain multiply-and-add run (tried first) came out
+    // patterned enough to land on the unlucky case every time.
     let seed = 20261214;
     Math.random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const fx = new DiceBamboo(1, null);
     const d = die(0, 0, true);
