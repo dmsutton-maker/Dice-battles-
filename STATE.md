@@ -309,6 +309,20 @@ planned as Season 8 for July (David has not confirmed the month). Circus
 dice (raspberry, not the plan's navy: David's call) reviewed; Carousel
 dice and Big Top in build; Seaside Fair not started.
 
+**ALL TWENTY BUILT (14 Dec):** Big Top, Big Top dice (`circus`), Carousel
+dice, Seaside Fair built, reviewed, fixed; on branch `bigtop-boardwalk`
+(scratchpad `bigtop-wt`, commit `2c431c5`) = `bamboo-blossom` plus Season
+8 for `2027-07` (after Sun & Moon, 7, June). tsc clean, suite 2261 passed
+0 failed there. That one branch holds Seasons 4, 5, 6 and 8 on top of
+v1.195.0; nothing of it is in the published tree. To ship after David's
+yes: `git checkout bigtop-boardwalk -- src assets tests docs` (or an
+earlier branch for fewer seasons), bump GAME_VERSION, CHANGELOG, update
+the calendar paragraph in AGENTS.md, full suite and both exports, OTA.
+David's open calls: Kite dice sky blue vs the plan's white; Big Top dice
+raspberry vs navy; Carousel dice reads as "fairground lights" (redesign
+with bigger horses or keep); dragon's head resting on the wall; rake-line
+stripes on Panda Grove; months (Bamboo & Blossom May, Big Top July).
+
 WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
 and silently drops every unfinished item from the working tree. To level
