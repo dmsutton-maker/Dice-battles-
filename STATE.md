@@ -282,8 +282,9 @@ WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
 and silently drops every unfinished item from the working tree. To level
 it, use `git merge-recursive <last common published commit> -- HEAD
-<season tip>` instead (done on 13 Dec, base `9e1e771`), and from now on
-do NOT record season-build on the dev branch with `-s ours`.
+<season tip>` instead (done on 13 Dec, base `9e1e771`). The `-s ours`
+recording itself continues, because it is the only way the unfinished
+work survives a lost container.
 
 ## The launch plan, 11 Dec 2026
 
