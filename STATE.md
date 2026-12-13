@@ -266,6 +266,25 @@ built. The other four seasons stay paused on branch `season-build`
 items in an older form, so when work resumes there, merge the dev branch
 into it first.
 
+## Season building resumed, in plan order (13 Dec 2026)
+
+David, 13 Dec: "Build the seasons in the order that they are in and so
+continue building the dice and arenas now." Order: Shield & Scale (March),
+Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk. Built with ordinary
+agents at medium effort, four at a time, in scratchpad worktree
+`season-wt` (branch `season-build`), which is level with v1.195.0 plus the
+unfinished items. Each item: build, an independent review from pictures,
+fixes; then the season is ported alone to a clean copy, wired, the full
+suite run, and David sees pictures before it is published. House rules
+for builders: scratchpad `briefs/house-rules.md`.
+
+WARNING learned the hard way: the dev branch records the season branch
+with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
+and silently drops every unfinished item from the working tree. To level
+it, use `git merge-recursive <last common published commit> -- HEAD
+<season tip>` instead (done on 13 Dec, base `9e1e771`), and from now on
+do NOT record season-build on the dev branch with `-s ours`.
+
 ## The launch plan, 11 Dec 2026
 
 David asked for everything in the launch plan (Docs artifact "Dice
