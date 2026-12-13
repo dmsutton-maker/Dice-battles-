@@ -653,7 +653,7 @@ def g_twinklemarket(d, c):
 
 def g_lighthouse(d, c):
     # Lighthouse Point, Rumble & Rain: a red-and-white lighthouse on a
-    # grassy point, its beam sweeping out over a rough grey sea, gulls
+    # grassy point, its beam sweeping out over a rough teal sea, gulls
     # hanging in the wind, a buoy rocking in the swell.
     cloud = (128, 142, 160)
     for x, y, w, h in ((-30, 18, 190, 62), (110, 2, 200, 56), (250, 30, 150, 50)):
@@ -662,7 +662,7 @@ def g_lighthouse(d, c):
     d.polygon([(128, 92), (348, 30), (348, 138)], fill=(226, 224, 184))
     d.polygon([(128, 92), (348, 62), (348, 112)], fill=(250, 244, 204))
     # The sea, to the right of the point and in front of it.
-    sea = (72, 110, 124)
+    sea = (46, 132, 156)
     d.polygon([(196, 206), (348, 206), (348, 348), (150, 348), (186, 300), (214, 262), (206, 228)], fill=sea)
     d.rectangle([196, 200, 348, 208], fill=darken(sea, 0.18))
     foam = (236, 244, 244)

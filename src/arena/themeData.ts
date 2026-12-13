@@ -1568,8 +1568,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       z -8.7 and beyond stands in the sea.
     */
     structure: 'whitewash',
-    meadow: '#8b977a', hill: '#74826a', mountain: null, cloud: '#c9d2dc',
-    floor: { a: '#b8a68a', b: '#a39276' },
+    meadow: '#84a45c', hill: '#6c8c4c', mountain: null, cloud: '#c9d2dc',
+    floor: { a: '#b08a60', b: '#93704c' },
     wall: { color: '#d8dcdc', cap: '#2c3e5c' },
     tower: { body: '#9a4a3a', roof: '#f1f2ee' },
     jail: { platform: '#70767a', bars: '#8a6a48' },
