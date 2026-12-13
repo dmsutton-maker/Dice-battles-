@@ -81,6 +81,8 @@ export const DIE_BLURBS: Record<string, string> = {
   bamboo: 'Bamboo stalks and spinning leaves.',
   raindrop: 'Raindrops on glass, with a splash.',
   lotus: 'Lotus petals that bloom where it lands.',
+  knight: 'Shining armor with a golden crest.',
+  dragon: 'Shimmering scales and a puff of smoke.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -117,6 +119,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   rainforest: 'Rain, a waterfall and hopping frogs.',
   pandagrove: 'Pandas munching bamboo in the mist.',
   lotuspond: 'Koi, lanterns and a pond at dusk.',
+  joust: 'Knights on hobby horses at a joust.',
+  dragonpeak: 'A sleepy dragon guards its gold.',
 };
 
 export function dieBlurb(id: string): string {

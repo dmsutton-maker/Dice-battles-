@@ -85,6 +85,7 @@ export type PropKind =
   | 'bambooClump' | 'riverStones' | 'footbridge' // panda grove (Bamboo & Blossom)
   | 'paperLantern' | 'lotusBloom' | 'rockLantern' | 'willowTree' // lotus pond (Bamboo & Blossom)
   | 'pavilion' | 'lanceRack' | 'tourneyBanner' | 'baleStack' | 'hillCastle' // jousting field (Shield & Scale)
+  | 'coinHeap' | 'hoardChest' | 'peakCrystal' | 'peakRock' // dragon's peak (Shield & Scale)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -158,6 +159,7 @@ export type ArenaStructure =
   | 'bambooFence' // panda grove: a fence of green bamboo poles under a lashed top rail, tied with dark rope at every post
   | 'lacquerRail' // lotus pond: a low red-lacquer deck rail, round gold-capped posts, a lower rail and slim balusters between them, a pagoda on each far corner
   | 'listsFence' // jousting field: a post-and-rail fence of painted boards, cream and navy by the panel, gold-capped posts, shields leaned against it, a striped tent on each far corner
+  | 'hoardRock' // dragon's peak: rough mountain rock piled round the ledge, gold coins wedged in its cracks, a stone spire on each far corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -221,6 +223,7 @@ export type ThemedArenaId =
   | 'pandagrove'
   | 'lotuspond'
   | 'joust'
+  | 'dragonpeak'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1806,7 +1809,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       tents, shields) are all round the edge.
     */
     structure: 'listsFence',
-    meadow: '#6ea457', hill: '#5f9549', mountain: '#97c274', cloud: '#ffffff',
+    meadow: '#62a04e', hill: '#508c40', mountain: '#8fbf6a', cloud: '#ffffff',
     floor: { a: '#8fbf6a', b: '#7fae5c' },
     wall: { color: '#2f3d6b', cap: '#efe8d2' },
     tower: { body: '#efe6cf', roof: '#26345f' },
@@ -1815,15 +1818,15 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     sky: { sun: { color: '#fff6d8', size: 1.4 }, stars: false, body: null },
     props: [
       // Set out by eye: nothing on one side is level with its like on the other.
-      { kind: 'tourneyBanner', x: -3.05, z: -4.25, scale: 1.0, color: '#26345f' },
+      { kind: 'tourneyBanner', x: -3.05, z: -4.25, scale: 0.85, color: '#26345f' },
       { kind: 'baleStack', x: -3.06, z: -2.05, scale: 0.95 },
-      { kind: 'lanceRack', x: -3.04, z: 0.75, scale: 1.0 },
-      { kind: 'pavilion', x: -3.1, z: 3.05, scale: 0.8, color: '#26345f' },
+      { kind: 'lanceRack', x: -3.04, z: 1.75, scale: 1.0 },
+      { kind: 'pavilion', x: -3.04, z: 3.6, scale: 0.8, color: '#26345f' },
       { kind: 'baleStack', x: 3.05, z: -3.85, scale: 1.0 },
-      { kind: 'tourneyBanner', x: 3.06, z: -1.15, scale: 0.95, color: '#efe6cf' },
-      { kind: 'pavilion', x: 3.04, z: 0.65, scale: 0.9, color: '#efe6cf' },
-      { kind: 'baleStack', x: 3.07, z: 2.8, scale: 0.7 },
-      { kind: 'hillCastle', x: -3.1, z: -7.5, scale: 1.0 },
+      { kind: 'baleStack', x: 3.05, z: -1.15, scale: 0.85 },
+      { kind: 'pavilion', x: 3.04, z: 1.55, scale: 0.85, color: '#efe6cf' },
+      { kind: 'tourneyBanner', x: 3.06, z: 3.35, scale: 0.85, color: '#efe6cf' },
+      { kind: 'hillCastle', x: -3.1, z: -7.6, scale: 1.25 },
       { kind: 'tourneyBanner', x: -1.15, z: -8.95, scale: 0.8, color: '#efe6cf' },
       { kind: 'baleStack', x: 1.1, z: -9.0, scale: 0.9 },
       { kind: 'pavilion', x: -3.95, z: -9.15, scale: 0.8, color: '#26345f' },
@@ -1837,6 +1840,60 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ),
     // Clear, bright midday sun: the shared daylight rig.
     lighting: DAY,
+  },
+  dragonpeak: {
+    /*
+      Dragon's Peak, Season 4 of the pass, Shield & Scale (February
+      2027; built 13 Dec 2026; docs/seasons-3-to-8.md), the season's big
+      prize. A ledge high on a mountain at sunset: a floor of dark cleft
+      slate, a wall of rough rock piled round it with gold coins wedged
+      in the cracks, a stone spire on each far corner, a cage of quartz
+      for the jail, a hole full of coins and a heap of gold for the
+      hazards. A big friendly green dragon lies curled round the far end
+      of the board, asleep with its chin on its hoard: its head down the
+      left strip, its back behind the jail, its tail down the right
+      strip. The tail swishes, the back rises and falls, smoke rings
+      puff from its nose, one eye opens now and then, and small birds
+      circle (dragonLife.tsx). The retreat is a cave mouth with a
+      lantern.
+
+      The dragon has the far half of both strips (dragonPlace.ts), so
+      the props stand against the wall in the near half and in the far
+      corners. The slate is dark on purpose, as the plan has it, and lit
+      warm: ivory dice and the six face colours read on it better than
+      on any pale floor.
+    */
+    structure: 'hoardRock',
+    meadow: '#9b939f', hill: '#857d8d', mountain: '#d8b890', cloud: '#ffd9c0',
+    floor: { a: '#5a5560', b: '#4e4954' },
+    wall: { color: '#6a5e6c', cap: '#a3939c' },
+    tower: { body: '#8d7f8a', roof: '#e2b23c' },
+    jail: { platform: '#6e6272', bars: '#cfe9f2' },
+    retreat: { padA: '#b9a9ae', padB: '#a2929c', post: '#6b5648', canopy: '#7d7080', pool: '#b7a7a6' },
+    sky: { sun: { color: '#ffd08a', size: 1.7 }, stars: false, body: null },
+    props: [
+      // Set out by eye. The far half of each strip is the dragon's.
+      { kind: 'peakCrystal', x: -3.2, z: 0.55, scale: 1.25 },
+      { kind: 'coinHeap', x: -3.3, z: 2.1, scale: 1.2 },
+      { kind: 'peakRock', x: -3.2, z: 3.65, scale: 1.15 },
+      { kind: 'coinHeap', x: 3.3, z: -0.45, scale: 1.2 },
+      { kind: 'hoardChest', x: 3.24, z: 1.35, scale: 1.35 },
+      { kind: 'peakCrystal', x: 3.2, z: 3.2, scale: 1.15 },
+      { kind: 'peakCrystal', x: -3.95, z: -9.15, scale: 1.1 },
+      { kind: 'peakRock', x: 3.95, z: -9.15, scale: 1.1 },
+    ],
+    look: look(
+      { kind: 'goldHeap', color: '#e2b23c', roughness: 0.4, metalness: 0.5 },
+      { kind: 'treasureHole', depths: '#2c2630', surface: '#e2b23c', surfaceOpacity: 1, surfaceRoughness: 0.4,
+        edge: '#fff0b0', border: { kind: 'stone', color: '#7d7080' } },
+      'treasure hole', 'gold heap', "Clink! A die fell in the dragon's treasure!",
+    ),
+    // Sunset on a mountain: a low warm sun off to one side, cool purple in the shade.
+    lighting: {
+      hemisphere: { sky: '#ffe9d8', ground: '#7c6f92', intensity: 1.05 },
+      key: { position: [6, 9, 5], intensity: 2.3, color: '#ffdaa8' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#b4a6ee' },
+    },
   },
 };
 
@@ -1916,4 +1973,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   lotuspond: { name: 'Lotus Pond', short: 'Lotus', skyColor: '#f0d8c8', pass: true },
   // Season 4 of the pass, Shield & Scale (February 2027; built 11 Dec 2026): won on the pass only.
   joust: { name: 'Jousting Field', short: 'Joust', skyColor: '#a8d0f0', pass: true },
+  // Season 4 of the pass, Shield & Scale (February 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
+  dragonpeak: { name: "Dragon's Peak", short: 'Peak', skyColor: '#e8a878', pass: true },
 };

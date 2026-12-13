@@ -41,6 +41,8 @@ export const PIT_MODES = {
   tar: 14,
   // The Sun Temple's well, season 2 of the pass, 21 Oct 2026.
   well: 15,
+  // Dragon's Peak's treasure hole, Shield & Scale, 13 Dec 2026.
+  coins: 16,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -250,6 +252,14 @@ const FRAGMENT = `
     col *= 1.0 - 0.35 * smoothstep(0.93, 1.0, fract(u * 2.2 + 0.5 * mod(course, 2.0)));
     col *= 0.85 + 0.15 * noise(vec2(u * 9.0, y * 12.0));
     return col * (1.0 - 0.65 * d) + uC * 0.05 * (1.0 - d);
+  #elif MODE == 16
+    // The treasure hole's shaft: rough rock in beds, lit warm near the
+    // lip and going dark, the gold's own light coming up it from below.
+    float bed = floor(y * 4.0 + 0.6 * noise(vec2(u * 2.0, 3.0)));
+    float k = fbm(vec2(u * 3.5 + bed * 7.0, y * 6.0));
+    vec3 col = uB * (0.6 + 0.6 * k);
+    col *= 1.0 - 0.4 * smoothstep(0.86, 1.0, fract(y * 4.0 + 0.6 * noise(vec2(u * 2.0, 3.0))));
+    return col * (1.05 - 0.6 * d) + uA * 0.22 * smoothstep(0.35, 1.0, d);
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -340,6 +350,44 @@ const FRAGMENT = `
     col = mix(col, uC, rays * 0.35);
     col = mix(col, uC, smoothstep(0.27, 0.13, r + 0.03 * sin(ang * 5.0 + t * 2.0)));
     return col;
+  #elif MODE == 16
+    // The dragon's coins at the bottom of the hole: heaped, so the middle
+    // of the heap is nearer and brighter and its edges fall away into the
+    // dark under the walls. Three layers of coins of three sizes, each an
+    // oval lying its own way with a darker rim and a raised middle, a
+    // jewel among them here and there, and a slow glint that comes to one
+    // coin and then another.
+    float rim = clamp(max(abs(q.x), abs(q.y)) / uHalf, 0.0, 1.0);
+    float heap = 1.0 - 0.72 * smoothstep(0.25, 1.0, rim);
+    vec3 col = uA * 0.2;
+    for (int layer = 0; layer < 3; layer++) {
+      float fl = float(layer);
+      vec2 g = q * (2.3 + fl * 0.9) + vec2(3.7, 1.9) * fl + 0.31;
+      vec2 cell = floor(g);
+      float h = hash(cell + 7.3 * fl);
+      vec2 f = fract(g) - 0.5 - 0.26 * (hash2(cell + 2.1 * fl) - 0.5);
+      float a = h * 6.2831;
+      float tilt = 0.45 + 0.55 * hash(cell + 3.3 + fl);
+      vec2 dd = vec2(cos(a) * f.x + sin(a) * f.y, (-sin(a) * f.x + cos(a) * f.y) / tilt);
+      float dist = length(dd);
+      float r = 0.4 + 0.07 * h;
+      float body = smoothstep(r, r - 0.045, dist);
+      vec3 coin = uA * (0.66 + 0.5 * h + 0.1 * fl);
+      coin = mix(coin, uA * 0.42, smoothstep(r - 0.13, r - 0.06, dist));
+      coin = mix(coin, uA * 0.56, smoothstep(0.045, 0.0, abs(dist - r * 0.52)) * 0.6);
+      coin += uC * smoothstep(0.22, 0.0, length(dd - vec2(0.14, -0.14))) * 0.3;
+      // One in nine is a jewel, not a coin: rose or sea-green, cut in facets.
+      float gem = step(0.89, hash(cell + 11.7 + fl));
+      vec3 jewel = mix(srgb(vec3(0.82, 0.35, 0.47)), srgb(vec3(0.35, 0.78, 0.85)), step(0.5, hash(cell + 5.1)));
+      jewel *= 0.7 + 0.6 * step(0.0, dd.x * dd.y);
+      coin = mix(coin, jewel, gem * step(dist, r * 0.62));
+      float tw = pow(max(sin(t * 0.9 + h * 37.0), 0.0), 10.0);
+      coin += uC * tw * smoothstep(0.3, 0.0, dist) * 0.9;
+      // The shadow the coin throws on what lies under it.
+      col *= 1.0 - 0.5 * smoothstep(r + 0.14, r, length(dd + vec2(0.07, -0.07))) * (1.0 - body);
+      col = mix(col, coin, body);
+    }
+    return col * heap;
   #else
     return liquid(q, t);
   #endif
@@ -396,6 +444,7 @@ const DEPTHS: Record<PitMode, number> = {
   toyBox: 0.75,
   tar: 0.08,
   well: 1.1,
+  coins: 0.85,
 };
 
 /**

@@ -19,6 +19,7 @@ import { ButterflyLife } from './butterflyLife';
 import { RainforestLife } from './rainforestLife';
 import { PandaLife } from './pandaLife';
 import { JoustLife } from './joustLife';
+import { DragonLife } from './dragonLife';
 import { LotusLife } from './lotusLife';
 
 /**
@@ -1591,6 +1592,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'bambooFence' && <PandaLife />}
       {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
       {theme.structure === 'listsFence' && <JoustLife />}
+      {/* Shield & Scale (13 Dec 2026): a big friendly dragon asleep round the far end of Dragon's Peak, smoke rings, a swishing tail, small birds circling. */}
+      {theme.structure === 'hoardRock' && <DragonLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

@@ -31,11 +31,15 @@ async function main(): Promise<void> {
   await import('./butterflyhouse.test');
   await import('./pandagrove.test');
   await import('./lotuspond.test');
+  await import('./dragonpeak.test');
+  await import('./joust.test');
   await import('./diceThunder.test');
   await import('./diceButterfly.test');
   await import('./diceBamboo.test');
   await import('./diceRaindrop.test');
   await import('./diceLotus.test');
+  await import('./diceDragon.test');
+  await import('./diceKnight.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

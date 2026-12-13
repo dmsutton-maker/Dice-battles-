@@ -6,6 +6,8 @@ import { makeButterflyPainter } from './paintButterfly';
 import { makeBambooPainter } from './paintBamboo';
 import { makeRaindropPainter } from './paintRaindrop';
 import { makeLotusPainter } from './paintLotus';
+import { makeDragonPainter } from './paintDragon';
+import { makeKnightPainter } from './paintKnight';
 export type { Rgb } from './goldfish';
 
 /**
@@ -98,6 +100,8 @@ export type PatternId =
   | 'bamboo'
   | 'raindrop'
   | 'lotus'
+  | 'dragon'
+  | 'knight'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -932,6 +936,8 @@ export type ColorPatternId =
   | 'bamboo'
   | 'raindrop'
   | 'lotus'
+  | 'dragon'
+  | 'knight'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3442,6 +3448,8 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   bamboo: makeBambooPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  dragon: makeDragonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4640,6 +4648,9 @@ export const SMOOTH_EDGES: ReadonlySet<string> = new Set([
   'frost',
   'lavender',
   'tartan',
+  // The Knight dice (13 Dec 2026): bright lips and dark lines at 45 degrees
+  // on steel, where a staircase shows as a saw.
+  'knight',
   // Not neon: it supersamples itself 3x3 (4 Nov 2026), and a thin bright
   // tube on black glass crosses EDGE_STEP in one texel by design, so this
   // pass would blur it wider than the glow map for 40% more painting.

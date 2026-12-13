@@ -55,6 +55,13 @@ export const Kind = {
   // and the glint that sits on it.
   Rain: 35,
   RainGlint: 36,
+  // Shield & Scale (13 Dec 2026): the Knight dice's fleck of gold, struck
+  // off the floor where one lands.
+  GoldFleck: 40,
+  // Shield & Scale (13 Dec 2026): the Dragon dice's smoke, its charcoal
+  // underside and the pale crown that rides on it.
+  DragonSmoke: 45,
+  DragonPuff: 46,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -429,6 +436,30 @@ export class ParticlePool {
         r = 0.94; g = 0.98; b = 1;
         a = Math.min(1, t / 0.06) * Math.pow(1 - t, 0.5);
         glow = 0.55;
+      } else if (k === Kind.GoldFleck) {
+        // A fleck of gold off the Knight dice: pale gold for an instant,
+        // then the antique gold of the belt, darkening as it falls. It
+        // COVERS, with only a little light of its own: a gold-brown
+        // dot shows on a pale floor, where a bright one is lost. Never
+        // the Yellow of a face.
+        const hot = Math.max(0, 1 - t / 0.3);
+        r = lerp(0.72, 0.98, hot); g = lerp(0.54, 0.9, hot); b = lerp(0.2, 0.66, hot);
+        a = Math.pow(1 - t, 0.5);
+        glow = 0.3;
+      } else if (k === Kind.DragonSmoke) {
+        // The underside of a puff of the Dragon dice's smoke: warm
+        // charcoal, covering and not glowing, which is what shows the
+        // smoke on a pale floor; darkest when new, paling as it thins.
+        r = lerp(0.21, 0.45, t); g = lerp(0.2, 0.43, t); b = lerp(0.19, 0.42, t);
+        a = Math.min(1, t / 0.05) * (1 - Math.pow(t, 2)) * 0.8;
+        glow = 0;
+      } else if (k === Kind.DragonPuff) {
+        // The crown of that puff: a pale warm grey, still covering,
+        // which is what shows the smoke on a dark floor. Smoke, not
+        // steam: it is never white.
+        r = lerp(0.83, 0.68, t); g = lerp(0.82, 0.67, t); b = lerp(0.8, 0.66, t);
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.2) * 0.78;
+        glow = 0.03;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

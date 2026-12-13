@@ -40,6 +40,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'rainforest',
        'pandagrove',
        'lotuspond',
+       'joust',
+       'dragonpeak',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1006,6 +1008,149 @@ def g_lotuspond(d, c):
         d.polygon([(x - 7, 270), (x, 244), (x + 7, 270)], fill=gold)
 
 
+def g_joust(d, c):
+    # The Jousting Field, Shield & Scale: a striped tournament tent with a
+    # pennant flying, the painted tilt fence across the front of it, and a
+    # knight's shield leaning on the fence with two lances crossed behind.
+    navy = (38, 52, 95)
+    navy_dark = (27, 37, 70)
+    cream = (240, 231, 208)
+    cream_dark = (214, 202, 172)
+    gold = (206, 166, 62)
+    wood = (124, 92, 58)
+    # A second, smaller tent behind on the right.
+    d.polygon([(250, 150), (296, 96), (342, 150)], fill=cream_dark)
+    d.polygon([(250, 150), (342, 150), (336, 232), (256, 232)], fill=cream)
+    for x0, x1 in ((266, 282), (298, 314)):
+        d.polygon([(x0, 150), (x1, 150), (x1, 232), (x0, 232)], fill=navy)
+    d.line([(296, 96), (296, 66)], fill=wood, width=5)
+    d.polygon([(296, 64), (330, 74), (296, 86)], fill=gold)
+    # The big tent: a cone roof in six stripes over a round wall in stripes, a gold scalloped edge between.
+    cx, top, eave, foot = 150, 52, 150, 262
+    half = 122
+    for k in range(6):
+        x0 = cx - half + k * (2 * half / 6)
+        x1 = x0 + 2 * half / 6
+        d.polygon([(cx, top), (x0, eave), (x1, eave)], fill=navy if k % 2 == 0 else cream)
+    wall = 104
+    for k in range(6):
+        x0 = cx - wall + k * (2 * wall / 6)
+        x1 = x0 + 2 * wall / 6
+        d.rectangle([x0, eave, x1, foot], fill=cream if k % 2 == 0 else navy)
+    d.polygon([(cx - 26, foot), (cx - 20, 186), (cx, 172), (cx + 20, 186), (cx + 26, foot)], fill=navy_dark)
+    for k in range(8):
+        x0 = cx - half + k * (2 * half / 8)
+        d.pieslice([x0, eave - 16, x0 + 2 * half / 8, eave + 18], 0, 180, fill=gold)
+    d.rectangle([cx - half, eave - 6, cx + half, eave + 2], fill=gold)
+    # The pole and its pennant, flying to the right.
+    d.line([(cx, top + 4), (cx, 8)], fill=wood, width=7)
+    d.polygon([(cx + 2, 8), (cx + 78, 24), (cx + 44, 34), (cx + 70, 50), (cx + 2, 46)], fill=navy)
+    d.ellipse([cx - 9, 0, cx + 9, 16], fill=gold)
+    # The tilt fence across the front: posts, a rail, boards painted cream and navy by turns.
+    d.rectangle([0, 258, 348, 274], fill=wood)
+    for k in range(7):
+        x0 = -10 + k * 54
+        d.rectangle([x0, 276, x0 + 50, 318], fill=cream if k % 2 == 0 else navy)
+        d.rectangle([x0, 310, x0 + 50, 318], fill=cream_dark if k % 2 == 0 else navy_dark)
+        d.rectangle([x0 + 46, 246, x0 + 58, 326], fill=wood)
+        d.ellipse([x0 + 43, 236, x0 + 61, 254], fill=gold)
+    # Two lances crossed, and the shield over them.
+    d.line([(214, 318), (330, 150)], fill=(178, 134, 84), width=11)
+    d.line([(322, 318), (206, 150)], fill=(178, 134, 84), width=11)
+    for (x0, y0, x1, y1) in ((237, 285, 260, 252), (299, 285, 276, 252)):
+        d.line([(x0, y0), (x1, y1)], fill=navy, width=10)
+    d.polygon([(330, 150), (338, 128), (322, 144)], fill=gold)
+    d.polygon([(206, 150), (198, 128), (214, 144)], fill=gold)
+    sx, sy = 268, 262
+    d.polygon([(sx - 44, sy - 46), (sx + 44, sy - 46), (sx + 44, sy + 4), (sx, sy + 62), (sx - 44, sy + 4)], fill=gold)
+    d.polygon([(sx - 36, sy - 38), (sx, sy - 38), (sx, sy + 8), (sx - 36, sy + 8)], fill=navy)
+    d.polygon([(sx, sy - 38), (sx + 36, sy - 38), (sx + 36, sy + 8), (sx, sy + 8)], fill=cream)
+    d.polygon([(sx - 36, sy + 8), (sx, sy + 8), (sx, sy + 50)], fill=cream)
+    d.polygon([(sx, sy + 8), (sx + 36, sy + 8), (sx, sy + 50)], fill=navy)
+    tufts(d, ((30, 334, 18), (130, 336, 16)), (86, 140, 66))
+
+
+def g_dragonpeak(d, c):
+    # Dragon's Peak, Shield & Scale: a big friendly green dragon asleep
+    # on its heap of gold on a mountain ledge at sunset, curled up with
+    # its chin on the coins and its tail round in front, a smoke ring
+    # rising from its nose, and a crystal standing behind.
+    green = (104, 172, 84)
+    green_dark = (74, 138, 70)
+    green_light = (146, 204, 110)
+    belly = (238, 224, 150)
+    spike = (244, 190, 96)
+    gold = (232, 184, 62)
+    gold_dark = (196, 146, 44)
+    gold_light = (255, 226, 130)
+    quartz = (206, 234, 242)
+    quartz_dark = (150, 196, 214)
+    ink = (52, 60, 52)
+    # The low sun.
+    d.ellipse([28, 30, 112, 114], fill=(255, 232, 170))
+    # Crystals behind, right.
+    for pts, col in (
+        ([(268, 214), (282, 120), (300, 108), (312, 126), (318, 214)], quartz),
+        ([(268, 214), (282, 120), (300, 108), (296, 214)], quartz_dark),
+        ([(312, 216), (322, 158), (334, 150), (342, 164), (344, 216)], quartz),
+        ([(240, 214), (246, 166), (258, 158), (268, 172), (270, 214)], quartz_dark),
+    ):
+        d.polygon(pts, fill=col)
+    # The hoard: one wide heap, lit along the top.
+    d.ellipse([10, 232, 338, 400], fill=gold_dark)
+    d.ellipse([18, 226, 330, 380], fill=gold)
+    # The body: a round back, the belly showing along the bottom.
+    d.ellipse([84, 104, 300, 290], fill=green)
+    d.chord([84, 104, 300, 290], 20, 160, fill=green_dark)
+    d.ellipse([120, 214, 270, 296], fill=belly)
+    for y in (236, 254, 272):
+        d.arc([124, y - 30, 266, y + 10], 25, 155, fill=(214, 196, 120), width=4)
+    # Plates down the back, from the neck over the top to the tail.
+    for k in range(7):
+        a = math.radians(206 + k * 21)
+        cx = 192 + math.cos(a) * 108
+        cy = 197 + math.sin(a) * 93
+        ox, oy = math.cos(a), math.sin(a)
+        px, py = -oy, ox
+        d.polygon([(cx - px * 17, cy - py * 17), (cx + ox * 30, cy + oy * 30), (cx + px * 17, cy + py * 17)], fill=spike)
+    d.pieslice([90, 110, 294, 284], 180, 360, fill=green)
+    d.ellipse([112, 128, 200, 176], fill=green_light)
+    for x, y, r in ((236, 150, 9), (262, 190, 7), (150, 196, 8)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=green_dark)
+    # The folded wing on its side.
+    d.polygon([(168, 150), (268, 136), (282, 214), (228, 196), (204, 222), (184, 192)], fill=green_dark)
+    for x1, y1 in ((268, 136), (282, 214), (204, 222)):
+        d.line([(168, 150), (x1, y1)], fill=green_light, width=5)
+    # The tail, round in front of the heap to a soft spade tip.
+    d.arc([150, 220, 330, 340], 320, 130, fill=green, width=30)
+    d.polygon([(196, 318), (150, 300), (158, 346)], fill=spike)
+    d.ellipse([186, 312, 218, 344], fill=green)
+    # The head, chin on the gold: a round skull and a broad soft snout.
+    d.ellipse([24, 196, 134, 296], fill=green)
+    d.ellipse([8, 236, 104, 312], fill=green_light)
+    # Horns and an ear fin.
+    d.polygon([(92, 206), (104, 160), (116, 208)], fill=belly)
+    d.polygon([(118, 216), (146, 186), (136, 232)], fill=belly)
+    # A closed eye, a nostril, a smile.
+    d.arc([60, 220, 108, 262], 15, 165, fill=ink, width=7)
+    d.ellipse([22, 252, 36, 264], fill=green_dark)
+    d.ellipse([46, 246, 60, 258], fill=green_dark)
+    d.arc([20, 258, 92, 302], 30, 120, fill=ink, width=5)
+    d.ellipse([92, 262, 116, 280], fill=(240, 160, 140))
+    # A paw on the coins.
+    d.ellipse([96, 286, 156, 320], fill=green)
+    for x in (104, 122, 140):
+        d.ellipse([x - 7, 304, x + 7, 320], fill=belly)
+    # Smoke rings from its nose.
+    d.ellipse([10, 196, 46, 226], outline=(255, 255, 255), width=6)
+    d.ellipse([2, 140, 54, 182], outline=(250, 244, 236), width=7)
+    # Coins standing in the heap, and their glint.
+    for x, y, r in ((44, 326, 15), (250, 300, 16), (296, 322, 14), (86, 340, 12), (226, 336, 13), (300, 268, 11)):
+        d.ellipse([x - r, y - r * 0.62, x + r, y + r * 0.62], fill=gold_light)
+        d.ellipse([x - r * 0.55, y - r * 0.3, x + r * 0.55, y + r * 0.3], fill=gold)
+    sparkles(d, [(270, 282, 5), (60, 310, 4), (318, 300, 4)], (255, 252, 230))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1019,6 +1164,8 @@ GLYPHS = {
     'rainforest': g_rainforest,
     'pandagrove': g_pandagrove,
     'lotuspond': g_lotuspond,
+    'joust': g_joust,
+    'dragonpeak': g_dragonpeak,
 }
 
 for tid in IDS:

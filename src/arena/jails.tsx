@@ -2280,6 +2280,113 @@ const DESIGNS: Record<JailKind, Design> = {
       k.ball('straw', 0.07, [-1.78, 0.05, 0.74], [1.4, 0.7, 1.1], 8);
     },
   },
+
+  /*
+    Dragon's Peak, Season 4 of the pass, Shield & Scale (13 Dec 2026): a
+    cage of quartz. Not the cavern's leaning shards: these are bars.
+    Six-sided columns of pale quartz stand in a row across the back of
+    the pen, a pace apart, each grown to its own height and ending in a
+    point, bluer at the root where they come up through a sill of rough
+    rock. A gold chain is slung along them and locked in the middle with
+    a padlock as big as a fist, which swings; somebody's crown has been
+    hung on the tip of one bar and coins lie about the slab. Three
+    shorter columns close each end, a leaning cluster stands at each
+    back corner, and the front is open and low. The quartz has a light
+    of its own that comes and goes slowly.
+  */
+  quartzCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      rock: { color: '#8d7f8a', rough: 0.95 },
+      rockDark: { color: '#5e5364', rough: 0.95 },
+      quartz: { color: p.bars, rough: 0.16, metal: 0.05, glow: '#58b0cc', glowAmount: 0.35 },
+      root: { color: '#8cc4da', rough: 0.2, metal: 0.05, glow: '#3f8fb0', glowAmount: 0.3 },
+      gold: { color: '#f0c445', rough: 0.35, metal: 0.25, glow: '#6a4c08', glowAmount: 0.25 },
+      dark: { color: '#3a2c14', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      // The slab's own stone: a few big flat flags let into it, so it is not a plain box.
+      for (const [x, z, w, d, i] of [[-1.7, 0.45, 1.3, 0.7, 0], [-0.3, 0.5, 1.2, 0.62, 1], [1.2, 0.42, 1.5, 0.74, 2], [-1.0, -0.3, 1.5, 0.6, 3], [0.7, -0.32, 1.6, 0.56, 4], [2.05, -0.2, 0.7, 0.6, 5]] as const) {
+        k.box(i % 2 ? 'rock' : 'rockDark', [w, 0.016, d], [x, 0.008, z], [0, (jit(i + 3) - 0.5) * 0.12, 0]);
+      }
+      // A column of quartz: its foot at (x, z), leaning `lx` to the side and `lz` back, with a point on it.
+      const bar = (x: number, z: number, h: number, r: number, lx: number, lz: number, i: number) => {
+        const ux = -Math.sin(lx);
+        const uy = Math.cos(lx) * Math.cos(lz);
+        const uz = Math.cos(lx) * Math.sin(lz);
+        const turn = jit(i + 40) * 1.05;
+        const at = (d: number): [number, number, number] => [x + ux * d, uy * d, z + uz * d];
+        k.put('quartz', new THREE.CylinderGeometry(r * 0.92, r, h, 6).rotateY(turn), at(h / 2), [lz, 0, lx]);
+        k.put('root', new THREE.CylinderGeometry(r * 1.07, r * 1.14, h * 0.3, 6).rotateY(turn), at(h * 0.15), [lz, 0, lx]);
+        k.put('quartz', new THREE.ConeGeometry(r * 0.92, r * 2.1, 6).rotateY(turn), at(h + r * 1.05), [lz, 0, lx]);
+      };
+      const BZ = -0.8;
+      // The sill the bars come up through: rough rock along the back, no two lumps alike.
+      span(-2.25, 2.25, 13).forEach((x, i) => {
+        k.put(i % 3 ? 'rock' : 'rockDark', new THREE.DodecahedronGeometry(0.2, 0), [x + (jit(i) - 0.5) * 0.1, 0.05, BZ - 0.02 + (jit(i + 9) - 0.5) * 0.06], [jit(i + 2) * 3, jit(i + 5) * 3, 0], [1.15, 0.5 + jit(i + 7) * 0.3, 0.85]);
+      });
+      // The bars: eleven of them, evenly spaced, tall and short by turns and tallest toward the middle.
+      const heights = [0.82, 1.02, 0.9, 1.14, 0.98, 1.22, 1.0, 1.16, 0.88, 1.04, 0.84];
+      span(-1.98, 1.98, 11).forEach((x, i) => {
+        bar(x, BZ, heights[i], 0.078 + jit(i + 20) * 0.016, (jit(i + 11) - 0.5) * 0.09, -0.04 - jit(i + 13) * 0.05, i);
+        // A small point beside every other one, where a second crystal has started.
+        if (i % 2 === 0) bar(x + 0.15, BZ + 0.05, 0.26 + jit(i + 31) * 0.14, 0.04, -0.3, 0.1, i + 60);
+      });
+      // Each end: three shorter columns down the side, and a leaning cluster at the back corner.
+      for (const s of [-1, 1]) {
+        [[-0.42, 0.74], [-0.06, 0.6], [0.3, 0.44]].forEach(([z, h], i) => bar(s * 2.3, z, h, 0.07, -s * 0.07, 0, i + 80 + s));
+        bar(s * 2.26, BZ, 1.26, 0.1, -s * 0.06, -0.05, 90 + s);
+        bar(s * 2.38, BZ + 0.14, 0.86, 0.075, -s * 0.36, 0.05, 92 + s);
+        bar(s * 2.16, BZ - 0.06, 0.66, 0.06, s * 0.3, -0.2, 94 + s);
+        // A stub at the open front corner, knee high.
+        bar(s * 2.26, 0.72, 0.2, 0.05, -s * 0.25, 0.3, 96 + s);
+        k.put('rock', new THREE.DodecahedronGeometry(0.13, 0), [s * 2.28, 0.03, 0.7], [0.4, s, 0], [1.2, 0.55, 1]);
+      }
+      // The chain, slung along the bars from end to end, sagging between the ones it is hooked on.
+      const hooks = [-2.26, -1.19, 0, 1.19, 2.26];
+      const chain: [number, number, number][] = [];
+      hooks.forEach((x, i) => {
+        chain.push([x, 0.74, BZ + 0.11]);
+        if (i < hooks.length - 1) chain.push([(x + hooks[i + 1]) / 2, 0.6, BZ + 0.13]);
+      });
+      k.tube('gold', chain, 0.017, 32);
+      // Its links, as beads along it, so that it is a chain and not a wire.
+      for (let i = 0; i < 28; i++) {
+        const x = -2.2 + (i + 0.5) * (4.4 / 28);
+        const seg = Math.min(3, Math.floor((x + 2.26) / 1.13));
+        const f = ((x + 2.26) / 1.13 - seg) * 2 - 1;
+        k.ball('gold', 0.03, [x, 0.6 + 0.14 * f * f, BZ + 0.125], [1.3, 0.8, 0.8], 6);
+      }
+      // The crown, hung on the tip of the fourth bar.
+      const cx = span(-1.98, 1.98, 11)[3];
+      k.put('gold', new THREE.CylinderGeometry(0.115, 0.1, 0.07, 12, 1, true), [cx + 0.01, 1.2, BZ - 0.06], [0.3, 0, 0.2]);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2;
+        k.cone('gold', 0.032, 0.085, 4, [cx + 0.01 + Math.cos(a) * 0.108, 1.27 + Math.sin(a) * 0.03, BZ - 0.06 + Math.sin(a) * 0.105]);
+      }
+      // Coins on the slab, between where the figures stand and at the ends, and a stack of them.
+      for (const [x, z, i] of [[-1.44, -0.45, 0], [-0.72, -0.5, 1], [0.02, -0.46, 2], [0.72, -0.52, 3], [1.44, -0.44, 4], [2.2, 0.36, 5], [-2.18, 0.3, 6], [-1.44, 0.62, 7], [0.74, 0.66, 8]] as const) {
+        k.cyl('gold', 0.06, 0.06, 0.016, 10, [x + (jit(i + 50) - 0.5) * 0.1, 0.012, z], [0, jit(i) * 3, 0]);
+      }
+      for (let i = 0; i < 4; i++) k.cyl('gold', 0.06, 0.06, 0.016, 10, [2.14 + (jit(i + 70) - 0.5) * 0.014, 0.012 + i * 0.017, -0.38]);
+      // The padlock, hanging from the middle of the chain, and swinging.
+      k.in('lock', [0, 0.74, BZ + 0.13]);
+      k.ring('gold', 0.05, 0.015, [0, -0.06, 0], [0, 0, 0], PI * 2, 10);
+      k.box('gold', [0.17, 0.15, 0.07], [0, -0.19, 0]);
+      k.box('dark', [0.03, 0.05, 0.075], [0, -0.2, 0]);
+      k.ball('dark', 0.022, [0, -0.17, 0.02], [1, 1, 1.2], 6);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lock;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.1);
+      const q = live.mats.quartz;
+      if (q) std(q).emissiveIntensity = 0.3 + 0.14 * Math.sin(t * 0.9);
+      const r = live.mats.root;
+      if (r) std(r).emissiveIntensity = 0.26 + 0.12 * Math.sin(t * 0.9 + 1.4);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */
