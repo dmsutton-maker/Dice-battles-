@@ -8,20 +8,20 @@ import type { cubeFace, cubeNoise, FACE_FRAMES, scatterStickers, sheetToCube, St
  *
  * THE DIE IS A BIG TOP. A circus tent is striped cloth running down
  * from a peak, so the die has two peaks, on two opposite corners, each
- * capped with a gold knob, and six broad stripes of deep navy, with
+ * capped with a gold knob, and six broad stripes of deep raspberry, with
  * six of tent cream between them, fan out from one peak, sweep round
  * the die and gather again at the other. A stripe is a wedge between
  * two planes through the line that joins the peaks, so it is a
  * function of the point in space: it turns every edge as one stripe.
- * The six are set so that a navy stripe runs down each of the three
+ * The six are set so that a raspberry stripe runs down each of the three
  * edges that leave a peak, turns the corner at its end and crosses the
  * next side from corner to corner to the other peak: every corner of
- * the die is navy or a gold knob, which is where the room is. On the
- * navy sit twelve big gold stars: one in the far corner of every side,
+ * the die is raspberry or a gold knob, which is where the room is. On the
+ * raspberry sit twelve big gold stars: one in the far corner of every side,
  * and one folded over each edge that leaves a peak, half on each side
  * of it. Round every sticker is the tent's valance, a gold band with a
  * scalloped fringe, on a plate of plain cream. (It was a ring of gold
- * rope at first; rope, navy and white is a sailor, not a circus.)
+ * rope at first; rope, with the navy the stripes then were, is a sailor, not a circus.)
  *
  * LIGHT IS PAINTED IN, because a die is unlit. Each stripe is a panel
  * of canvas that fills like a sail: full and light along its middle, a
@@ -31,12 +31,18 @@ import type { cubeFace, cubeNoise, FACE_FRAMES, scatterStickers, sheetToCube, St
  * arm light on one side of its ridge and dark on the other, and throws
  * a shadow on the cloth; the knobs and the rope are lit from one side.
  *
- * THE COLORS KEEP CLEAR OF THE STICKERS. The plan chose navy over red
- * because red and cream would read as the Red face and as Candy Cane.
- * Navy is 68 from the nearest face (Purple) and 73 from Blue, which is
- * far brighter; the gold is an antique gold, 39 from Yellow and 44 from
- * Orange at its nearest (ΔLab). tests/diceCircus.test.ts reads every
- * hex written here.
+ * THE COLORS KEEP CLEAR OF THE STICKERS, AND SAY CIRCUS. The plan asked
+ * for deep navy stripes, because red and cream would read as the Red
+ * face and as Candy Cane. Built in navy, the die read at phone size as
+ * stars and stripes, or a sailor: navy, cream and gold stars is a flag,
+ * not a tent (review, 13 Dec 2026). So the stripes are a deep
+ * RASPBERRY: the pink-red of a fairground tent, which is what a big top
+ * is in every picture book, and not a red. It is 44 from the nearest
+ * face (Red) and 53 from Purple, where a shell needs 28; beside Candy
+ * Cane it is fat pink fans with stars against thin dark-red diagonals.
+ * The gold is an antique gold, 39 from Yellow and 44 from Orange at its
+ * nearest (ΔLab). tests/diceCircus.test.ts reads every hex written
+ * here, and every texel painted.
  */
 
 /** The tools of patterns.ts a painter in its own file is handed. */
@@ -87,10 +93,10 @@ const fbm = (noise: PaintKit['cubeNoise'], P: Vec, periods: Vec, weights: Vec) =
 const CREAM = rgb('#f4ece0');
 const CREAM_LIT = rgb('#fff9ee');
 const CREAM_SHADE = rgb('#c2b296');
-/** The navy stripe, far darker than the Blue face: its lit middle and its shade at a seam. */
-const NAVY = rgb('#a01a58');
-const NAVY_LIT = rgb('#cc3c80');
-const NAVY_SHADE = rgb('#5e0e30');
+/** The raspberry stripe, a fairground pink-red well off the Red face: its lit middle and its shade at a seam. */
+const BERRY = rgb('#a01e64');
+const BERRY_LIT = rgb('#c84088');
+const BERRY_SHADE = rgb('#5a1036');
 /** The stitching along a seam, and the shadow under a star. */
 const STITCH = rgb('#5a4a2a');
 /** Antique gold, for the stars, the knobs and the rope: lit, itself, and in shade. Never the Yellow of a face. */
@@ -98,7 +104,7 @@ const GOLD_LIT = rgb('#f0d98a');
 const GOLD = rgb('#c9a13a');
 const GOLD_SHADE = rgb('#8a6a1e');
 
-/** How many stripes of each color go round the die. Six: one navy for each corner that is not a peak. */
+/** How many stripes of each color go round the die. Six: one raspberry for each corner that is not a peak. */
 export const CIRCUS_STRIPES = 6;
 /** How big a star is, tip to middle, in texels (a side is 64), and how deep its notches are cut. */
 export const CIRCUS_STAR = 8;
@@ -114,12 +120,12 @@ const R3 = Math.sqrt(3);
 const AXIS: Vec = [1 / R3, 1 / R3, 1 / R3];
 const E1: Vec = [1 / Math.SQRT2, -1 / Math.SQRT2, 0];
 const E2: Vec = [1 / Math.sqrt(6), 1 / Math.sqrt(6), -2 / Math.sqrt(6)];
-/** The stripes are turned this far round, which puts the middle of a navy stripe on every corner that is not a peak. */
+/** The stripes are turned this far round, which puts the middle of a raspberry stripe on every corner that is not a peak. */
 const TURN = Math.PI / 4;
 
 export interface CircusStripe {
-  /** A navy panel, or a cream one. */
-  navy: boolean;
+  /** A raspberry panel, or a cream one. */
+  raspberry: boolean;
   /** Which panel it is, counted round the die: the same number on both sides of every edge. */
   panel: number;
   /** Where across its panel the point is, 0 at one seam and 1 at the next. */
@@ -150,7 +156,7 @@ export function circusStripeAt(P: Vec, n: Vec): CircusStripe {
   const lean = mx * n[0] + my * n[1] + mz * n[2];
   const seam = Math.abs(P[0] * mx + P[1] * my + P[2] * mz) / Math.sqrt(Math.max(0.05, 1 - lean * lean));
   const count = CIRCUS_STRIPES * 2;
-  return { navy: (((panel % count) + count) % count) % 2 === 0, panel: ((panel % count) + count) % count, across, seam, out };
+  return { raspberry: (((panel % count) + count) % count) % 2 === 0, panel: ((panel % count) + count) % count, across, seam, out };
 }
 
 /** How far a point is from the nearer peak of the tent, in texels. */
@@ -188,7 +194,7 @@ const EDGE_STAR_DOWN = 49;
 
 /**
  * Where the twelve stars are. One in the far corner of every side, the
- * corner across from the peak its stripes fan from, where the navy
+ * corner across from the peak its stripes fan from, where the raspberry
  * stripe that crosses the side is at its widest; and one on each of
  * the six edges that leave a peak, folded over the edge, half on each
  * side. Every star points down its stripe, away from the peak.
@@ -251,22 +257,22 @@ export function makeCircusPainter(kit: PaintKit): (x: number, y: number) => Rgb 
     const edge = smoothstep(0.35, 1.25, stripe.seam);
     // Where the panel meets the next, the two colors are blended over a texel: no stair-stepped seam.
     const near = smoothstep(0, 0.7, stripe.seam);
-    const navyShare = stripe.navy ? 0.5 + 0.5 * near : 0.5 - 0.5 * near;
+    const raspberryShare = stripe.raspberry ? 0.5 + 0.5 * near : 0.5 - 0.5 * near;
     const shade = 1 - full;
     let cream = mix(CREAM, CREAM_SHADE, shade * 0.78 + Math.max(0, -weather) * 0.25);
     cream = mix(cream, CREAM_LIT, Math.max(0, full - 0.72) * 2.6 + Math.max(0, weather) * 0.2);
     cream = mix(cream, CREAM_SHADE, Math.max(0, weave) * 0.1);
-    let navy = mix(NAVY, NAVY_SHADE, shade * 0.75 + Math.max(0, -weather) * 0.3);
-    navy = mix(navy, NAVY_LIT, Math.max(0, full - 0.5) * 1.5 + Math.max(0, weather) * 0.25 + Math.max(0, weave) * 0.08);
-    let px = mix(cream, navy, navyShare);
+    let raspberry = mix(BERRY, BERRY_SHADE, shade * 0.75 + Math.max(0, -weather) * 0.3);
+    raspberry = mix(raspberry, BERRY_LIT, Math.max(0, full - 0.5) * 1.5 + Math.max(0, weather) * 0.25 + Math.max(0, weave) * 0.08);
+    let px = mix(cream, raspberry, raspberryShare);
     // The stitching: a dark thread down each seam, dashed, on the cream side of it.
     const dash = 0.5 + 0.5 * Math.sin(stripe.out * 1.5);
-    px = mix(px, STITCH, (1 - edge) * (stripe.navy ? 0.15 : 0.3 + 0.25 * dash));
+    px = mix(px, STITCH, (1 - edge) * (stripe.raspberry ? 0.15 : 0.3 + 0.25 * dash));
 
     // The stars: gold, cut like a medal, each with its shadow on the cloth.
     for (const hit of stars.hits(P)) {
       const shadow = circusStarAt(hit.lx - 0.9, hit.ly + 1.3, CIRCUS_STAR + 0.4);
-      px = mix(px, NAVY_SHADE, smoothstep(-1.2, 0.6, shadow.deep) * 0.6);
+      px = mix(px, BERRY_SHADE, smoothstep(-1.2, 0.6, shadow.deep) * 0.6);
       const star = circusStarAt(hit.lx, hit.ly, CIRCUS_STAR);
       if (star.deep > -0.8) {
         let gold = star.lit ? GOLD_LIT : GOLD;
@@ -280,7 +286,7 @@ export function makeCircusPainter(kit: PaintKit): (x: number, y: number) => Rgb 
     // The knob on each peak: a gold ball, lit from one side, with a dark collar where the cloth gathers under it.
     const reach = circusPeakReach(P);
     if (reach < CIRCUS_KNOB + 4) {
-      px = mix(px, NAVY_SHADE, smoothstep(CIRCUS_KNOB + 3.5, CIRCUS_KNOB, reach) * 0.55);
+      px = mix(px, BERRY_SHADE, smoothstep(CIRCUS_KNOB + 3.5, CIRCUS_KNOB, reach) * 0.55);
       const lit = (P[0] - P[2]) / SIZE + (P[1] > 0 ? 0.25 : -0.1);
       let ball = mix(GOLD, GOLD_SHADE, smoothstep(CIRCUS_KNOB * 0.45, CIRCUS_KNOB, reach) * 0.8);
       ball = mix(ball, GOLD_LIT, smoothstep(CIRCUS_KNOB * 0.75, 0, reach) * 0.75 + lit * 0.4);
@@ -293,7 +299,7 @@ export function makeCircusPainter(kit: PaintKit): (x: number, y: number) => Rgb 
       const way = Math.atan2(v, u);
       const flap = Math.abs(Math.cos(way * (SCALLOPS / 2)));
       const hang = BAND_OUT - 0.4 + FRINGE * Math.pow(flap, 0.55);
-      px = mix(px, NAVY_SHADE, smoothstep(hang + 1.8, hang, d) * 0.4);
+      px = mix(px, BERRY_SHADE, smoothstep(hang + 1.8, hang, d) * 0.4);
       // Lit from one side of the side, as the knobs are: the light comes from the same way all round the ring.
       const lit = 0.5 + 0.5 * Math.cos(way - 2.3);
       if (d > BAND_OUT - 0.5) {
@@ -314,7 +320,7 @@ export function makeCircusPainter(kit: PaintKit): (x: number, y: number) => Rgb 
 
 /**
  * The shelf card's own picture. The card shows a side with no sticker,
- * so the circus ring would be a ring round nothing: in it goes a navy
+ * so the circus ring would be a ring round nothing: in it goes a raspberry
  * roundel with one big gold star, point up (the picture's rows run
  * downward, so it is drawn here the right way up).
  */
@@ -326,12 +332,12 @@ export function paintCircusCard(card: number[]): void {
       const dy = y + 0.5 - HALF;
       const d = Math.hypot(dx, dy);
       if (d > r + 1) continue;
-      // The roundel: navy, lighter toward the top left where the light is.
-      let px = mix(NAVY, NAVY_SHADE, smoothstep(r * 0.3, r, d) * 0.6);
-      px = mix(px, NAVY_LIT, smoothstep(r, 0, Math.hypot(dx + 6, dy + 7)) * 0.7);
+      // The roundel: raspberry, lighter toward the top left where the light is.
+      let px = mix(BERRY, BERRY_SHADE, smoothstep(r * 0.3, r, d) * 0.6);
+      px = mix(px, BERRY_LIT, smoothstep(r, 0, Math.hypot(dx + 6, dy + 7)) * 0.7);
       // The star, point up, and its shadow.
       const shadow = circusStarAt(-(dy - 1.6), dx - 1.2, 15.4);
-      px = mix(px, NAVY_SHADE, smoothstep(-1.4, 0.8, shadow.deep) * 0.65);
+      px = mix(px, BERRY_SHADE, smoothstep(-1.4, 0.8, shadow.deep) * 0.65);
       const star = circusStarAt(-dy, dx, 15);
       let gold = star.lit ? GOLD_LIT : GOLD;
       gold = mix(gold, star.lit ? GOLD : GOLD_SHADE, smoothstep(2.4, 0.2, star.deep) * 0.7);

@@ -13,6 +13,7 @@ import { thunderGlowJob } from './thunderGlow';
 import { wingPictureJobs } from './butterflyWing';
 import { knightGlowJob } from './knightGlow';
 import { dragonGlowJob } from './dragonGlow';
+import { carouselGlowJob } from './carouselGlow';
 import type { DiceSkin } from '../game/diceSkins';
 
 /**
@@ -267,6 +268,7 @@ export function equippedDieKeys(skin: DiceSkin | undefined): string[] {
   if (skin.pattern === 'thunder') keys.push(...faces.map((f) => `die:thunder-glow:${f}`));
   if (skin.pattern === 'knight') keys.push(...faces.map((f) => `die:knight-glow:${f}`));
   if (skin.pattern === 'dragon') keys.push(...faces.map((f) => `die:dragon-glow:${f}`));
+  if (skin.pattern === 'carousel') keys.push(...faces.map((f) => `die:carousel-glow:${f}`));
   // The Ocean die's table picture is its two maps alone; see dieJobs.
   if (skin.pattern === 'ocean') {
     keys.push(...faces.map((f) => `die:ocean-swell:${f}`), ...faces.map((f) => `die:ocean-chop:${f}`));
@@ -317,6 +319,7 @@ export function dieJobs(skin: DiceSkin): PaintStep[] {
   if (skin.pattern === 'butterfly') jobs.push(...wingPictureJobs());
   if (skin.pattern === 'knight') jobs.push(...present(faces.map(knightGlowJob)));
   if (skin.pattern === 'dragon') jobs.push(...present(faces.map(dragonGlowJob)));
+  if (skin.pattern === 'carousel') jobs.push(...present(faces.map(carouselGlowJob)));
   if (skin.pattern === 'ocean') {
     jobs.push(...present(faces.map(oceanSwellJob)), ...present(faces.map(oceanChopJob)));
     return jobs;

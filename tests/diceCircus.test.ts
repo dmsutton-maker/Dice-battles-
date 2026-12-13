@@ -26,9 +26,9 @@ import { TUNING } from '../src/game/tuning';
   Boardwalk" (docs/seasons-3-to-8.md), built 13 Dec 2026. One file per
   die, so two dice built side by side never edit the same test file.
 
-  A circus tent: broad stripes of navy and cream fanning from a gold
+  A circus tent: broad stripes of raspberry and cream fanning from a gold
   knob on one corner round to a second on the opposite corner, big gold
-  stars on the navy, and a scalloped gold valance round every sticker
+  stars on the raspberry, and a scalloped gold valance round every sticker
   (paintCircus.ts); a trail of confetti behind a rolling die and a
   confetti pop where one lands (diceCircus.ts).
 */
@@ -155,9 +155,9 @@ const nearestFace = (rgb: number[]) => {
   return best;
 };
 
-/** What a painted texel is: the gold of a star, knob or valance; the navy; or the cream. */
+/** What a painted texel is: the gold of a star, knob or valance; the raspberry; or the cream. */
 const isGold = (r: number, g: number, b: number) => r > 120 && r > b + 55 && g > b + 25;
-const isNavy = (r: number, g: number, b: number) => b > r + 18 && r < 110;
+const isRaspberry = (r: number, g: number, b: number) => r > g + 45 && b > g + 15 && g < 120;
 const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** The texel of side `face` at (u, v) from its middle, in the side's own frame. */
@@ -204,7 +204,7 @@ suite('big top dice · the skin', () => {
     assertEqual(DIE_BLURBS[ID], 'Circus stripes and a confetti pop.', 'not the blurb in the plan');
   });
 
-  test('no color its painter mixes could be mistaken for a face: navy, cream and antique gold, and no red at all', () => {
+  test('no color its painter mixes could be mistaken for a face: raspberry, cream and antique gold, and no red at all', () => {
     /*
       screen.test.ts reads every hex between COLOR_PAINTERS and COLOR_IDS
       in patterns.ts. This painter lives in its own file, which that scan
@@ -224,7 +224,8 @@ suite('big top dice · the skin', () => {
       }
       const n = parseInt(hex.slice(1), 16);
       const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-      assert(!(r > 150 && g < 110 && b < 110), `${hex} is a red: the plan chose navy over red`);
+      // A red has next to no blue in it. The raspberry has a great deal, and is held off the Red face by the ΔLab above.
+      assert(!(r > 150 && g < 110 && b < r * 0.5), `${hex} is a red: red and cream is the Red face, and Candy Cane`);
     }
     note(`big top dice: ${hexes.length} painted colors, the tightest ΔLab ${tightest.toFixed(1)} from a face`);
   });
@@ -270,7 +271,7 @@ suite('big top dice · the skin', () => {
     note(`big top dice: the confetti's tightest ΔLab from a face is ${tightest.toFixed(1)}`);
   });
 
-  test('the shelf card has a gold star in a navy roundel in the middle, point up', () => {
+  test('the shelf card has a gold star in a raspberry roundel in the middle, point up', () => {
     const skin = skinById(ID);
     const shell = patternPixels(skin.pattern as never, skin.body, skin.body);
     const card = shell.slice();
@@ -280,10 +281,10 @@ suite('big top dice · the skin', () => {
       return [card[i], card[i + 1], card[i + 2]] as [number, number, number];
     };
     assert(isGold(...at(0, 0)), 'no gold in the middle of the card');
-    // Row 0 is the TOP of a picture: the star's one tip is up there, and between its two feet is navy.
+    // Row 0 is the TOP of a picture: the star's one tip is up there, and between its two feet is raspberry.
     assert(isGold(...at(0, -11)), 'the star has no tip at the top: it is upside down or missing');
-    assert(isNavy(...at(0, 11)), 'the star has a tip at the bottom: it is upside down');
-    assert(isNavy(...at(-15, -12)) && isNavy(...at(15, -12)), 'no navy roundel round the star');
+    assert(isRaspberry(...at(0, 11)), 'the star has a tip at the bottom: it is upside down');
+    assert(isRaspberry(...at(-15, -12)) && isRaspberry(...at(15, -12)), 'no raspberry roundel round the star');
     let gold = 0;
     for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) if (Math.hypot(x, y) < 18 && isGold(...at(x, y))) gold++;
     assert(gold > 180 && gold < 520, `${gold} gold texels in the roundel: not one big star`);
@@ -294,23 +295,23 @@ suite('big top dice · the skin', () => {
 });
 
 suite('big top dice · the tent', () => {
-  test('six navy stripes and six cream go round the die, and every side has five of them fanned across it', () => {
+  test('six raspberry stripes and six cream go round the die, and every side has five of them fanned across it', () => {
     assertEqual(CIRCUS_STRIPES, 6, 'not six stripes of each color');
     const all = new Set<number>();
     for (let f = 0; f < 6; f++) {
       const here = new Set<number>();
-      let navy = 0;
+      let raspberry = 0;
       for (let v = -31.5; v < 32; v++) {
         for (let u = -31.5; u < 32; u++) {
           const s = circusStripeAt(onSide(f, u, v), FACE_FRAMES[f].n);
           here.add(s.panel);
           all.add(s.panel);
-          if (s.navy) navy++;
+          if (s.raspberry) raspberry++;
         }
       }
       assertEqual(here.size, 5, `side ${f} shows ${here.size} stripes`);
-      const share = navy / 4096;
-      assert(share > 0.4 && share < 0.6, `side ${f} is ${(share * 100).toFixed(0)}% navy: one color has taken it over`);
+      const share = raspberry / 4096;
+      assert(share > 0.4 && share < 0.6, `side ${f} is ${(share * 100).toFixed(0)}% raspberry: one color has taken it over`);
     }
     assertEqual(all.size, 12, 'not twelve stripes in all');
   });
@@ -364,7 +365,7 @@ suite('big top dice · the tent', () => {
     assert(checked > 1700, 'the edges were not walked');
   });
 
-  test('every corner of the die is a gold knob or the middle of a navy stripe', () => {
+  test('every corner of the die is a gold knob or the middle of a raspberry stripe', () => {
     let peaks = 0;
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
       const corner = [sx * H, sy * H, sz * H];
@@ -373,26 +374,26 @@ suite('big top dice · the tent', () => {
         continue;
       }
       const s = circusStripeAt(corner, [sx, 0, 0]);
-      assert(s.navy, `the corner ${corner} is cream: a star has nowhere dark to sit`);
+      assert(s.raspberry, `the corner ${corner} is cream: a star has nowhere dark to sit`);
       assert(Math.abs(s.across - 0.5) < 0.01, `the corner ${corner} is not on the middle of its stripe`);
     }
     assertEqual(peaks, 2, 'not two peaks, on opposite corners');
-    // And painted so: each side has one gold corner and three navy ones.
+    // And painted so: each side has one gold corner and three raspberry ones.
     for (let f = 0; f < 6; f++) {
       let gold = 0;
-      let navy = 0;
+      let raspberry = 0;
       for (const su of [-1, 1]) for (const sv of [-1, 1]) {
         const px = texel(SIDES[f], su * 31.5, sv * 31.5);
         if (isGold(...px)) gold++;
-        else if (isNavy(...px)) navy++;
+        else if (isRaspberry(...px)) raspberry++;
       }
       assertEqual(gold, 1, `side ${f} has ${gold} corners under a gold knob`);
-      assertEqual(navy, 3, `side ${f} has ${navy} navy corners`);
+      assertEqual(raspberry, 3, `side ${f} has ${raspberry} raspberry corners`);
     }
     assert(CIRCUS_KNOB >= 8, 'the knob is too small to see on a phone');
   });
 
-  test('twelve big gold stars, every one on the middle of a navy stripe, clear of the valance and of the knobs', () => {
+  test('twelve big gold stars, every one on the middle of a raspberry stripe, clear of the valance and of the knobs', () => {
     const stars = circusStars(FACE_FRAMES);
     assertEqual(stars.length, 12, 'not twelve stars');
     assert((CIRCUS_STAR * 2) / 64 >= 0.22, 'a star is under a fifth of a side across: specks on a phone');
@@ -401,8 +402,8 @@ suite('big top dice · the tent', () => {
     for (const s of stars) {
       const P = onSide(s.face, s.u, s.v);
       const stripe = circusStripeAt(P, FACE_FRAMES[s.face].n);
-      assert(stripe.navy && Math.abs(stripe.across - 0.5) < 0.02, `a star at ${P} is not on the middle of a navy stripe`);
-      assert(stripe.seam > CIRCUS_STAR * 1.2, `a star at ${P} has only ${stripe.seam.toFixed(1)} texels of navy each side: its arms are on the cream`);
+      assert(stripe.raspberry && Math.abs(stripe.across - 0.5) < 0.02, `a star at ${P} is not on the middle of a raspberry stripe`);
+      assert(stripe.seam > CIRCUS_STAR * 1.2, `a star at ${P} has only ${stripe.seam.toFixed(1)} texels of raspberry each side: its arms are on the cream`);
       assert(Math.hypot(s.u, s.v) - CIRCUS_STAR * 0.8 > valance, `a star at ${P} lies under the valance`);
       assert(circusPeakReach(P) > CIRCUS_KNOB + CIRCUS_STAR * 2, `a star at ${P} is crowding a knob`);
       // Over one edge at most: a star folded over a corner has nowhere to put its third quarter.
@@ -457,7 +458,7 @@ suite('big top dice · the tent', () => {
     assert(circusStarAt(3, 0.6, CIRCUS_STAR).lit !== circusStarAt(3, -0.6, CIRCUS_STAR).lit, 'the two sides of an arm are lit alike: a flat star');
   });
 
-  test('round every sticker: plain cream under it, a gold band all the way round, and no navy against the color', () => {
+  test('round every sticker: plain cream under it, a gold band all the way round, and no raspberry against the color', () => {
     const ring = STICKER_FRACTION * 64;
     for (let f = 0; f < 6; f++) {
       for (let k = 0; k < 90; k++) {
@@ -465,7 +466,7 @@ suite('big top dice · the tent', () => {
         const band = texel(SIDES[f], Math.cos(a) * ring * 1.1, Math.sin(a) * ring * 1.1);
         assert(isGold(...band), `side ${f}: the gold band is broken at ${(a * 57.3).toFixed(0)} degrees`);
         const rim = texel(SIDES[f], Math.cos(a) * ring * 1.01, Math.sin(a) * ring * 1.01);
-        assert(luma(...rim) > 165 && !isNavy(...rim), `side ${f}: something dark lies against the sticker's edge`);
+        assert(luma(...rim) > 165 && !isRaspberry(...rim), `side ${f}: something dark lies against the sticker's edge`);
       }
       // Under the sticker: nothing. The design is round the color, not under it.
       let lo = 255;
@@ -500,8 +501,8 @@ suite('big top dice · the tent', () => {
 
   test('light is painted in: each stripe is fuller in the middle than at its seams, in both colors, on every side', () => {
     for (let f = 0; f < 6; f++) {
-      const sums = { navyMid: 0, navyEdge: 0, creamMid: 0, creamEdge: 0 };
-      const counts = { navyMid: 0, navyEdge: 0, creamMid: 0, creamEdge: 0 };
+      const sums = { raspberryMid: 0, raspberryEdge: 0, creamMid: 0, creamEdge: 0 };
+      const counts = { raspberryMid: 0, raspberryEdge: 0, creamMid: 0, creamEdge: 0 };
       const valance = STICKER_FRACTION * 64 * 1.145 + 5;
       for (let v = -31.5; v < 32; v++) {
         for (let u = -31.5; u < 32; u++) {
@@ -513,15 +514,15 @@ suite('big top dice · the tent', () => {
           const s = circusStripeAt(P, FACE_FRAMES[f].n);
           const mid = s.across > 0.3 && s.across < 0.6;
           const edge = s.across < 0.12 && s.seam > 1.5;
-          const key = s.navy ? (mid ? 'navyMid' : edge ? 'navyEdge' : null) : mid ? 'creamMid' : edge ? 'creamEdge' : null;
+          const key = s.raspberry ? (mid ? 'raspberryMid' : edge ? 'raspberryEdge' : null) : mid ? 'creamMid' : edge ? 'creamEdge' : null;
           if (!key) continue;
           sums[key] += luma(...px);
           counts[key]++;
         }
       }
-      const navy = sums.navyMid / counts.navyMid - sums.navyEdge / counts.navyEdge;
+      const raspberry = sums.raspberryMid / counts.raspberryMid - sums.raspberryEdge / counts.raspberryEdge;
       const cream = sums.creamMid / counts.creamMid - sums.creamEdge / counts.creamEdge;
-      assert(navy > 12, `side ${f}: the navy is flat (${navy.toFixed(1)} levels from middle to seam)`);
+      assert(raspberry > 12, `side ${f}: the raspberry is flat (${raspberry.toFixed(1)} levels from middle to seam)`);
       assert(cream > 25, `side ${f}: the cream is flat (${cream.toFixed(1)} levels from middle to seam)`);
     }
   });
@@ -817,6 +818,45 @@ suite('big top dice · the effect', () => {
     // And the fastest throw there is cannot ask for more in a frame than the cap.
     assert(T.trailMostAFrame <= 4, 'a fast throw can flood the pool in a few frames');
     two.dispose();
+  });
+
+  test('the confetti is paper: flat strips that turn as they fall, and lie on the floor where they come down', () => {
+    const fx = new DiceCircus(1);
+    assertEqual(fx.pool.sprite, 'paper', 'the confetti is soft round dots: at phone size those are soap bubbles');
+    assert(/gl_PointCoord/.test(fx.pool.material.fragmentShader) && !/length\(gl_PointCoord/.test(fx.pool.material.fragmentShader), 'the paper pool draws round dots');
+    assertEqual(new ParticlePool(1).sprite, 'dot', 'every other pool has become paper');
+    const dice = [die(0, 0, true)];
+    fx.thrown();
+    dropOnto(fx, dice, 0, 0);
+    const view = fx.pool as unknown as PoolView & { glow: Float32Array };
+    // In the air a strip turns: what it shows of its width changes from frame to frame.
+    const shown = new Set<number>();
+    for (let n = 0; n < 12; n++) {
+      run(fx, dice, FRAME);
+      for (let i = 0; i < view.capacity; i++) if (view.life[i] >= 0) shown.add(Math.round((view.glow[i] % 1) * 20));
+    }
+    assert(shown.size > 8, 'the paper does not tip over as it falls');
+    // A second on, all of it has come down, and none has gone through the floor.
+    run(fx, dice, 0.9);
+    const down = live(fx.pool);
+    assert(down.length > T.popCount * 0.6, `only ${down.length} pieces of the pop are left a second after it: it is cut short`);
+    const under = down.filter((p) => p.y < 0.025).length;
+    assertEqual(under, 0, 'confetti has fallen through the floor, out of sight');
+    const lying = down.filter((p) => p.y < 0.04 && Math.abs(p.vx) < 0.02 && p.vy === 0);
+    assert(lying.length > down.length * 0.7, `only ${lying.length} of ${down.length} pieces are lying on the floor a second after the pop`);
+    // What lies on the floor is outside the die, never under or over it.
+    assert(lying.every((p) => Math.hypot(p.x, p.z) > HALF), 'paper is lying under the die');
+    // And it is gone soon after: nothing is left to draw two seconds after the pop.
+    dice[0].moving = false;
+    run(fx, dice, 1);
+    assertEqual(fx.pool.alive(), 0, 'paper is still lying about two seconds after the pop');
+    // In the pit the farewell floats where the die went under: it is not snapped up to the floor.
+    fx.thrown();
+    fx.sank(0, 3, 3);
+    run(fx, dice, 0.2);
+    const afloat = live(fx.pool);
+    assert(afloat.length === T.sinkPieces && afloat.every((p) => p.y > 0.04), 'the farewell in the pit has been laid on the floor: it floats where the die went under');
+    fx.dispose();
   });
 
   test('it builds nothing but its pool, and it is silent', () => {

@@ -1518,7 +1518,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // No mountain: the ground painter's accent (the daisies) is then the
     // wall's white, and the shop picture draws no peaks behind a glasshouse.
     meadow: '#86b86c', hill: '#6fa45c', mountain: null, cloud: null,
-    floor: { a: '#c88a6a', b: '#b87a5c' },
+    floor: { a: '#ad7568', b: '#985e52' },
     wall: { color: '#cfe6dc', cap: '#f4f6f2' },
     tower: { body: '#b8623c', roof: '#4f9a4a' },
     jail: { platform: '#5c7468', bars: '#f4f6f2' },
@@ -1754,7 +1754,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     structure: 'lacquerRail',
     meadow: '#3d7c7a', hill: '#58968e', mountain: null, cloud: '#f6d9c8',
     floor: { a: '#b89a78', b: '#a88a6a' },
-    wall: { color: '#7a2a2a', cap: '#cdb27a' },
+    // The cap is what the shared near corner posts and the rim of the retreat's pool are painted: lacquer, like the rail (tan, they sat oddly on a wooden jetty).
+    wall: { color: '#7a2a2a', cap: '#8f3330' },
     tower: { body: '#8a2f2c', roof: '#4f6676' },
     jail: { platform: '#6a4a3a', bars: '#8f3330' },
     retreat: { padA: '#dccaa4', padB: '#cbb48c', post: '#5a3a2c', canopy: '#f2b45a', pool: '#5a9a92' },

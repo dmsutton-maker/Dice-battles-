@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RETREAT_POOL, RETREAT_POOL_RADIUS } from '../game/stations';
 import { TUNING } from '../game/tuning';
 import { Instanced, Placement } from './Instanced';
 import { jit, lotusPads, PAD_Y, POND_SURFACE } from './lotusPlace';
@@ -727,59 +728,144 @@ export function RockLantern({ seed = 0 }: { seed?: number }) {
 
 /* ── the willow ───────────────────────────────────────────────────── */
 
-const WILLOW = ['#a9c264', '#93b254', '#c3d67e', '#7f9f4a', '#9dba5c', '#b4cc6c', '#88a850'];
+const WILLOW_TOP = new THREE.Color('#c3dc7c');
+const WILLOW_MID = new THREE.Color('#8dbb54');
+const WILLOW_LOW = new THREE.Color('#5b943f');
+const WILLOW_STEM = new THREE.Color('#8a9648');
 
 /**
- * The willow at the far corner: a leaning trunk on a little island, a
- * dozen boughs arching out from its head, and from every bough a
- * curtain of long thin strands falling outward and down to the water.
- * Seen from above it is a fountain of leaf, every strand its own green.
+ * The willow's leaf: every frond a thin stem with a pair of narrow
+ * leaves at each joint, all of it flat pieces in one geometry with its
+ * colours on the vertices (drawn double-sided). `limbs` are the boughs
+ * the fronds hang from: [x, y, z, which way it runs].
+ *
+ * A frond leaves its bough, runs outward a hand's width while it rises a
+ * little, and then falls almost straight down, the outer ones all the
+ * way to the water: that fall is what makes the tree a WEEPING willow
+ * and not a bush. The leaf is pale and yellow where the light gets it at
+ * the top and deep green low down and underneath.
+ */
+function willowLeaf(seed: number, limbs: readonly (readonly [number, number, number, number, number])[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  const tri = (a: V3, b: V3, d: V3) => {
+    pos.push(...a, ...b, ...d);
+    for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b);
+  };
+  const NODES = 8;
+  limbs.forEach(([lx, ly, lz, la, outer], li) => {
+    const fronds = outer > 0.5 ? 5 : 3;
+    for (let f = 0; f < fronds; f++) {
+      const q = seed + li * 17.3 + f * 5.9;
+      const sa = la + (jit(q, 1) - 0.5) * 1.5;
+      const [dx, dz] = [Math.cos(sa), Math.sin(sa)];
+      const [px, pz] = [-dz, dx];
+      const run = (outer > 0.5 ? 0.26 : 0.12) + jit(q, 2) * 0.26;
+      // Where it ends: the outer fronds trail in the water, the inner ones stop short.
+      const end = outer > 0.5 ? 0.03 + jit(q, 3) * 0.16 : 0.2 + jit(q, 3) * 0.4;
+      const fall = ly - end;
+      const curl = (jit(q, 4) - 0.5) * 0.1;
+      const tint = 0.9 + jit(q, 5) * 0.2;
+      const at = (j: number): V3 => {
+        const t = j / NODES;
+        const out = run * (1 - Math.pow(1 - t, 2.4));
+        const side = curl * Math.sin(t * 3.1);
+        return [lx + dx * out + px * side, ly + 0.06 * Math.sin(Math.PI * Math.min(1, t * 3)) - fall * Math.pow(t, 1.5), lz + dz * out + pz * side];
+      };
+      // A leaf faces outward and up, so it shows from above and from the side the fronds hang on.
+      const face = new THREE.Vector3(dx * 0.6, 0.8, dz * 0.6).normalize();
+      const dir = new THREE.Vector3();
+      const wide = new THREE.Vector3();
+      for (let j = 0; j < NODES; j++) {
+        const a = at(j);
+        const b = at(j + 1);
+        // The stem: a thin ribbon from joint to joint.
+        c.copy(WILLOW_STEM).multiplyScalar(tint);
+        const w = 0.006;
+        tri([a[0] - px * w, a[1], a[2] - pz * w], [a[0] + px * w, a[1], a[2] + pz * w], [b[0] + px * w, b[1], b[2] + pz * w]);
+        tri([a[0] - px * w, a[1], a[2] - pz * w], [b[0] + px * w, b[1], b[2] + pz * w], [b[0] - px * w, b[1], b[2] - pz * w]);
+        // Two leaves at the joint, one to each side, pointing on down the frond.
+        for (const s of [-1, 1]) {
+          const lq = q + j * 3.3 + s;
+          const len = 0.14 + jit(lq, 6) * 0.07;
+          dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize().multiplyScalar(0.85);
+          dir.x += px * s * (0.4 + jit(lq, 7) * 0.3) + dx * 0.15;
+          dir.z += pz * s * (0.4 + jit(lq, 7) * 0.3) + dz * 0.15;
+          dir.normalize();
+          wide.crossVectors(dir, face).normalize().multiplyScalar(0.026 + jit(lq, 8) * 0.012);
+          const tip: V3 = [b[0] + dir.x * len, b[1] + dir.y * len, b[2] + dir.z * len];
+          const m1: V3 = [b[0] + dir.x * len * 0.42 + wide.x, b[1] + dir.y * len * 0.42 + wide.y, b[2] + dir.z * len * 0.42 + wide.z];
+          const m2: V3 = [b[0] + dir.x * len * 0.42 - wide.x, b[1] + dir.y * len * 0.42 - wide.y, b[2] + dir.z * len * 0.42 - wide.z];
+          // Pale at the top of the tree, deep green by the water.
+          const h = Math.min(1, Math.max(0, b[1] / 1.25));
+          if (h > 0.55) c.copy(WILLOW_MID).lerp(WILLOW_TOP, (h - 0.55) / 0.45);
+          else c.copy(WILLOW_LOW).lerp(WILLOW_MID, h / 0.55);
+          c.multiplyScalar(tint * (0.92 + jit(lq, 9) * 0.16));
+          tri(b, m1, tip);
+          tri(b, tip, m2);
+        }
+      }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  return g;
+}
+
+/**
+ * The willow at the far corner: a leaning trunk on a little island,
+ * forking into boughs that arch up and out, and from every bough fronds
+ * of narrow leaf that fall to the water all the way round, so the tree
+ * is a green fountain with its trunk and boughs showing through the
+ * top. (The first one was sixteen spokes of thick green rod with a ball
+ * on top: "a drooping green mop".) One draw call.
  */
 export function WillowTree({ seed = 0 }: { seed?: number }) {
   const geo = useBuilt(() => {
     const parts: Part[] = [];
-    // The island it stands on.
+    const bark = ['#6a5240', '#75594a', '#5f4a3a'];
+    // The island it stands on, and a root or two.
     parts.push({ g: cyl(0.42, 0.5, 0.1, 12), p: [0, -0.04, 0], c: '#6f8f4e' });
     parts.push({ g: cyl(0.3, 0.4, 0.05, 11), p: [0.03, 0.02, 0.02], c: '#84a85a' });
-    // The trunk, in three leaning lengths.
-    const head: V3 = [0.1, 1.02, 0.06];
-    parts.push(rod([0, 0, 0], [0.07, 0.42, -0.02], 0.1, '#6a5240', 8));
-    parts.push(rod([0.07, 0.42, -0.02], [0.02, 0.76, 0.05], 0.085, '#725a46', 8));
-    parts.push(rod([0.02, 0.76, 0.05], head, 0.07, '#6a5240', 8));
-    const boughs = 16;
+    parts.push(rod([0, 0.02, 0], [0.2, 0.0, 0.1], 0.045, bark[2], 6));
+    parts.push(rod([0, 0.02, 0], [-0.16, 0.0, -0.12], 0.04, bark[2], 6));
+    // The trunk, in three leaning lengths, thick at the foot.
+    const head: V3 = [0.1, 0.9, 0.06];
+    parts.push(rod([0, 0, 0], [0.07, 0.4, -0.02], 0.11, bark[0], 8));
+    parts.push(rod([0.07, 0.4, -0.02], [0.02, 0.7, 0.05], 0.09, bark[1], 8));
+    parts.push(rod([0.02, 0.7, 0.05], head, 0.075, bark[0], 8));
+    // The boughs: each arches up and out, and the fronds hang from along it and from its end.
+    const limbs: [number, number, number, number, number][] = [];
+    const boughs = 8;
     for (let i = 0; i < boughs; i++) {
-      const a = (i / boughs) * Math.PI * 2 + (jit(seed + i, 1) - 0.5) * 0.3;
-      const reach = 0.36 + jit(seed + i, 2) * 0.2;
+      const a = (i / boughs) * Math.PI * 2 + (jit(seed + i, 1) - 0.5) * 0.5;
+      const reach = 0.5 + jit(seed + i, 2) * 0.24;
+      const rise = 0.26 + jit(seed + i, 3) * 0.12;
       const [cx, cz] = [Math.cos(a), Math.sin(a)];
-      const tip: V3 = [head[0] + cx * reach, head[1] + 0.16 + jit(seed + i, 3) * 0.1, head[2] + cz * reach];
-      parts.push(rod(head, tip, 0.022, '#7a6248', 5));
-      // Strands along the bough: each runs on outward, then bends over and hangs.
-      const strands = 7;
-      for (let k = 0; k < strands; k++) {
-        const t = 0.12 + (k / (strands - 1)) * 0.88;
-        const side = (jit(seed + i * 9 + k, 4) - 0.5) * 0.7;
-        const sa = a + side;
-        const [sx, sz] = [Math.cos(sa), Math.sin(sa)];
-        const from: V3 = [head[0] + cx * reach * t, head[1] + (tip[1] - head[1]) * t + 0.01, head[2] + cz * reach * t];
-        const run = 0.16 + jit(seed + i * 9 + k, 5) * 0.1;
-        const fall = 0.5 + jit(seed + i * 9 + k, 6) * 0.42;
-        const knee: V3 = [from[0] + sx * run, from[1] - 0.05, from[2] + sz * run];
-        const hip: V3 = [knee[0] + sx * run * 0.7, knee[1] - fall * 0.4, knee[2] + sz * run * 0.7];
-        const end: V3 = [hip[0] + sx * run * 0.25, Math.max(0.03, hip[1] - fall * 0.6), hip[2] + sz * run * 0.25];
-        const c = WILLOW[Math.floor(jit(seed + i * 9 + k, 7) * WILLOW.length)];
-        const w = 0.03 + jit(seed + i * 9 + k, 8) * 0.016;
-        parts.push(rod(from, knee, w, c, 4));
-        parts.push(rod(knee, hip, w * 0.9, c, 4));
-        parts.push(rod(hip, end, w * 0.7, c, 4));
+      const elbow: V3 = [head[0] + cx * reach * 0.55, head[1] + rise, head[2] + cz * reach * 0.55];
+      const tip: V3 = [head[0] + cx * reach, head[1] + rise * 0.8, head[2] + cz * reach];
+      parts.push(rod(head, elbow, 0.04, bark[i % 3], 6));
+      parts.push(rod(elbow, tip, 0.026, bark[(i + 1) % 3], 5));
+      for (let k = 0; k < 5; k++) {
+        const t = k / 4;
+        const from = t < 0.5 ? head : elbow;
+        const to = t < 0.5 ? elbow : tip;
+        const u = t < 0.5 ? 0.4 + t * 1.2 : (t - 0.5) * 2;
+        limbs.push([from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 0.02, from[2] + (to[2] - from[2]) * u, a + (jit(seed + i * 7 + k, 4) - 0.5) * 0.9, t > 0.6 ? 1 : 0]);
       }
     }
-    // The head of the tree, where the boughs spring from: a low crown of leaf.
-    parts.push({ g: ball(0.3, 9, 6), p: [head[0], head[1] + 0.12, head[2]], s: [1, 0.5, 1], c: WILLOW[1] });
+    // The top of the tree: short fronds from the head itself, every way.
+    for (let k = 0; k < 6; k++) limbs.push([head[0], head[1] + 0.3, head[2], (k / 6) * Math.PI * 2 + 0.4, 0]);
+    // Under the leaf, the dark of the inside of the tree.
+    parts.push({ g: ball(0.3, 9, 6), p: [head[0], head[1] + 0.12, head[2]], s: [1, 0.55, 1], c: '#5a8a3e' });
+    parts.push({ g: willowLeaf(seed, limbs), flat: true });
     return fuse(parts);
   }, [seed]);
   return (
     <mesh geometry={geo}>
-      <meshStandardMaterial vertexColors roughness={0.8} />
+      <meshStandardMaterial vertexColors roughness={0.8} side={THREE.DoubleSide} />
     </mesh>
   );
 }
@@ -787,10 +873,13 @@ export function WillowTree({ seed = 0 }: { seed?: number }) {
 /* ── the moon gates ───────────────────────────────────────────────── */
 
 /**
- * The retreat's moon gate, on each of the two posts: a round red-lacquer
- * ring with gold studs, tipped back so it shows round from above, a pale
- * paper moon glowing inside it, and a little tiled ridge along its top.
- * Small and flat: these are the two things nearest the camera.
+ * The retreat's moon gate, on each of the two posts: a little plastered
+ * garden wall with a round opening clean through it, the opening rimmed
+ * in red lacquer and gold studs, a ridge of blue-grey tiles along its
+ * top and a red sill at its foot. Tipped back so the round shows from
+ * above, and you look THROUGH it at the landing: the first one had a
+ * glowing paper disc in the ring, and a red ring round a pale disc is a
+ * drum. Small and flat: these are the two things nearest the camera.
  */
 export function MoonGateShelter({ theme }: { theme: ArenaTheme }) {
   // Which post this is: the gate is carried on an arm toward the middle, because an iPhone 15 shows nothing this high past the post itself.
@@ -800,32 +889,49 @@ export function MoonGateShelter({ theme }: { theme: ArenaTheme }) {
     const parent = ref.current?.parent;
     setSide(parent && parent.position.x < 0 ? -1 : 1);
   }, []);
-  const ring = useBuilt(() => {
-    const parts: Part[] = [{ g: new THREE.TorusGeometry(0.27, 0.045, 8, 26), c: LACQUER[0] }];
+  const gate = useBuilt(() => {
+    const [w, h, r] = [0.33, 0.3, 0.21];
+    const wall = new THREE.Shape();
+    wall.moveTo(-w, -h);
+    wall.lineTo(w, -h);
+    wall.lineTo(w, h);
+    wall.lineTo(-w, h);
+    wall.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, r, 0, Math.PI * 2, true);
+    wall.holes.push(hole);
+    const plate = new THREE.ExtrudeGeometry(wall, { depth: 0.05, bevelEnabled: false, curveSegments: 22 });
+    plate.translate(0, 0, -0.025);
+    const parts: Part[] = [
+      { g: plate, c: '#efe1c4' },
+      // The rim of the opening, proud of the wall on the side that shows.
+      { g: new THREE.TorusGeometry(r + 0.012, 0.034, 8, 28), p: [0, 0, 0.02], c: LACQUER[0] },
+      // The sill, and the two red posts the wall stands between.
+      { g: box(w * 2 + 0.06, 0.05, 0.1), p: [0, -h - 0.02, 0], c: LACQUER[2] },
+      { g: box(0.05, h * 2, 0.08), p: [-w, 0, 0], c: LACQUER[1] },
+      { g: box(0.05, h * 2, 0.08), p: [w, 0, 0], c: LACQUER[1] },
+      // The ridge of tiles along the top, its ends turned up.
+      { g: box(w * 2 + 0.1, 0.045, 0.15), p: [0, h + 0.022, 0], c: TILE[0] },
+      { g: box(w * 2 + 0.02, 0.03, 0.06), p: [0, h + 0.058, 0], c: TILE[2] },
+      { g: box(0.07, 0.035, 0.15), p: [-w - 0.06, h + 0.04, 0], r: [0, 0, -0.5], c: TILE[1] },
+      { g: box(0.07, 0.035, 0.15), p: [w + 0.06, h + 0.04, 0], r: [0, 0, 0.5], c: TILE[1] },
+    ];
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2 + 0.3;
-      parts.push({ g: ball(0.02, 6, 5), p: [Math.cos(a) * 0.27, Math.sin(a) * 0.27, 0.045], c: GOLD[1] });
+      parts.push({ g: ball(0.017, 6, 5), p: [Math.cos(a) * (r + 0.012), Math.sin(a) * (r + 0.012), 0.055], c: GOLD[1] });
     }
-    // The ridge of tiles over the top of the ring.
-    parts.push({ g: box(0.3, 0.035, 0.11), p: [0, 0.325, 0], c: TILE[0] });
-    parts.push({ g: box(0.36, 0.02, 0.07), p: [0, 0.35, 0], c: TILE[2] });
     return fuse(parts);
   });
   return (
     <group ref={ref}>
-      <mesh position={[-side * 0.12, 1.36, 0.14]} rotation={[0, side * 0.86, Math.PI / 2]}>
-        <cylinderGeometry args={[0.022, 0.022, 0.34, 6]} />
+      {/* A short bracket from the post to the gate's nearest corner: never under the opening, where it showed as the hand of a clock. */}
+      <mesh position={[-side * 0.04, 1.37, 0.06]} rotation={[0, side * 0.6, Math.PI / 2]}>
+        <cylinderGeometry args={[0.024, 0.024, 0.2, 6]} />
         <meshStandardMaterial color={theme.retreat.post} roughness={0.7} />
       </mesh>
-      <group position={[-side * 0.25, 1.42, 0.33]} rotation={[-1.15, 0, 0]}>
-        <mesh geometry={ring}>
-          <meshStandardMaterial vertexColors roughness={0.4} />
-        </mesh>
-        <mesh position={[0, 0, -0.01]}>
-          <circleGeometry args={[0.235, 24]} />
-          <meshBasicMaterial color="#ffe9b8" toneMapped={false} side={THREE.DoubleSide} />
-        </mesh>
-      </group>
+      <mesh geometry={gate} position={[-side * 0.4, 1.42, 0.36]} rotation={[-1.15, 0, 0]}>
+        <meshStandardMaterial vertexColors roughness={0.5} />
+      </mesh>
     </group>
   );
 }
@@ -836,25 +942,39 @@ export function MoonGateShelter({ theme }: { theme: ArenaTheme }) {
 const LANDING = { z0: OUT_Z, z1: 9.4, half: 4.7, top: -0.004 } as const;
 const BOARDS = ['#8f6f54', '#84654b', '#9a7a5c', '#7b5d45', '#8a6a4e'];
 
+/** How far back the pier the jail stands on reaches, behind the far wall. */
+const PIER_Z = 6.92;
+
 /** The band of shadow and lapping light where the water meets the deck: dark against the wood, a pale line a little way out. */
 function shoreTexture(): THREE.Texture {
-  return cachedTexture('lotuspond:shore', () => {
+  return cachedTexture('lotuspond:shore2', () => {
+    // Across the band (x): the shadow against the wood, then two lines of lapping light. Along it (y, repeating):
+    // the lines wander in and out and come and go, so the water's edge is not a ruled outline of the deck.
     const n = 64;
-    const data = new Uint8Array(n * 4);
-    for (let x = 0; x < n; x++) {
-      const t = x / (n - 1);
-      const shadow = Math.pow(Math.max(0, 1 - t * 1.25), 1.6) * 0.72;
-      const lap = Math.max(0, 1 - Math.abs(t - 0.42) / 0.06) * 0.5 + Math.max(0, 1 - Math.abs(t - 0.66) / 0.04) * 0.26;
-      const a = Math.max(shadow, lap);
-      const k = lap > shadow ? 1 : 0;
-      data[x * 4] = k ? 214 : 16;
-      data[x * 4 + 1] = k ? 240 : 52;
-      data[x * 4 + 2] = k ? 232 : 58;
-      data[x * 4 + 3] = Math.round(a * 255);
+    const m = 128;
+    const data = new Uint8Array(n * m * 4);
+    for (let y = 0; y < m; y++) {
+      const v = (y / m) * Math.PI * 2;
+      const drift = 0.05 * Math.sin(v) + 0.025 * Math.sin(v * 3 + 1.3);
+      const come = 0.55 + 0.45 * Math.sin(v * 2 + 2.1);
+      const go = 0.5 + 0.5 * Math.sin(v * 3 + 0.4);
+      for (let x = 0; x < n; x++) {
+        const t = x / (n - 1);
+        const shadow = Math.pow(Math.max(0, 1 - t * 1.25), 1.6) * 0.72;
+        const lap = Math.max(0, 1 - Math.abs(t - 0.46 - drift) / 0.09) * 0.4 * come + Math.max(0, 1 - Math.abs(t - 0.72 + drift) / 0.06) * 0.2 * go;
+        const a = Math.max(shadow, lap);
+        const k = lap > shadow ? 1 : 0;
+        const i = (y * n + x) * 4;
+        data[i] = k ? 214 : 16;
+        data[i + 1] = k ? 240 : 52;
+        data[i + 2] = k ? 232 : 58;
+        data[i + 3] = Math.round(a * 255);
+      }
     }
-    const tex = new THREE.DataTexture(data, n, 1);
+    const tex = new THREE.DataTexture(data, n, m);
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearFilter;
+    tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
@@ -864,19 +984,22 @@ function shoreTexture(): THREE.Texture {
 /** The shore band's shape: a strip `w` wide along the water's edge, round the deck and the pier the jail stands on, mitred at the corners. */
 function shoreGeometry(w: number): THREE.BufferGeometry {
   const PW = 2.47;
-  const PZ = 6.92;
+  const PZ = PIER_Z;
   const X = halfW + wallThickness;
   const pts: [number, number][] = [[-LANDING.half, OUT_Z], [-X, OUT_Z], [-X, -OUT_Z], [-PW, -OUT_Z], [-PW, -PZ], [PW, -PZ], [PW, -OUT_Z], [X, -OUT_Z], [X, OUT_Z], [LANDING.half, OUT_Z]];
   const normals: [number, number][] = [[0, -1], [-1, 0], [0, -1], [-1, 0], [0, -1], [1, 0], [0, -1], [1, 0], [0, -1]];
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
+  let run = 0;
   pts.forEach(([x, z], i) => {
     const a = normals[Math.max(0, i - 1)];
     const b = normals[Math.min(normals.length - 1, i)];
     const [nx, nz] = i === 0 || i === pts.length - 1 ? a : [a[0] + b[0], a[1] + b[1]];
     pos.push(x, 0, z, x + nx * w, 0, z + nz * w);
-    uv.push(0, 0.5, 1, 0.5);
+    // Along the band the picture repeats every three and a bit units of shore.
+    if (i > 0) run += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+    uv.push(0, run / 3.3, 1, run / 3.3);
     if (i > 0) {
       const k = i * 2;
       // Wound to face UP: wound the other way the whole band is culled and never drawn (it was, until 13 Dec 2026).
@@ -913,6 +1036,8 @@ const POND_FRAGMENT = `
   uniform vec3 uSky;
   uniform float uOpacity;
   uniform vec2 uSize;
+  uniform vec2 uOrigin;
+  uniform vec4 uDeck;
   varying vec2 vUv;
 
   void main() {
@@ -921,16 +1046,26 @@ const POND_FRAGMENT = `
     float swell = 0.5 + 0.25 * sin(p.x * 0.9 + t * 0.25 + sin(p.y * 0.6) * 1.3) + 0.25 * sin(p.y * 1.1 - t * 0.2 + p.x * 0.4);
     vec3 color = mix(uDeep, uShallow, smoothstep(0.15, 0.85, swell));
 
-    vec2 q = p + 0.16 * vec2(sin(p.y * 1.9 + t * 0.5), sin(p.x * 1.3 - t * 0.4));
-    float r1 = sin(q.y * 10.0 + sin(q.x * 1.7 + t * 0.3) * 2.2 + t * 0.6);
-    float r2 = sin(q.y * 15.0 - q.x * 2.0 + sin(q.x * 2.3 - t * 0.2) * 1.8 - t * 0.45);
-    // The streaks come and go along their length, so they are dashes of light and not lines.
-    float dash = 0.5 + 0.5 * sin(q.x * 3.1 + q.y * 0.7 + t * 0.2);
-    float glint = smoothstep(0.9, 1.0, r1) * 0.6 + smoothstep(0.93, 1.0, r2) * 0.35;
-    glint *= smoothstep(0.45, 0.8, swell) * smoothstep(0.25, 0.7, dash);
-    color = mix(color, uSky, glint * 0.6);
+    // DEPTH: the pond is shallow and clear against the deck, where the
+    // bed shows through, and goes down into dark green water away from
+    // it. Worked out from where this bit of water is in the world.
+    vec2 world = vec2((vUv.x - 0.5) * uSize.x + uOrigin.x, (0.5 - vUv.y) * uSize.y + uOrigin.y);
+    float away = length(max(abs(world - uDeck.xy) - uDeck.zw, 0.0));
+    float deep = smoothstep(0.3, 2.1, away + 0.35 * (swell - 0.5));
+    color = mix(color, uDeep * 0.7, deep * 0.6);
 
-    gl_FragColor = vec4(color, min(1.0, uOpacity + glint * 0.35));
+    // The sky lying on it: soft broad dashes of peach, in patches, that
+    // slide and change. Broad on purpose: thin ones are hairlines at
+    // phone size, and hairlines on a flat colour are scribbles.
+    vec2 q = p + 0.16 * vec2(sin(p.y * 1.9 + t * 0.5), sin(p.x * 1.3 - t * 0.4));
+    float r1 = sin(q.y * 6.5 + sin(q.x * 1.7 + t * 0.3) * 1.6 + t * 0.6);
+    float r2 = sin(q.y * 9.5 - q.x * 1.4 + sin(q.x * 2.3 - t * 0.2) * 1.3 - t * 0.45);
+    float dash = 0.5 + 0.5 * sin(q.x * 2.3 + q.y * 0.7 + t * 0.2);
+    float glint = smoothstep(0.72, 1.0, r1) * 0.5 + smoothstep(0.8, 1.0, r2) * 0.3;
+    glint *= smoothstep(0.4, 0.8, swell) * smoothstep(0.3, 0.75, dash);
+    color = mix(color, uSky, glint * 0.36);
+
+    gl_FragColor = vec4(color, min(1.0, uOpacity + deep * 0.3 + glint * 0.2));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -950,11 +1085,15 @@ function PondWater({ size, position }: { size: [number, number]; position: V3 })
           uSky: { value: new THREE.Color('#ffd9c2') },
           uOpacity: { value: 0.46 },
           uSize: { value: new THREE.Vector2(size[0], size[1]) },
+          // The middle of the sheet in the world (x, z), and the deck with the jail's pier behind it: its middle and its half size.
+          uOrigin: { value: new THREE.Vector2(position[0], position[2]) },
+          uDeck: { value: new THREE.Vector4(0, (OUT_Z - PIER_Z) / 2, halfW + wallThickness, (OUT_Z + PIER_Z) / 2) },
         },
         transparent: true,
         depthWrite: false,
       }),
-    [size],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [size, position[0], position[2]],
   );
   useEffect(() => {
     LIVE.add(material);
@@ -1043,6 +1182,24 @@ export function PondBackdrop() {
       { g: box(0.035, 0.34, 0.035), p: [0.3, 0.17, -0.15], c: LACQUER[2] },
     ]),
   );
+  // What the shared pieces on a wooden jetty lack: a gold plate and a lotus bud on each near corner post, like every
+  // post of the rail, and gold hoops round the tub the retreat's pool is. One draw call.
+  const trim = useBuilt(() => {
+    const parts: Part[] = [];
+    const top = WH + 0.25;
+    for (const sx of [-1, 1]) {
+      parts.push({ g: box(0.47, 0.016, 0.47), p: [sx * CX, top + 0.006, CZ], c: GOLD[2] });
+      parts.push({ g: box(0.4, 0.016, 0.4), p: [sx * CX, top + 0.012, CZ], c: LACQUER[1] });
+      parts.push({ g: cyl(0.105, 0.12, 0.04, 10), p: [sx * CX, top + 0.035, CZ], c: GOLD[2] });
+      parts.push({ g: ball(0.085, 10, 7), p: [sx * CX, top + 0.105, CZ], s: [1, 0.9, 1], c: GOLD[1] });
+      parts.push({ g: new THREE.ConeGeometry(0.062, 0.18, 8), p: [sx * CX, top + 0.25, CZ], c: GOLD[0] });
+    }
+    const [px, pz] = RETREAT_POOL;
+    for (const [r, y] of [[RETREAT_POOL_RADIUS + 0.185, 0.182], [RETREAT_POOL_RADIUS + 0.235, 0.04]] as const) {
+      parts.push({ g: new THREE.TorusGeometry(r, 0.02, 6, 40), p: [px, y, pz], r: [Math.PI / 2, 0, 0], c: GOLD[0] });
+    }
+    return fuse(parts);
+  });
   const depth = LANDING.z0 + 20;
   const size = useMemo<[number, number]>(() => [22, depth], [depth]);
   return (
@@ -1071,6 +1228,9 @@ export function PondBackdrop() {
         <cylinderGeometry args={[1, 1, 1, 9]} />
         <meshStandardMaterial color="#b89a72" roughness={0.7} />
       </Instanced>
+      <mesh geometry={trim}>
+        <meshStandardMaterial vertexColors roughness={0.35} metalness={0.2} />
+      </mesh>
       {[-1, 1].map((s) => (
         <mesh key={s} geometry={bench} position={[s * 2.1, LANDING.top, OUT_Z + 0.43]} rotation={[0, s * 0.06, 0]}>
           <meshStandardMaterial vertexColors roughness={0.45} />

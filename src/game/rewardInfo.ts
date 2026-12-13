@@ -92,6 +92,8 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Kite dice that trail fluttering ribbons as they roll.'
                       : effect === 'circus'
                         ? 'Circus tent dice that trail confetti, and pop where they land.'
+                      : effect === 'carousel'
+                        ? 'Carousel dice with lights that chase as they roll.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

@@ -43,6 +43,7 @@ async function main(): Promise<void> {
   await import('./diceKnight.test');
   await import('./diceKite.test');
   await import('./diceCircus.test');
+  await import('./diceCarousel.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

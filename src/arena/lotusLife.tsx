@@ -128,7 +128,7 @@ function KoiShadows() {
 /** A frog seen from above, nose toward +z, sitting on y 0: a fat green body, two big eyes on top, back legs folded out to the sides. */
 function frogGeometry(): THREE.BufferGeometry {
   const ball = (r: number) => new THREE.SphereGeometry(r, 10, 7);
-  const green = '#62b83c';
+  const green = '#6cc63e';
   const dark = '#3f8a2c';
   const parts: Part[] = [
     { g: ball(1), p: [0, 0.05, -0.01], s: [0.085, 0.05, 0.11], c: green },
@@ -140,8 +140,8 @@ function frogGeometry(): THREE.BufferGeometry {
   ];
   for (const s of [-1, 1]) {
     // The eye: a pale ball with a black middle, standing up out of the head.
-    parts.push({ g: ball(0.034), p: [s * 0.046, 0.092, 0.07], c: '#f6f2c4' });
-    parts.push({ g: ball(0.019), p: [s * 0.05, 0.116, 0.074], s: [1, 0.6, 1], c: '#1c2418' });
+    parts.push({ g: ball(0.04), p: [s * 0.048, 0.092, 0.07], c: '#fbf7cf' });
+    parts.push({ g: ball(0.022), p: [s * 0.052, 0.122, 0.074], s: [1, 0.6, 1], c: '#1c2418' });
     // The back leg, folded: thigh out and back, shin forward again, a long foot.
     parts.push({ g: ball(1), p: [s * 0.1, 0.03, -0.06], s: [0.05, 0.03, 0.07], r: [0, s * 0.5, 0], c: dark });
     parts.push({ g: ball(1), p: [s * 0.135, 0.02, -0.02], s: [0.024, 0.018, 0.07], r: [0, -s * 0.3, 0], c: green });
@@ -158,7 +158,7 @@ const FROG_PLANTS = [1, 2, 3] as const;
 /** How long a frog's whole round takes (sit, hop, sit, hop back), and how long a hop is, in seconds. */
 const FROG_ROUND = 11;
 const FROG_HOP = 0.9;
-const FROG_SIZE = 1.5;
+const FROG_SIZE = 1.75;
 
 /** The two leaves each frog hops between, in the world: [ax, az, bx, bz]. */
 export function frogLeaves(): [number, number, number, number][] {

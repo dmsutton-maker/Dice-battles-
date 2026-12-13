@@ -68,6 +68,10 @@ export const Kind = {
   ConfettiRose: 70,
   ConfettiAqua: 71,
   ConfettiSky: 72,
+  // Big Top & Boardwalk (13 Dec 2026): the Carousel dice's light bulb in the air, a disc of gold and the
+  // warm white heart that sits on it.
+  BulbGlow: 75,
+  BulbHeart: 76,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -106,6 +110,35 @@ const FRAGMENT = `
     gl_FragColor = vec4(vColor.rgb * alpha, alpha * (1.0 - vGlow));
   }
 `;
+/*
+  A pool of PAPER (the Big Top dice's confetti, 13 Dec 2026). As soft
+  round dots the confetti read as soap bubbles, so a pool built with
+  `'paper'` draws each particle as a small flat strip with a clean edge,
+  turned its own way and tipping over as it falls. Nothing in such a
+  pool glows, so `aGlow` carries the strip instead: its whole part is
+  the turn, in 64ths of a half turn, and its fraction is how much of
+  the strip's width faces the camera.
+*/
+const FRAGMENT_PAPER = `
+  varying vec4 vColor;
+  varying float vGlow;
+  void main() {
+    float turn = floor(vGlow) * 0.0490874;
+    float tip = fract(vGlow);
+    vec2 q = gl_PointCoord - 0.5;
+    float c = cos(turn);
+    float s = sin(turn);
+    vec2 e = abs(vec2(c * q.x + s * q.y, c * q.y - s * q.x)) - vec2(0.33, 0.04 + 0.18 * tip);
+    float a = 1.0 - smoothstep(-0.03, 0.03, max(e.x, e.y));
+    if (a <= 0.0) discard;
+    float alpha = vColor.a * a;
+    gl_FragColor = vec4(vColor.rgb * alpha, alpha);
+  }
+`;
+/** Where paper comes to lie: just clear of the floor. */
+const PAPER_FLOOR = 0.03;
+/** The drag that marks a piece of paper as lying on the floor: it goes nowhere. */
+const PAPER_LYING = 1000;
 
 /** Flame colour over its life: white-hot, yellow, orange, red, soot. */
 const FLAME_RAMP: readonly (readonly [number, number, number, number])[] = [
@@ -152,7 +185,8 @@ export class ParticlePool {
   private readonly glow: Float32Array;
   private readonly attrs: THREE.BufferAttribute[];
 
-  constructor(readonly capacity: number) {
+  /** `sprite` is `'paper'` for a pool of confetti (FRAGMENT_PAPER); every other pool is soft round dots. */
+  constructor(readonly capacity: number, readonly sprite: 'dot' | 'paper' = 'dot') {
     const n = capacity;
     this.pos = new Float32Array(n * 3);
     this.vel = new Float32Array(n * 3);
@@ -182,7 +216,7 @@ export class ParticlePool {
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
+      fragmentShader: sprite === 'paper' ? FRAGMENT_PAPER : FRAGMENT,
       uniforms: { uScale: { value: 400 } },
       transparent: true,
       depthWrite: false,
@@ -292,8 +326,16 @@ export class ParticlePool {
       this.vel[p + 1] = this.vel[p + 1] * damp + this.lift[i] * dt;
       this.vel[p + 2] = this.vel[p + 2] * damp + wz;
       this.pos[p] += this.vel[p] * dt;
+      const wasAt = this.pos[p + 1];
       this.pos[p + 1] += this.vel[p + 1] * dt;
       this.pos[p + 2] += this.vel[p + 2] * dt;
+      if (this.sprite === 'paper' && wasAt >= PAPER_FLOOR && this.pos[p + 1] < PAPER_FLOOR) {
+        // Paper that comes down on the floor lies there, rather than falling through it out of sight.
+        this.pos[p + 1] = PAPER_FLOOR;
+        this.vel[p] = 0; this.vel[p + 1] = 0; this.vel[p + 2] = 0;
+        this.lift[i] = 0;
+        this.drag[i] = PAPER_LYING;
+      }
       if (
         (k === Kind.Drop && this.pos[p + 1] < WATER_Y) ||
         ((k === Kind.Shard || k === Kind.Crumb) && this.pos[p + 1] < 0.02)
@@ -488,6 +530,29 @@ export class ParticlePool {
         r = lerp(r, 1, turned * 0.22); g = lerp(g, 1, turned * 0.22); b = lerp(b, 1, turned * 0.22);
         a = Math.min(1, t / 0.05) * (1 - t * t * t) * (0.8 + 0.2 * turned);
         glow = 0.06;
+        if (this.sprite === 'paper') {
+          // A strip of paper (FRAGMENT_PAPER): it spins as it falls and shows its face and its edge by turns; on the
+          // floor it lies flat and still. Opaque, since a strip has no soft rim to carry it.
+          const lying = this.drag[i] >= PAPER_LYING;
+          const spin = this.seed[i] * 0.37 + (lying ? 0 : this.age[i] * (0.4 + (this.seed[i] % 1) * 0.9));
+          glow = Math.floor((spin - Math.floor(spin)) * 64) + (lying ? 0.98 : 0.02 + 0.96 * turned);
+          a = Math.min(1, t / 0.05) * (1 - t * t * t * t * t * t);
+        }
+      } else if (k === Kind.BulbGlow) {
+        // The body of a light bulb off the Carousel dice: antique gold,
+        // COVERING and hardly shining, which is what shows a light on a
+        // pale floor, where a white one is lost. Never the Yellow of a
+        // face. On at once, and out at the end.
+        r = 0.79; g = 0.62; b = 0.22;
+        a = Math.min(1, t / 0.04) * (1 - t * t * t) * 0.92;
+        glow = 0.1;
+      } else if (k === Kind.BulbHeart) {
+        // The heart of that bulb: warm white, half light, twinkling to
+        // its own time and never off, which is what shows it on a dark
+        // floor.
+        r = 1; g = 0.96; b = 0.83;
+        a = Math.min(1, t / 0.04) * Math.pow(1 - t, 0.6) * (0.72 + 0.28 * Math.sin(time * 17 + this.seed[i] * 5));
+        glow = 0.5;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

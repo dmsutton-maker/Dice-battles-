@@ -84,7 +84,7 @@ export type PitKind =
   | 'plungePool'
   // Bamboo & Blossom (11 Dec 2026): Panda Grove's stream, running between smooth river stones under a bamboo spout.
   | 'brook'
-  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's koi pond, round river stones round it, two koi on the water.
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's koi pond in a red-lacquer frame, two koi on the water.
   | 'koiPond'
   // Shield & Scale (11 Dec 2026): the Jousting Field's horse trough, a timber frame round the water, an iron horseshoe on the rim.
   | 'horseTrough'

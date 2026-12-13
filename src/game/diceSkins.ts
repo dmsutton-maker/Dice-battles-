@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -645,17 +645,20 @@ export const DICE_SKINS: DiceSkin[] = [
   /*
     THE BIG TOP DICE (built 13 Dec 2026): the Gold die at level 12 of
     the season "Big Top & Boardwalk" in David's plan
-    (docs/seasons-3-to-8.md). A circus tent: broad stripes of deep navy
-    and tent cream fan out from a gold knob on one corner, sweep round
-    the die and gather at a second knob on the opposite corner, with big
-    gold stars on the navy and a ring of gold rope round every color
-    (paintCircus.ts). A trail of confetti follows it as it rolls, and
-    where it lands the confetti pops (diceCircus.ts).
+    (docs/seasons-3-to-8.md). A circus tent: broad stripes of deep
+    raspberry and tent cream fan out from a gold knob on one corner,
+    sweep round the die and gather at a second knob on the opposite
+    corner, with big gold stars on the raspberry and a scalloped gold
+    valance round every color (paintCircus.ts). A trail of paper
+    confetti follows it as it rolls, and where it lands the confetti
+    pops (diceCircus.ts).
 
-    Tent cream, 71 ΔLab from the nearest face (Green). Navy, not red, as
-    the plan asked: red and cream would read as the Red face and as
-    Candy Cane. The navy is 68 from Purple and further from Blue; the
-    gold is antique, 39 from Yellow.
+    Tent cream, 71 ΔLab from the nearest face (Green). The plan asked
+    for navy stripes rather than red, since red and cream would read as
+    the Red face and as Candy Cane; built in navy it read as stars and
+    stripes, not a tent, so the review of 13 Dec 2026 made them a
+    fairground raspberry, 44 from Red and 53 from Purple. The gold is
+    antique, 39 from Yellow.
   */
   {
     id: 'circus',
@@ -664,6 +667,30 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'circus',
     pass: true,
     effect: 'circus',
+  },
+  /*
+    THE CAROUSEL DICE (built 13 Dec 2026): the Free die at level 20 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A carousel seen from over its canopy: on
+    every side a white horse with a gold mane and tail gallops on its
+    gold pole, drawn round the color so the color is its body, with a
+    painted mirror panel each side of it, and a string of light bulbs
+    runs along every edge of the die (paintCarousel.ts). The bulbs
+    chase while it rolls and all light at once where it lands
+    (carouselGlow.ts), and it leaves a string of lights in the air
+    behind it and a ring of them where it lands (diceCarousel.ts).
+
+    Painted mulberry, the plan's color: 63 ΔLab from the nearest face
+    (Purple, which is far paler). The gold is antique, 39 from Yellow,
+    and a lit bulb is warm white, never the Yellow of a face.
+  */
+  {
+    id: 'carousel',
+    name: 'Carousel',
+    body: '#5a3a5a',
+    pattern: 'carousel',
+    pass: true,
+    effect: 'carousel',
   },
   /*
     WON, NEVER BOUGHT.

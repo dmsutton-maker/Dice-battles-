@@ -3293,14 +3293,12 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     into the deck. Real water (the Pit component draws it moving), in a
     frame of red lacquer with a line of gold down the top of it, the
     same lacquer as the rails round the deck, and a gold lotus bud on
-    each outside corner. Two flat stones, one at each of two corners,
-    where somebody has stepped. A white koi with red patches and a
+    each outside corner. A white koi with red patches and a
     golden one circle on the water, a lily pad with a pink blossom
     floats on it, and a bamboo dipper has been left lying across one
     corner of the frame.
   */
   koiPond: (kit, look) => {
-    const rand = rng(651);
     const lacquer = kit.std('#8f3330', { rough: 0.38 });
     const gold = kit.std('#d8ac52', { rough: 0.35, metal: 0.45 });
     const wood = 0.2;
@@ -3327,14 +3325,7 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     }
     kit.scatter(new THREE.SphereGeometry(0.062, 10, 7), gold, bases);
     kit.scatter(new THREE.ConeGeometry(0.045, 0.12, 8), gold, points);
-    // Stepping stones: two flat stones at two corners, outside the frame.
-    const stone = look.border?.color ?? '#9a9a8c';
-    const flats: Item[] = [];
-    for (const [sx, sz, r, k] of [[-1, 1, 0.27, 0], [1, -1, 0.21, 1]] as const) {
-      const c = H + wood + r * 0.55;
-      flats.push({ position: new THREE.Vector3(sx * c * 0.92, 0.03, sz * c * 0.92), spin: k * 2 + rand(), scale: new THREE.Vector3(r, 0.055, r * 0.84), color: mixed(stone, '#c9c2ae', k * 0.4) });
-    }
-    kit.scatter(new THREE.CylinderGeometry(1, 0.9, 1, 11), kit.std('#ffffff', { rough: 0.9 }), flats);
+    // (Two flat grey stones lay on the boards at two corners until 13 Dec 2026: at phone size they were grey smudges on a clean deck.)
     // The koi, flat on the water.
     const fish = kit.std('#ffffff', { painted: true, rough: 0.5, side: THREE.DoubleSide });
     for (const [kind, x, z, yaw] of [[0, -0.3, -0.18, 0.7], [1, 0.34, 0.34, -2.3]] as const) {

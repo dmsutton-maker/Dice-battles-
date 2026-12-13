@@ -17,7 +17,11 @@ import type { DieEffect, DieSample } from './dieEffect';
  * soft party colors and each is far from every face (the nearest is
  * rose, 46 ΔLab from Red): no red, no yellow, no orange, no green. A
  * piece COVERS rather than glows, so it shows on a pale board as well
- * as a dark one, and it is big enough to be seen on a phone.
+ * as a dark one, and it is big enough to be seen on a phone. Each piece
+ * is a STRIP OF PAPER, not a soft dot (as dots it read as soap
+ * bubbles): the pool is a `'paper'` pool (particles.ts), which draws a
+ * flat strip that spins and tips over as it falls, and lays what comes
+ * down on the floor flat until it fades.
  *
  * It is SILENT. The plan's drum-roll is "optional" and would be the
  * first sound made for one die; that is the owner's decision.
@@ -75,7 +79,7 @@ export class DiceCircus implements DieEffect {
   private deal = 0;
 
   constructor(dice: number) {
-    this.pool = new ParticlePool(T.particles);
+    this.pool = new ParticlePool(T.particles, 'paper');
     this.pool.points.renderOrder = 11;
     this.group.add(this.pool.points);
     this.touchdown = new Touchdown(dice);

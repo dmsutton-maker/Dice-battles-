@@ -1171,16 +1171,19 @@ function marketBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
 }
 
 /**
- * The Butterfly House's floor (Wind & Wings, built 11 Dec 2026): a
- * Victorian glasshouse floor of terracotta quarry tiles. Eight-sided
- * tiles, seven across and fifteen along, with a small pale square let
- * in at every corner where four of them meet; a course of long tiles
- * laid round the edge inside a pale line; the clay a little different
- * from tile to tile, as fired clay is. Two things a glasshouse floor
- * has and no other: the light of the roof panes lying across it in
- * slanted oblongs, and green in the joints along the damp edges, with
- * a few petals and leaves blown in. Outside the tray: a soft carpet of
- * low green planting with small daisies in it.
+ * The Butterfly House's floor (Wind & Wings, built 11 Dec 2026; repainted
+ * 13 Dec 2026): a Victorian glasshouse floor of terracotta quarry tiles.
+ * Eight-sided tiles, seven across and fifteen along, in a quiet chequer
+ * of two rosy clays, with a small cream square let in at every corner
+ * where four of them meet; a course of long, darker tiles laid round the
+ * edge inside a cream line; dark joints; and in the middle a rosette, an
+ * eight-pointed star in the same two clays inside a cream ring. Every
+ * tile is one even tone. The first floor had the light of the roof
+ * panes painted across it in three big pale oblongs, green in the
+ * joints and petals blown about, and its clay sat near the Orange face:
+ * it read as faded and blotchy, so all of that is gone and the clay is
+ * deeper and rosier. Outside the tray: a soft carpet of low green
+ * planting with small daisies in it.
  */
 function glasshouseTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
   if (!tray) {
@@ -1213,19 +1216,60 @@ function glasshouseTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
   const inner = Math.max(Math.abs(x - TRAY_W / 2) - HX, Math.abs(y - TRAY_H / 2) - HY);
   const P = 11.5;
   const BORDER = P / 2;
-  const mottle = fbm(x * 0.9 + 11, y * 0.9 + 3, SIZE);
+  const cream: Rgb = mix(p.accent, p.a, 0.3);
   let c: Rgb;
   let joint: number;
+  // The rosette, in the middle of the middle tile.
+  const mx = x - TRAY_W / 2;
+  const my = y - TRAY_H / 2;
+  const mr = Math.hypot(mx, my);
+  const ROSE = 16;
   if (inner > -BORDER) {
     // The edge course: long tiles laid end to end along each wall, a
-    // step darker than the field.
+    // good step darker than the field.
     const side = Math.abs(x - TRAY_W / 2) - HX > Math.abs(y - TRAY_H / 2) - HY;
     const along = side ? y - RIM : x - RIM;
     const k = Math.floor(along / P);
     const la = along - k * P;
     const tone = hash(k + 71, side ? (x > TRAY_W / 2 ? 5 : 9) : y > TRAY_H / 2 ? 15 : 19);
-    c = shade(mix(p.b, p.a, tone * 0.5), 0.93);
+    c = shade(mix(p.b, p.a, tone * 0.35), 0.86);
     joint = Math.min(la, P - la, -inner + 0.2, Math.abs(inner + BORDER) + 0.2);
+  } else if (mr < ROSE + 0.9) {
+    if (mr > ROSE - 0.9) {
+      // The cream ring round it, a joint on either side.
+      c = cream;
+      joint = Math.min(mr - (ROSE - 0.9), ROSE + 0.9 - mr);
+    } else {
+      // An eight-pointed star in the two clays on a plain disc: four
+      // long points along and across the board, four short between
+      // them, each split down its middle into a light half and a dark.
+      c = mix(p.b, p.a, 0.45);
+      joint = ROSE - 0.9 - mr;
+      for (let pass = 0; pass < 2; pass++) {
+        // The short points first, so the long ones lie over them.
+        const turn = pass === 0 ? Math.PI / 4 : 0;
+        const L = pass === 0 ? 9.2 : 13.4;
+        const W = pass === 0 ? 3.1 : 3.7;
+        const a = Math.atan2(my, mx) - turn;
+        const q = Math.round(a / (Math.PI / 2));
+        const d = a - q * (Math.PI / 2);
+        const u = mr * Math.cos(d);
+        const v = mr * Math.sin(d);
+        const edge = W * (1 - u / L) - Math.abs(v);
+        if (edge > 0) {
+          c = v > 0 === ((q & 1) === 0) ? lift(p.a, 0.1) : shade(p.b, 0.84);
+          joint = Math.min(edge, Math.abs(v));
+        } else {
+          joint = Math.min(joint, -edge);
+        }
+      }
+      if (mr < 1.7) {
+        c = cream;
+        joint = 1.7 - mr;
+      } else {
+        joint = Math.min(joint, mr - 1.7);
+      }
+    }
   } else {
     // The field: eight-sided tiles with a small square at each corner.
     const fx = x - RIM - BORDER;
@@ -1242,69 +1286,26 @@ function glasshouseTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
       // Which corner of the lattice this is, so each little square has one tone.
       const ci = ti + (lx > 0 ? 1 : 0);
       const cj = tj + (ly > 0 ? 1 : 0);
-      c = mix(mix(p.accent, p.a, 0.5), p.a, hash(ci + 7, cj + 91) * 0.25);
+      c = mix(cream, p.a, hash(ci + 7, cj + 91) * 0.12);
       joint = (DOT - corner) * Math.SQRT1_2;
     } else {
       // A quiet chequer of the two clays, each tile its own firing.
       const fired = hash(ti + 3, tj + 47);
-      const tone = ((ti + tj) & 1 ? 0.3 : 0.7) + (fired - 0.5) * 0.5;
-      c = mix(p.b, p.a, tone);
-      if (fired > 0.93) c = shade(c, 0.92);
-      else if (fired < 0.06) c = lift(c, 0.08);
+      c = mix(p.b, p.a, ((ti + tj) & 1 ? 0.3 : 0.7) + (fired - 0.5) * 0.3);
       joint = Math.min(ex, ey, (corner - DOT) * Math.SQRT1_2);
     }
-    joint = Math.min(joint, -inner - BORDER + 0.2);
+    joint = Math.min(joint, -inner - BORDER + 0.2, mr - ROSE - 0.9);
   }
-  // The clay's own mottle, and a soft wear toward the middle of each tile.
+  // The clay's own grain, kept faint, and each tile a shade deeper
+  // toward its joints, as a pressed tile is.
+  const mottle = fbm(x * 0.9 + 11, y * 0.9 + 3, SIZE);
   c = mix(c, shade(c, 0.93), smoothstep(0.5, 0.85, mottle) * 0.5);
-  c = mix(c, lift(c, 0.06), smoothstep(0.45, 0.15, mottle) * 0.5);
+  c = mix(c, shade(c, 0.9), smoothstep(2, 0.7, joint) * 0.5);
   const inJoint = smoothstep(0.75, 0.3, joint);
   // The pale line between the edge course and the field.
   const line = smoothstep(0.9, 0.4, Math.abs(inner + BORDER));
-  const grout: Rgb = mix(shade(p.b, 0.74), mix(p.accent, p.a, 0.4), line);
-  c = mix(c, grout, inJoint);
-  // Green in the joints along the damp edges, thinning toward the middle.
-  // (Only worked out near the walls: it is nothing everywhere else, and the noise is the dear part.)
-  const damp = inner > -26 ? smoothstep(-26, -2, inner) * smoothstep(0.35, 0.7, fbm(x * 0.7 + 60, y * 0.7 + 21, SIZE)) : 0;
-  c = mix(c, [112, 150, 92], inJoint * damp * 0.75);
-  c = mix(c, [128, 160, 104], damp * (1 - inJoint) * smoothstep(-9, -1, inner) * 0.18);
-  let h = 0.53 - inJoint * 0.1;
-  // The roof's light: where the sun comes through three of the roof
-  // lights it lies on the tiles as a slanted oblong, two panes wide and
-  // three long, with the shade of the glazing bars across it.
-  let sun = 0;
-  for (let k = 0; k < 3; k++) {
-    const dy = y - (k === 0 ? 152 : k === 1 ? 97 : 42);
-    const dx = x - (k === 0 ? 38 : k === 1 ? 76 : 43) + dy * 0.42;
-    const ax = Math.abs(dx);
-    const ay = Math.abs(dy);
-    if (ax > 16 || ay > 23) continue;
-    const frame = smoothstep(0, 1.6, 16 - ax) * smoothstep(0, 1.6, 23 - ay);
-    const bars = Math.max(smoothstep(1.5, 0.5, ax), smoothstep(1.5, 0.5, Math.abs(ay - 7.67)));
-    sun = Math.max(sun, frame * (1 - bars * 0.8) * (k === 1 ? 1 : 0.85));
-  }
-  c = mix(c, lift(c, 0.6), sun * 0.2);
-  // Petals and the odd leaf, mostly near the walls where the beds are.
-  const cell = 13;
-  const col = Math.floor(x / cell);
-  const row = Math.floor(y / cell);
-  const hp = hash(col + 29, row + 61);
-  const nearWall = smoothstep(-30, -6, inner);
-  if (hp > 0.9 - nearWall * 0.22 && inner < -1.5) {
-    const lx = x - col * cell - cell / 2 - (hash(col + 1, row + 2) - 0.5) * 7;
-    const ly = y - row * cell - cell / 2 - (hash(col + 5, row) - 0.5) * 7;
-    const a = hp * 23;
-    const u = lx * Math.cos(a) + ly * Math.sin(a);
-    const v = -lx * Math.sin(a) + ly * Math.cos(a);
-    const leaf = hash(col + 9, row + 4) > 0.72;
-    const on = smoothstep(1, 0.7, Math.hypot(u / (leaf ? 2.6 : 1.7), v / (leaf ? 1.1 : 1.15)));
-    const pick = hash(col + 2, row + 8);
-    const tint: Rgb = leaf ? [118, 158, 92] : pick < 0.4 ? [244, 206, 220] : pick < 0.75 ? [250, 244, 234] : [240, 222, 160];
-    c = mix(c, tint, on * 0.9);
-    if (leaf) c = mix(c, [92, 132, 74], on * smoothstep(0.35, 0.1, Math.abs(v)) * 0.6);
-    h += on * 0.03;
-  }
-  SIDE.h = h;
+  c = mix(c, mix(shade(p.b, 0.6), cream, line), inJoint);
+  SIDE.h = 0.53 - inJoint * 0.1;
   return c;
 }
 
@@ -2057,9 +2058,8 @@ const DECK_PETALS: readonly (readonly [number, number, number, number])[] = [
  * Lotus Pond's floor (Bamboo & Blossom, built 11 Dec 2026): a wooden
  * deck out over a pond. Six wide boards run the length of it, each cut
  * to its own length and pinned at both ends; a band of boards laid
- * across closes each end. The middle is worn pale where feet have gone,
- * the wood is dark and damp along the rails, and a few pink petals have
- * dropped on it. Outside the tray: the bed of the pond, broad and soft,
+ * across closes each end. The wood is oiled a warm teak, dark and damp
+ * along the rails, and a few pink petals have dropped on it. Outside the tray: the bed of the pond, broad and soft,
  * for the water that lies over it.
  */
 function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
@@ -2157,12 +2157,13 @@ function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   }
   let h = 0.52;
 
-  // Worn pale down the middle where feet go; dark and damp along the rails.
-  const trod = smoothstep(30, 4, Math.abs(dx)) * smoothstep(100, 70, Math.abs(dy)) * (0.5 + 0.5 * noise(x / 4, y / 8, 512));
-  c = mix(c, lift(c, 0.1), trod * 0.16);
+  // Oiled wood, not bare: every board is warmed toward teak, some more than others, so the deck is a rich
+  // brown under the dice and the boards differ. (It was paler, and "worn pale down the middle": gone, 13 Dec 2026.)
+  c = mix(c, [146, 94, 56], 0.2 + 0.2 * id);
+  // Dark and damp along the rails, evenly: a soft shadow, no blotches.
   const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 3);
-  const damp = smoothstep(-9, -0.5, inner) * (0.55 + 0.45 * noise(x / 4 + 9, y / 4 + 2, 512));
-  c = mix(c, mix(shade(c, 0.78), [92, 96, 74], 0.18), damp * 0.55);
+  const damp = smoothstep(-7, -0.5, inner);
+  c = mix(c, mix(shade(c, 0.78), [92, 96, 74], 0.14), damp * 0.5);
 
   // The pegs: a dark plug with a pale ring, sunk a little.
   if (pegs > 0) {

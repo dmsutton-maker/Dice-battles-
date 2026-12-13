@@ -9,6 +9,7 @@ import { paintDragonCard } from './paintDragon';
 import { paintKnightCard } from './paintKnight';
 import { paintKiteCard } from './paintKite';
 import { paintCircusCard } from './paintCircus';
+import { paintCarouselCard } from './paintCarousel';
 
 /**
  * A picture of a dice skin for the Store and the Inventory.
@@ -237,6 +238,7 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'dragon') paintDragonCard(rgb);
         if (skin.effect === 'kite') paintKiteCard(rgb);
         if (skin.effect === 'circus') paintCircusCard(rgb);
+        if (skin.effect === 'carousel') paintCarouselCard(rgb);
       }
       cache.set(skin.id, encodePng(rgb, size, size));
       for (const listener of listeners) {

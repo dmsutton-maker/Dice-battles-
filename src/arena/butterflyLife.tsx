@@ -723,14 +723,16 @@ const DIM = new THREE.Color();
 /**
  * Band `k` of the light on the board's floor at second `t`: where its
  * middle is (x, z) and how long and wide it is, into `out`; returns how
- * bright it is, 0 to 0.45. It slides toward the player, fading in at
- * the far end of its run and out at the near end.
+ * bright it is, 0 to 0.14. It slides toward the player, fading in at
+ * the far end of its run and out at the near end. (It was 0.45 until
+ * 13 Dec 2026: on the tiles that was three pale patches, and the floor
+ * read as faded and blotchy. Now it is a glimmer and no more.)
  */
 export function floorLight(k: number, t: number, out: THREE.Vector4): number {
   const i = ON_FLOOR + k;
   const z = ((((k * 2.4 + jit(i, 5) * 0.8 + t * 0.045) % 7.2) + 7.2) % 7.2) - 3.6;
   out.set((k - 1) * 0.42 + (jit(i, 6) - 0.5) * 0.3, z, 2.5 - k * 0.25, 0.5 + jit(i, 7) * 0.2);
-  return 0.45 * smooth(-3.6, -2.7, z) * smooth(3.6, 2.7, z);
+  return 0.14 * smooth(-3.6, -2.7, z) * smooth(3.6, 2.7, z);
 }
 const F = new THREE.Vector4();
 

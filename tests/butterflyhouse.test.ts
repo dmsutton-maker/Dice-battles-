@@ -690,6 +690,7 @@ suite(`${WHAT.name} · the light on the floor`, () => {
     note(`${WHAT.name}: the light on the floor reaches x ${widest.toFixed(2)} of ${HALF_W}, z ${deepest.toFixed(2)} of ${HALF_D}, at most ${brightest.toFixed(2)} bright`);
     assert(widest < HALF_W - 0.05, `a band reaches x ${widest.toFixed(2)}: into the side wall`);
     assert(deepest < HALF_D - 0.05, `a band reaches z ${deepest.toFixed(2)}: into an end wall`);
-    assert(brightest <= 0.45 + 1e-9 && brightest > 0.3, `the brightest band is ${brightest.toFixed(2)}`);
+    // Faint: at 0.45 they lay on the tiles as pale patches (13 Dec 2026).
+    assert(brightest <= 0.14 + 1e-9 && brightest > 0.05, `the brightest band is ${brightest.toFixed(2)}`);
   });
 });

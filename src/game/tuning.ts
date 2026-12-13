@@ -966,15 +966,77 @@ export const TUNING = {
     popSpeed: 2.3,
     popRise: 3.4,
     popFall: 6.5,
-    /** How big a piece of the pop is, and how long it lasts. */
+    /** How big a piece of the pop is, and how long it lasts: long enough to come down and lie on the floor a moment. */
     popSize: 0.21,
-    popSeconds: 1.1,
+    popSeconds: 1.4,
     /** How strong the pop is for a die that slid to a stop and never landed: low, below its top. */
     popAtRest: 0.3,
     /** Seconds for paper to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
     clearSeconds: 0.07,
     /** Pieces that drift off when a die goes under. */
     sinkPieces: 9,
+  },
+  /**
+   * The Carousel dice (diceCarousel.ts, carouselGlow.ts), built 13 Dec
+   * 2026 for the season "Big Top & Boardwalk": the ring of light bulbs
+   * round every color chases while a die rolls and all light at once,
+   * twinkling, where it lands; a string of lit bulbs hangs in the air
+   * behind it, and a ring of them opens round its foot. Silent. Looks
+   * only.
+   */
+  carousel: {
+    particles: 320,
+    /** Whole cycles of the chase a second (four bulbs lit in turn is one cycle): while a die rolls, and while the dice lie still. */
+    rollCycles: 2.2,
+    idleCycles: 0.35,
+    /** How bright the chase is while the dice lie still, as a share of a rolling die's. */
+    idleGain: 0.6,
+    /** Seconds for the chase to quicken when a die starts to roll, and to idle again when the dice stop. */
+    riseSeconds: 0.12,
+    calmSeconds: 0.5,
+    /** A bulb's turn, as shares of a cycle: how long it takes to come up, how long until it starts to go, and how long going. */
+    chaseRise: 0.08,
+    chaseHold: 0.27,
+    chaseFall: 0.18,
+    /** How much darker than its paint the glass of a bulb is while it is not lit. */
+    darkGlass: 0.5,
+    /** How much of its light a lit bulb throws on the paint round it. */
+    thrownGain: 0.5,
+    /** Seconds every bulb stays lit where a die lands, and the share of that over which they fade at the end. */
+    flareSeconds: 1.4,
+    flareTail: 0.4,
+    /** What a second die landing holds the lights up to, of a whole lighting-up. */
+    flareJoin: 0.7,
+    /** The twinkle of a bulb lit by a landing: how fast (radians a second), and how far it dips. Never off. */
+    twinkleRate: 15,
+    twinkleDepth: 0.4,
+    /** How far behind the die its string of lights is towed, in die halves: clear of the die. */
+    trailLine: 1.5,
+    /** How far apart the bulbs of the string hang, in board units (a die is 0.9), and the most hung in one frame. */
+    trailGap: 0.34,
+    trailMostAFrame: 3,
+    /** How long a bulb of the string hangs, in seconds. */
+    trailSeconds: 0.7,
+    /** How big a bulb is, in board units, and how much of that is its white heart. */
+    bulbSize: 0.24,
+    heartShare: 0.62,
+    /** Bulbs in the ring where a die lands. */
+    ringCount: 12,
+    /** How far out from the middle of the die the ring starts, in die halves: outside its foot. And how high off the floor. */
+    ringStart: 1.5,
+    ringHeight: 0.12,
+    /** How fast the ring opens, in board units a second, and what slows it. */
+    ringSpeed: 1.5,
+    ringDrag: 2.6,
+    /** How big a bulb of the ring is, and how long the ring lasts. */
+    ringSize: 0.26,
+    ringSeconds: 0.9,
+    /** How strong the ring is for a die that slid to a stop and never landed. */
+    ringAtRest: 0.3,
+    /** Seconds for a bulb to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Bulbs that drift off when a die goes under. */
+    sinkBulbs: 6,
   },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
