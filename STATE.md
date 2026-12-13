@@ -266,62 +266,34 @@ built. The other four seasons stay paused on branch `season-build`
 items in an older form, so when work resumes there, merge the dev branch
 into it first.
 
-## Season building resumed, in plan order (13 Dec 2026)
+## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
-David, 13 Dec: "Build the seasons in the order that they are in and so
-continue building the dice and arenas now." Order: Shield & Scale (March),
-Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk. Built with ordinary
-agents at medium effort, four at a time, in scratchpad worktree
-`season-wt` (branch `season-build`), which is level with v1.195.0 plus the
-unfinished items. Each item: build, an independent review from pictures,
-fixes; then the season is ported alone to a clean copy, wired, the full
-suite run, and David sees pictures before it is published. House rules
-for builders: scratchpad `briefs/house-rules.md`.
+David, 13 Dec: "Build the seasons in the order that they are in", and
+14 Dec: "do whatever you think is best and then put them into the game".
+Update group `3eaf836e-36bb-4e52-90e8-f312e1f57f6f`. Shield & Scale
+(March), Wind & Wings (April), Bamboo & Blossom (May), Big Top &
+Boardwalk (July, Season 8, after June's Sun & Moon). All twenty planned
+items are now in the game; August 2027 is the first month with nothing
+built. Suite 2261 passed, both exports clean. NOTHING has been seen on a
+phone: the Dragon dice's view-angle shimmer, pit shader modes 16 to 18,
+the Lotus Pond and Seaside Fair water sheets and the carousel bulb chase
+have only run in the browser preview, so look at them in TestFlight well
+before their months.
 
-**Shield & Scale (13 Dec):** Jousting Field, Knight dice, Dragon dice,
-Dragon's Peak built, reviewed, fixed; alone on branch `shield-scale`
-(scratchpad `shield-wt`, commit `e2acbcf`), wired as Season 4 for
-`2027-03`; tsc clean, suite 1957 passed 0 failed there. NOT in the
-published tree; David has the pictures and has not yet said yes. To ship:
-`git checkout shield-scale -- src assets tests docs`, bump GAME_VERSION,
-CHANGELOG, update the calendar paragraph in AGENTS.md, full suite and both
-exports, OTA. Wind & Wings is next: Kite Hill and Kite dice in build;
-Butterfly House and Butterfly dice were finished before the pause.
+Calls Claude made for David (he left them open): Kite dice sky blue, Big
+Top dice raspberry, dragon's chin on the wall, Panda Grove's raked
+gravel, months as above. **Carousel dice shipped as built; they read as
+fairground lights more than a carousel at phone size. A redesign with
+bigger horses (dropping the edge mirrors) is worth doing before July.**
 
-**Wind & Wings (13 Dec):** Kite Hill, Kite dice (shell sky blue, not the
-plan's white: David's call), Butterfly dice, Butterfly House built,
-reviewed, fixed; on branch `wind-wings` (scratchpad `wind-wt`, commit
-`95c2c73`), which is `shield-scale` plus Season 5 for `2027-04`; tsc
-clean, suite 2065 passed 0 failed there. NOT published; waiting on David.
-Shipping `wind-wings` ships Shield & Scale with it. Bamboo & Blossom
-(Bamboo dice, Lotus dice, Panda Grove done; Lotus Pond in review) and Big
-Top & Boardwalk (Circus dice in review, Carousel dice in build, Big Top
-and Seaside Fair not started) remain; one of them has no month before
-June's Sun & Moon, which is David's call.
-
-**Bamboo & Blossom (13 Dec):** Panda Grove, Bamboo dice, Lotus dice,
-Lotus Pond built, reviewed, fixed; on branch `bamboo-blossom` (scratchpad
-`bamboo-wt`, commit `cfd3cd5`, with Panda Grove's repainted floor) = `wind-wings` (now with Butterfly House's
-repainted floor, `aa6bd6a`) plus Season 6 for `2027-05`; tsc clean, suite
-2154 passed 0 failed. Shipping `bamboo-blossom` ships Seasons 4, 5 and 6
-together. Every month to June 2027 is then built; Big Top & Boardwalk is
-planned as Season 8 for July (David has not confirmed the month). Circus
-dice (raspberry, not the plan's navy: David's call) reviewed; Carousel
-dice and Big Top in build; Seaside Fair not started.
-
-**ALL TWENTY BUILT (14 Dec):** Big Top, Big Top dice (`circus`), Carousel
-dice, Seaside Fair built, reviewed, fixed; on branch `bigtop-boardwalk`
-(scratchpad `bigtop-wt`, commit `2c431c5`) = `bamboo-blossom` plus Season
-8 for `2027-07` (after Sun & Moon, 7, June). tsc clean, suite 2261 passed
-0 failed there. That one branch holds Seasons 4, 5, 6 and 8 on top of
-v1.195.0; nothing of it is in the published tree. To ship after David's
-yes: `git checkout bigtop-boardwalk -- src assets tests docs` (or an
-earlier branch for fewer seasons), bump GAME_VERSION, CHANGELOG, update
-the calendar paragraph in AGENTS.md, full suite and both exports, OTA.
-David's open calls: Kite dice sky blue vs the plan's white; Big Top dice
-raspberry vs navy; Carousel dice reads as "fairground lights" (redesign
-with bigger horses or keep); dragon's head resting on the wall; rake-line
-stripes on Panda Grove; months (Bamboo & Blossom May, Big Top July).
+How they were built: ordinary agents at medium effort, up to four at a
+time, in scratchpad worktree `season-wt` (branch `season-build`); each
+item built, then reviewed and fixed by a second agent from its own
+pictures; each season then ported alone to a clean copy stacked on the
+last (`shield-wt`, `wind-wt`, `bamboo-wt`, `bigtop-wt`), wired, full
+suite. Briefs: scratchpad `briefs/`. Running more than about three
+builders at once makes wall-clock tests (arenaSpeed, fastStart) fail
+from load alone.
 
 WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
