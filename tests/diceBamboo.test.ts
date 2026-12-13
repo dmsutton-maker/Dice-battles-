@@ -444,16 +444,33 @@ suite('bamboo dice · six canes woven round the die', () => {
 
 suite('bamboo dice · the effect', () => {
   test('leaves spin off behind a rolling die, and nothing comes off one at rest', () => {
+    /*
+      Leaves are let go at random moments with a random spin (9 to 15
+      radians a second), so over 3,000 runs this 0.6 s caught fewer than
+      two of them both ways up 19 times: a failure by luck about one run
+      in 160 (seen on 14 Dec 2026). The roll is watched with a fixed run
+      of random numbers now; the bar is the same.
+    */
+    const realRandom = Math.random;
+    let seed = 20261214;
+    Math.random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const fx = new DiceBamboo(1, null);
     const d = die(0, 0, true);
     d.y = 1.4;
     d.vx = 3;
-    fx.thrown();
     const turned = new Set<string>();
-    run(fx, [d], 0.6, 0, () => {
-      d.x += d.vx * FRAME;
-      for (const leaf of fx.leaves) if (leaf.mode === LEAF_FLYING) turned.add(`${fx.leaves.indexOf(leaf)}:${Math.sin(leaf.roll) > 0}`);
-    });
+    try {
+      fx.thrown();
+      run(fx, [d], 0.6, 0, () => {
+        d.x += d.vx * FRAME;
+        for (const leaf of fx.leaves) if (leaf.mode === LEAF_FLYING) turned.add(`${fx.leaves.indexOf(leaf)}:${Math.sin(leaf.roll) > 0}`);
+      });
+    } finally {
+      Math.random = realRandom;
+    }
     const flying = seen(fx, LEAF_FLYING);
     assert(flying.length >= 2, `only ${flying.length} leaves in the air behind a rolling die`);
     assert(flying.length <= 8, `${flying.length} leaves in the air at once: the plan says a couple`);
