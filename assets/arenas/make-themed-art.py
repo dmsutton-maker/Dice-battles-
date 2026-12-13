@@ -35,6 +35,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'farm', 'aurora', 'reef', 'cavern', 'city', 'sky', 'moon', 'toybox', 'dino',
        'suntemple', 'moongarden',
        'gingerbread', 'twinklemarket',
+       'lighthouse',
+       'rainforest',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -646,6 +648,145 @@ def g_twinklemarket(d, c):
     d.rectangle([316, 160, 344, 186], fill=(255, 226, 168))
     d.polygon([(310, 160), (350, 160), (330, 146)], fill=(58, 47, 42))
 
+def g_lighthouse(d, c):
+    # Lighthouse Point, Rumble & Rain: a red-and-white lighthouse on a
+    # grassy point, its beam sweeping out over a rough grey sea, gulls
+    # hanging in the wind, a buoy rocking in the swell.
+    cloud = (128, 142, 160)
+    for x, y, w, h in ((-30, 18, 190, 62), (110, 2, 200, 56), (250, 30, 150, 50)):
+        d.ellipse([x, y, x + w, y + h], fill=cloud)
+    # The beam first, so the tower stands in front of it.
+    d.polygon([(128, 92), (348, 30), (348, 138)], fill=(226, 224, 184))
+    d.polygon([(128, 92), (348, 62), (348, 112)], fill=(250, 244, 204))
+    # The sea, to the right of the point and in front of it.
+    sea = (72, 110, 124)
+    d.polygon([(196, 206), (348, 206), (348, 348), (150, 348), (186, 300), (214, 262), (206, 228)], fill=sea)
+    d.rectangle([196, 200, 348, 208], fill=darken(sea, 0.18))
+    foam = (236, 244, 244)
+    for x, y, w in ((238, 232, 70), (270, 268, 64), (214, 306, 80), (288, 318, 50), (300, 222, 40)):
+        d.arc([x, y, x + w, y + 22], 190, 350, fill=foam, width=5)
+    # Rocks along the edge of the point, foam at their feet.
+    rock = (92, 98, 106)
+    for x, y, r in ((204, 222, 13), (216, 252, 15), (198, 288, 17), (172, 326, 19), (228, 280, 9)):
+        d.ellipse([x - r - 5, y - 2, x + r + 9, y + r * 0.8 + 4], fill=foam)
+        d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.7], fill=rock)
+        d.ellipse([x - r * 0.6, y - r * 0.8, x + r * 0.5, y - r * 0.2], fill=lighten(rock, 0.25))
+    # The tower: four bands, tapering, a gallery, the lantern and its cap.
+    brick = (154, 74, 58)
+    white = (241, 242, 238)
+    navy = (44, 62, 92)
+    top, base = 122, 296
+    half_top, half_base = 26, 44
+    cx = 128
+    bands = 5
+    for k in range(bands):
+        y0 = top + (base - top) * k / bands
+        y1 = top + (base - top) * (k + 1) / bands
+        h0 = half_top + (half_base - half_top) * k / bands
+        h1 = half_top + (half_base - half_top) * (k + 1) / bands
+        d.polygon([(cx - h0, y0), (cx + h0, y0), (cx + h1, y1), (cx - h1, y1)], fill=white if k % 2 else brick)
+    # The shaded side, away from the beam: each band a step darker there.
+    for k in range(bands):
+        y0 = top + (base - top) * k / bands
+        y1 = top + (base - top) * (k + 1) / bands
+        h0 = half_top + (half_base - half_top) * k / bands
+        h1 = half_top + (half_base - half_top) * (k + 1) / bands
+        d.polygon([(cx - h0, y0), (cx - h0 + 10, y0), (cx - h1 + 12, y1), (cx - h1, y1)],
+                  fill=darken(white if k % 2 else brick, 0.22))
+    d.rectangle([cx - 12, 262, cx + 12, 296], fill=navy)
+    d.ellipse([cx - 12, 250, cx + 12, 274], fill=navy)
+    d.rectangle([cx - 6, 196, cx + 6, 214], fill=navy)
+    d.rectangle([cx - 36, 112, cx + 36, 124], fill=navy)
+    d.rectangle([cx - 20, 82, cx + 20, 112], fill=(255, 240, 176))
+    for x in (cx - 20, cx - 2, cx + 16):
+        d.rectangle([x, 82, x + 4, 112], fill=navy)
+    d.polygon([(cx - 26, 84), (cx + 26, 84), (cx, 52)], fill=navy)
+    d.ellipse([cx - 5, 42, cx + 5, 54], fill=navy)
+    # Sea grass on the point, a buoy out in the swell, gulls.
+    tufts(d, ((40, 300, 24), (70, 326, 20), (20, 334, 18), (176, 262, 16)), (184, 186, 128))
+    d.polygon([(306, 262), (322, 262), (317, 236), (311, 236)], fill=brick)
+    d.rectangle([309, 246, 319, 252], fill=white)
+    d.ellipse([300, 258, 328, 270], fill=foam)
+    d.rectangle([312, 226, 316, 238], fill=navy)
+    birds(d, ((236, 150, 1.0), (296, 176, 0.8), (40, 150, 0.8)), (244, 246, 246))
+
+
+def g_rainforest(d, c):
+    # Rainforest Falls, Rumble & Rain: a waterfall coming down a mossy
+    # rock face in two leaps into a pool, big leaves in front, a frog on
+    # a lily pad, and rain.
+    rock = (98, 108, 96)
+    rock_dark = (70, 82, 74)
+    moss = (134, 169, 79)
+    leaf = (63, 138, 74)
+    leaf_dark = (44, 108, 62)
+    water = (232, 246, 244)
+    water_shade = (176, 220, 222)
+    pool = (79, 166, 160)
+    # The forest behind the rock: three soft crowns.
+    for x, y, w, h, col in ((-30, 96, 150, 120, leaf_dark), (236, 84, 150, 130, leaf_dark), (96, 40, 160, 90, leaf)):
+        d.ellipse([x, y, x + w, y + h], fill=col)
+    # The rock face, with a shoulder half way down where the water lands.
+    d.polygon([(74, 300), (86, 150), (112, 92), (150, 70), (214, 66), (248, 96), (262, 168), (282, 300)], fill=rock)
+    d.polygon([(74, 300), (86, 150), (112, 92), (128, 96), (118, 170), (122, 300)], fill=rock_dark)
+    d.polygon([(236, 300), (232, 180), (248, 96), (262, 168), (282, 300)], fill=lighten(rock, 0.14))
+    # Moss along the top, and a ledge of it on the shoulder.
+    d.ellipse([104, 56, 170, 92], fill=moss)
+    d.ellipse([200, 54, 256, 92], fill=lighten(moss, 0.12))
+    d.ellipse([84, 150, 132, 176], fill=moss)
+    # The water: a narrow leap from the lip, then a wider one off the shoulder.
+    d.polygon([(164, 64), (206, 64), (212, 168), (152, 168)], fill=water)
+    d.polygon([(142, 166), (222, 166), (236, 280), (126, 280)], fill=water)
+    for x0, x1, y0, y1 in ((172, 170, 70, 160), (190, 192, 76, 164), (156, 148, 176, 270), (180, 178, 170, 276), (206, 214, 176, 268)):
+        d.line([(x0, y0), (x1, y1)], fill=water_shade, width=7)
+    d.ellipse([134, 152, 230, 182], fill=(250, 254, 252))
+    # The pool, the white water at the foot of the falls, rings on it.
+    d.ellipse([40, 262, 316, 352], fill=pool)
+    d.ellipse([52, 268, 304, 330], fill=lighten(pool, 0.16))
+    d.ellipse([112, 258, 250, 304], fill=(250, 254, 252))
+    d.ellipse([96, 276, 150, 302], fill=(238, 248, 246))
+    d.ellipse([216, 274, 268, 300], fill=(238, 248, 246))
+    for x, y, w in ((70, 300, 44), (254, 306, 40)):
+        d.arc([x, y, x + w, y + 16], 0, 360, fill=(214, 240, 236), width=3)
+    # A lily pad with a tree frog on it: lime, with two red eyes.
+    d.pieslice([196, 304, 276, 344], 205, 525, fill=(72, 140, 70))
+    d.pieslice([200, 306, 272, 340], 205, 525, fill=(104, 168, 82))
+    d.ellipse([216, 300, 258, 330], fill=(150, 206, 66))
+    for x in (224, 250):
+        d.ellipse([x - 9, 292, x + 9, 310], fill=(150, 206, 66))
+        d.ellipse([x - 5, 295, x + 5, 305], fill=(226, 84, 44))
+
+    # Big leaves in front, one in each bottom corner, each a blade drawn
+    # out to a point with a pale rib and side veins.
+    def blade(x0, y0, turn, length, width, col):
+        ca, sa = math.cos(turn), math.sin(turn)
+
+        def at(along, across):
+            return (x0 + along * ca - across * sa, y0 + along * sa + across * ca)
+
+        left, right = [], []
+        for k in range(0, 13):
+            t = k / 12
+            half = width / 2 * math.sin(math.pi * t ** 0.6) ** 0.8
+            left.append(at(t * length, -half))
+            right.append(at(t * length, half))
+        d.polygon(left + right[::-1], fill=col)
+        d.polygon([at(0, 0)] + right + [at(length, 0)], fill=darken(col, 0.2))
+        for t in (0.3, 0.48, 0.66):
+            half = width / 2 * math.sin(math.pi * t ** 0.6) ** 0.8 * 0.86
+            for side in (-1, 1):
+                d.line([at(t * length - 10, 0), at(t * length + 14, side * half)], fill=(150, 200, 120), width=3)
+        d.line([at(0, 0), at(length, 0)], fill=(186, 222, 146), width=5)
+
+    blade(-10, 352, -0.82, 150, 92, leaf)
+    blade(8, 356, -0.28, 96, 58, lighten(leaf, 0.14))
+    blade(358, 352, -2.36, 140, 88, leaf_dark)
+    blade(346, 358, -2.9, 84, 52, leaf)
+    # Rain.
+    for x, y in ((40, 30), (92, 14), (290, 22), (318, 70), (26, 112), (300, 150), (58, 190), (330, 200)):
+        d.line([(x, y), (x - 8, y + 30)], fill=(214, 236, 226), width=4)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -654,6 +795,8 @@ GLYPHS = {
     'dino': g_dino,
     'suntemple': g_suntemple, 'moongarden': g_moongarden,
     'gingerbread': g_gingerbread, 'twinklemarket': g_twinklemarket,
+    'lighthouse': g_lighthouse,
+    'rainforest': g_rainforest,
 }
 
 for tid in IDS:

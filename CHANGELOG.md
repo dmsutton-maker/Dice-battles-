@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.194.0 — 2026-12-13 · requested by David
+
+David, 12 Dec 2026: "Work on the stuff for the next unbuilt season", and
+on 13 Dec, of the pictures: "The dice look good and so does rainforest
+falls. Put it into the game but obviously not available or viewable until
+the gold pass for that season". JS only, runtime 4.0.0. No news post.
+
+### Added (hidden until 1 February 2027)
+- **Season 3, Rumble & Rain**, in `SEASONS` for `2027-02`: Lighthouse
+  Point (Gold, level 6), the Thunder dice (Gold, 12), the Raindrop dice
+  (free row, 20) and Rainforest Falls (Gold, 30). Each was built,
+  reviewed from an independent reviewer's own pictures, and fixed. Nothing
+  of it shows in the Shop, the collection or the pass before February
+  (`tests/rumbleRain.test.ts`). March is now the first month with no
+  season built.
+
+### Known, to fix before February
+- **David does not like Lighthouse Point**: "the water and the arena
+  floor are not good". It ships hidden as it is and gets reworked.
+
 ## v1.193.0 — 2026-12-11 · requested by David
 
 David, 11 Dec 2026, of v1.192.0: "I don't like the real money purchases

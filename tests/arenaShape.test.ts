@@ -1359,6 +1359,11 @@ suite('arenas · the floor is not cut in half', () => {
       // lamplight outside.
       icedBiscuit: [3335081257, 1706511981],
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
+      // Lighthouse Point, pinned 11 Dec 2026 after it was looked at in the arena preview: weathered pier planks with a worn compass rose, wind-combed turf outside.
+      whitewash: [1994359646, 1873237673],
+      // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; outside, a forest floor of deep and bright moss with ferns, russet leaves and twigs lying on it, sun coming through in patches, and standing rain.
+      // (Re-pinned 11 Dec 2026 after a review: the puddles are a shade darker and bluer, so that a die's white body reads when it rests on one.)
+      mossLogs: [1328079293, 392179019],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

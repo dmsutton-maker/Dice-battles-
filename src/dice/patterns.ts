@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
+import { makeThunderPainter } from './paintThunder';
+import { makeRaindropPainter } from './paintRaindrop';
 export type { Rgb } from './goldfish';
 
 /**
@@ -88,6 +90,8 @@ export type PatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
+  | 'thunder'
+  | 'raindrop'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -917,6 +921,8 @@ export type ColorPatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
+  | 'thunder'
+  | 'raindrop'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3422,6 +3428,8 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
     if (spk > 0.9) brass = rgb('#fff1b8');
     return mixRgb(px, brass, smoothstep(r * 1.24, r * 1.16, d) * smoothstep(r * 1.0, r * 1.06, d));
   },
+  thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4507,6 +4515,8 @@ export function shellSampler(
  * untouched either way.
  */
 export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sampler>> = {
+  // The raindrop's front side the right way up, so the light falls from above on the card as it does on the die.
+  raindrop: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };

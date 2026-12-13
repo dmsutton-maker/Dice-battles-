@@ -43,6 +43,10 @@ export type MoundKind =
   | 'sunAltar' | 'moonLantern'
   // Sugar & Snow (8 Nov 2026): a drift of sugar snow; a heap of wrapped parcels.
   | 'sugarDrift' | 'parcelPile'
+  // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
+  | 'ropePile'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
+  | 'mossyLog'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -60,6 +64,10 @@ export type PitKind =
   | 'sunWell' | 'moonPond'
   // Sugar & Snow (8 Nov 2026): a pond of hot chocolate; a hole in a skating pond's ice.
   | 'cocoaPond' | 'skatingPond'
+  // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
+  | 'rockPool'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
+  | 'plungePool'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

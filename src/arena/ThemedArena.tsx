@@ -28,6 +28,8 @@ import { Jail } from './jails';
 import { buildRim, RimSpot } from './rim';
 import { ArenaProps } from './arenaProps';
 import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
+import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
+import { BigLeaf, Falls, GiantFern, MushroomLog, StiltHut, VinePost } from './rainforestBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -941,6 +943,18 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'stall': return <Stall color={p.color} />;
       case 'parcels': return <Parcels />;
       case 'yuleTree': return <YuleTree />;
+      // Lighthouse Point (Rumble & Rain, 11 Dec 2026).
+      case 'ropeCoil': return <RopeCoil seed={p.x * 13 + p.z * 7} />;
+      case 'creels': return <Creels seed={p.x * 13 + p.z * 7} />;
+      case 'buoy': return <Buoy color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'seaGrass': return <SeaGrass seed={p.x * 13 + p.z * 7} />;
+      case 'seaRock': return <SeaRock color={p.color} seed={p.x * 13 + p.z * 7} />;
+      // Rainforest Falls (Rumble & Rain, 11 Dec 2026).
+      case 'falls': return <Falls />;
+      case 'giantFern': return <GiantFern seed={p.x * 13 + p.z * 7} />;
+      case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
+      case 'mushroomLog': return <MushroomLog seed={p.x * 13 + p.z * 7} />;
+      case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
     }
   })();
   return (
@@ -1279,6 +1293,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
           </mesh>
         </>
       );
+    case 'whitewash':
+      // Lighthouse Point: the lifeboat shed's roof, a life ring on it.
+      return <LifeboatShelter theme={theme} />;
+    case 'mossLogs':
+      // Rainforest Falls: a little hut on stilts, thatched with palm leaves.
+      return <StiltHut theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1510,6 +1530,10 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     // Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit':
     case 'stringLights':
+    // Rumble & Rain (11 Dec 2026): Lighthouse Point.
+    case 'whitewash':
+    // Rumble & Rain (11 Dec 2026): Rainforest Falls.
+    case 'mossLogs':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1559,6 +1583,8 @@ function ThemedCorners({
       case 'lanternWall':
       case 'icedBiscuit':
       case 'stringLights':
+      case 'whitewash':
+      case 'mossLogs':
       default:
         return <StoreCorner theme={theme} />;
     }

@@ -1478,6 +1478,334 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.08 * Math.sin(t * 1.3);
     },
   },
+
+  /*
+    Lighthouse Point, Season 3 of the pass, Rumble & Rain (11 Dec 2026):
+    a giant lobster pot lying along a flat rock. Bent wooden hoops arch
+    over the row from a sill at the back to one at the front, one
+    between each pair of prisoners and one at each end, so every figure
+    stands in a bay of its own with nothing over its head; laths run
+    along the hoops and tarred net is laced between them, on the back
+    half only, where it is a backdrop. The rock has lumps round its
+    edges, sea water lying in its hollows, cracks, barnacles, a strand
+    of weed over the back sill and a
+    starfish; the pot's float hangs off one end on its line and swings,
+    and a crab keeps house by the other, shuffling sideways now and
+    then.
+  */
+  lobsterPot: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      rock: { color: '#5d6368', rough: 0.95 },
+      wood: { color: p.bars, rough: 0.9 },
+      hoop: { color: '#6a4e34', rough: 0.85 },
+      net: { color: '#3a5550', rough: 1 },
+      weed: { color: '#5d7a45', rough: 0.9 },
+      pale: { color: '#e4e1d2', rough: 0.9 },
+      brick: { color: '#9a4a3a', rough: 0.7 },
+      shell: { color: '#c47a58', rough: 0.75 },
+      pool: { color: '#3d6b78', rough: 0.3 },
+    }),
+    build(k) {
+      platform(k);
+      /*
+        Sea water left in the hollows of the rock by the last big wave:
+        four pools, no two the same shape (the bigger ones are two
+        hollows run together), each with a rim of wet stone darker than
+        the dry. They lie in the bays between the figures, before or
+        behind the row, well clear of where anyone stands.
+      */
+      const pools: [number, number, number, number, number][] = [
+        [0.78, 0.46, 0.17, 0.105, 0.3], [0.64, 0.38, 0.1, 0.085, 1.2],
+        [-1.4, -0.38, 0.15, 0.115, -0.5], [-1.51, -0.5, 0.1, 0.075, 0.4],
+        [0.03, -0.43, 0.095, 0.07, 0.9], [0.11, -0.5, 0.055, 0.045, 0.2],
+        [-0.7, 0.5, 0.085, 0.055, -0.2],
+      ];
+      for (const [x, z, rx, rz, turn] of pools) {
+        k.put('rock', new THREE.CylinderGeometry(1, 1, 0.006, 9), [x, 0.003, z], [0, turn, 0], [rx + 0.04, 1, rz + 0.035]);
+        // A hair higher than the cracks, so where one runs into a pool the water covers it.
+        k.put('pool', new THREE.CylinderGeometry(1, 1, 0.006, 9), [x + 0.008, 0.01, z - 0.004], [0, turn + 0.4, 0], [rx, 1, rz]);
+      }
+      /*
+        The arch every hoop follows, from the back sill (a 0) over the
+        row to the front sill (a pi): a flattened half-oval, tallest a
+        little behind the figures.
+      */
+      const arch = (a: number): [number, number] => [1.16 * Math.pow(Math.sin(a), 0.8), -0.07 - 0.69 * Math.cos(a)];
+      const HOOPS = [-2.3, -1.44, -0.72, 0, 0.72, 1.44, 2.3];
+      for (const x of HOOPS) {
+        k.tube('hoop', span(0, PI, 11).map((a) => [x, arch(a)[0], arch(a)[1]] as V3), 0.03, 20);
+      }
+      // The sills the hoops stand in, and the laths along the back of the arch.
+      k.box('wood', [4.72, 0.07, 0.09], [0, 0.035, -0.76]);
+      k.box('wood', [4.72, 0.06, 0.08], [0, 0.03, 0.62]);
+      for (const a of [0.34, 0.76, 1.14]) {
+        const [y, z] = arch(a);
+        k.box('wood', [4.68, 0.024, 0.075], [0, y + 0.02, z - 0.01], [-(PI / 2 - a) * 0.9, 0, 0]);
+      }
+      // The ends: two uprights and a rail, so the pot is closed at each side.
+      for (const s of [-1, 1]) {
+        k.box('wood', [0.045, arch(0.62)[0], 0.045], [s * 2.3, arch(0.62)[0] / 2, arch(0.62)[1]]);
+        k.box('wood', [0.045, arch(2.2)[0], 0.045], [s * 2.3, arch(2.2)[0] / 2, arch(2.2)[1]]);
+        k.box('wood', [0.04, 0.04, 1.16], [s * 2.3, 0.42, -0.08]);
+      }
+      // The net, laced in diamonds between the hoops up the back.
+      const bands: [number, number][] = [[0.02, 0.4], [0.38, 0.77], [0.75, 1.13]];
+      for (let h = 0; h + 1 < HOOPS.length; h++) {
+        const x0 = HOOPS[h];
+        const x1 = HOOPS[h + 1];
+        const mid = (x0 + x1) / 2;
+        for (const [a0, a1] of bands) {
+          for (const [xa, xb] of [[x0, mid], [mid, x1]] as const) {
+            for (const flip of [0, 1]) {
+              const from = flip ? xb : xa;
+              const to = flip ? xa : xb;
+              k.tube(
+                'net',
+                [0, 0.5, 1].map((u) => {
+                  const [y, z] = arch(a0 + (a1 - a0) * u);
+                  return [from + (to - from) * u, y + 0.005, z + 0.004] as V3;
+                }),
+                0.011,
+                4,
+              );
+            }
+          }
+        }
+      }
+      // The rock: lumps round the back and the sides of the slab, none of them square.
+      const lumps: [number, number, number, number, number][] = [
+        [-2.38, -0.28, -0.95, 0.34, 0.4], [-1.5, -0.2, -1.04, 0.3, 1.7], [-0.55, -0.34, -1.02, 0.36, 2.9],
+        [0.5, -0.22, -1.06, 0.28, 4.1], [1.35, -0.3, -1.0, 0.38, 5.3], [2.3, -0.18, -0.98, 0.3, 0.9],
+        [-2.52, -0.3, -0.2, 0.3, 2.2], [-2.5, -0.36, 0.45, 0.26, 3.6], [2.55, -0.26, -0.3, 0.32, 4.7],
+        [2.5, -0.38, 0.4, 0.28, 1.3],
+      ];
+      for (const [x, y, z, r, turn] of lumps) {
+        k.put('rock', new THREE.DodecahedronGeometry(r, 0), [x, y, z], [turn * 0.5, turn, turn * 0.8], [1.25, 0.9, 1]);
+      }
+      // The slab is cracked: three cracks wandering across it, each in short straight runs.
+      const cracks: [number, number][][] = [
+        [[-2.4, 0.52], [-1.95, 0.44], [-1.5, 0.5], [-1.44, 0.2], [-1.4, -0.3], [-1.2, -0.62]],
+        [[0.2, 0.78], [0.02, 0.5], [0.0, 0.1], [-0.04, -0.34], [0.3, -0.6], [0.44, -0.9]],
+        [[2.42, -0.5], [1.9, -0.46], [1.47, -0.4], [1.43, 0.05], [1.2, 0.5], [0.8, 0.56]],
+      ];
+      for (const line of cracks) {
+        for (let i = 0; i + 1 < line.length; i++) {
+          const [ax, az] = line[i];
+          const [bx, bz] = line[i + 1];
+          k.box('rock', [Math.hypot(bx - ax, bz - az) + 0.02, 0.012, 0.026], [(ax + bx) / 2, 0.004, (az + bz) / 2], [0, Math.atan2(-(bz - az), bx - ax), 0]);
+        }
+      }
+      // Barnacles on the lumps, in tight little crowds.
+      [[-2.44, -0.98], [1.42, -1.06], [2.56, -0.36], [-0.5, -1.08]].forEach(([x, z], n) => {
+        for (let i = 0; i < 5; i++) {
+          k.ball('pale', 0.022 + jit(n * 9 + i) * 0.014, [x + (jit(n * 5 + i) - 0.5) * 0.2, 0.0 + jit(n * 3 + i) * 0.05, z + (jit(n * 7 + i) - 0.5) * 0.12], [1, 0.7, 1], 5);
+        }
+      });
+      // Weed thrown over the back sill by the last big sea. It hangs beside a
+      // hoop, between two figures: straight behind one, this camera drew it
+      // growing out of the figure's head.
+      const weed: [number, number][] = [[-1.52, 0.05], [-1.4, -0.04], [0.63, 0.04], [0.72, -0.05], [0.8, 0.02]];
+      weed.forEach(([x, lean], i) => {
+        k.tube('weed', [[x, 0.02, -0.55 + i * 0.01], [x + lean, 0.09, -0.76], [x + lean * 2, 0.03, -0.9], [x + lean * 3, -0.14, -1.0]], 0.022, 8);
+      });
+      // A starfish on the slab, where the rock runs out past the pot.
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2 + 0.3;
+        k.cone('shell', 0.036, 0.13, 5, [-2.36 + Math.cos(a) * 0.07, 0.016, 0.3 + Math.sin(a) * 0.07], [PI / 2, 0, a - PI / 2], [1, 1, 0.5]);
+      }
+      k.ball('shell', 0.04, [-2.36, 0.016, 0.3], [1, 0.5, 1], 6);
+
+      // The pot's float, on its line from the top of the end hoop.
+      k.in('float', [2.3, arch(1.25)[0], arch(1.25)[1]]);
+      k.cyl('pale', 0.012, 0.012, 0.42, 4, [0.06, -0.21, 0], [0, 0, 0.28]);
+      k.ball('brick', 0.085, [0.13, -0.5, 0], [1, 1.35, 1], 10);
+      k.cyl('pale', 0.088, 0.088, 0.05, 10, [0.13, -0.5, 0]);
+      k.in('base');
+
+      // The crab.
+      k.in('crab', [2.2, 0.03, 0.46]);
+      k.ball('shell', 0.075, [0, 0.01, 0], [1.2, 0.5, 0.85], 8);
+      for (const s of [-1, 1]) {
+        k.ball('shell', 0.034, [s * 0.1, 0.012, 0.075], [1.2, 0.6, 0.8], 6);
+        for (let i = 0; i < 3; i++) {
+          k.box('shell', [0.075, 0.012, 0.014], [s * 0.115, 0.006, -0.045 + i * 0.035], [0, s * (0.5 - i * 0.35), s * -0.25]);
+        }
+      }
+      k.in('base');
+    },
+    tick(t, live) {
+      const f = live.layers.float;
+      if (f) f.rotation.z = 0.12 * Math.sin(t * 1.1) + 0.05 * Math.sin(t * 2.3);
+      // A crab goes sideways: a few steps one way, a wait, a few steps back.
+      const c = live.layers.crab;
+      if (c) c.position.x = 2.2 + 0.1 * Math.sin(t * 0.45) * Math.abs(Math.sin(t * 0.45));
+    },
+  },
+
+  /*
+    Rainforest Falls, Season 3 of the pass, Rumble & Rain (11 Dec 2026):
+    a bower of living vines on a slab of mossy rock at the pond's edge.
+    An old liana as thick as an arm comes up at each end, with a second
+    leaning on it; between each pair of prisoners a thinner vine rises
+    at the back with another twined round it, arches over and comes down
+    to root again at the front, no two arches the same height, so every
+    figure stands in a bay of its own with nothing over its head. Across
+    the back the arches are laced together with creepers, in leaf; a
+    garland sags from crown to crown with pale flowers on it; tendrils
+    curl off the tops; and one loop hangs free at the right-hand end and
+    swings. The slab has moss round its edges and in its cracks, and a
+    flat stone let into it where each of three arches roots at the front.
+  */
+  vineCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      liana: { color: '#6b5a3c', rough: 0.95 },
+      vine: { color: p.bars, rough: 0.9 },
+      leaf: { color: '#3f8f46', rough: 0.8 },
+      pale: { color: '#6aa852', rough: 0.8 },
+      moss: { color: '#739a44', rough: 1 },
+      bloom: { color: '#f8e6ea', rough: 0.6 },
+      gold: { color: '#e8c25a', rough: 0.6 },
+    }),
+    build(k) {
+      platform(k);
+      // The seven arches: one between each pair of figures and one at each end.
+      const GAPS = [-2.3, -1.44, -0.72, 0, 0.72, 1.44, 2.3];
+      const CROWN = [1.28, 1.4, 1.2, 1.42, 1.26, 1.36, 1.24];
+      /** A leaf: a flattened drop, tilted, hanging by its stalk end. */
+      const leaf = (i: number, x: number, y: number, z: number, big = 0.085) =>
+        k.ball(i % 3 === 1 ? 'pale' : 'leaf', big * (0.85 + jit(i * 3) * 0.4), [x, y, z], [1, 0.2, 0.64], 6, [0.5 + jit(i) * 0.6, jit(i * 7) * 6.28, 0.3]);
+      GAPS.forEach((x, i) => {
+        const top = CROWN[i];
+        const end = i === 0 || i === GAPS.length - 1;
+        const lean = (jit(i * 11) - 0.5) * 0.06;
+        // Up the back with a kink in it, over, and down to the front. From
+        // the crown forward it keeps dead to the middle of its gap, which
+        // is all the room there is between two figures.
+        k.tube(
+          end ? 'liana' : 'vine',
+          [[x + lean, 0, -0.8], [x - lean, top * 0.42, -0.86], [x + lean * 0.5, top * 0.8, -0.78], [x, top, -0.5], [x, top * 0.93, -0.12], [x, top * 0.66, 0.3], [x, top * 0.3, 0.55], [x, 0, 0.64]],
+          end ? 0.058 : 0.034,
+          22,
+        );
+        // The one twined round it, up the back.
+        k.tube('liana', [[x + 0.06, 0, -0.72], [x - 0.06, top * 0.3, -0.86], [x + 0.06, top * 0.58, -0.74], [x - 0.04, top * 0.84, -0.7], [x + 0.02, top * 0.98, -0.56]], 0.02, 10);
+        // Leaves where it goes over, and a tendril curling off four of the tops.
+        leaf(i, x - 0.09, top + 0.02, -0.6);
+        leaf(i + 20, x + 0.1, top - 0.04, -0.44);
+        leaf(i + 40, x + 0.05, top * 0.8, -0.88, 0.1);
+        if (i % 2 === 1 || i === 0) k.ring('vine', 0.055, 0.011, [x - 0.03, top + 0.06, -0.62], [0, PI / 2 + i, 0.4], PI * 1.5, 10);
+      });
+      // The second trunk at each end, leaning on the first, and the roots it has let down.
+      for (const s of [-1, 1]) {
+        k.tube('liana', [[s * 2.42, 0, -0.36], [s * 2.4, 0.6, -0.56], [s * 2.3, 1.08, -0.78], [s * 2.12, 1.2, -0.9]], 0.046, 14);
+        for (const [dx, drop] of [[2.36, 0.62], [2.14, 1.15]] as const) {
+          k.tube('liana', [[s * dx, 1.14, -0.9], [s * (dx + 0.02), 1.14 - drop * 0.5, -0.93], [s * dx, 1.14 - drop, -0.91]], 0.012, 5);
+        }
+      }
+      // The lacing across the back: two creepers crossing in each bay.
+      for (let i = 0; i + 1 < GAPS.length; i++) {
+        const a = GAPS[i];
+        const b = GAPS[i + 1];
+        const high = 0.86 + jit(i * 5) * 0.26;
+        const low = 0.14 + jit(i * 9) * 0.18;
+        k.tube('vine', [[a, low, -0.83], [(a + b) / 2, (low + high) / 2 + 0.06, -0.88], [b, high, -0.81]], 0.016, 8);
+        k.tube('vine', [[a, high - 0.1, -0.8], [(a + b) / 2, (low + high) / 2 - 0.08, -0.85], [b, low + 0.08, -0.84]], 0.016, 8);
+        leaf(i + 60, (a + b) / 2 + 0.06, (low + high) / 2 + 0.1, -0.9, 0.1);
+        leaf(i + 70, a + (b - a) * 0.3, low + (high - low) * 0.25, -0.87);
+        leaf(i + 80, a + (b - a) * 0.74, high - 0.12, -0.86);
+      }
+      // The garland, from crown to crown, sagging between them. It passes
+      // behind the figures' heads, never over them.
+      const swag: V3[] = [];
+      GAPS.forEach((x, i) => {
+        swag.push([x, CROWN[i] - 0.02, -0.52]);
+        if (i + 1 < GAPS.length) {
+          const mid = (x + GAPS[i + 1]) / 2;
+          const sag = Math.min(CROWN[i], CROWN[i + 1]) - 0.2 - jit(i * 13) * 0.12;
+          swag.push([mid, sag, -0.47]);
+          leaf(i + 100, mid - 0.12, sag - 0.02, -0.5);
+          leaf(i + 110, mid + 0.13, sag + 0.03, -0.48);
+          // A flower on four of the six sags: five petals round a gold heart.
+          if (i !== 1 && i !== 4) {
+            for (let p = 0; p < 5; p++) {
+              const turn = (p / 5) * PI * 2 + i;
+              k.ball('bloom', 0.04, [mid + Math.cos(turn) * 0.045, sag - 0.07 + Math.sin(turn) * 0.045, -0.44], [1, 0.62, 0.3], 5, [0, 0, turn]);
+            }
+            k.ball('gold', 0.024, [mid, sag - 0.07, -0.425], ONE, 6);
+          }
+        }
+      });
+      k.tube('vine', swag, 0.02, 38);
+      // The slab is a rock, not a block: lumps of it stand out round its back
+      // and its two ends, none square, so its edge is the edge of a boulder.
+      const lumps: [number, number, number, number, number][] = [
+        [-2.4, -0.3, -0.92, 0.34, 0.4], [-1.52, -0.22, -1.05, 0.3, 1.7], [-0.6, -0.34, -1.02, 0.36, 2.9], [0.46, -0.24, -1.07, 0.29, 4.1],
+        [1.3, -0.32, -1.0, 0.38, 5.3], [2.26, -0.2, -0.97, 0.3, 0.9], [-2.54, -0.32, -0.16, 0.3, 2.2], [-2.5, -0.4, 0.5, 0.27, 3.6],
+        [2.56, -0.28, -0.26, 0.32, 4.7], [2.5, -0.4, 0.44, 0.28, 1.3],
+      ];
+      for (const [x, y, z, r, turn] of lumps) {
+        k.put('platform', new THREE.IcosahedronGeometry(r, 0), [x, y, z], [turn * 0.5, turn, turn * 0.8], [1.25, 0.9, 1]);
+      }
+      // Moss along its back and round its ends, and moss in two cracks.
+      for (const x of span(-2.1, 2.1, 6)) k.ball('moss', 0.2, [x + (jit(x * 3 + 50) - 0.5) * 0.3, -0.03, -0.97], [1.5, 0.34, 0.75], 6);
+      for (const s of [-1, 1]) {
+        k.ball('moss', 0.2, [s * 2.42, -0.03, -0.62], [0.9, 0.34, 1.5], 6);
+        k.ball('moss', 0.16, [s * 2.4, -0.03, 0.2], [0.9, 0.34, 1.3], 6);
+      }
+      const cracks: [number, number][][] = [
+        [[-2.44, 0.3], [-2.0, 0.42], [-1.62, 0.36], [-1.42, 0.62], [-1.36, 0.94]],
+        [[0.64, 0.96], [0.74, 0.6], [1.08, 0.5], [1.4, 0.56], [1.58, 0.36], [2.44, 0.28]],
+      ];
+      for (const line of cracks) {
+        for (let i = 0; i + 1 < line.length; i++) {
+          const [ax, az] = line[i];
+          const [bx, bz] = line[i + 1];
+          k.box('moss', [Math.hypot(bx - ax, bz - az) + 0.02, 0.012, 0.034], [(ax + bx) / 2, 0.004, (az + bz) / 2], [0, Math.atan2(-(bz - az), bx - ax), 0]);
+        }
+      }
+      // Three flat stones let into the slab at the front, where the arches root.
+      for (const [x, z, r, turn] of [[-1.44, 0.7, 0.16, 0.4], [0.02, 0.72, 0.19, 1.3], [1.46, 0.68, 0.15, 2.4]] as const) {
+        k.put('liana', new THREE.CylinderGeometry(1, 1.06, 0.03, 7), [x, 0.012, z], [0, turn, 0], [r, 1, r * 0.72]);
+      }
+      // The top of the slab, which is what the camera sees: moss that has
+      // crept in across it in low cushions (thickest at the back and the
+      // ends, a few out in the middle where the rain stands), a few leaves
+      // and sticks come down on it. All of it lies under 0.05 high, as the
+      // floor under a figure's feet may.
+      const crept: [number, number, number, number, number][] = [
+        [-2.05, -0.58, 0.3, 1.5, 0.4], [-1.12, -0.7, 0.21, 1.9, 1.9], [0.4, -0.62, 0.33, 1.3, 2.8], [1.72, -0.66, 0.25, 1.7, 0.7],
+        [2.14, 0.14, 0.2, 1.2, 1.4], [-2.2, 0.3, 0.24, 1.6, 2.6], [-0.56, 0.52, 0.14, 1.4, 0.2], [0.96, 0.46, 0.16, 1.9, 3.4], [-0.1, -0.22, 0.13, 1.6, 1.1],
+      ];
+      // (The patch of new growth on each cushion and the leaves are flat
+      // discs, eight vertices each: the jail's whole budget is 8,000.)
+      for (const [x, z, r, long, turn] of crept) {
+        k.ball('moss', r, [x, 0, z], [long, 0.13, 1], 6, [0, turn, 0]);
+        k.put('pale', new THREE.CircleGeometry(r * 0.5, 6), [x + r * 0.3, r * 0.13 + 0.006, z - r * 0.2], [-PI / 2, 0, turn + 0.6], [long * 0.9, 0.8, 1]);
+      }
+      for (const [x, z, turn, big] of [[-1.62, 0.5, 0.5, 0.1], [0.62, 0.24, 2.0, 0.085], [1.2, -0.4, 4.1, 0.095], [-0.28, 0.66, 5.3, 0.08], [2.0, 0.6, 1.2, 0.09]] as const) {
+        k.put('gold', new THREE.CircleGeometry(big * 0.5, 6), [x, 0.012, z], [-PI / 2, 0, turn], [2.1, 0.8, 1]);
+        k.put('leaf', new THREE.CircleGeometry(big, 6), [x + 0.05, 0.016, z + 0.03], [-PI / 2, 0, turn + 1.0], [1.6, 0.7, 1]);
+      }
+      for (const [x, z, len, turn] of [[-0.9, 0.58, 0.3, 0.4], [1.55, -0.12, 0.26, 2.5], [-1.9, -0.28, 0.22, 1.2]] as const) {
+        k.box('liana', [len, 0.016, 0.03], [x, 0.008, z], [0, turn, 0]);
+      }
+
+      // The loop that hangs free from the right-hand end, drawn from where it hangs.
+      k.in('swing', [2.34, 1.16, -0.46]);
+      k.tube('vine', [[0, 0, 0], [0.03, -0.34, 0.03], [0.1, -0.56, 0.06], [0.18, -0.38, 0.09], [0.2, -0.02, 0.1]], 0.018, 14);
+      leaf(131, 0.02, -0.3, 0.05);
+      leaf(133, 0.17, -0.42, 0.1);
+      leaf(134, 0.1, -0.6, 0.07, 0.1);
+      k.in('base');
+    },
+    tick(t, live) {
+      const s = live.layers.swing;
+      if (s) s.rotation.z = 0.1 * Math.sin(t * 0.9) + 0.04 * Math.sin(t * 2.1);
+    },
+  },
+
 };
 
 /* ── the component ────────────────────────────────────────────────── */
