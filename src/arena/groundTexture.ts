@@ -1821,34 +1821,6 @@ function mossFlags(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   return c;
 }
 
-/**
- * Where the panda sat down on Panda Grove's gravel: the middle of the
- * scuff in painter units, and how far it reaches. On its own trail.
- */
-const PANDA_SEAT: readonly [number, number, number] = [57.4, 104, 10.5];
-
-/** What it dropped there: chewed lengths of bamboo. Offsets from the seat, and how each lies. */
-const PANDA_SCRAPS: readonly (readonly [number, number, number])[] = [
-  [-13.5, 4, 0.5], [12.5, -5.5, 2.1], [6, 13.5, 1.15],
-];
-
-/** The middle of the panda's trail across the court, where it crosses painter height y. */
-function pandaTrailX(y: number): number {
-  return 21 + (y - 10) * 0.41 + 9 * Math.sin((y - 10) * 0.036);
-}
-
-/** One paw print, toes toward +v: a broad pad and five round toes over it. Returns how deep, 0..1. */
-function pawPrint(u: number, v: number, size: number): number {
-  const pad = Math.hypot(u / (size * 0.64), (v + size * 0.24) / (size * 0.46));
-  let d = pad < 1 ? 1 - pad * pad : 0;
-  for (let k = -2; k <= 2; k++) {
-    const a = k * 0.43;
-    const toe = Math.hypot(u - Math.sin(a) * size * 0.8, v - Math.cos(a) * size * 0.8 + size * 0.2) / (size * 0.21);
-    if (toe < 1) d = Math.max(d, 1 - toe * toe);
-  }
-  return d;
-}
-
 /** A bamboo leaf lying flat, its length along u: 0..1, soft at the edge. `half` is half its length. */
 function bambooLeaf(u: number, v: number, half: number): number {
   const t = u / half;
@@ -1858,43 +1830,108 @@ function bambooLeaf(u: number, v: number, half: number): number {
   return smoothstep(w + 0.18, w - 0.22, Math.abs(v));
 }
 
+/** How far apart the rake's lines are on Panda Grove's gravel, in painter units. */
+const PANDA_RAKE = 4;
+
 /**
- * Panda Grove's floor (Bamboo & Blossom, built 11 Dec 2026): a court of
- * pale gravel that somebody raked this morning, in long lines across it
- * drawn by hand, and a panda has since walked over: paw prints, toes
- * turned in, from the near corner to the far one, and half way a round
- * scuff where it sat down to eat, the rake lines gone and three chewed
- * lengths of bamboo left behind. Bamboo leaves have blown in and lie
- * thickest against the fence, where a kerb of river pebbles edges the
- * gravel. Outside the tray: moss under the bamboo, with last year's
- * leaves lying on it in drifts.
+ * What stands in Panda Grove's gravel: x, y, the radius of the thing
+ * itself, and how many rings the rake drew round it. The first is the
+ * island of moss in the middle; the other two are single stepping
+ * stones, set on a diagonal through it.
+ */
+const PANDA_ISLANDS: readonly (readonly [number, number, number, number])[] = [
+  [56, 102, 11, 4],
+  [43.5, 50, 5.4, 3],
+  [68.5, 154, 5.4, 3],
+];
+
+/** The three flat stones on the island: offset from its middle, half width, half height, turn. */
+const PANDA_ROCKS: readonly (readonly [number, number, number, number, number])[] = [
+  [-2.4, -1.6, 4.6, 3.3, 0.35],
+  [4.2, 3.4, 2.7, 2.1, -0.5],
+  [-3.6, 4.8, 1.9, 1.5, 0.9],
+];
+
+/**
+ * Panda Grove's floor (Bamboo & Blossom; repainted 13 Dec 2026, when the
+ * first one, pale sand close to the ivory of the dice with leaves and
+ * paw prints scattered on it, was found washed out): a dry garden. Warm
+ * grey gravel, deep enough in tone for a white die to stand out on it,
+ * raked in clean straight lines down the court; in the middle an island
+ * of dark moss inside a ring of pale kerb with three flat stones on it,
+ * and a stepping stone toward each end, each with the rake's rings drawn
+ * round it. Two lines of the rake follow the edge, inside a split-bamboo
+ * edging and a course of dark slate at the foot of the fence. Nothing is
+ * scattered on it. Outside the tray: the floor of the grove, deep green
+ * with cushions of brighter moss, the shadows of bamboo leaves lying on
+ * it, and a path of flat stepping stones.
  */
 function pandaGravel(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
   if (!tray) {
-    // Moss: two greens in soft cushions, darker in the hollows between.
-    const patch = fbm(x * 0.6, y * 0.6, SIZE);
-    let c = mix(p.a, p.b, smoothstep(0.3, 0.72, patch));
-    const fine = noise(x * 1.3 + 3, y * 1.3 + 8, SIZE);
-    c = mix(c, lift(p.a, 0.14), smoothstep(0.55, 0.9, fine) * 0.35);
-    c = mix(c, shade(p.b, 0.86), smoothstep(0.42, 0.1, fine) * 0.3);
-    // Dry leaves, pale, lying every way: thick in drifts, thin between.
-    const drift = smoothstep(0.42, 0.78, noise(x / 16 + 2, y / 16 + 5, 8));
-    const cell = 8;
+    // The ground is painted one texel to the unit, so everything here is
+    // broad and soft-edged: anything finer comes out as blocks.
+    // The grove floor: deep green, a little deeper in broad drifts.
+    const drift = fbm(x * 0.375 + 4, y * 0.375 + 9, 48);
+    let c = mix(p.a, p.b, smoothstep(0.3, 0.7, drift));
+    let h = 0.5;
+    // Cushions of moss: brighter, rounded, lit on the side toward the sun.
+    const m = fbm(x * 0.5 + 21, y * 0.5 + 2, 64);
+    const mLit = fbm((x + LX * 2.5) * 0.5 + 21, (y + LY * 2.5) * 0.5 + 2, 64);
+    const moss = smoothstep(0.48, 0.66, m);
+    const mossGreen: Rgb = mix(lift(p.a, 0.16), [140, 166, 92], 0.3);
+    c = mix(c, mossGreen, moss * 0.42);
+    c = mix(c, lift(mossGreen, 0.12), moss * smoothstep(0.0, 0.05, m - mLit) * 0.35);
+    c = mix(c, shade(p.b, 0.84), smoothstep(0.0, 0.05, mLit - m) * smoothstep(0.42, 0.52, m) * (1 - moss) * 0.4);
+    h += moss * 0.08;
+
+    // The shadows of bamboo overhead: fans of five long leaves, here and there.
+    let shadow = 0;
+    const cell = 32;
     const col = Math.floor(x / cell);
     const row = Math.floor(y / cell);
-    const lh = hash(col + 31, row + 17);
-    if (lh > 0.84 - drift * 0.5) {
-      const lx = x - (col + 0.5) * cell - (hash(col + 3, row + 1) - 0.5) * 2;
-      const ly = y - (row + 0.5) * cell - (hash(col + 8, row + 5) - 0.5) * 2;
-      const a = lh * 23;
-      const u = lx * Math.cos(a) + ly * Math.sin(a);
-      const v = -lx * Math.sin(a) + ly * Math.cos(a);
-      const on = bambooLeaf(u, v, 2.1 + hash(col, row + 77) * 0.8);
-      const straw: Rgb = lh > 0.93 ? mix([214, 204, 150], p.accent, 0.2) : [184, 190, 124];
-      c = mix(c, straw, on * 0.72);
-      c = mix(c, lift(straw, 0.3), on * smoothstep(0.22, 0.05, Math.abs(v)) * 0.5);
+    const wc = ((col % 4) + 4) % 4;
+    const wr = ((row % 4) + 4) % 4;
+    const sh = hash(wc + 31, wr + 17);
+    if (sh > 0.45) {
+      const lx = x - (col + 0.5) * cell - (hash(wc + 3, wr + 1) - 0.5) * 8;
+      const ly = y - (row + 0.5) * cell - (hash(wc + 8, wr + 5) - 0.5) * 8;
+      for (let k = -2; k <= 2; k++) {
+        const a = sh * 19 + k * 0.44;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        // Each leaf starts at the stalk and runs out from it.
+        shadow = Math.max(shadow, bambooLeaf((lx * ca + ly * sa - (8 - Math.abs(k))) / 2, (-lx * sa + ly * ca) / 2, 3.6 - Math.abs(k) * 0.5));
+      }
     }
-    SIDE.h = 0.5 + (patch - 0.5) * 0.22 + (fine - 0.5) * 0.06;
+    c = mix(c, shade(mix(c, p.b, 0.5), 0.72), shadow * 0.42);
+
+    // The path: broad flat stones a stride apart, wandering as it goes.
+    const STRIDE = SIZE / 6;
+    const j = Math.round((y - STRIDE / 2) / STRIDE);
+    const sy = j * STRIDE + STRIDE / 2;
+    const jj = ((j % 6) + 6) % 6;
+    const sx = 64 + 20 * Math.sin((sy / SIZE) * Math.PI * 2) + (hash(jj + 3, 41) - 0.5) * 5;
+    let lx = (((x - sx) % SIZE) + SIZE) % SIZE;
+    if (lx > SIZE / 2) lx -= SIZE;
+    const ly = y - sy;
+    const turn = hash(jj + 9, 5) * 3;
+    const su = lx * Math.cos(turn) + ly * Math.sin(turn);
+    const sv = -lx * Math.sin(turn) + ly * Math.cos(turn);
+    const d = Math.hypot(su / 7.4, sv / (5.6 + hash(jj, 13)));
+    if (d < 1.5) {
+      // It sits a little into the moss: a dark line round it, wider on the side away from the sun.
+      const away = -(lx * LX + ly * LY) / (Math.hypot(lx, ly) || 1);
+      c = mix(c, shade(p.b, 0.58), smoothstep(1.34 + Math.max(0, away) * 0.14, 1.0, d) * 0.7);
+      const on = smoothstep(1.08, 0.86, d);
+      let stone: Rgb = mix([146, 148, 136], [128, 132, 122], hash(jj + 2, 23));
+      stone = mix(stone, lift(stone, 0.16), smoothstep(0.5, 1.0, d) * Math.max(0, -away) * 0.8);
+      stone = mix(stone, shade(stone, 0.8), smoothstep(0.5, 1.0, d) * Math.max(0, away) * 0.7);
+      // The leaves' shadows cross it too.
+      stone = mix(stone, shade(stone, 0.74), shadow * 0.5);
+      c = mix(c, stone, on);
+      h = h * (1 - on) + 0.6 * on;
+    }
+    SIDE.h = h;
     return c;
   }
 
@@ -1903,135 +1940,129 @@ function pandaGravel(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
   // Negative inside the playable board, 0 at the foot of the fence.
   const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
 
-  // Gravel: two tones in soft drifts, and a speckle of single stones.
-  const drift = fbm(x * 0.55 + 11, y * 0.55 + 3, SIZE);
-  let c = mix(p.a, p.b, smoothstep(0.25, 0.8, drift) * 0.7);
-  const speck = hash(Math.floor(x * 2), Math.floor(y * 2));
-  c = mix(c, speck > 0.5 ? lift(p.a, 0.22) : shade(p.b, 0.88), 0.14 * Math.abs(speck - 0.5) * 2 + 0.03);
+  // Gravel: one even warm grey, with only a fine grain in it.
+  const grain = hash(Math.floor(x * 2), Math.floor(y * 2));
+  let c = mix(p.a, p.b, 0.16 + (noise(x * 1.7 + 11, y * 1.7 + 3, SIZE) - 0.5) * 0.2);
+  c = mix(c, grain > 0.5 ? lift(p.a, 0.12) : p.b, Math.abs(grain - 0.5) * 0.2);
 
-  // Where it sat: a round place, a little out of true, pressed flat.
-  const [sx, sy, sr] = PANDA_SEAT;
-  const sd = Math.hypot(x - sx, (y - sy) * 1.12) + (noise(x * 0.3 + 7, y * 0.3 + 2, SIZE) - 0.5) * 3.5;
-  const seat = smoothstep(sr + 1.4, sr - 1.4, sd);
-  const lip = smoothstep(sr + 4, sr + 1, sd) * (1 - seat);
-
-  // The rake: long lines across the court. Drawn by hand, so they wander,
-  // and they stop short of the fence.
-  const raked = smoothstep(-5.2, -6.6, inner) * (1 - seat) * (1 - lip * 0.7);
-  // Last of all the rake went once round the edge: three lines that
-  // follow the fence, and the lines across the court stop at them.
-  const framed = inner > -16.4;
-  const wander = framed ? 0 : (noise(x * 0.045 + 5, y * 0.03, SIZE) - 0.5) * 9 + Math.sin(x * 0.058 + 0.6) * 2.2;
-  const phase = ((framed ? inner + 0.9 : y + wander) / 3.4) * Math.PI * 2;
-  const line = Math.sin(phase);
-  // A ridge's near face looks at the key light, its far face away from it.
-  const facing = Math.cos(phase);
-  const ridge = smoothstep(-0.3, 0.8, line);
-  c = mix(c, lift(c, 0.17), ridge * raked * 0.5);
-  c = mix(c, shade(p.b, 0.84), (1 - ridge) * raked * 0.5);
-  c = mix(c, lift(c, 0.12), Math.max(0, facing) * raked * 0.4);
-  c = mix(c, shade(c, 0.9), Math.max(0, -facing) * raked * 0.4);
-  let h = 0.5 + line * 0.1 * raked;
-
-  // The seat itself, and the gravel it pushed out into a low lip.
-  const toward = ((x - sx) * LIGHT_X + (y - sy) * LIGHT_Y) / Math.max(1, sd);
-  c = mix(c, shade(mix(p.a, p.b, 0.75), 0.93), seat * 0.75);
-  c = mix(c, shade(c, 0.9), seat * smoothstep(sr - 5, sr - 0.5, sd) * Math.max(0, toward) * 0.7);
-  c = mix(c, lift(c, 0.2), lip * Math.max(0, toward) * 0.6);
-  c = mix(c, shade(c, 0.84), lip * Math.max(0, -toward) * 0.55);
-  h += lip * 0.09 - seat * 0.06;
-
-  // The trail: a print every seven units, left and right in turn, the
-  // toes turned in as a panda's are. None where it sat.
-  let depth = 0;
-  let lit = 0;
-  const STEP = 7;
-  const j0 = Math.round((y - 14) / STEP);
-  const nearTrail = Math.abs(x - pandaTrailX(y)) < 8.5;
-  for (let j = j0 - 1; nearTrail && j <= j0 + 1; j++) {
-    const py = 14 + j * STEP;
-    if (py < RIM + 3 || py > TRAY_H - RIM - 3 || Math.abs(py - sy) < sr - 2) continue;
-    const side = j % 2 === 0 ? -1 : 1;
-    const px = pandaTrailX(py) + side * 3.2 + (hash(j + 40, 7) - 0.5) * 1.3;
-    const a = Math.atan2(pandaTrailX(py + 1) - pandaTrailX(py - 1), 2) - side * 0.24;
-    const lx = x - px;
-    const ly = y - py;
-    const d = pawPrint(lx * Math.cos(a) - ly * Math.sin(a), lx * Math.sin(a) + ly * Math.cos(a), 2.8);
-    if (d > depth) {
-      depth = d;
-      lit = lx * LIGHT_X + ly * LIGHT_Y;
+  // The rake. `s` counts across its lines, a groove every PANDA_RAKE:
+  // straight down the court, in rings round whatever stands in it, and
+  // twice round the edge. `gx, gy` is the way s grows, for the light.
+  const FRAME = -6.4;
+  let s = x - TRAY_W / 2;
+  let gx = 1;
+  let gy = 0;
+  let seam = 9;
+  let island = -1;
+  let islandD = 0;
+  if (inner > FRAME - PANDA_RAKE * 2.5) {
+    s = FRAME - inner;
+    const mostlyX = TRAY_W / 2 - RIM - Math.abs(dx) < TRAY_H / 2 - RIM - Math.abs(dy);
+    gx = mostlyX ? -Math.sign(dx) : 0;
+    gy = mostlyX ? 0 : -Math.sign(dy);
+    seam = Math.abs(inner - (FRAME - PANDA_RAKE * 2.5));
+  } else {
+    seam = Math.abs(inner - (FRAME - PANDA_RAKE * 2.5));
+    for (let k = 0; k < PANDA_ISLANDS.length; k++) {
+      const [ix, iy, r0, rings] = PANDA_ISLANDS[k];
+      const d = Math.hypot(x - ix, y - iy);
+      const reach = r0 + (rings + 0.5) * PANDA_RAKE;
+      seam = Math.min(seam, Math.abs(d - reach));
+      if (d < reach) {
+        s = d - r0;
+        gx = (x - ix) / (d || 1);
+        gy = (y - iy) / (d || 1);
+        island = k;
+        islandD = d;
+      }
     }
   }
-  if (depth > 0) {
-    const press = smoothstep(0, 0.4, depth);
-    c = mix(c, shade(mix(p.a, p.b, 0.8), 0.8), press * 0.8);
-    // The wall of the print that faces the light is the one on its far side.
-    c = mix(c, lift(c, 0.22), smoothstep(0.35, 0, depth) * smoothstep(0, -1.2, lit) * 0.75);
-    h -= press * 0.1;
+  // Each groove a clean dark line with a soft shoulder; the ridge between is the gravel itself.
+  const wave = Math.cos((s / PANDA_RAKE) * Math.PI * 2);
+  // The lines stop a hair short of where one set meets another.
+  const groove = smoothstep(0.42, 0.86, wave) * smoothstep(0.2, 0.7, seam);
+  const toLight = gx * LIGHT_X + gy * LIGHT_Y;
+  const slope = Math.sin((s / PANDA_RAKE) * Math.PI * 2) * smoothstep(0.1, 0.6, wave);
+  c = mix(c, shade(p.b, 0.9), groove * 0.64);
+  c = mix(c, lift(p.a, 0.2), Math.max(0, slope * toLight) * 0.5);
+  c = mix(c, lift(p.a, 0.12), smoothstep(-0.2, -0.9, wave) * 0.22);
+  let h = 0.5 - wave * 0.09;
+
+  if (island >= 0) {
+    const [ix, iy, r0] = PANDA_ISLANDS[island];
+    const lx = x - ix;
+    const ly = y - iy;
+    const away = -(lx * LIGHT_X + ly * LIGHT_Y) / (islandD || 1);
+    if (island === 0) {
+      // The island: a ring of pale kerb stones, dark moss inside it, three flat stones on the moss.
+      const kerb = smoothstep(r0 + 0.25, r0 - 0.05, islandD) * smoothstep(r0 - 2.1, r0 - 1.8, islandD);
+      const inside = smoothstep(r0 - 1.75, r0 - 2.05, islandD);
+      c = mix(c, shade(p.b, 0.62), smoothstep(r0 + 1.1, r0 + 0.1, islandD) * (0.35 + Math.max(0, away) * 0.5));
+      const cut = smoothstep(0.42, 0.3, Math.abs(((Math.atan2(ly, lx) / (Math.PI * 2)) * 18 + 18.5) % 1 - 0.5) * 2 * 0.5);
+      let kerbStone: Rgb = mix([176, 172, 158], p.accent, 0.12);
+      kerbStone = mix(kerbStone, lift(kerbStone, 0.14), Math.max(0, -away) * 0.8);
+      kerbStone = mix(kerbStone, shade(kerbStone, 0.82), Math.max(0, away) * 0.8);
+      c = mix(c, mix(shade(kerbStone, 0.5), kerbStone, cut), kerb);
+      const tuft = fbm(x * 1.1 + 7, y * 1.1 + 13, SIZE);
+      let mossC: Rgb = mix([70, 92, 54], [96, 118, 64], smoothstep(0.38, 0.62, tuft));
+      mossC = mix(mossC, shade(mossC, 0.72), smoothstep(r0 - 4, r0 - 1.9, islandD) * Math.max(0, -away) * 0.8);
+      c = mix(c, mossC, inside);
+      h = h * (1 - kerb - inside) + 0.62 * kerb + (0.56 + (tuft - 0.5) * 0.12) * inside;
+      for (const [ox, oy, rx, ry, turn] of PANDA_ROCKS) {
+        const qx = lx - ox;
+        const qy = ly - oy;
+        const u = qx * Math.cos(turn) + qy * Math.sin(turn);
+        const v = -qx * Math.sin(turn) + qy * Math.cos(turn);
+        const d = Math.hypot(u / rx, v / ry) + (noise(x * 0.6 + 3, y * 0.6 + 5, SIZE) - 0.5) * 0.14;
+        if (d > 1.5) continue;
+        const rockAway = -(qx * LIGHT_X + qy * LIGHT_Y) / (Math.hypot(qx, qy) || 1);
+        c = mix(c, shade(mossC, 0.5), smoothstep(1.3 + Math.max(0, rockAway) * 0.16, 1.02, d) * 0.8);
+        const on = smoothstep(1.03, 0.94, d);
+        let rock: Rgb = [142, 142, 134];
+        rock = mix(rock, shade(rock, 0.88), smoothstep(0.42, 0.7, noise(x * 0.5 + 12, y * 0.5 + 1, SIZE)) * 0.6);
+        rock = mix(rock, lift(rock, 0.22), smoothstep(0.62, 1.0, d) * Math.max(0, -rockAway) * 0.85);
+        rock = mix(rock, shade(rock, 0.74), smoothstep(0.62, 1.0, d) * Math.max(0, rockAway) * 0.75);
+        c = mix(c, rock, on);
+        h = h * (1 - on) + 0.66 * on;
+      }
+    } else {
+      // A stepping stone: one flat slab, not quite round, set flush in the gravel.
+      const wob = (noise(x * 0.45 + island * 7, y * 0.45 + 2, SIZE) - 0.5) * 0.9;
+      const d = islandD + wob;
+      c = mix(c, shade(p.b, 0.6), smoothstep(r0 + 1.0 + Math.max(0, away) * 0.5, r0, d) * 0.7);
+      const on = smoothstep(r0 + 0.05, r0 - 0.4, d);
+      let stone: Rgb = island === 1 ? [138, 140, 132] : [146, 144, 134];
+      stone = mix(stone, shade(stone, 0.88), smoothstep(0.42, 0.7, noise(x * 0.5 + 12, y * 0.5 + 1, SIZE)) * 0.6);
+      stone = mix(stone, lift(stone, 0.22), smoothstep(r0 - 2, r0, d) * Math.max(0, -away) * 0.85);
+      stone = mix(stone, shade(stone, 0.74), smoothstep(r0 - 2, r0, d) * Math.max(0, away) * 0.75);
+      c = mix(c, stone, on);
+      h = h * (1 - on) + 0.64 * on;
+    }
   }
 
-  // What it left: three chewed lengths of bamboo, pale where they are bitten.
-  for (const [ox, oy, turn] of PANDA_SCRAPS) {
-    const lx = x - sx - ox;
-    const ly = y - sy - oy;
-    if (Math.abs(lx) > 5 || Math.abs(ly) > 5) continue;
-    const u = lx * Math.cos(turn) + ly * Math.sin(turn);
-    const v = -lx * Math.sin(turn) + ly * Math.cos(turn);
-    const cap = Math.hypot(Math.max(0, Math.abs(u) - 2.6), v);
-    // Its shadow first, thrown away from the light.
-    const su = u - (LIGHT_X * Math.cos(turn) + LIGHT_Y * Math.sin(turn)) * -0.7;
-    const sv = v - (-LIGHT_X * Math.sin(turn) + LIGHT_Y * Math.cos(turn)) * -0.7;
-    c = mix(c, shade(c, 0.74), smoothstep(1.05, 0.6, Math.hypot(Math.max(0, Math.abs(su) - 2.6), sv)) * 0.6);
-    const on = smoothstep(0.85, 0.6, cap);
-    let cane: Rgb = mix([150, 172, 98], [118, 146, 78], smoothstep(-0.5, 0.6, v));
-    cane = mix(cane, [96, 122, 66], smoothstep(0.32, 0.12, Math.abs(Math.abs(u) - 0.9)) * 0.8);
-    cane = mix(cane, [226, 222, 180], smoothstep(2.3, 3.0, Math.abs(u)));
-    c = mix(c, cane, on);
-    h += on * 0.12;
+  // The edge: split bamboo laid along the gravel, then a course of dark slate to the fence.
+  const edging = smoothstep(FRAME + 0.15, FRAME + 0.45, inner);
+  if (edging > 0) {
+    const mostlyX = TRAY_W / 2 - RIM - Math.abs(dx) < TRAY_H / 2 - RIM - Math.abs(dy);
+    const run = mostlyX ? y : x;
+    const cane = smoothstep(-4.75, -5.0, inner);
+    // The cane: round, so light along its middle; a dark knot every so often.
+    const across = (inner - FRAME - 0.3) / (-4.9 - FRAME - 0.3);
+    let bamboo: Rgb = mix(shade(p.accent, 0.62), p.accent, smoothstep(0, 0.45, across) * smoothstep(1, 0.6, across));
+    bamboo = mix(bamboo, shade(p.accent, 0.5), smoothstep(0.5, 0.2, Math.abs((((run + 3) % 11.5) + 11.5) % 11.5 - 5.75)));
+    // The slate: long slabs, each a shade of its own, thin dark joints.
+    const slab = Math.floor((run - RIM) / 11.5);
+    const joint = Math.abs((((run - RIM) % 11.5) + 11.5) % 11.5 - 5.75);
+    const tone = hash(slab + 5, mostlyX ? (dx > 0 ? 3 : 7) : dy > 0 ? 11 : 13);
+    let slate: Rgb = mix([72, 78, 80], [88, 92, 92], tone);
+    slate = mix(slate, lift(slate, 0.08), smoothstep(0.4, 0.75, noise(x * 0.4 + 1, y * 0.4 + 8, SIZE)) * 0.6);
+    slate = mix(slate, [44, 48, 50], smoothstep(5.2, 5.55, joint) * 0.9);
+    slate = mix(slate, [44, 48, 50], smoothstep(-4.3, -4.7, inner) * 0.8);
+    c = mix(c, mix(slate, bamboo, cane), edging);
+    h = h * (1 - edging) + (cane > 0.5 ? 0.6 : 0.52 - smoothstep(5.2, 5.55, joint) * 0.06) * edging;
   }
-
-  // Bamboo leaves on the gravel: a few out in the court, more where they
-  // have blown against the fence.
-  const cell = 11;
-  const col = Math.floor(x / cell);
-  const row = Math.floor(y / cell);
-  const lh = hash(col + 41, row + 13);
-  if (lh > 0.83 - smoothstep(-18, -4, inner) * 0.45) {
-    const lx = x - (col + 0.5) * cell - (hash(col + 3, row + 1) - 0.5) * 3;
-    const ly = y - (row + 0.5) * cell - (hash(col + 8, row + 5) - 0.5) * 3;
-    const a = lh * 23;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const half = 2.5 + hash(col, row + 77) * 1.1;
-    const shadow = bambooLeaf((lx + 0.45) * ca + (ly - 0.45) * sa, -(lx + 0.45) * sa + (ly - 0.45) * ca, half);
-    const v = -lx * sa + ly * ca;
-    const on = bambooLeaf(lx * ca + ly * sa, v, half);
-    c = mix(c, shade(c, 0.76), shadow * (1 - on) * 0.6);
-    // Olive, yellowing, or dry and gone to straw: never a bright green.
-    const tone = hash(col + 19, row + 2);
-    const leaf: Rgb = tone > 0.62 ? [140, 160, 94] : tone > 0.28 ? [172, 172, 104] : mix([200, 186, 132], p.accent, 0.3);
-    c = mix(c, leaf, on * 0.92);
-    c = mix(c, lift(leaf, 0.3), on * smoothstep(0.2, 0.04, Math.abs(v)) * 0.55);
-    h += on * 0.04;
-  }
-
-  // A kerb of river pebbles where the gravel meets the fence, and the
-  // fence's shade along the foot of it.
-  const kerb = smoothstep(-4.6, -3.6, inner);
-  if (kerb > 0) {
-    voronoi(x, y, 3.4, 0.22, 0.56, 62, 3, 11, 7, 2);
-    const tone = hash(VORO.cq + 5, VORO.cr + 9);
-    // Each one round, and its own size; dark earth shows between them.
-    const size = 1.25 + tone * 0.5;
-    const round = smoothstep(size, size - 0.55, VORO.d1) * smoothstep(0, 0.5, VORO.d2 - VORO.d1);
-    let pebble: Rgb = tone > 0.7 ? [190, 188, 172] : tone > 0.36 ? [166, 168, 154] : tone > 0.12 ? [206, 200, 180] : [132, 136, 126];
-    const side = ((x - VORO.cx) * LIGHT_X + (y - VORO.cy) * LIGHT_Y) / size;
-    pebble = mix(pebble, lift(pebble, 0.3), Math.max(0, side) * 0.7);
-    pebble = mix(pebble, shade(pebble, 0.76), Math.max(0, -side) * 0.6);
-    c = mix(c, mix([112, 108, 92], pebble, round), kerb);
-    h = h * (1 - kerb) + (0.44 + round * 0.2) * kerb;
-  }
-  c = mix(c, shade(c, 0.84), smoothstep(-3.2, 0, inner) * 0.55);
+  // The fence's shade along the foot of it.
+  c = mix(c, shade(c, 0.8), smoothstep(-3.0, 0, inner) * 0.5);
 
   SIDE.h = h;
   return c;
@@ -2807,7 +2838,165 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   return c;
 }
 
+/** Signed distance to a five-pointed star of radius `r`, one point toward +y; `rf` is how deep its notches are cut. */
+function bigtopStar(px: number, py: number, r: number, rf: number): number {
+  const k1x = 0.809016994375;
+  const k1y = -0.587785252292;
+  let x = Math.abs(px);
+  let y = py;
+  let d = 2 * Math.max(k1x * x + k1y * y, 0);
+  x -= d * k1x;
+  y -= d * k1y;
+  d = 2 * Math.max(-k1x * x + k1y * y, 0);
+  x -= d * -k1x;
+  y -= d * k1y;
+  x = Math.abs(x);
+  y -= r;
+  const bax = rf * -k1y;
+  const bay = rf * k1x - 1;
+  const h = Math.max(0, Math.min(r, (x * bax + y * bay) / (bax * bax + bay * bay)));
+  const s = y * bax - x * bay;
+  return Math.hypot(x - bax * h, y - bay * h) * (s > 0 ? 1 : s < 0 ? -1 : 0);
+}
+
+/**
+ * The Big Top's floor (Big Top & Boardwalk, built 13 Dec 2026): the
+ * circus ring seen from above, drawn cleanly. Fresh sawdust in one even
+ * tan, raked smooth; three rings painted on it down the length of the
+ * board, a three-ring circus, each a cream band between two thin navy
+ * lines; the sawdust inside a ring a shade lighter than the sawdust
+ * round it; a navy star with a gold edge in the middle ring and the
+ * outline of a smaller one in each end ring; a thin navy line round
+ * the whole floor a pace in from the kerb, and a small gold star in
+ * each corner.
+ *
+ * Every shape is a ruled one with a clean, slightly soft edge, and the
+ * sawdust is texture, not pattern: a fine grain and the odd shaving,
+ * nothing that drifts or blotches. The six face colours and the dice's
+ * own ivory have to read on it, so the tan is a good deal darker than
+ * ivory and far duller than the Yellow face, and the only strong
+ * colours are the kerb's own navy and cream, in thin shapes.
+ *
+ * Outside the tray: the tent's carpet, a deep plum woven in big
+ * diamonds of two close tones, a gold thread between them and a small
+ * gold star in the middle of every other one.
+ */
+function ringSawdust(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Diamonds: 32 units from point to point, so the 128-unit tile holds four each way and wraps.
+    const u = (x + y) / 32;
+    const v = (x - y) / 32;
+    const iu = Math.floor(u);
+    const iv = Math.floor(v);
+    const fu = u - iu - 0.5;
+    const fv = v - iv - 0.5;
+    const odd = (((iu + iv) % 2) + 2) % 2 === 1;
+    // The pile: a fine weave, the same everywhere, lying one way in one diamond and the other way in the next.
+    const weave = Math.sin((odd ? x + y : x - y) * 1.9) * 0.5 + 0.5;
+    const nap = noise(x * 1.3 + 3, y * 1.3 + 9, SIZE);
+    let c = odd ? p.b : p.a;
+    c = shade(c, 0.955 + weave * 0.045 + nap * 0.04);
+    // The gold thread between the diamonds, with a darker line either side of it where the pile is cut.
+    const edge = (0.5 - Math.max(Math.abs(fu), Math.abs(fv))) * 32 * 0.7071;
+    c = mix(c, shade(p.b, 0.78), smoothstep(1.9, 0.9, edge) * 0.6);
+    c = mix(c, mix(p.accent, p.a, 0.5), smoothstep(0.7, 0.3, edge) * 0.9);
+    // A star woven into the middle of every other diamond, and a small stud in the others.
+    const sx = (fu + fv) * 16;
+    const sy = (fu - fv) * 16;
+    let h = 0.5 + (weave - 0.5) * 0.05 + smoothstep(1.0, 0.4, edge) * 0.05;
+    if (odd) {
+      const sd = bigtopStar(sx, sy, 3.9, 0.45);
+      c = mix(c, shade(p.b, 0.74), smoothstep(1.2, 0.5, sd) * 0.5);
+      c = mix(c, mix(p.accent, p.a, 0.38), smoothstep(0.35, -0.35, sd));
+      h += smoothstep(0.4, -0.4, sd) * 0.05;
+    } else {
+      const rd = Math.hypot(sx, sy);
+      c = mix(c, shade(p.a, 0.76), smoothstep(2.2, 1.6, rd) * 0.5);
+      c = mix(c, mix(p.accent, p.a, 0.5), smoothstep(1.4, 0.9, rd));
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the playable board, 0 at the foot of the kerb.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
+  const CREAM = p.accent;
+  const NAVY: Rgb = [34, 48, 90];
+  const GOLD: Rgb = [172, 128, 44];
+
+  // The three rings: where they are, how big, and how wide the painted band is.
+  const END = 62;
+  const ringY = dy < -37.3 ? -END : dy > 37.3 ? END : 0;
+  const middle = ringY === 0;
+  const R = middle ? 33 : 21;
+  const BAND = middle ? 2.5 : 1.9;
+  const rd = Math.hypot(dx, dy - ringY);
+
+  // Sawdust: one tan inside a ring, a shade deeper round it. Richer than the plan's two colours as written,
+  // which are nearly the dice's own ivory under the spotlights.
+  const inside: Rgb = mix(shade(p.a, 0.86), [196, 160, 98], 0.5);
+  const outside: Rgb = mix(shade(p.b, 0.84), [174, 138, 82], 0.5);
+  let c = mix(inside, outside, smoothstep(R - 0.4, R + 0.4, rd));
+  // A fine grain, and a shaving here and there: a short pale fleck, lying any way.
+  const grain = noise(x * 2.7 + 11, y * 2.7 + 5, 512);
+  const fine = hash(Math.floor(x * 2) + 3, Math.floor(y * 2) + 8);
+  const sx = Math.floor(x / 2.5);
+  const sy = Math.floor(y / 2.5);
+  const lay = hash(sx + 31, sy + 17) * Math.PI;
+  const px = x - (sx + 0.3 + hash(sx + 5, sy + 2) * 0.4) * 2.5;
+  const py = y - (sy + 0.3 + hash(sx + 9, sy + 4) * 0.4) * 2.5;
+  const along = px * Math.cos(lay) + py * Math.sin(lay);
+  const across = -px * Math.sin(lay) + py * Math.cos(lay);
+  const shaving = hash(sx + 1, sy + 7) > 0.62 ? smoothstep(0.75, 0.45, Math.abs(along)) * smoothstep(0.24, 0.1, Math.abs(across)) : 0;
+  // Raked: the faintest rings round the middle of whichever ring this is. Outside the rings it is left plain:
+  // raked along the board it was a floor of thin stripes.
+  const rake = rd < R ? Math.sin(rd * 2.4) : 0;
+  c = shade(c, 0.972 + grain * 0.036 + fine * 0.014 + rake * 0.007);
+  c = mix(c, lift(c, 0.22), shaving * 0.5);
+  let h = 0.5 + (grain - 0.5) * 0.03 + rake * 0.006 + shaving * 0.02;
+
+  // A thin navy line round the floor, a pace in from the kerb.
+  c = mix(c, NAVY, smoothstep(0.62, 0.3, Math.abs(inner + 4)) * 0.9);
+
+  // The painted rings: a cream band between two thin navy lines.
+  const ring = Math.abs(rd - R);
+  if (ring < BAND + 1) {
+    c = mix(c, NAVY, smoothstep(BAND + 0.3, BAND - 0.25, ring));
+    c = mix(c, CREAM, smoothstep(BAND - 0.55, BAND - 1.05, ring) * 0.96);
+    h += smoothstep(BAND + 0.3, BAND - 0.4, ring) * 0.035;
+  }
+
+  // The stars: a navy one edged in gold in the middle ring, the outline of a smaller one in each end ring,
+  // each with one point toward the far end; and a thin gold line round the middle one.
+  if (middle) {
+    const sd = bigtopStar(dx, dy, 13, 0.46);
+    if (sd < 1.6) {
+      c = mix(c, GOLD, smoothstep(1.25, 0.75, sd));
+      c = mix(c, NAVY, smoothstep(0.3, -0.25, sd));
+    }
+    c = mix(c, GOLD, smoothstep(0.6, 0.25, Math.abs(rd - 20.5)) * 0.85);
+  } else {
+    const sd = bigtopStar(dx, dy - ringY, 8.5, 0.46);
+    c = mix(c, NAVY, smoothstep(0.75, 0.35, Math.abs(sd + 0.4)) * 0.92);
+  }
+  // A small gold star in each corner, inside the line.
+  const cx = Math.abs(dx) - (TRAY_W / 2 - RIM - 9.5);
+  const cy = Math.abs(dy) - (TRAY_H / 2 - RIM - 9.5);
+  if (Math.abs(cx) < 5 && Math.abs(cy) < 5) {
+    const sd = bigtopStar(cx * (dx < 0 ? -1 : 1), cy * (dy < 0 ? -1 : 1), 3.6, 0.46);
+    c = mix(c, GOLD, smoothstep(0.3, -0.25, sd));
+  }
+
+  // The kerb's shadow along its foot.
+  c = mix(c, shade(c, 0.8), smoothstep(-3.0, 0, inner) * 0.5);
+  SIDE.h = h;
+  return c;
+}
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top.
+  ringKerb: ringSawdust,
   // Wind & Wings (13 Dec 2026): Kite Hill.
   dryStone: hillGrass,
   // Shield & Scale (13 Dec 2026): Dragon's Peak.
@@ -3953,6 +4142,8 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's painted rings stand a coat of paint proud of the sawdust; nothing glows.
+  ringKerb: { bump: true, glow: false },
   dryStone: { bump: true, glow: false },
   // Shield & Scale (13 Dec 2026): Dragon's Peak's slate is cleft in plates with cracks between; nothing glows.
   hoardRock: { bump: true, glow: false },
@@ -3978,7 +4169,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   mossLogs: { bump: true, glow: false },
   // Wind & Wings (11 Dec 2026): the Butterfly House's tiles have joints; nothing glows.
   ironGlass: { bump: true, glow: false },
-  // Bamboo & Blossom (11 Dec 2026): Panda Grove's rake lines and paw prints are relief; nothing glows.
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's rake lines and flat stones are relief; nothing glows.
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },

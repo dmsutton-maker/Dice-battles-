@@ -671,14 +671,15 @@ export const DICE_SKINS: DiceSkin[] = [
   /*
     THE CAROUSEL DICE (built 13 Dec 2026): the Free die at level 20 of
     the season "Big Top & Boardwalk" in David's plan
-    (docs/seasons-3-to-8.md). A carousel seen from over its canopy: on
-    every side a white horse with a gold mane and tail gallops on its
-    gold pole, drawn round the color so the color is its body, with a
-    painted mirror panel each side of it, and a string of light bulbs
-    runs along every edge of the die (paintCarousel.ts). The bulbs
-    chase while it rolls and all light at once where it lands
-    (carouselGlow.ts), and it leaves a string of lights in the air
-    behind it and a ring of them where it lands (diceCarousel.ts).
+    (docs/seasons-3-to-8.md). A carousel seen from over its canopy:
+    mulberry cloth in gores, a ring of sixteen light bulbs round every
+    color, a white horse's head with a gold mane in each corner of
+    every side, all facing the same way round, and a painted mirror
+    panel folded over the middle of every edge (paintCarousel.ts). The
+    bulbs chase round the ring while it rolls and all light at once
+    where it lands (carouselGlow.ts), and it leaves a string of lights
+    in the air behind it and a ring of them where it lands
+    (diceCarousel.ts).
 
     Painted mulberry, the plan's color: 63 ΔLab from the nearest face
     (Purple, which is far paler). The gold is antique, 39 from Yellow,

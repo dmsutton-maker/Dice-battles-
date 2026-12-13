@@ -985,7 +985,8 @@ export const TUNING = {
    * only.
    */
   carousel: {
-    particles: 320,
+    /** The pool: an ordinary throw of two dice has well under two hundred sprites alight at once. */
+    particles: 280,
     /** Whole cycles of the chase a second (four bulbs lit in turn is one cycle): while a die rolls, and while the dice lie still. */
     rollCycles: 2.2,
     idleCycles: 0.35,
@@ -1014,13 +1015,13 @@ export const TUNING = {
     /** How far behind the die its string of lights is towed, in die halves: clear of the die. */
     trailLine: 1.5,
     /** How far apart the bulbs of the string hang, in board units (a die is 0.9), and the most hung in one frame. */
-    trailGap: 0.34,
+    trailGap: 0.26,
     trailMostAFrame: 3,
     /** How long a bulb of the string hangs, in seconds. */
-    trailSeconds: 0.7,
+    trailSeconds: 0.9,
     /** How big a bulb is, in board units, and how much of that is its white heart. */
     bulbSize: 0.24,
-    heartShare: 0.62,
+    heartShare: 0.72,
     /** Bulbs in the ring where a die lands. */
     ringCount: 12,
     /** How far out from the middle of the die the ring starts, in die halves: outside its foot. And how high off the floor. */

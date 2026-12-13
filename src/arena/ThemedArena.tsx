@@ -36,6 +36,7 @@ import { BaleStack, HillCastle, LanceRack, Pavilion, TourneyBanner, ViewingStand
 import { LotusBloom, MoonGateShelter, PaperLantern, RockLantern, WillowTree } from './lotuspondBoard';
 import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
 import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
+import { CircusBall, HoopStack, JugglingPins, PopcornCart, RingStand, StarTub, TentPole, Unicycle } from './bigtopBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -992,6 +993,14 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'picnicRug': return <PicnicRug seed={p.x * 13 + p.z * 7} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
       case 'dandelions': return <Dandelions seed={p.x * 13 + p.z * 7} />;
       case 'hillWindmill': return <HillWindmill />;
+      // The Big Top (Big Top & Boardwalk, 13 Dec 2026). `side` is which way is away from the board, along x.
+      case 'tentPole': return <TentPole side={p.x < 0 ? -1 : 1} seed={p.x * 13 + p.z * 7} />;
+      case 'jugglingPins': return <JugglingPins seed={p.x * 13 + p.z * 7} />;
+      case 'circusBall': return <CircusBall color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'unicycle': return <Unicycle seed={p.x * 13 + p.z * 7} />;
+      case 'hoopStack': return <HoopStack seed={p.x * 13 + p.z * 7} />;
+      case 'starTub': return <StarTub color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'popcornCart': return <PopcornCart side={p.x < 0 ? -1 : 1} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1359,6 +1368,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'dryStone':
       // Kite Hill: a young tree, its crown a few low lumps of leaf with blossom on them.
       return <SaplingShelter theme={theme} />;
+    case 'ringKerb':
+      // The Big Top: the ringmaster's stand, a striped round stand with his hat or his megaphone left on it.
+      return <RingStand theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1606,6 +1618,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'hoardRock':
     // Wind & Wings (13 Dec 2026): Kite Hill.
     case 'dryStone':
+    // Big Top & Boardwalk (13 Dec 2026): the Big Top.
+    case 'ringKerb':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1663,6 +1677,7 @@ function ThemedCorners({
       case 'listsFence':
       case 'hoardRock':
       case 'dryStone':
+      case 'ringKerb':
       default:
         return <StoreCorner theme={theme} />;
     }

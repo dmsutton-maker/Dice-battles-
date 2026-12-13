@@ -43,6 +43,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'joust',
        'dragonpeak',
        'kitehill',
+       'bigtop',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1206,6 +1207,74 @@ def g_kitehill(d, c):
         d.ellipse([fx - 5, fy - 5, fx + 5, fy + 5], fill=(236, 200, 80))
 
 
+def g_bigtop(d, c):
+    # The Big Top, Big Top & Boardwalk: the big top itself, a round
+    # circus tent in cream and raspberry stripes with a scalloped gold
+    # edge, its door curtains tied back on a lit ring inside, a gold
+    # pennant on the pole and a string of bulbs either side; two
+    # spotlight beams cross in the dark behind it.
+    cream = (244, 234, 210)
+    cream_dark = (222, 208, 180)
+    rasp = (176, 44, 112)
+    rasp_dark = (146, 30, 92)
+    gold = (232, 190, 84)
+    navy = (34, 48, 90)
+    # No hills inside a tent: the dark of the canvas goes right down to the floor.
+    for y in range(84, 212, 4):
+        t = y / 348
+        d.rectangle([0, y, 348, y + 4], fill=(int(80 - 38 * t), int(70 - 40 * t), int(94 - 36 * t)))
+    d.rectangle([0, 200, 348, 212], fill=(107, 52, 96))
+    # Spotlight beams, behind everything.
+    d.polygon([(40, 200), (-10, 0), (110, 0)], fill=(92, 66, 110))
+    d.polygon([(308, 200), (238, 0), (358, 0)], fill=(92, 66, 110))
+    d.polygon([(40, 200), (30, 0), (84, 0)], fill=(124, 94, 136))
+    d.polygon([(308, 200), (264, 0), (318, 0)], fill=(124, 94, 136))
+    sparkles(d, ((150, 22, 4), (212, 30, 3), (20, 150, 3), (330, 140, 3), (176, 8, 3)), (255, 244, 200))
+    ax, ay = 174, 58
+    left, right, eave, foot = 26, 322, 176, 300
+    # The roof: eight stripes fanning from the pole to the eave.
+    n = 8
+    for i in range(n):
+        x0 = left + (right - left) * i / n
+        x1 = left + (right - left) * (i + 1) / n
+        d.polygon([(ax, ay), (x0, eave), (x1, eave)], fill=(cream if i % 2 else rasp))
+    # The wall: the same stripes, straight down, a shade deeper.
+    for i in range(n):
+        x0 = left + 10 + (right - left - 20) * i / n
+        x1 = left + 10 + (right - left - 20) * (i + 1) / n
+        d.rectangle([x0, eave, x1, foot], fill=(cream_dark if i % 2 else rasp_dark))
+    # The scalloped gold edge where they meet.
+    d.rectangle([left - 4, eave - 6, right + 4, eave + 8], fill=gold)
+    for i in range(n * 2):
+        x = left + (right - left) * (i + 0.5) / (n * 2)
+        d.ellipse([x - 11, eave - 2, x + 11, eave + 22], fill=gold)
+    # The doorway: lit warm inside, the sawdust ring showing, curtains tied back either side.
+    d.rectangle([126, 206, 222, foot], fill=(255, 226, 150))
+    d.ellipse([126, 178, 222, 236], fill=(255, 226, 150))
+    d.ellipse([140, 268, 208, 306], fill=(214, 180, 116))
+    d.polygon([(126, 190), (150, 190), (134, 250), (126, foot)], fill=navy)
+    d.polygon([(222, 190), (198, 190), (214, 250), (222, foot)], fill=navy)
+    d.polygon([(174, 232), (179, 246), (194, 246), (182, 255), (187, 270), (174, 261), (161, 270), (166, 255), (154, 246), (169, 246)], fill=rasp)
+    # The pole and its pennant.
+    d.rectangle([171, 18, 177, 62], fill=(120, 88, 60))
+    d.polygon([(177, 18), (228, 30), (177, 44)], fill=gold)
+    d.ellipse([166, 50, 182, 66], fill=gold)
+    # A string of bulbs from the pole down to each side.
+    for s in (-1, 1):
+        for k in range(1, 6):
+            x = ax + s * k * 30
+            y = ay + k * 14 + (k * (5 - k)) * 3
+            d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(255, 240, 184))
+    # The ground in front: the carpet, with a few stars on it.
+    for (sx, sy, r) in ((52, 322, 9), (300, 318, 9), (96, 336, 6), (254, 336, 6)):
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            q = r if k % 2 == 0 else r * 0.45
+            pts.append((sx + math.cos(a) * q, sy + math.sin(a) * q))
+        d.polygon(pts, fill=gold)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1222,6 +1291,7 @@ GLYPHS = {
     'joust': g_joust,
     'dragonpeak': g_dragonpeak,
     'kitehill': g_kitehill,
+    'bigtop': g_bigtop,
 }
 
 for tid in IDS:

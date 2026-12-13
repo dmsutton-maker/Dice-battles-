@@ -162,7 +162,7 @@ export const DieMesh = forwardRef<
     // between emerald and teal by the GPU (dragonGlow.ts). 13 Dec 2026.
     if (pattern === 'dragon') return glowingDragonMaterials(shade, bodyColor);
     // The Carousel dice light up: the carousel painted once, the bulbs
-    // along its edges chased and lit by the GPU (carouselGlow.ts).
+    // round each color chased and lit by the GPU (carouselGlow.ts).
     // 13 Dec 2026.
     if (pattern === 'carousel') return glowingCarouselMaterials(shade, bodyColor);
     return createDieFaceTextures(pattern, bodyColor, patternInk ?? bodyColor).map(

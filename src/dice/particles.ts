@@ -135,6 +135,23 @@ const FRAGMENT_PAPER = `
     gl_FragColor = vec4(vColor.rgb * alpha, alpha);
   }
 `;
+/*
+  A pool of LIGHT BULBS (the Carousel dice, 13 Dec 2026). As soft round
+  dots the bulbs hung in the air were blurred orbs; a pool built with
+  `'bulb'` draws each particle as a round disc that is solid nearly to
+  its rim, so a gold disc with a white heart reads as a bulb. `aGlow`
+  means what it does for a dot.
+*/
+const FRAGMENT_BULB = `
+  varying vec4 vColor;
+  varying float vGlow;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float alpha = vColor.a * (1.0 - smoothstep(0.72, 1.0, d));
+    gl_FragColor = vec4(vColor.rgb * alpha, alpha * (1.0 - vGlow));
+  }
+`;
 /** Where paper comes to lie: just clear of the floor. */
 const PAPER_FLOOR = 0.03;
 /** The drag that marks a piece of paper as lying on the floor: it goes nowhere. */
@@ -185,8 +202,8 @@ export class ParticlePool {
   private readonly glow: Float32Array;
   private readonly attrs: THREE.BufferAttribute[];
 
-  /** `sprite` is `'paper'` for a pool of confetti (FRAGMENT_PAPER); every other pool is soft round dots. */
-  constructor(readonly capacity: number, readonly sprite: 'dot' | 'paper' = 'dot') {
+  /** `sprite` is `'paper'` for a pool of confetti (FRAGMENT_PAPER) and `'bulb'` for one of light bulbs (FRAGMENT_BULB); every other pool is soft round dots. */
+  constructor(readonly capacity: number, readonly sprite: 'dot' | 'paper' | 'bulb' = 'dot') {
     const n = capacity;
     this.pos = new Float32Array(n * 3);
     this.vel = new Float32Array(n * 3);
@@ -216,7 +233,7 @@ export class ParticlePool {
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
-      fragmentShader: sprite === 'paper' ? FRAGMENT_PAPER : FRAGMENT,
+      fragmentShader: sprite === 'paper' ? FRAGMENT_PAPER : sprite === 'bulb' ? FRAGMENT_BULB : FRAGMENT,
       uniforms: { uScale: { value: 400 } },
       transparent: true,
       depthWrite: false,

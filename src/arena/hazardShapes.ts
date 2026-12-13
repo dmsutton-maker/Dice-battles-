@@ -1978,6 +1978,65 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     );
     kit.scatter(new THREE.ConeGeometry(0.009, 0.05, 5), kit.std('#f8ece0', { rough: 0.6 }), claws, { crown: true });
   },
+  /*
+    The Big Top's bump (Big Top & Boardwalk, 13 Dec 2026): the cannon,
+    the one the human cannonball is fired from. Its carriage is the
+    bump: a round drum painted in raspberry and cream panels with a
+    navy band round the foot, a gold star on every cream panel. The
+    barrel stands in the top of it, tipped toward the player so that
+    the camera looks into its mouth: navy with gold bands, a wheel
+    either side, and the cannonball's cream helmet just showing.
+  */
+  circusCannon: (kit, look) => {
+    const panels = 12;
+    const drum = paintFaces(domeGeometry(panels * 4, 12, 0, 0.985), (c) => {
+      const up = c.y + C;
+      if (up < 0.07) return col('#22305a');
+      if (up < 0.1) return col('#c9a23d');
+      if (up > MOUND_TOP - 0.035) return col('#22305a');
+      if (up > MOUND_TOP - 0.06) return col('#c9a23d');
+      const k = Math.floor(((Math.atan2(c.z, c.x) + Math.PI) / (Math.PI * 2)) * panels + 1e-4) % panels;
+      return col(k % 2 === 0 ? look.color : '#efe6cf');
+    });
+    kit.mesh(drum, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // A gold star on every cream panel, half way down.
+    const starGeo = new THREE.ShapeGeometry(starShape(5, 0.085, 0.036));
+    starGeo.rotateX(-Math.PI / 2);
+    const stars = Array.from({ length: panels / 2 }, (_, i) => {
+      const { p, n } = onDome(0.6, ((i * 2 + 1.5) / panels) * Math.PI * 2 - Math.PI);
+      return { position: p.addScaledVector(n, -0.004), up: n, spin: 0 };
+    });
+    kit.scatter(starGeo, kit.std('#c9a23d', { rough: 0.5, side: THREE.DoubleSide }), stars);
+
+    // The cannon, in the top: everything within a hand of the middle.
+    const crown = { flags: { crown: true } };
+    const top = MOUND_TOP - 0.02;
+    const tilt = 0.6;
+    const along = (s: number, lift = 0): [number, number, number] => [0, top + 0.06 + Math.cos(tilt) * s + lift, -0.2 + Math.sin(tilt) * s];
+    const barrel = paintFaces(
+      new THREE.LatheGeometry(
+        [[0.001, 0], [0.14, 0], [0.175, 0.04], [0.175, 0.12], [0.145, 0.16], [0.135, 0.5], [0.172, 0.53], [0.18, 0.62], [0.132, 0.62], [0.126, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)),
+        20,
+      ),
+      (c) => col(c.y < 0.13 || c.y > 0.51 || (c.y > 0.27 && c.y < 0.33) ? '#c9a23d' : '#22305a'),
+    );
+    kit.mesh(barrel, kit.std('#ffffff', { painted: true, rough: 0.45, metal: 0.15, side: THREE.DoubleSide }), along(0), { ...crown, rot: [tilt, 0, 0] });
+    // The dark of the bore, and the cannonball looking out of it: a cream helmet with a raspberry stripe and goggles.
+    kit.mesh(new THREE.CylinderGeometry(0.129, 0.129, 0.01, 18), kit.std('#1e1828', { rough: 1 }), along(0.54), { ...crown, rot: [tilt, 0, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.105, 16, 12), kit.std('#f6efdc', { rough: 0.4 }), along(0.58), crown);
+    kit.mesh(new THREE.SphereGeometry(0.107, 16, 12), kit.std(look.color, { rough: 0.5 }), along(0.58), { ...crown, scale: [0.3, 1.01, 1.01] });
+    const goggles = [-1, 1].map((s) => ({ position: new THREE.Vector3(s * 0.045, along(0.58)[1] + 0.045, along(0.58)[2] + 0.085), up: new THREE.Vector3(0, 0.5, 0.86).normalize() }));
+    kit.scatter(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), kit.std('#22305a', { rough: 0.3 }), goggles, { crown: true });
+    // The trunnion block it sits in, and a wheel either side.
+    kit.mesh(new THREE.BoxGeometry(0.5, 0.12, 0.36), kit.std('#8a6440', { rough: 0.8 }), [0, top + 0.04, -0.1], crown);
+    const wheels = [-1, 1].map((s) => ({ position: new THREE.Vector3(s * 0.27, top + 0.14, -0.1), up: new THREE.Vector3(s, 0, 0) }));
+    const wheel = new THREE.TorusGeometry(0.145, 0.03, 6, 18);
+    wheel.rotateX(Math.PI / 2);
+    kit.scatter(wheel, kit.std(look.color, { rough: 0.6 }), wheels, { crown: true });
+    kit.scatter(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 8), kit.std('#c9a23d', { rough: 0.5 }), wheels.map((w) => ({ position: w.position.clone(), up: w.up })), { crown: true });
+    const spokes = wheels.flatMap((w) => [0, 1, 2].map((i) => ({ position: w.position.clone(), up: new THREE.Vector3(0, Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)) })));
+    kit.scatter(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 5), kit.std('#c9a23d', { rough: 0.5 }), spokes, { crown: true });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2128,6 +2187,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   treasureHole: { mode: 'coins', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.depths, c: l.edge }) },
   // Kite Hill's rabbit hole: the earth of the burrow, the dark at the bottom of it, the white of the rabbit.
   rabbitHole: { mode: 'burrow', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Big Top's trap door: the cream of the crash mat, the dark under the ring, the gold of the star on it.
+  trapDoor: { mode: 'trapDoor', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -3533,6 +3594,38 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     }));
     kit.scatter(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 7), kit.std('#ffffff', { rough: 0.9 }), clover);
     kit.scatter(new THREE.SphereGeometry(0.035, 7, 5), kit.std('#f3c2d4', { rough: 0.8 }), clover.slice(0, 2).map((c) => ({ position: c.position.clone().add(new THREE.Vector3(0.06, 0.06, 0.03)) })));
+  },
+  /*
+    The Big Top's pit (Big Top & Boardwalk, 13 Dec 2026): the trap door
+    in the ring. A stout timber frame let into the sawdust, a gold plate
+    on each corner and three iron hinges down each side where the two
+    leaves hang open below (pitShader.ts, 'trapDoor', which also draws
+    the crash mat at the bottom). A puff of confetti has come up out of
+    it and settled round the frame, with a paper star or two.
+  */
+  trapDoor: (kit, look) => {
+    const timber = look.border?.color ?? '#8a6440';
+    frame(kit, 0.15, 0.06, kit.std(timber, { rough: 0.85 }));
+    // A darker board laid along the inner edge of each side, so the frame reads as two timbers.
+    frame(kit, 0.05, 0.068, kit.std('#6b4c30', { rough: 0.9 }));
+    // Gold plates on the corners, and the hinges.
+    const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ position: new THREE.Vector3(sx * (H + 0.08), 0.062, sz * (H + 0.08)) })));
+    kit.scatter(new THREE.BoxGeometry(0.15, 0.014, 0.15), kit.std(look.edge, { rough: 0.4, metal: 0.3 }), corners);
+    const hinges = [-1, 1].flatMap((sx) => [-0.6, 0, 0.6].map((z) => ({ position: new THREE.Vector3(sx * (H + 0.06), 0.072, z), up: new THREE.Vector3(0, 0, 1) })));
+    kit.scatter(new THREE.CylinderGeometry(0.026, 0.026, 0.2, 8), kit.std('#3a3446', { rough: 0.5, metal: 0.4 }), hinges);
+    // The confetti: soft colours, none of them a face colour, thickest near the frame.
+    const hues = ['#f1e6c8', '#e2b8c8', '#9fd0c8', '#c9a23d', '#c9b0dc', '#f3d98a', '#a01e64'];
+    const confetti = ringSpots(951, 54, [0.2, 0.62]).map(({ p, rand }) => ({
+      position: p.setY(0.006 + rand() * 0.004),
+      spin: rand() * 6,
+      scale: new THREE.Vector3(0.7 + rand() * 0.8, 1, 0.5 + rand() * 0.7),
+      color: hues[Math.floor(rand() * hues.length)],
+    }));
+    kit.scatter(new THREE.BoxGeometry(0.05, 0.004, 0.05), kit.std('#ffffff', { rough: 0.8 }), confetti);
+    const starGeo = new THREE.ShapeGeometry(starShape(5, 0.07, 0.03));
+    starGeo.rotateX(-Math.PI / 2);
+    const stars = ringSpots(952, 5, [0.3, 0.5]).map(({ p, rand }) => ({ position: p.setY(0.012), spin: rand() * 6, color: rand() > 0.5 ? '#f3d98a' : '#f1e6c8' }));
+    kit.scatter(starGeo, kit.std('#ffffff', { rough: 0.7, side: THREE.DoubleSide }), stars);
   },
 };
 

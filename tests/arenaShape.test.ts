@@ -1370,8 +1370,12 @@ suite('arenas · the floor is not cut in half', () => {
       // cream line, a star rosette in the middle, no light patches; low
       // planting with daisies outside.
       ironGlass: [3526188037, 4143615506],
-      // Panda Grove: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
-      bambooFence: [1670977126, 1413043954],
+      // Panda Grove, pinned 13 Dec 2026 after the floor was repainted and looked at in the arena preview (game camera at 1x
+      // and 2x, home screen with dice, hazards and prisoners): warm grey gravel raked in straight lines down the court, rings
+      // round an island of moss with three flat stones and round two stepping stones, two rake lines round the edge inside a
+      // bamboo edging and a course of dark slate; outside, deep green grove floor with moss cushions, leaf shadows and a
+      // path of stepping stones. (The numbers here before were the first build's pale sand, never pinned on purpose.)
+      bambooFence: [2655977471, 3244131991],
       // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few
       // petals; outside, only the soft bed of the pond (the water, the pads and the koi are real things over it).
       // Re-pinned 13 Dec 2026 by the review: the boards oiled a warmer teak, the pale worn middle and the blotchy damp gone.
@@ -1384,6 +1388,8 @@ suite('arenas · the floor is not cut in half', () => {
       hoardRock: [3640549088, 1810232520],
       // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
       dryStone: [1490731450, 582681979],
+      // Big Top (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even tan sawdust, three rings painted on it in cream between thin navy lines, a navy star edged in gold in the middle one and the outline of a star in each end ring, a thin navy line round the floor and a small gold star in each corner; outside, a plum carpet woven in big diamonds with a gold thread and small gold stars.
+      ringKerb: [392748770, 2590319387],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

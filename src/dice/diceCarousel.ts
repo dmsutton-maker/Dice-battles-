@@ -6,8 +6,8 @@ import type { DieEffect, DieSample } from './dieEffect';
 import { carouselLanded, carouselRolling } from './carouselGlow';
 
 /**
- * The Carousel dice: the light bulbs along their edges chase round the
- * die while it rolls, and it leaves a string of lit bulbs hanging in
+ * The Carousel dice: the ring of light bulbs round each color chases
+ * while it rolls, and it leaves a string of lit bulbs hanging in
  * the air along the way it came; where it lands every bulb lights at
  * once and twinkles, and a ring of lights opens out round its foot.
  * The level 20 Free die of the season "Big Top & Boardwalk"
@@ -21,7 +21,8 @@ import { carouselLanded, carouselRolling } from './carouselGlow';
  * nobody would see it (the Thunder dice found that out), and every
  * other pass die shows something outside its own outline as it rolls.
  *
- * A BULB IN THE AIR is two sprites: a disc of antique gold, which
+ * A BULB IN THE AIR is two sprites, each a disc with a clean rim
+ * (the pool is built 'bulb': soft dots were blurred orbs): one of antique gold, which
  * COVERS and so shows on a pale board, and a warm white heart on it,
  * which twinkles and shows on a dark one. White alone is lost on pale
  * flagstones. Gold and warm white, never the Yellow of a face.
@@ -44,10 +45,10 @@ import { carouselLanded, carouselRolling } from './carouselGlow';
  * behind it, and each bulb stays where it was hung. The ring is born
  * low, outside the foot of a die that has just come down, and opens
  * outward along the floor. And a bulb hangs in the air where it was
- * left, which may be over the OTHER die, already at rest, or over this
- * one if it fell straight down: whatever is in the camera's line to the
- * top of a die that has stopped is gone in five frames (clearOver, as
- * the Raindrop and Dragon dice do it). So nothing lies over the face
+ * left, which may be over the OTHER die, already at rest: whatever is
+ * in the camera's line to the top of a die that has stopped, or that
+ * has come down and is tumbling to a stop, is gone in five frames
+ * (clearOver, as the Raindrop and Dragon dice do it). So nothing lies over the face
  * that is the roll.
  *
  * Pure JavaScript and three.js, so it ships over the air.
@@ -85,7 +86,8 @@ export class DiceCarousel implements DieEffect {
   private readonly fresh: boolean[] = [];
 
   constructor(dice: number) {
-    this.pool = new ParticlePool(T.particles);
+    // Bulbs, not soft dots: a disc with a clean rim (particles.ts, FRAGMENT_BULB).
+    this.pool = new ParticlePool(T.particles, 'bulb');
     this.pool.points.renderOrder = 11;
     this.group.add(this.pool.points);
     this.touchdown = new Touchdown(dice);
@@ -144,10 +146,11 @@ export class DiceCarousel implements DieEffect {
         this.string(i, d);
       } else {
         this.fresh[i] = true;
-        // Whatever bulb hangs between the camera and the top of a die that has stopped (its own string, if it
-        // fell straight down, or the other die's, hung where it flew over) is gone before the roll is read.
-        if (!d.moving) this.pool.clearOver(d.x, d.y + HALF, d.z, BULB_BERTH, LEAN_FORE, LEAN_SIDE, T.clearSeconds);
       }
+      // Whatever bulb hangs between the camera and the top of a die that has stopped, or that is down on the
+      // floor and tumbling to a stop (its own string, hung as it came in, or the other die's, hung where it flew
+      // over) is gone before the roll is read.
+      if (!d.moving || this.landed[i]) this.pool.clearOver(d.x, d.y + HALF, d.z, BULB_BERTH, LEAN_FORE, LEAN_SIDE, T.clearSeconds);
       // Where it FIRST comes down, once a throw: a bounce is not a second
       // landing. A die that was slid and never left the floor has no
       // landing, so that one lights up where it stops.

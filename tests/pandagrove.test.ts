@@ -103,10 +103,13 @@ suite(`${WHAT.name} · a pass battlefield with a kit of its own`, () => {
     assert(!/[—–]/.test(t.look.words.sink), 'a long dash in the message');
   });
 
-  test('the floor is the plan\'s gravel', () => {
+  // The plan's pale gravel (#d8d0b8 / #c8c0a8) sat 20 Lab from a white
+  // die in the picture and read washed out; since 13 Dec 2026 it is a
+  // deeper warm grey, 47 from the die.
+  test('the floor is gravel deep enough for a white die to show on', () => {
     const t = ARENA_THEMES[id];
-    assertEqual(t.floor.a, '#d8d0b8', 'the gravel');
-    assertEqual(t.floor.b, '#c8c0a8', "the gravel's second tone");
+    assertEqual(t.floor.a, '#82786a', 'the gravel');
+    assertEqual(t.floor.b, '#62594e', "the rake's grooves in it");
   });
 
   test('its line in the preview is the one agreed, and fits', () => {

@@ -26,7 +26,11 @@ import type { cubeFace, cubeNoise, FACE_FRAMES, scatterStickers, sheetToCube, St
  * round the color, with bulbs along the edges, mirrors, poles and
  * bosses: at the size of a die on a phone it was a purple die with
  * white and gold bits on it. A horse's head is the part that says
- * horse, so it has the corner to itself.
+ * horse, so it has the corner to itself. The second build's head was
+ * fourteen texels each way, the square that fits outside the ring, and
+ * on a phone it was a white blob. So the head is now twenty: it is bent
+ * round the ring, its face along one edge of the side and its neck
+ * down the next, with the ring of bulbs in the crook of its throat.
  *
  * The bulbs are painted softly lit; carouselGlow.ts lights them,
  * chasing round the ring while a die rolls and all at once where it
@@ -121,8 +125,8 @@ export const CAROUSEL_RING = 24.1;
 export const CAROUSEL_BULB = 2.5;
 /** How far apart two bulbs of a ring are, middle to middle, in texels. */
 export const CAROUSEL_BULB_GAP = (Math.PI * 2 * CAROUSEL_RING) / CAROUSEL_BULBS;
-/** How far the gold stud on each corner of the die reaches, in texels. */
-export const CAROUSEL_STUD = 2.8;
+/** How far the gold stud on each corner of the die reaches, in texels. Small: three horses' manes meet round it. */
+export const CAROUSEL_STUD = 1.7;
 /** A pole (the shelf card has one): half its width, in texels. */
 const POLE = 1.35;
 /** A mirror panel, folded over the middle of an edge: half its length along the edge, and how far it reaches onto each side, in texels. */
@@ -187,32 +191,39 @@ const HOOF = 3; // hooves and bridle: gold too, and plain
  * A horse of the die: its head and neck, drawn in the corner of a side
  * as an outline of corners, in texels. `x` runs to the right from the
  * left of the head's own square and `y` DOWN from its top; the square
- * is HEAD texels each way and sits in the corner of the side, its
- * bottom left corner tucked under the ring of bulbs, so the neck comes
- * up out of the ring. The shape is a chess knight's, which everybody
- * reads as a horse: two ears, a long face that hangs forward and down
- * to a square muzzle, the notch of the throat under the jaw, and a
- * neck that broadens to its base.
+ * is HEAD texels each way and sits in the corner of the side, hard
+ * against both its edges. The ring of bulbs takes the bottom left of
+ * that square, so the horse is bent round it: its face runs along the
+ * top of the square to a muzzle at the left, its neck comes down the
+ * right of the square and goes in under the ring, and the ring sits in
+ * the crook of its throat. The shape is a chess knight's, which
+ * everybody reads as a horse: two ears, a long face to a muzzle, the
+ * notch of the throat between jaw and neck, a neck that broadens to
+ * its base, and a gold collar round the foot of it.
  */
-export const CAROUSEL_HEAD = 14;
+export const CAROUSEL_HEAD = 20;
 /** Where the left and the top of that square are, in texels from the middle of the side. */
-const HEAD_LEFT = 16;
-const HEAD_TOP = 30;
+const HEAD_LEFT = 12;
+const HEAD_TOP = 31;
 type Outline = readonly (readonly [number, number])[];
 const HEAD_COAT: Outline = [
-  [6.4, -0.4], [7.4, 1.3], [7.9, 1.4], [8.9, -0.3], [9.5, 1.5], [10.5, 2.0], [11.8, 3.2], [13.2, 4.8], [14.4, 6.2], [14.6, 7.8],
-  [13.8, 9.2], [12.2, 9.4], [11.2, 8.0], [10.3, 6.9], [9.2, 7.0], [8.7, 8.4], [9.8, 10], [10.8, 12], [11.4, 14],
-  [6, 14], [5, 12.2], [4.2, 11], [3.4, 10], [3.9, 7.6], [4.4, 5.6], [5.0, 3.9], [5.7, 2.6], [6.2, 1.5],
+  [3.3, 3.1], [5.0, 3.7], [7.6, 3.8], [10.8, 3.0], [11.7, 0.1], [12.9, 2.5], [13.3, 2.5], [14.3, 0.3], [14.8, 3.2],
+  [15.9, 5.6], [16.5, 8.6], [16.7, 12.5], [16.3, 17.2],
+  [10.8, 17.2], [11.5, 14.5], [11.9, 12], [11.9, 9.6], [10.6, 11.3], [9.7, 10.7], [8.6, 9.5], [7, 8.2], [5.4, 7.1], [3.8, 6.2],
+  [2.5, 5.6], [2.1, 4.3],
 ];
-/** The mane: gold, down the back of the neck, its outer edge cut into locks. It lies behind the coat. */
+/** The mane: gold, down the back of the neck, its locks flying out behind. It lies behind the coat. */
 const HEAD_MANE: Outline = [
-  [6.3, 0.8], [4.4, 0.8], [4.7, 1.6], [2.8, 2.1], [3.3, 3.0], [1.6, 3.7], [2.2, 4.7], [0.6, 5.7], [1.4, 6.7], [0, 7.9],
-  [0.3, 9.4], [1.8, 9.4], [3.6, 10.2], [4.6, 7.6], [5.0, 5.6], [5.6, 3.9], [6.2, 2.7], [6.8, 1.7],
+  [14.0, 2.8], [15.6, 0.7], [16.0, 2.6], [18.4, 1.6], [17.4, 4.2], [19.5, 4.6], [17.9, 6.8], [19.6, 8.0], [17.9, 9.8], [19.4, 11.6],
+  [17.7, 13], [18.8, 15], [17.4, 17.2], [15.6, 17.2], [16.0, 10], [15.3, 5.8], [14.2, 3.6],
 ];
-const HEAD_EYE: readonly [number, number] = [9.6, 3.9];
-const HEAD_NOSTRIL: readonly [number, number] = [13.4, 6.9];
-/** The gold noseband of its bridle: from the bridge of the nose to the chin. */
-const HEAD_BAND: readonly [number, number, number, number] = [12.3, 3.8, 11.3, 8.3];
+const HEAD_EYE: readonly [number, number] = [11.0, 5.6];
+const HEAD_NOSTRIL: readonly [number, number] = [3.5, 4.6];
+/** The gold of its bridle: the noseband, from the bridge of the nose to the chin, and the collar round the foot of its neck. */
+const HEAD_BANDS: readonly (readonly [number, number, number, number])[] = [
+  [6.2, 3.7, 6.0, 7.5],
+  [11.3, 15.2, 16.6, 15.2],
+];
 
 /** How far outside an outline a point is, in texels: under nought inside it. */
 function outside(outline: Outline, x: number, y: number): number {
@@ -284,14 +295,15 @@ function paintHead(px: Rgb, a: number, b: number): Rgb {
     let body = mix(HORSE, HORSE_LIT, 0.35 + Math.max(0, Math.min(1, toward * 0.9)) * 0.65);
     body = mix(body, HORSE_SHADE, Math.max(0, Math.min(1, away * 0.9 - 0.1)) * rim * 0.9);
     // The cheek: a round bone under the eye, a little light on it.
-    body = mix(body, HORSE_LIT, smoothstep(2.6, 0.6, Math.hypot(x - 8.8, y - 5.6)) * 0.35);
-    const band = HEAD_BAND;
-    const ex = band[2] - band[0];
-    const ey = band[3] - band[1];
-    const t = Math.max(0, Math.min(1, ((x - band[0]) * ex + (y - band[1]) * ey) / (ex * ex + ey * ey)));
-    const strap = Math.hypot(x - band[0] - ex * t, y - band[1] - ey * t);
-    body = mix(body, mix(GOLD, GOLD_SHADE, t * 0.5), smoothstep(0.85, 0.35, strap));
-    body = mix(body, INK, smoothstep(0.95, 0.4, Math.hypot(x - HEAD_EYE[0], y - HEAD_EYE[1])) * 0.9);
+    body = mix(body, HORSE_LIT, smoothstep(2.6, 0.6, Math.hypot(x - 10.4, y - 7.2)) * 0.35);
+    for (const band of HEAD_BANDS) {
+      const ex = band[2] - band[0];
+      const ey = band[3] - band[1];
+      const t = Math.max(0, Math.min(1, ((x - band[0]) * ex + (y - band[1]) * ey) / (ex * ex + ey * ey)));
+      const strap = Math.hypot(x - band[0] - ex * t, y - band[1] - ey * t);
+      body = mix(body, mix(GOLD, GOLD_SHADE, t * 0.5), smoothstep(0.85, 0.35, strap));
+    }
+    body = mix(body, INK, smoothstep(1.25, 0.6, Math.hypot(x - HEAD_EYE[0], y - HEAD_EYE[1])) * 0.95);
     body = mix(body, INK, smoothstep(0.8, 0.3, Math.hypot(x - HEAD_NOSTRIL[0], y - HEAD_NOSTRIL[1])) * 0.8);
     px = mix(px, body, smoothstep(0.5, -0.5, coat));
   }
@@ -474,8 +486,8 @@ export function makeCarouselPainter(kit: PaintKit): (x: number, y: number) => Rg
     const fine = (kit.cubeNoise([P[0] * 3 + 2, P[1] * 3 + 7, P[2] * 3 + 4], 3) - 0.5) * 2;
     const gore = Math.cos(way * CAROUSEL_GORES);
     const full = Math.abs(gore);
-    let px = mix(MULBERRY, MULBERRY_SHADE, (gore < 0 ? 0.42 : 0.1) + (1 - full) * 0.35 + Math.max(0, -mottle) * 0.3);
-    px = mix(px, MULBERRY_LIT, (gore > 0 ? Math.pow(full, 1.5) * 0.55 : Math.pow(full, 2) * 0.14) + Math.max(0, mottle) * 0.22 + Math.max(0, fine) * 0.06);
+    let px = mix(MULBERRY, MULBERRY_SHADE, (gore < 0 ? 0.5 : 0.08) + (1 - full) * 0.35 + Math.max(0, -mottle) * 0.3);
+    px = mix(px, MULBERRY_LIT, (gore > 0 ? Math.pow(full, 1.5) * 0.8 : Math.pow(full, 2) * 0.1) + Math.max(0, mottle) * 0.22 + Math.max(0, fine) * 0.06);
 
     // THE MIRROR PANELS, folded over the middle of every edge: a long glass in a gold frame.
     const edge = carouselEdge(P);
@@ -517,8 +529,8 @@ export function makeCarouselPainter(kit: PaintKit): (x: number, y: number) => Rg
       px = mix(px, INK, smoothstep(SOCKET_OUT + 1.8, SOCKET_OUT, d) * 0.5);
       const band = mix(MULBERRY_SHADE, INK, 0.45 + 0.25 * Math.cos(way * CAROUSEL_BULBS));
       px = mix(px, band, smoothstep(SOCKET_OUT + 0.5, SOCKET_OUT - 0.5, d));
-      // A thin gold wire along each rim of the band.
-      const wire = Math.min(Math.abs(d - (SOCKET_OUT - 0.55)), Math.abs(d - (SOCKET_IN + 0.5)));
+      // A thin gold wire along the outer rim of the band. Its inner rim, against the color, is left dark.
+      const wire = Math.abs(d - (SOCKET_OUT - 0.55));
       px = mix(px, mix(GOLD, GOLD_LIT, 0.5 + 0.5 * Math.cos(way - 2.2)), smoothstep(0.75, 0.2, wire) * 0.85);
       const bulb = carouselBulbAt(P);
       px = mix(px, SOCKET, smoothstep(CAROUSEL_BULB + 0.75, CAROUSEL_BULB + 0.15, bulb.off));

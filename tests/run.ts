@@ -34,6 +34,7 @@ async function main(): Promise<void> {
   await import('./dragonpeak.test');
   await import('./kitehill.test');
   await import('./joust.test');
+  await import('./bigtop.test');
   await import('./diceThunder.test');
   await import('./diceButterfly.test');
   await import('./diceBamboo.test');

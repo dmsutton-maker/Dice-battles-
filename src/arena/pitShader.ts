@@ -45,6 +45,8 @@ export const PIT_MODES = {
   coins: 16,
   // Kite Hill's rabbit hole, Wind & Wings, 13 Dec 2026.
   burrow: 17,
+  // The Big Top's trap door, Big Top & Boardwalk, 13 Dec 2026.
+  trapDoor: 18,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -274,6 +276,25 @@ const FRAGMENT = `
     col = mix(col, srgb(vec3(0.84, 0.76, 0.6)), root * 0.75);
     col = mix(col, srgb(vec3(0.36, 0.62, 0.27)) * (0.8 + 0.4 * k), smoothstep(0.11, 0.03, d));
     return col * (1.05 - 0.6 * d);
+  #elif MODE == 18
+    // Under the ring: dark boarding, and on the two side walls the
+    // leaves of the trap door hanging open from their hinges, the
+    // sawdust-coloured planks of the ring floor with two iron straps
+    // across them and a ring to pull them up by.
+    float board = floor(u * 4.0);
+    vec3 col = uB * (1.5 + 0.5 * hash(vec2(board, n.x * 3.0 + n.y)));
+    col *= 1.0 - 0.4 * smoothstep(0.92, 1.0, fract(u * 4.0));
+    col *= 1.0 - 0.55 * d;
+    float leaf = abs(n.x) * step(d, 0.74);
+    float plank = floor(u * 3.0 + 0.5);
+    vec3 wood = srgb(vec3(0.78, 0.64, 0.42)) * (0.86 + 0.2 * hash(vec2(plank, 4.0)));
+    wood *= 1.0 - 0.45 * smoothstep(0.9, 1.0, fract(u * 3.0 + 0.5));
+    float strap = smoothstep(0.035, 0.02, abs(d - 0.16)) + smoothstep(0.035, 0.02, abs(d - 0.58));
+    wood = mix(wood, srgb(vec3(0.2, 0.19, 0.26)), clamp(strap, 0.0, 1.0));
+    float pull = abs(length(vec2(u, (d - 0.37) * uDepth)) - 0.09);
+    wood = mix(wood, uC, smoothstep(0.03, 0.015, pull));
+    wood *= 1.0 - 0.5 * smoothstep(0.66, 0.74, d);
+    return mix(col, wood * (1.0 - 0.3 * d), leaf);
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -437,6 +458,42 @@ const FRAGMENT = `
       col = mix(col, vec3(1.0), smoothstep(0.024, 0.012, length(ey - vec2(0.018, -0.022))) * (1.0 - blink));
     }
     return col;
+  #elif MODE == 18
+    // What a die lands on: the crash mat, a fat cushion in raspberry and
+    // cream stripes with a gold star in the middle of it, on the dark
+    // boards under the ring, with the confetti that went down with the
+    // last one lying on it and glinting by turns.
+    vec3 col = uB * (1.2 + 0.5 * noise(q * vec2(3.0, 14.0)));
+    vec2 m = abs(q) - vec2(0.56);
+    float mat = length(max(m, 0.0)) + min(max(m.x, m.y), 0.0) - 0.16;
+    vec3 rasp = srgb(vec3(0.63, 0.12, 0.39));
+    vec3 cloth = mix(rasp, uA, step(0.5, fract(q.x * 2.5 + 0.25)));
+    // Buttoned: the cushion dips at each button, so it is darker there and lighter between.
+    vec2 bq = fract(q * 2.5 + 0.25) - 0.5;
+    cloth *= 0.82 + 0.22 * smoothstep(0.0, 0.45, length(bq));
+    cloth *= 0.75 + 0.3 * smoothstep(0.0, -0.3, mat);
+    col = mix(col * (1.0 - 0.5 * smoothstep(0.2, 0.0, mat)), cloth, smoothstep(0.012, -0.012, mat));
+    // The star.
+    vec2 sp = vec2(abs(q.x), -q.y);
+    const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+    const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
+    sp -= 2.0 * max(dot(k1, sp), 0.0) * k1;
+    sp -= 2.0 * max(dot(k2, sp), 0.0) * k2;
+    sp.x = abs(sp.x);
+    sp.y -= 0.22;
+    vec2 ba = 0.46 * vec2(0.587785252292, 0.809016994375) - vec2(0.0, 1.0);
+    float hh = clamp(dot(sp, ba) / dot(ba, ba), 0.0, 0.22);
+    float starD = length(sp - ba * hh) * sign(sp.y * ba.x - sp.x * ba.y);
+    col = mix(col, uC * 1.1, smoothstep(0.012, -0.012, starD));
+    // Confetti.
+    vec2 g = q * 7.0 + 3.1;
+    vec2 cell = floor(g);
+    float h = hash(cell);
+    vec2 f = fract(g) - 0.5 - 0.3 * (hash2(cell) - 0.5);
+    float bit = smoothstep(0.13, 0.09, max(abs(f.x), abs(f.y) * 1.6)) * step(0.62, h);
+    vec3 paper = h < 0.72 ? srgb(vec3(0.95, 0.9, 0.78)) : h < 0.82 ? srgb(vec3(0.89, 0.72, 0.78)) : h < 0.92 ? srgb(vec3(0.62, 0.82, 0.78)) : srgb(vec3(0.95, 0.85, 0.54));
+    paper *= 0.85 + 0.35 * pow(max(sin(t * 0.8 + h * 40.0), 0.0), 6.0);
+    return mix(col, paper, bit);
   #else
     return liquid(q, t);
   #endif
@@ -495,6 +552,7 @@ const DEPTHS: Record<PitMode, number> = {
   well: 1.1,
   coins: 0.85,
   burrow: 0.8,
+  trapDoor: 1.15,
 };
 
 /**

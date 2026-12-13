@@ -59,6 +59,8 @@ export type MoundKind =
   | 'goldHeap'
   // Wind & Wings (13 Dec 2026): Kite Hill's molehill, fresh crumbly earth with the mole looking out of the top.
   | 'molehill'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's cannon, the human-cannonball cannon on its striped carriage, its barrel pointing up out of the top.
+  | 'circusCannon'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -92,6 +94,8 @@ export type PitKind =
   | 'treasureHole'
   // Wind & Wings (13 Dec 2026): Kite Hill's rabbit hole, a burrow in the turf with a rabbit looking up out of it.
   | 'rabbitHole'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's trap door in the ring, its two leaves hanging open, a crash mat and confetti down below.
+  | 'trapDoor'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
