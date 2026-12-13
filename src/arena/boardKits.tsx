@@ -15,7 +15,11 @@ import { GardenLife } from './gardenLife';
 import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
 import { LighthouseLife } from './lighthouseLife';
+import { ButterflyLife } from './butterflyLife';
 import { RainforestLife } from './rainforestLife';
+import { PandaLife } from './pandaLife';
+import { JoustLife } from './joustLife';
+import { LotusLife } from './lotusLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1581,6 +1585,13 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'whitewash' && <LighthouseLife />}
       {/* Rumble & Rain (11 Dec 2026): rain, a toucan, frogs on the lily pond, butterflies and mist at Rainforest Falls. */}
       {theme.structure === 'mossLogs' && <RainforestLife />}
+      {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
+      {theme.structure === 'ironGlass' && <ButterflyLife />}
+      {/* Bamboo & Blossom (11 Dec 2026): two pandas munching bamboo, a cub tumbling between them, falling leaves and mist at Panda Grove. */}
+      {theme.structure === 'bambooFence' && <PandaLife />}
+      {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
+      {theme.structure === 'listsFence' && <JoustLife />}
+      {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );
 }

@@ -49,6 +49,8 @@ export const Kind = {
   Storm: 30,
   StormLit: 31,
   Crackle: 32,
+  // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
+  WingDust: 55,
   // Rumble & Rain (11 Dec 2026): the Raindrop dice's drop of rain water,
   // and the glint that sits on it.
   Rain: 35,
@@ -215,7 +217,7 @@ export class ParticlePool {
    * it by up to `fore` for each unit of height, and to either side by
    * up to `aside`; with both at 0 it is the column straight above.
    * Each particle found is given `within` seconds more at most. For a
-   * die at rest, whose top face is the roll (diceRaindrop.ts).
+   * die at rest, whose top face is the roll (diceButterfly.ts).
    */
   clearOver(x: number, y: number, z: number, radius: number, fore = 0, aside = 0, within = 0.07): void {
     for (let i = 0; i < this.capacity; i++) {
@@ -400,6 +402,17 @@ export class ParticlePool {
         const hot = Math.max(0, 1 - t / 0.25);
         r = lerp(0.3, 0.8, hot); g = lerp(0.52, 0.9, hot); b = 1;
         a = Math.pow(1 - t, 0.6);
+        glow = 0.3;
+      } else if (k === Kind.WingDust) {
+        // Wing dust: a grain of rose or of aqua, one or the other by the
+        // grain, twinkling as it turns. Mostly covering, so it shows on
+        // a pale floor as well as a dark one.
+        if (this.seed[i] % 2 < 1) {
+          r = 1; g = 0.36; b = 0.66;
+        } else {
+          r = 0.15; g = 0.72; b = 0.82;
+        }
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 0.8) * (0.7 + 0.3 * Math.sin(time * 15 + this.seed[i] * 7));
         glow = 0.3;
       } else if (k === Kind.Rain) {
         // A drop of rain water off the Raindrop dice: a clear blue, deeper

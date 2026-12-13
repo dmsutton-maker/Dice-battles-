@@ -36,7 +36,10 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'suntemple', 'moongarden',
        'gingerbread', 'twinklemarket',
        'lighthouse',
+       'butterflyhouse',
        'rainforest',
+       'pandagrove',
+       'lotuspond',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -711,6 +714,94 @@ def g_lighthouse(d, c):
     birds(d, ((236, 150, 1.0), (296, 176, 0.8), (40, 150, 0.8)), (244, 246, 246))
 
 
+def butterfly(d, cx, cy, s, wing, edge, tilt=0.0):
+    """A butterfly seen flat: four wings with a dark edge, a body, two feelers."""
+    ca, sa = math.cos(tilt), math.sin(tilt)
+
+    def at(x, y):
+        return (cx + (x * ca - y * sa) * s, cy + (x * sa + y * ca) * s)
+
+    # A forewing swept back to a point and a rounder hindwing under it:
+    # the outline of each, and the coloured panel let into it.
+    fore = ((2, -3), (9, -24), (27, -33), (37, -25), (35, -10), (22, 1), (4, 2))
+    hind = ((3, 3), (22, 3), (31, 13), (27, 27), (15, 31), (6, 22))
+
+    def panel(shape, side, shrink, col):
+        mx = sum(p[0] for p in shape) / len(shape)
+        my = sum(p[1] for p in shape) / len(shape)
+        d.polygon([at(side * (mx + (x - mx) * shrink), my + (y - my) * shrink) for x, y in shape], fill=col)
+
+    for side in (-1, 1):
+        panel(fore, side, 1.0, edge)
+        panel(hind, side, 1.0, edge)
+        panel(fore, side, 0.66, wing)
+        panel(hind, side, 0.6, lighten(wing, 0.2))
+        d.line([at(side * 1, -14), at(side * 9, -34)], fill=edge, width=max(2, int(2 * s)))
+    d.line([at(0, -14), at(0, 24)], fill=edge, width=max(4, int(6 * s)))
+
+
+def g_butterflyhouse(d, c):
+    # Butterfly House, Wind & Wings: a Victorian glasshouse of white iron
+    # and glass with a dome in the middle, a palm showing through it, a
+    # bed of flowers along its front, and three big butterflies.
+    glass = (168, 212, 206)
+    pale = (196, 230, 226)
+    iron = (250, 251, 248)
+    stone = (221, 214, 196)
+    leaf = (79, 154, 74)
+    # The two wings, their lean-to roofs rising toward the middle.
+    for x0, x1 in ((30, 110), (238, 318)):
+        d.rectangle([x0, 214, x1, 290], fill=glass)
+        inner = x1 if x0 < 100 else x0
+        outer = x0 if x0 < 100 else x1
+        d.polygon([(outer, 214), (inner, 176), (inner, 214)], fill=pale)
+    # The middle: tall walls and the dome over them.
+    d.rectangle([110, 150, 238, 290], fill=glass)
+    d.pieslice([110, 74, 238, 226], 180, 360, fill=pale)
+    # The palm inside, behind the glazing bars.
+    d.rectangle([170, 176, 178, 262], fill=(122, 90, 60))
+    for dx, dy in ((-44, 4), (-34, -26), (-8, -40), (22, -34), (42, -6), (30, 20), (-30, 22)):
+        d.polygon([(174, 176), (174 + dx * 0.5 - dy * 0.14, 176 + dy * 0.5 + dx * 0.14), (174 + dx, 176 + dy),
+                   (174 + dx * 0.5 + dy * 0.14, 176 + dy * 0.5 - dx * 0.14)], fill=leaf if dx < 20 else lighten(leaf, 0.2))
+    for x, y, col in ((66, 250, (232, 138, 168)), (282, 246, (185, 160, 224)), (54, 268, leaf), (294, 266, leaf)):
+        d.ellipse([x - 16, y - 14, x + 16, y + 14], fill=col)
+    # White iron: the dome's ribs and ring, the eaves, the bars.
+    for w in (64, 40, 14):
+        d.arc([174 - w, 74, 174 + w, 226], 180, 360, fill=iron, width=5)
+    d.arc([110, 74, 238, 226], 180, 360, fill=iron, width=7)
+    d.line([(110, 150), (238, 150)], fill=iron, width=8)
+    d.line([(110, 214), (238, 214)], fill=iron, width=5)
+    for x in (110, 142, 206, 238):
+        d.line([(x, 150), (x, 290)], fill=iron, width=7 if x in (110, 238) else 5)
+    for x0, x1 in ((30, 110), (238, 318)):
+        inner = x1 if x0 < 100 else x0
+        outer = x0 if x0 < 100 else x1
+        d.line([(outer, 214), (inner, 176)], fill=iron, width=7)
+        d.line([(x0, 214), (x1, 214)], fill=iron, width=6)
+        for x in range(x0, x1 + 1, 20):
+            d.line([(x, 214), (x, 290)], fill=iron, width=7 if x in (30, 318) else 4)
+    # The finial on the dome, the door, the stone the house stands on.
+    d.line([(174, 46), (174, 76)], fill=iron, width=6)
+    d.ellipse([165, 36, 183, 54], fill=iron)
+    d.rectangle([156, 230, 192, 290], fill=(116, 172, 170))
+    d.pieslice([156, 212, 192, 248], 180, 360, fill=(116, 172, 170))
+    d.arc([156, 212, 192, 248], 180, 360, fill=iron, width=5)
+    d.line([(174, 214), (174, 290)], fill=iron, width=4)
+    d.rectangle([22, 286, 326, 300], fill=stone)
+    # A bed along the front: clay edging, soil, flowers in a row.
+    d.rectangle([40, 304, 308, 332], fill=(90, 67, 52))
+    d.rectangle([36, 326, 312, 338], fill=(184, 98, 60))
+    for i, x in enumerate(range(54, 300, 22)):
+        col = ((232, 138, 168), (255, 246, 234), (185, 160, 224), (243, 217, 138), (242, 154, 122))[i % 5]
+        d.ellipse([x - 13, 296 + (i % 3) * 3, x + 13, 322 + (i % 3) * 3], fill=leaf if i % 4 == 3 else col)
+        if i % 4 != 3:
+            d.ellipse([x - 4, 305 + (i % 3) * 3, x + 4, 313 + (i % 3) * 3], fill=(238, 195, 90))
+    # The butterflies: one big one, two smaller.
+    butterfly(d, 74, 112, 1.9, (242, 149, 46), (42, 34, 40), -0.35)
+    butterfly(d, 290, 96, 1.3, (72, 168, 240), (31, 42, 58), 0.4)
+    butterfly(d, 296, 172, 0.9, (240, 138, 184), (90, 42, 72), -0.2)
+
+
 def g_rainforest(d, c):
     # Rainforest Falls, Rumble & Rain: a waterfall coming down a mossy
     # rock face in two leaps into a pool, big leaves in front, a frog on
@@ -787,6 +878,134 @@ def g_rainforest(d, c):
         d.line([(x, y), (x - 8, y + 30)], fill=(214, 236, 226), width=4)
 
 
+def g_pandagrove(d, c):
+    # Panda Grove, Bamboo & Blossom: a panda sitting in the bamboo with a
+    # stalk in its paws, mist lying along the ground behind it.
+    cane = (126, 168, 84)
+    cane_dark = (92, 138, 66)
+    leaf = (98, 152, 74)
+    black = (44, 42, 46)
+    white = (248, 246, 238)
+    shade = (220, 220, 208)
+    # Bamboo behind, no two canes the same: lean, thickness, where the joints fall.
+    for x, top, w, lean, step in ((34, 6, 15, 7, 58), (76, -10, 10, -5, 47), (262, -6, 12, 6, 52), (306, 10, 16, -8, 61), (328, 40, 9, 3, 44)):
+        d.line([(x, 318), (x + lean, top)], fill=cane, width=w)
+        d.line([(x - w * 0.3, 318), (x + lean - w * 0.3, top)], fill=cane_dark, width=max(2, w // 4))
+        for y in range(300, max(top, 0), -step):
+            jx = x + lean * (318 - y) / (318 - top)
+            d.line([(jx - w * 0.75, y), (jx + w * 0.75, y)], fill=cane_dark, width=4)
+    for x, y, flip in ((44, 64, 1), (86, 122, -1), (300, 92, -1), (266, 46, 1), (312, 168, 1)):
+        for k, (dx, dy) in enumerate(((46, -14), (40, 10), (24, -30))):
+            tip = (x + flip * dx, y + dy)
+            d.polygon([(x, y), (x + flip * dx * 0.5, y + dy * 0.5 - 7), tip, (x + flip * dx * 0.5, y + dy * 0.5 + 7)],
+                      fill=leaf if k else cane_dark)
+    # Mist along the ground: a shade paler than the sky, not white (white bands read as snow).
+    mist = lighten(c['sky'], 0.28)
+    for x, y, w, h in ((-40, 186, 190, 30), (210, 178, 200, 34), (96, 198, 150, 22)):
+        d.ellipse([x, y, x + w, y + h], fill=mist)
+    # The panda: back legs out in front, round body, round head.
+    d.ellipse([92, 176, 256, 326], fill=white)
+    d.ellipse([110, 250, 238, 330], fill=shade)
+    d.ellipse([92, 176, 256, 252], fill=black)
+    d.ellipse([112, 196, 236, 300], fill=white)
+    for x in (82, 204):
+        d.ellipse([x, 262, x + 62, 334], fill=black)
+        d.ellipse([x + 16, 284, x + 46, 318], fill=(112, 104, 104))
+    # The stalk it is eating, across its chest, a leaf still on the end.
+    d.line([(112, 286), (262, 150)], fill=cane, width=15)
+    for t in (0.3, 0.62):
+        jx, jy = 112 + 150 * t, 286 - 136 * t
+        d.line([(jx - 8, jy - 9), (jx + 8, jy + 9)], fill=cane_dark, width=4)
+    d.polygon([(258, 152), (296, 118), (312, 126), (280, 160)], fill=leaf)
+    d.polygon([(256, 150), (270, 104), (284, 108), (272, 152)], fill=cane_dark)
+    # Arms over the stalk.
+    d.ellipse([92, 214, 150, 290], fill=black)
+    d.ellipse([186, 190, 250, 252], fill=black)
+    # Head, ears, eye patches, nose.
+    for x in (104, 204):
+        d.ellipse([x, 52, x + 44, 96], fill=black)
+    d.ellipse([106, 64, 242, 190], fill=white)
+    d.polygon([(136, 112), (160, 106), (166, 134), (150, 152), (130, 140)], fill=black)
+    d.polygon([(212, 112), (188, 106), (182, 134), (198, 152), (218, 140)], fill=black)
+    for x in (150, 198):
+        d.ellipse([x - 6, 120, x + 6, 132], fill=white)
+        d.ellipse([x - 3, 123, x + 3, 129], fill=black)
+    d.ellipse([163, 148, 185, 162], fill=black)
+    d.line([(174, 160), (174, 170)], fill=black, width=3)
+    d.arc([160, 160, 174, 178], 0, 140, fill=black, width=3)
+    d.arc([174, 160, 188, 178], 40, 180, fill=black, width=3)
+    tufts(d, ((40, 332, 20), (300, 330, 22)), cane_dark)
+
+def g_lotuspond(d, c):
+    # Lotus Pond, Bamboo & Blossom: a peach dusk over a pond, a big pink
+    # lotus on its pads, a red paper lantern glowing on a post, a koi
+    # under the water and the red rail of the deck along the bottom.
+    pad = (92, 150, 80)
+    pad_dark = (66, 118, 66)
+    pink = (246, 170, 196)
+    pink_dark = (222, 124, 160)
+    pale = (252, 220, 230)
+    red = (150, 52, 48)
+    gold = (226, 182, 86)
+    # The low sun, half under the far water, and a streak of it on the pond.
+    d.ellipse([112, 120, 236, 244], fill=(255, 196, 148))
+    d.rectangle([0, 200, S, S], fill=c['meadow'])
+    d.ellipse([-70, 180, 170, 260], fill=c['hill'])
+    d.ellipse([180, 186, 420, 262], fill=c['hill'])
+    for x, w, y in ((120, 110, 214), (136, 78, 224), (150, 48, 234)):
+        d.rectangle([x, y, x + w, y + 5], fill=(236, 196, 164))
+    # Pads, flat on the water, each with its notch.
+    for x, y, w, h, a0 in ((20, 236, 96, 36, 20), (206, 224, 84, 30, 200), (250, 270, 80, 30, 330), (120, 282, 100, 34, 140)):
+        d.ellipse([x, y, x + w, y + h], fill=pad)
+        d.pieslice([x, y, x + w, y + h], a0, a0 + 24, fill=c['meadow'])
+        d.arc([x + 3, y + 3, x + w - 3, y + h - 3], 190, 350, fill=pad_dark, width=3)
+    # A koi, white with orange, seen from above.
+    d.polygon([(232, 276), (214, 286), (220, 268)], fill=(244, 244, 236))
+    d.ellipse([232, 264, 296, 288], fill=(248, 244, 234))
+    d.ellipse([248, 266, 276, 284], fill=(240, 106, 50))
+    d.ellipse([278, 268, 296, 284], fill=(240, 106, 50))
+    # The big lotus: two rounds of petals round a gold heart, on a stem.
+    cx, cy = 124, 190
+    d.line([(cx, cy + 20), (cx - 12, 286)], fill=pad_dark, width=9)
+    for k in range(9):
+        a = math.radians(k * 40 + 10)
+        x, y = cx + math.cos(a) * 54, cy + math.sin(a) * 30
+        d.ellipse([x - 28, y - 22, x + 28, y + 22], fill=pink_dark)
+    for k in range(7):
+        a = math.radians(k * 51 + 25)
+        x, y = cx + math.cos(a) * 36, cy + math.sin(a) * 20
+        d.ellipse([x - 25, y - 20, x + 25, y + 20], fill=pink)
+    for k in range(5):
+        a = math.radians(k * 72 + 40)
+        x, y = cx + math.cos(a) * 17, cy + math.sin(a) * 10
+        d.ellipse([x - 17, y - 15, x + 17, y + 15], fill=pale)
+    d.ellipse([cx - 14, cy - 10, cx + 14, cy + 10], fill=(244, 200, 84))
+    # A bud beside it.
+    d.line([(190, 240), (186, 286)], fill=pad_dark, width=6)
+    d.polygon([(190, 196), (176, 222), (190, 244), (204, 222)], fill=pink)
+    d.polygon([(190, 196), (190, 244), (204, 222)], fill=pink_dark)
+    # The lantern: a post out of the water, a round red lantern hung from an arm, a gold cap and a tassel.
+    d.rectangle([286, 96, 294, 262], fill=(96, 58, 44))
+    d.line([(290, 104), (252, 104)], fill=(96, 58, 44), width=7)
+    d.line([(254, 104), (254, 118)], fill=gold, width=3)
+    d.rectangle([240, 116, 268, 124], fill=gold)
+    d.ellipse([232, 122, 276, 178], fill=(242, 104, 60))
+    d.ellipse([240, 128, 258, 150], fill=(255, 168, 108))
+    d.rectangle([240, 176, 268, 184], fill=gold)
+    d.line([(254, 184), (254, 206)], fill=gold, width=4)
+    d.ellipse([248, 204, 260, 218], fill=gold)
+    # The deck along the bottom: boards, and the red rail on gold-capped posts.
+    d.rectangle([0, 322, 348, 348], fill=(190, 154, 118))
+    for x in range(14, 348, 58):
+        d.line([(x, 322), (x, 348)], fill=(150, 116, 86), width=3)
+    d.rectangle([0, 306, 348, 322], fill=red)
+    d.rectangle([0, 306, 348, 311], fill=(186, 84, 72))
+    for x in (30, 130, 232, 322):
+        d.rectangle([x - 9, 280, x + 9, 322], fill=red)
+        d.ellipse([x - 12, 264, x + 12, 286], fill=gold)
+        d.polygon([(x - 7, 270), (x, 244), (x + 7, 270)], fill=gold)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -796,7 +1015,10 @@ GLYPHS = {
     'suntemple': g_suntemple, 'moongarden': g_moongarden,
     'gingerbread': g_gingerbread, 'twinklemarket': g_twinklemarket,
     'lighthouse': g_lighthouse,
+    'butterflyhouse': g_butterflyhouse,
     'rainforest': g_rainforest,
+    'pandagrove': g_pandagrove,
+    'lotuspond': g_lotuspond,
 }
 
 for tid in IDS:

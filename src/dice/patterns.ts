@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
 import { makeThunderPainter } from './paintThunder';
+import { makeButterflyPainter } from './paintButterfly';
+import { makeBambooPainter } from './paintBamboo';
 import { makeRaindropPainter } from './paintRaindrop';
+import { makeLotusPainter } from './paintLotus';
 export type { Rgb } from './goldfish';
 
 /**
@@ -91,7 +94,10 @@ export type PatternId =
   | 'gingerbread'
   | 'snowglobe'
   | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -922,7 +928,10 @@ export type ColorPatternId =
   | 'gingerbread'
   | 'snowglobe'
   | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3429,7 +3438,10 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
     return mixRgb(px, brass, smoothstep(r * 1.24, r * 1.16, d) * smoothstep(r * 1.0, r * 1.06, d));
   },
   thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  butterfly: makeButterflyPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  bamboo: makeBambooPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.

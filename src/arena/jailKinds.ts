@@ -46,8 +46,12 @@ export type JailKind =
   | 'toriiGate'     // moon garden: a torii gate over a bamboo fence, paper lanterns swinging
   | 'biscuitPen'    // gingerbread village: a biscuit pen behind candy-stick bars, iced, gumdrops
   | 'marketStall'   // twinkle market: a stall with a striped awning, wooden bars, a lantern swinging
+  | 'flowerStand'   // butterfly house: a white wire flower stand shaped like a bird cage, pots of flowers on its tiers
   | 'lobsterPot'    // lighthouse point: a giant lobster pot on a rock, bent hoops and netting, a float on a line
   | 'vineCage'      // rainforest falls: living vines woven over a mossy slab between two buttress roots, a bloom or two, a loop swinging
+  | 'groveCage'     // panda grove: a lattice of crossed green bamboo tied with dark rope, a thatched ridge along its top, a bamboo wind chime swinging
+  | 'lanternCage'   // lotus pond: a barrel-vaulted cage of red lacquer ribs on a pier, glowing paper between them, lanterns and tassels swinging
+  | 'woodenStocks'  // jousting field: a wooden stocks frame across the back, bunting strung between its posts, a bucket of sponges
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -83,6 +87,10 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   // Season 1 of the pass, Sugar & Snow (8 Nov 2026).
   gingerbread: 'biscuitPen',
   twinklemarket: 'marketStall',
+  butterflyhouse: 'flowerStand',
   lighthouse: 'lobsterPot',
   rainforest: 'vineCage',
+  pandagrove: 'groveCage',
+  lotuspond: 'lanternCage',
+  joust: 'woodenStocks',
 };

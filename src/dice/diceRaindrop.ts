@@ -44,8 +44,8 @@ const HALF = TUNING.dieSize / 2;
  * The most the battle camera leans, as sideways travel for each unit of
  * height: toward itself (+z) at the far end of the board, and to either
  * side at the board's edges. The effect may not read the camera
- * (tests/fire.test.ts), so these are typed here and held against
- * cameraFit.ts by tests/diceRaindrop.test.ts, on every shape of screen.
+ * (tests/fire.test.ts), so these are typed here, the same numbers as in
+ * diceButterfly.ts, and held against it by tests/diceRaindrop.test.ts.
  */
 export const LEAN_FORE = 0.6;
 export const LEAN_SIDE = 0.2;

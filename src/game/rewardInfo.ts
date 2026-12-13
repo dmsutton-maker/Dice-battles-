@@ -76,8 +76,14 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                       ? 'Glass dice with a village inside and snow swirling around.'
                       : effect === 'thunder'
                         ? 'Storm cloud dice that crackle with lightning as they roll.'
+                      : effect === 'butterfly'
+                        ? 'Dice with butterflies on them, and two fly off when they land.'
+                      : effect === 'bamboo'
+                        ? 'Bamboo dice that shed spinning leaves as they roll.'
                       : effect === 'raindrop'
                         ? 'Rainy glass dice that flick off spray, and splash where they land.'
+                      : effect === 'lotus'
+                        ? 'Lotus dice that drop petals, and bloom where they land.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

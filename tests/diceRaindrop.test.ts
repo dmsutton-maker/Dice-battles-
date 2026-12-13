@@ -4,7 +4,7 @@ import { assert, assertEqual, note, suite, test } from './harness';
 import { PRISONER_COLORS } from '../src/game/colors';
 import { LADDER_SKINS, PASS_SKINS, skinById, STORE_SKINS } from '../src/game/diceSkins';
 import { DiceRaindrop, LEAN_FORE, LEAN_SIDE, rippleAt } from '../src/dice/diceRaindrop';
-import { fitCamera, menuCamera } from '../src/demo/cameraFit';
+import { LEAN_FORE as BUTTERFLY_FORE, LEAN_SIDE as BUTTERFLY_SIDE } from '../src/dice/diceButterfly';
 import type { DieEffect, DieSample } from '../src/dice/dieEffect';
 import { MOAT } from '../src/game/obstacles';
 import { Kind, ParticlePool } from '../src/dice/particles';
@@ -398,40 +398,9 @@ suite('raindrop dice · the effect', () => {
     fx.dispose();
   });
 
-  test('the camera leans no further than the effect allows for, on any screen', () => {
-    /*
-      The rule that hurries out spray between the camera and a resting
-      die's top is worked from two numbers in the effect: how far the
-      camera's line of sight leans toward itself, and to either side, for
-      each unit of height. The effect may not read the camera, so they
-      are typed there. This holds them against cameraFit.ts: for a die
-      lying anywhere on the board, on every shape of screen.
-    */
-    const HALF_W = TUNING.tray.innerWidth / 2;
-    const HALF_D = TUNING.tray.innerDepth / 2;
-    let fore = 0;
-    let side = 0;
-    let nearest = Infinity;
-    for (const aspect of [393 / 852, 375 / 667, 820 / 1180, 1, 1180 / 820]) {
-      for (const fit of [fitCamera, menuCamera]) {
-        const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
-        fit(camera, aspect);
-        const up = camera.position.y - HALF * 2;
-        for (const x of [-(HALF_W - HALF), 0, HALF_W - HALF]) {
-          for (const z of [-(HALF_D - HALF), 0, HALF_D - HALF]) {
-            fore = Math.max(fore, (camera.position.z - z) / up);
-            nearest = Math.min(nearest, (camera.position.z - z) / up);
-            side = Math.max(side, Math.abs(camera.position.x - x) / up);
-          }
-        }
-      }
-    }
-    assert(nearest >= 0, 'the camera stands over the board, not beyond its near end: the rule takes every line of sight to lean away from +z');
-    assert(fore <= LEAN_FORE, `the camera leans ${fore.toFixed(2)} toward itself at the far end of the board and the effect allows for ${LEAN_FORE}`);
-    assert(side <= LEAN_SIDE, `the camera leans ${side.toFixed(2)} sideways at a wall and the effect allows for ${LEAN_SIDE}`);
-    // Not so much allowed for that spray is hurried out for nothing.
-    assert(LEAN_FORE < fore * 1.5 && LEAN_SIDE < side * 2.5, `the effect allows for far more lean (${LEAN_FORE}, ${LEAN_SIDE}) than the camera has (${fore.toFixed(2)}, ${side.toFixed(2)})`);
-    note(`raindrop dice: the camera leans up to ${fore.toFixed(2)} toward itself and ${side.toFixed(2)} sideways; the effect allows for ${LEAN_FORE} and ${LEAN_SIDE}`);
+  test('the camera lean it keeps clear of is the one the butterflies keep clear of', () => {
+    assertEqual(LEAN_FORE, BUTTERFLY_FORE, 'the lean toward the camera is not the one diceButterfly.ts holds against cameraFit.ts');
+    assertEqual(LEAN_SIDE, BUTTERFLY_SIDE, 'the lean to the sides is not the one diceButterfly.ts holds against cameraFit.ts');
   });
 
   test('a die down on the floor sheds low, so none of its spray is ever as high as its top', () => {

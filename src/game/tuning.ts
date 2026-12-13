@@ -586,6 +586,86 @@ export const TUNING = {
     sinkPuffs: 7,
   },
   /**
+   * The Butterfly dice (diceButterfly.ts), the free-row die of the
+   * season "Wind & Wings", 11 Dec 2026: a shimmer of wing dust off a
+   * tumbling die, a puff of it where one lands, and two butterflies
+   * that lift off the die there, flutter up and away, and fade. Looks
+   * only, like the rest.
+   */
+  butterfly: {
+    particles: 440,
+    /** Grains of wing dust a second off a tumbling die. */
+    dustRate: 170,
+    /** The speed, in world units a second, at which a die sheds its full share of dust; slower, less. */
+    dustFullSpeed: 2.5,
+    /**
+     * A die with its middle this near to where it lies at rest sheds only
+     * from round its flanks, low, so that dust is never above its top. A
+     * die tumbling along the floor on an edge or a corner rides up to
+     * 0.33 high, so this is a little more.
+     */
+    dustSkirt: 0.4,
+    /** Seconds for dust to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    dustClear: 0.07,
+    /** How long the dust of a die that has all but stopped lasts, as a share of a fast die's: the shimmer is gone when the roll is read. */
+    dustSlowLife: 0.45,
+    /** Grains in the puff of dust round a die where it lands. */
+    puffCount: 22,
+    /** Butterflies that lift off each die where it lands. */
+    flyers: 2,
+    /** Seconds between one butterfly leaving a die and the next: they go one after the other. */
+    flyerBeat: 0.3,
+    /** How far a butterfly keeps from every other one in the air as it picks its way, in world units (a butterfly is 0.57 across). */
+    flyerApart: 1.0,
+    /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). Its wings span nearly twice that. */
+    wing: 0.3,
+    /** Seconds a butterfly flies before it has faded away. */
+    flightSeconds: 1.65,
+    /** How fast it leaves the die, in world units a second. */
+    flightSpeed: 1.25,
+    /** How high it climbs above where it left, in world units. */
+    flightClimb: 1.5,
+    /** Wing beats a second. */
+    wingBeat: 6.5,
+    /** Grains of dust that float off when a die goes under. */
+    farewell: 8,
+  },
+  /**
+   * The Bamboo dice (diceBamboo.ts), the level 12 Gold die of the season
+   * "Bamboo & Blossom", 11 Dec 2026: a few bamboo leaves spinning off
+   * behind a tumbling die, a handful kicked up where one lands, and a
+   * ring of leaves that settles round one where it comes to rest. Looks
+   * only, like the rest.
+   */
+  bamboo: {
+    /** Leaves there are to draw with, for both dice together: a fixed handful, the oldest used again. */
+    leaves: 44,
+    /** The length of a leaf, in world units (a die is 0.9 across). */
+    leafLength: 0.5,
+    /** Leaves a second spinning off a die tumbling at full speed. */
+    shedRate: 7,
+    /** The speed, in world units a second, at which a die sheds its full share of leaves; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a leaf that has spun off stays in the air before it has faded. */
+    shedSeconds: 0.85,
+    /** A die with its middle this near to where it lies at rest sheds low, from its trailing flank, so no leaf is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Leaves kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Leaves in the ring that settles round a die where it comes to rest. */
+    ringCount: 8,
+    /** How far out the ring lies, nearest and furthest, in die halves from the middle of the die. */
+    ringNear: 1.65,
+    ringFar: 2.15,
+    /** Seconds a leaf takes to come down into the ring. */
+    ringSettle: 0.55,
+    /** Seconds the ring lies there, and seconds it takes to fade. */
+    ringHold: 1.9,
+    ringFade: 0.6,
+    /** Leaves left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
    * The Raindrop dice (diceRaindrop.ts), the free-row die of the season
    * "Rumble & Rain", 11 Dec 2026: a fine spray of drops flicked off a
    * tumbling die, and where one lands a ring of ripples that spreads out
@@ -634,6 +714,40 @@ export const TUNING = {
     gravity: 9,
     /** Drops thrown up when a die goes under. */
     farewell: 8,
+  },
+  /**
+   * The Lotus dice (diceLotus.ts), "Bamboo & Blossom", 11 Dec 2026: a
+   * few petals drifting off a tumbling die, and where it lands a lotus
+   * that blooms open on the floor beside it, lies there and fades. Looks
+   * only.
+   */
+  lotus: {
+    /** Petals there are to drift with, for both dice together: a fixed handful, the oldest used again. */
+    petals: 30,
+    /** The length of a drifting petal, in world units (a die is 0.9 across). */
+    petalLength: 0.38,
+    /** Petals a second drifting off a die tumbling at full speed. */
+    shedRate: 9,
+    /** The speed, in world units a second, at which a die sheds its full share of petals; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a petal that has drifted off stays in the air before it has faded. */
+    shedSeconds: 1.5,
+    /** A die with its middle this near to where it lies at rest sheds low, so no petal is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Petals kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Flowers that can be out at once for each die. */
+    blooms: 2,
+    /** The length of the biggest petal of a flower, in world units: the flower is about twice this across. */
+    bloomLength: 0.46,
+    /** Seconds a flower takes to open, seconds it lies open, and seconds it takes to fade. */
+    bloomOpen: 0.5,
+    bloomHold: 1.7,
+    bloomFade: 0.7,
+    /** A flower this near to a die that has come to rest is the one beside it: no other is opened. */
+    bloomKeep: 1.5,
+    /** Petals left floating where a die goes under. */
+    farewell: 3,
   },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.

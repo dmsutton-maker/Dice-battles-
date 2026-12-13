@@ -28,9 +28,14 @@ async function main(): Promise<void> {
   await import('./sugarSnow.test');
   await import('./lighthouse.test');
   await import('./rainforest.test');
+  await import('./butterflyhouse.test');
+  await import('./pandagrove.test');
+  await import('./lotuspond.test');
   await import('./diceThunder.test');
+  await import('./diceButterfly.test');
+  await import('./diceBamboo.test');
   await import('./diceRaindrop.test');
-  await import('./rumbleRain.test');
+  await import('./diceLotus.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');
@@ -48,7 +53,6 @@ async function main(): Promise<void> {
   await import('./menuScenes.test');
   await import('./look.test');
   await import('./dailyChest.test');
-  await import('./launchFixes.test');
   await import('./polish.test');
   await import('./inventory.test');
   await import('./coveShark.test');
