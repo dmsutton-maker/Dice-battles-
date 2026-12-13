@@ -1512,7 +1512,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // No mountain: the ground painter's accent (the daisies) is then the
     // wall's white, and the shop picture draws no peaks behind a glasshouse.
     meadow: '#86b86c', hill: '#6fa45c', mountain: null, cloud: null,
-    floor: { a: '#c88a6a', b: '#b87a5c' },
+    floor: { a: '#ad7568', b: '#985e52' },
     wall: { color: '#cfe6dc', cap: '#f4f6f2' },
     tower: { body: '#b8623c', roof: '#4f9a4a' },
     jail: { platform: '#5c7468', bars: '#f4f6f2' },
