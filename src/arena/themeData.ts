@@ -1677,9 +1677,12 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     /*
       Panda Grove, Season 6 of the pass, Bamboo & Blossom (May 2027;
       built 11 Dec 2026; docs/seasons-3-to-8.md). A clearing in a bamboo
-      forest on a misty morning: a court of raked gravel that a panda has
-      walked across, a fence of green bamboo tied with dark rope, a
-      thatched watchtower on each far corner, a bamboo cage for the jail,
+      forest on a misty morning: a dry garden of raked warm-grey gravel
+      round an island of moss and two stepping stones (repainted
+      13 Dec 2026: the first floor was pale sand close to the ivory of
+      the dice, and the ground outside a pale green), a fence of green
+      bamboo tied with dark rope, a thatched watchtower on each far
+      corner, a bamboo cage for the jail,
       a stream and a pile of swept leaves, and two pandas sitting in the
       strips munching bamboo while a cub tumbles from one to the other
       (pandaLife.tsx).
@@ -1689,8 +1692,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       cub's path runs round the far end, over the little bridge.
     */
     structure: 'bambooFence',
-    meadow: '#8fb57c', hill: '#7aa56a', mountain: '#9fc4ac', cloud: '#eef6f0',
-    floor: { a: '#d8d0b8', b: '#c8c0a8' },
+    meadow: '#5a8750', hill: '#447249', mountain: '#9fc4ac', cloud: '#eef6f0',
+    floor: { a: '#82786a', b: '#62594e' },
     wall: { color: '#6f8448', cap: '#c9b877' },
     tower: { body: '#a8b86a', roof: '#c9a85a' },
     jail: { platform: '#76825a', bars: '#9ab060' },

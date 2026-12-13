@@ -1370,8 +1370,12 @@ suite('arenas · the floor is not cut in half', () => {
       // cream line, a star rosette in the middle, no light patches; low
       // planting with daisies outside.
       ironGlass: [3526188037, 4143615506],
-      // Panda Grove: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
-      bambooFence: [1670977126, 1413043954],
+      // Panda Grove, pinned 13 Dec 2026 after the floor was repainted and looked at in the arena preview (game camera at 1x
+      // and 2x, home screen with dice, hazards and prisoners): warm grey gravel raked in straight lines down the court, rings
+      // round an island of moss with three flat stones and round two stepping stones, two rake lines round the edge inside a
+      // bamboo edging and a course of dark slate; outside, deep green grove floor with moss cushions, leaf shadows and a
+      // path of stepping stones. (The numbers here before were the first build's pale sand, never pinned on purpose.)
+      bambooFence: [2655977471, 3244131991],
       // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few
       // petals; outside, only the soft bed of the pond (the water, the pads and the koi are real things over it).
       // Re-pinned 13 Dec 2026 by the review: the boards oiled a warmer teak, the pale worn middle and the blotchy damp gone.
