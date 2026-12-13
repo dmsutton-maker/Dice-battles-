@@ -21,6 +21,8 @@ import { PandaLife } from './pandaLife';
 import { JoustLife } from './joustLife';
 import { DragonLife } from './dragonLife';
 import { KiteLife } from './kiteLife';
+import { CircusLife } from './circusLife';
+import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
 /**
@@ -1597,6 +1599,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'hoardRock' && <DragonLife />}
       {/* Wind & Wings (13 Dec 2026): six children flying six kites, windmill sails turning, dandelion seeds, rippling grass and cloud shadows on Kite Hill. */}
       {theme.structure === 'dryStone' && <KiteLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): an acrobat on a trapeze, a juggler, a ball walker, the ringmaster bowing and pools of spotlight under the Big Top. */}
+      {theme.structure === 'ringKerb' && <CircusLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): the sea, the Ferris wheel, the carousel, walkers with balloons and gulls at the Seaside Fair. */}
+      {theme.structure === 'pierRail' && <FairLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

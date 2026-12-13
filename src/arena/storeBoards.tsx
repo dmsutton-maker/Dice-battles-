@@ -11,6 +11,8 @@ import { BambooFence, WatchtowerCorner } from './pandagroveBoard';
 import { ListsFence, TentCorner } from './joustBoard';
 import { HoardWall, SpireCorner } from './dragonpeakBoard';
 import { DryStoneWall, MillCorner } from './kitehillBoard';
+import { DrumPodium, RingKerb } from './bigtopBoard';
+import { HelterSkelter, PierRail } from './seasidefairBoard';
 import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
@@ -3001,6 +3003,8 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'listsFence': return <ListsFence />;
     case 'hoardRock': return <HoardWall />;
     case 'dryStone': return <DryStoneWall />;
+    case 'ringKerb': return <RingKerb />;
+    case 'pierRail': return <PierRail />;
     case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
@@ -3029,6 +3033,8 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'listsFence': return <TentCorner theme={theme} />;
     case 'hoardRock': return <SpireCorner theme={theme} />;
     case 'dryStone': return <MillCorner theme={theme} />;
+    case 'ringKerb': return <DrumPodium theme={theme} />;
+    case 'pierRail': return <HelterSkelter theme={theme} />;
     case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }

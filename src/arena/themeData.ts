@@ -87,6 +87,8 @@ export type PropKind =
   | 'pavilion' | 'lanceRack' | 'tourneyBanner' | 'baleStack' | 'hillCastle' // jousting field (Shield & Scale)
   | 'coinHeap' | 'hoardChest' | 'peakCrystal' | 'peakRock' // dragon's peak (Shield & Scale)
   | 'windSock' | 'oakTree' | 'picnicRug' | 'dandelions' | 'hillWindmill' // kite hill (Wind & Wings)
+  | 'tentPole' | 'jugglingPins' | 'circusBall' | 'unicycle' | 'hoopStack' | 'starTub' | 'popcornCart' // big top (Big Top & Boardwalk)
+  | 'balloonBunch' | 'pierLamp' | 'deckchairs' | 'flossStall' | 'rowBoat' // seaside fair (Big Top & Boardwalk)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -162,6 +164,8 @@ export type ArenaStructure =
   | 'listsFence' // jousting field: a post-and-rail fence of painted boards, cream and navy by the panel, gold-capped posts, shields leaned against it, a striped tent on each far corner
   | 'hoardRock' // dragon's peak: rough mountain rock piled round the ledge, gold coins wedged in its cracks, a stone spire on each far corner
   | 'dryStone' // kite hill: a dry-stone wall, flat field stones laid without mortar under a row of cope stones set on edge, lichen and daisies along it, a windmill on each far corner
+  | 'ringKerb' // big top: the circus ring's kerb, padded sections painted cream with a navy star on each, a raspberry band at every joint, a row of bulbs along its outer edge, a drum on a striped podium on each far corner
+  | 'pierRail' // seaside fair: a boarded wall painted like a row of beach huts, its top in bays of cream, coral and aqua, a white hand rail on turned posts along it, lifebelts leaned on the rail, bunting strung outside, a helter-skelter on each far corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -227,6 +231,8 @@ export type ThemedArenaId =
   | 'joust'
   | 'dragonpeak'
   | 'kitehill'
+  | 'bigtop'
+  | 'seasidefair'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1965,6 +1971,145 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfe6f6' },
     },
   },
+  bigtop: {
+    /*
+      The Big Top, Season 8 of the pass, Big Top & Boardwalk (July 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md). The circus ring inside the
+      tent: clean sawdust with three painted rings on it and a star in
+      the middle one, the ring kerb round it painted cream with a navy
+      star on every section and a row of bulbs along its outer edge, a
+      drum on a striped podium on each far corner, an empty circus
+      wagon with its door standing open for the jail (no animals), a
+      trap door and the cannon for the hazards. Outside the kerb the
+      tent floor is a deep plum carpet with gold stars woven in. An
+      acrobat swings on a trapeze over the left strip, a juggler keeps
+      five balls up on the right, a performer walks a big ball across
+      the front and the ringmaster sweeps off his hat and bows beside
+      the jail, each in a follow-spot's pool of light (circusLife.tsx).
+      The retreat is the ringmaster's stand, his hat and megaphone left
+      on it.
+
+      What stands in the strips stands against the kerb, at x 3.0 to
+      3.1 and no wider than 0.62, and none of it under the trapeze or
+      beside the juggler (bigtopPlace.ts). The sawdust is a quiet tan
+      and nothing else on purpose: the dice and the six face colours
+      have to read on it, and the strong colours (navy, raspberry,
+      gold) are thin painted lines on it and everything round the edge.
+    */
+    structure: 'ringKerb',
+    meadow: '#6b3460', hill: '#59294f', mountain: '#c9a23d', cloud: null,
+    floor: { a: '#e0c890', b: '#d0b880' },
+    wall: { color: '#e8dfc6', cap: '#efe6cf' },
+    tower: { body: '#efe6cf', roof: '#a01e64' },
+    jail: { platform: '#8a6440', bars: '#c9a23d' },
+    retreat: { padA: '#f1ead4', padB: '#e6d6dc', post: '#22305a', canopy: '#a01e64', pool: '#24626c' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // Set out by eye: nothing on one side is level with its like on the other. The trapeze swings over the
+      // left strip from z -4.3 to -1.1 and the juggler stands on the right at z -2.55, so nothing wide is there.
+      // The kerb's top hides the carpet out to about x 3.0 from the camera, so what lies flat is set out in
+      // the middle of what shows of each strip (x 3.4); only the poles stand against the kerb.
+      { kind: 'tentPole', x: -3.04, z: -4.7, scale: 0.9 },
+      { kind: 'hoopStack', x: -3.42, z: 0.15, scale: 1.0 },
+      { kind: 'starTub', x: -3.4, z: 1.95, scale: 1.05, color: '#a01e64' },
+      { kind: 'unicycle', x: -3.36, z: 3.75, scale: 0.95 },
+      { kind: 'tentPole', x: 3.04, z: -4.55, scale: 0.9 },
+      { kind: 'jugglingPins', x: 3.42, z: -0.55, scale: 1.05 },
+      { kind: 'circusBall', x: 3.4, z: 1.45, scale: 0.95, color: '#a01e64' },
+      { kind: 'hoopStack', x: 3.36, z: 3.6, scale: 0.95 },
+      { kind: 'popcornCart', x: -3.1, z: -7.55, scale: 1.15 },
+      { kind: 'circusBall', x: -1.15, z: -8.95, scale: 0.85, color: '#22305a' },
+      { kind: 'starTub', x: 1.1, z: -9.0, scale: 1.0 },
+      { kind: 'tentPole', x: -3.95, z: -9.15, scale: 0.55 },
+      { kind: 'tentPole', x: 3.95, z: -9.15, scale: 0.55 },
+    ],
+    look: look(
+      { kind: 'circusCannon', color: '#a01e64', roughness: 0.6, metalness: 0 },
+      { kind: 'trapDoor', depths: '#2a1e3a', surface: '#efe6cf', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#c9a23d', border: { kind: 'hull', color: '#8a6440' } },
+      'trap door', 'cannon', 'Ta-da! A die vanished through the trap door!',
+    ),
+    // The inside of the tent is dark, but the ring is under the spotlights: as bright as a day board, the
+    // light warm, the shade filled with a little of the tent's plum.
+    lighting: {
+      hemisphere: { sky: '#fff3e0', ground: '#7a5a78', intensity: 1.05 },
+      key: { position: [4, 13, 6], intensity: 2.3, color: '#fff1d6' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#ecd6f0' },
+    },
+  },
+  seasidefair: {
+    /*
+      The Seaside Fair, Season 8 of the pass, Big Top & Boardwalk (July 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md), the season's big prize. A
+      fairground on a pier on a summer afternoon. The board is a games
+      court painted on the deck: herringbone boards in sea teal, a cream
+      line round them and a big painted beach ball in the middle. The
+      walls are boarded and painted like a row of beach huts, a white
+      hand rail along the top and bunting strung outside; a
+      helter-skelter stands on each far corner; the jail is the coconut
+      shy; the bump is a sandcastle somebody has tipped out of a pail,
+      a paper windmill stuck in the top, and the pit is a gap in the
+      boards with the sea below.
+
+      Outside the walls is the pier's own sun-bleached deck, the plan's
+      two plank colours, and beyond its edge a clear turquoise sea that
+      glitters and breaks white round every pile. The pier widens
+      beside the jail to carry the Ferris wheel on the left (tipped
+      back, so that it is a wheel from overhead) and the carousel on
+      the right, and ends in a round platform with deckchairs and the
+      candyfloss stall on it. People in sun hats walk the deck from the
+      wheel round the front of the board to the carousel, with balloons
+      and ice creams, and gulls glide over the water (fairLife.tsx).
+
+      The walkers use the whole of what shows of each strip, so what
+      stands there is thin and stands against the wall at x 3.04:
+      bunches of balloons and pier lamps. What stands at z -8.7 and
+      beyond is on the end platform or afloat (seasidefairPlace.ts).
+
+      The plan's floor is the pale pier boards. Those are nearly the
+      dice's own ivory, so they are the deck outside, and the board
+      itself is painted a teal a good deal darker than the dice and
+      far duller than the Green and Blue faces.
+    */
+    structure: 'pierRail',
+    meadow: '#c8b090', hill: '#b8a080', mountain: null, cloud: '#ffffff',
+    floor: { a: '#3b828a', b: '#30717a' },
+    wall: { color: '#e6dfcc', cap: '#f1e9d6' },
+    tower: { body: '#f4ecd8', roof: '#e37f76' },
+    jail: { platform: '#b89a72', bars: '#e37f76' },
+    retreat: { padA: '#f3ecd9', padB: '#e9dcc6', post: '#f8f5ec', canopy: '#e37f76', pool: '#49c0c4' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'balloonBunch', x: -3.04, z: -3.7, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: -1.3, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: 1.2, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: 3.6, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -3.5, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -1.0, scale: 1.0 },
+      { kind: 'balloonBunch', x: 3.04, z: 1.4, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: 3.7, scale: 1.0 },
+      { kind: 'deckchairs', x: -0.6, z: -8.75, scale: 1.15 },
+      { kind: 'flossStall', x: 0.5, z: -8.82, scale: 1.0 },
+      { kind: 'rowBoat', x: -2.75, z: -8.85, scale: 0.95 },
+      { kind: 'rowBoat', x: 2.65, z: -8.95, scale: 0.9, color: '#efc45c' },
+      { kind: 'buoy', x: -3.95, z: -9.2, scale: 0.85, color: '#2f8f8a' },
+      { kind: 'buoy', x: 3.95, z: -9.15, scale: 0.85, color: '#e37f76' },
+    ],
+    look: look(
+      { kind: 'pailCastle', color: '#e6cf98', roughness: 1, metalness: 0 },
+      // The water in the gap is the sea's own (fairLife.tsx's uMid and uDeep), and its edge is not foam but
+      // the shade under the deck.
+      { kind: 'pierGap', water: true, depths: '#0f5a8c', surface: '#1a94bc', surfaceOpacity: 0.92, surfaceRoughness: 0.08,
+        edge: '#0f587c', border: { kind: 'hull', color: '#8a7458' } },
+      'gap in the boards', 'sandcastle', 'Splash! A die fell through the pier!',
+    ),
+    // Bright warm summer sun, high and a little to the right, the shade filled with sky.
+    lighting: {
+      hemisphere: { sky: '#fff6e2', ground: '#9cc4c8', intensity: 1.1 },
+      key: { position: [4, 13, 6], intensity: 2.4, color: '#fff2d2' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#d8eef6' },
+    },
+  },
 };
 
 /**
@@ -2047,4 +2192,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   dragonpeak: { name: "Dragon's Peak", short: 'Peak', skyColor: '#e8a878', pass: true },
   // Season 5 of the pass, Wind & Wings (April 2027; built 13 Dec 2026): won on the pass only.
   kitehill: { name: 'Kite Hill', short: 'Kites', skyColor: '#8fcff5', pass: true },
+  // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only.
+  bigtop: { name: 'Big Top', short: 'Circus', skyColor: '#2a1e3a', pass: true },
+  // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
+  seasidefair: { name: 'Seaside Fair', short: 'Fair', skyColor: '#9ad4f5', pass: true },
 };

@@ -17,10 +17,11 @@ Season 2 Fire & Ice is January 2027; Season 3 Rumble & Rain, built on
 11 Dec 2026, is February 2027; Season 4 Shield & Scale, built on 13 Dec
 2026, is March 2027; Season 5 Wind & Wings, built on 13 Dec 2026, is
 April 2027; Season 6 Bamboo & Blossom, built on 13 Dec 2026, is May
-2027; and Sun & Moon, already built, is Season 7 in June 2027. So every
-month from October 2026 to June 2027 has a built season. The one still
-planned below, Big Top & Boardwalk, is not finished; it is planned for
-July 2027, as Season 8, after Sun & Moon.
+2027; Sun & Moon, already built, is Season 7 in June 2027; and Season 8
+Big Top & Boardwalk, built on 13 Dec 2026, is July 2027, after Sun &
+Moon. So every month from October 2026 to July 2027 has a built season,
+and all five seasons planned below are built. August 2027 is the first
+month with nothing built.
 Each season is built a fortnight before it starts, shown to David, and
 shipped before the 1st (see "The season pass turns over on the 1st of
 the month" in `AGENTS.md`).
@@ -34,7 +35,7 @@ the month" in `AGENTS.md`).
 | 5 | Apr 2027 | Wind & Wings (built 13 Dec 2026) | — |
 | 6 | May 2027 | Bamboo & Blossom (built 13 Dec 2026) | Bamboo & Lotus |
 | 7 | Jun 2027 | Sun & Moon | (built; moved from November) |
-| 8 | Jul 2027 | Big Top & Boardwalk (planned, not yet built) | Circus & Fair |
+| 8 | Jul 2027 | Big Top & Boardwalk (built 13 Dec 2026) | Circus & Fair |
 
 The section headings below keep the numbers and months of the plan as
 it was written on 26 Oct 2026; read them as the order, not the dates.
@@ -535,6 +536,10 @@ It starts on 1 April. Build it by 15 March.
 A loud, happy month: a big top and a seaside fairground. It starts on
 1 May. Build it by 15 April.
 
+**Note, 13 Dec 2026:** as built, it is Season 8 and runs in July 2027,
+after Sun & Moon (Season 7, June): March to May went to Shield & Scale,
+Wind & Wings and Bamboo & Blossom.
+
 ### Big Top · battlefield · Gold, level 6
 
 - **id** `bigtop` · short name **Circus** · sky `#2a1e3a`, the inside
@@ -575,6 +580,12 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 - **Colours:** use navy rather than red. Red and cream would read as the
   Red face and as Candy Cane.
 - **Blurb:** "Circus stripes and a confetti pop." (34)
+- **Note, 13 Dec 2026:** as built, the stripes are a fairground
+  raspberry, not the plan's navy. Built in navy it read as stars and
+  stripes rather than a tent, so the review made them raspberry, 44
+  ΔLab from Red and 53 from Purple (see `src/game/diceSkins.ts`).
+  Raspberry or navy is David's decision, still pending. There is no
+  drum-roll: no new sounds were made for any of these seasons.
 
 ### Carousel dice · Free, level 20
 
@@ -586,6 +597,10 @@ A loud, happy month: a big top and a seaside fairground. It starts on
   pulses but as dots.
 - **Where it lands:** all the bulbs light at once and twinkle.
 - **Blurb:** "Carousel lights that chase as it rolls." (39)
+- **Note, 13 Dec 2026:** as built, each side also has a small white
+  horse's head with a gold mane in every corner, which the plan did not
+  ask for. They are small at the size of a die on a phone, and the die
+  may be redesigned: that is David's decision, still pending.
 
 ### Seaside Fair · battlefield · Gold, level 30
 
@@ -626,14 +641,14 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 | 5 | Apr 2027 (built) | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
 | 6 | May 2027 (built) | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
 | 7 | Jun 2027 (built) | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
-| 8 | Jul 2027 (planned) | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
+| 8 | Jul 2027 (built) | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
 
 Rumble & Rain is built and is Season 3 for February 2027; Shield &
 Scale is built and is Season 4 for March 2027; Wind & Wings is built
 and is Season 5 for April 2027; Bamboo & Blossom is built and is
-Season 6 for May 2027. With Sun & Moon in June, no month before July
-2027 is without a built season. Big Top & Boardwalk, the last of the
-plan, is not built yet and is planned for July 2027, after Sun & Moon.
+Season 6 for May 2027; Big Top & Boardwalk, the last of the plan, is
+built and is Season 8 for July 2027, after Sun & Moon in June. No month
+before August 2027 is without a built season.
 
 ### What to decide before building
 

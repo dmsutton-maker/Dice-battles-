@@ -2470,6 +2470,164 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.x = -0.2 + 0.025 * Math.sin(t * 1.2) + 0.01 * Math.sin(t * 2.9);
     },
   },
+  /*
+    The Big Top, Big Top & Boardwalk (13 Dec 2026): the circus wagon,
+    and it is EMPTY, with its door standing open: no animal has ever
+    been kept in this one. A painted show wagon seen from the front: a
+    plank deck, a dark back wall behind a row of gilded bars, a carved
+    raspberry post at each end, a roof board along the top with a
+    scalloped gold edge and a cream name board with stars on it, a
+    striped roof behind that, and a big spoked wheel at each corner. The
+    barred door at the right-hand end has been swung right round on its
+    hinges and stirs a little. The figures stand on the deck in front
+    of the bars, never behind them.
+  */
+  circusWagon: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      gold: { color: p.bars, rough: 0.4, metal: 0.25, glow: '#5a4410', glowAmount: 0.25 },
+      paint: { color: '#a01e64', rough: 0.6 },
+      cream: { color: '#efe6cf', rough: 0.7, twoSided: true },
+      dark: { color: '#33233f', rough: 0.95 },
+      navy: { color: '#22305a', rough: 0.6, twoSided: true },
+    }),
+    build(k) {
+      platform(k);
+      const star = (mat: string, r: number, pos: V3, rot: V3 = ZERO) => {
+        const s = new THREE.Shape();
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * PI * 2 + PI / 2;
+          const q = i % 2 === 0 ? r : r * 0.42;
+          if (i === 0) s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+          else s.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+        }
+        k.put(mat, new THREE.ShapeGeometry(s), pos, rot);
+      };
+      // A gold rail along the front edge of the deck.
+      k.box('gold', [PLATFORM_W, 0.05, 0.05], [0, 0.0, PLATFORM_D / 2 - 0.025]);
+      // The wagon's sides below the deck: raspberry, a gold line along the top, and a wheel at each corner.
+      for (const s of [-1, 1]) {
+        k.box('paint', [0.05, FLOOR - 0.06, PLATFORM_D], [s * (PLATFORM_W / 2 + 0.01), -FLOOR / 2, 0]);
+        k.box('gold', [0.07, 0.05, PLATFORM_D + 0.02], [s * (PLATFORM_W / 2 + 0.01), -0.025, 0]);
+        for (const z of [-0.42, 0.42]) {
+          k.ring('gold', 0.4, 0.04, [s * (PLATFORM_W / 2 + 0.1), -0.72, z], [0, PI / 2, 0], PI * 2, 18);
+          k.cyl('paint', 0.09, 0.09, 0.09, 10, [s * (PLATFORM_W / 2 + 0.1), -0.72, z], [0, 0, PI / 2]);
+          for (let i = 0; i < 4; i++) k.box('paint', [0.04, 0.76, 0.045], [s * (PLATFORM_W / 2 + 0.1), -0.72, z], [(i * PI) / 4, 0, 0]);
+        }
+      }
+      // The back of the wagon: dark inside, a raspberry sill, and the gilded bars in front of it. The right-hand
+      // end is the doorway, with no bars across it.
+      k.box('dark', [4.56, 1.0, 0.04], [0, 0.55, -0.76]);
+      k.box('paint', [4.7, 0.12, 0.12], [0, 0.06, -0.7]);
+      k.box('gold', [4.7, 0.03, 0.13], [0, 0.125, -0.7]);
+      span(-2.06, 1.06, 10).forEach((x) => k.cyl('gold', 0.03, 0.03, 0.94, 7, [x, 0.59, -0.68]));
+      // The doorway's own post, and the two carved posts at the ends, a gold ball on each.
+      k.box('paint', [0.1, 1.0, 0.1], [1.3, 0.55, -0.69]);
+      for (const s of [-1, 1]) {
+        k.box('paint', [0.16, 1.16, 0.16], [s * 2.3, 0.58, -0.7]);
+        k.box('gold', [0.2, 0.05, 0.2], [s * 2.3, 0.3, -0.7]);
+        k.box('gold', [0.2, 0.05, 0.2], [s * 2.3, 0.9, -0.7]);
+        k.ball('gold', 0.085, [s * 2.3, 1.22, -0.7], ONE, 10);
+      }
+      // The roof board along the top, a scalloped gold edge hanging from it, and the name board with its stars.
+      k.box('paint', [4.6, 0.2, 0.1], [0, 1.1, -0.7]);
+      k.box('gold', [4.6, 0.03, 0.12], [0, 1.0, -0.7]);
+      span(-2.1, 2.1, 15).forEach((x) => k.cone('gold', 0.085, 0.1, 4, [x, 0.95, -0.66], [PI, 0, 0], [1, 1, 0.3]));
+      k.box('cream', [1.9, 0.26, 0.05], [0, 1.12, -0.63]);
+      k.box('gold', [1.98, 0.34, 0.03], [0, 1.12, -0.65]);
+      for (const x of [-0.66, 0, 0.66]) star('navy', x === 0 ? 0.11 : 0.085, [x, 1.12, -0.6]);
+      for (const x of [-1.5, 1.5]) star('gold', 0.075, [x, 1.1, -0.645]);
+      // The roof, behind: boards of cream and raspberry by turns, so that it is a striped roof from above.
+      k.box('cream', [4.7, 0.05, 0.3], [0, 1.215, -0.88]);
+      span(-2.0, 2.0, 6).forEach((x) => k.box('paint', [0.4, 0.012, 0.3], [x, 1.246, -0.88]));
+      k.box('gold', [4.74, 0.04, 0.04], [0, 1.22, -0.72]);
+
+      // The door, hinged on the right-hand post and swung right round: everything from here is measured from
+      // the hinge, the door lying along -x when it is shut.
+      k.in('door', [2.24, 0, -0.62], [0, PI / 2 + 0.12, 0]);
+      k.box('gold', [0.9, 0.06, 0.05], [-0.45, 0.16, 0]);
+      k.box('gold', [0.9, 0.06, 0.05], [-0.45, 0.98, 0]);
+      k.box('gold', [0.05, 0.88, 0.05], [-0.9, 0.57, 0]);
+      k.box('gold', [0.05, 0.88, 0.05], [-0.02, 0.57, 0]);
+      span(-0.72, -0.2, 4).forEach((x) => k.cyl('gold', 0.026, 0.026, 0.8, 7, [x, 0.57, 0]));
+      // The latch, and the open padlock hung on it.
+      k.box('paint', [0.12, 0.08, 0.07], [-0.9, 0.6, 0]);
+      k.ring('gold', 0.04, 0.012, [-0.93, 0.5, 0.03], [0, 0, 0], PI * 1.5, 8);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.door;
+      if (l) l.rotation.y = PI / 2 + 0.12 + 0.07 * Math.sin(t * 0.9) + 0.02 * Math.sin(t * 2.3);
+    },
+  },
+  /*
+    The Seaside Fair, Big Top & Boardwalk (13 Dec 2026): the coconut
+    shy. A fairground stall seen from the front: a striped canvas back
+    in cream and coral, a white post at each end, a scalloped awning
+    along the top, and a shelf of coconuts on their cups along the back,
+    one of them still rocking from the last throw. A tub of wooden
+    balls stands at one end of the deck and a ball has rolled to the
+    other. The figures stand in front of the coconuts.
+  */
+  coconutShy: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      coral: { color: p.bars, rough: 0.8, twoSided: true },
+      cream: { color: '#f6efdc', rough: 0.8, twoSided: true },
+      white: { color: '#f8f5ec', rough: 0.6 },
+      wood: { color: '#8a6a48', rough: 0.85 },
+      nut: { color: '#6b4a30', rough: 1 },
+      straw: { color: '#dcc48c', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      // The canvas back: twelve widths, cream and coral by turns, hung from a rail.
+      span(-2.2, 2.2, 12).forEach((x, i) => k.box(i % 2 === 0 ? 'coral' : 'cream', [0.4, 1.02, 0.03], [x, 0.53, -0.78]));
+      k.box('white', [4.72, 0.05, 0.06], [0, 1.06, -0.76]);
+      // A white post at each end, a ball on it.
+      for (const s of [-1, 1]) {
+        k.cyl('white', 0.05, 0.055, 1.2, 8, [s * 2.3, 0.6, -0.72]);
+        k.ball('straw', 0.07, [s * 2.3, 1.25, -0.72], ONE, 10);
+      }
+      // The awning: boards of canvas sloping down toward the front, and a scalloped edge hanging from it.
+      span(-2.2, 2.2, 12).forEach((x, i) => k.box(i % 2 === 0 ? 'cream' : 'coral', [0.4, 0.03, 0.4], [x, 1.16, -0.6], [0.3, 0, 0]));
+      span(-2.3, 2.3, 24).forEach((x, i) => k.cone(i % 2 === 0 ? 'coral' : 'cream', 0.1, 0.11, 4, [x, 1.05, -0.405], [PI, 0, 0], [1, 1, 0.3]));
+      // The shelf, and the coconuts on their cups: a stick, a straw cup, a hairy nut with a tuft.
+      k.box('wood', [4.5, 0.05, 0.18], [0, 0.4, -0.56]);
+      for (const s of [-1, 1]) k.box('wood', [0.06, 0.4, 0.14], [s * 2.1, 0.2, -0.56]);
+      const stand = (x: number) => {
+        k.cyl('wood', 0.02, 0.028, 0.2, 6, [x, 0.52, -0.56]);
+        k.cyl('straw', 0.085, 0.05, 0.07, 10, [x, 0.645, -0.56]);
+      };
+      const nut = (x: number, y: number, z: number) => {
+        k.ball('nut', 0.105, [x, y + 0.1, z], [1, 1.12, 1], 10);
+        k.cone('straw', 0.035, 0.06, 6, [x, y + 0.225, z]);
+      };
+      // They stand between the figures, so each can be seen past them.
+      const stands = [-1.44, -0.72, 0, 0.72, 1.44];
+      stands.forEach((x, i) => {
+        stand(x);
+        if (i !== 3) nut(x, 0.67, -0.56);
+      });
+      // The tub of wooden balls at the right-hand end of the deck, and one that got away.
+      k.cyl('wood', 0.13, 0.11, 0.15, 12, [2.2, 0.075, 0.52]);
+      k.ring('white', 0.13, 0.012, [2.2, 0.15, 0.52], [PI / 2, 0, 0], PI * 2, 14);
+      for (const [x, y, z] of [[2.15, 0.17, 0.5], [2.25, 0.17, 0.55], [2.2, 0.21, 0.49], [2.24, 0.17, 0.46]] as const) k.ball('straw', 0.045, [x, y, z]);
+      k.ball('straw', 0.045, [-2.22, 0.045, 0.5]);
+
+      // The coconut that was just hit: it rocks in its cup. Measured from the cup.
+      k.in('rock', [0.72, 0.67, -0.56]);
+      k.ball('nut', 0.105, [0, 0.1, 0], [1, 1.12, 1], 10);
+      k.cone('straw', 0.035, 0.06, 6, [0, 0.225, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.rock;
+      // A knock every eight seconds or so, dying away.
+      const since = t % 8;
+      if (l) l.rotation.z = 0.5 * Math.exp(-since * 0.7) * Math.sin(since * 6);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

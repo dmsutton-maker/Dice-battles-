@@ -22,6 +22,7 @@ import { flowingOceanMaterials, OCEAN_TICK } from './oceanFlow';
 import { glowingThunderMaterials, THUNDER_TICK } from './thunderGlow';
 import { glowingKnightMaterials, KNIGHT_TICK } from './knightGlow';
 import { glowingDragonMaterials, DRAGON_TICK } from './dragonGlow';
+import { CAROUSEL_TICK, glowingCarouselMaterials } from './carouselGlow';
 import { useSceneryTick } from '../arena/sceneryClock';
 
 /*
@@ -160,6 +161,10 @@ export const DieMesh = forwardRef<
     // The Dragon dice shimmer: the hide painted once, its scales turned
     // between emerald and teal by the GPU (dragonGlow.ts). 13 Dec 2026.
     if (pattern === 'dragon') return glowingDragonMaterials(shade, bodyColor);
+    // The Carousel dice light up: the carousel painted once, the bulbs
+    // round each color chased and lit by the GPU (carouselGlow.ts).
+    // 13 Dec 2026.
+    if (pattern === 'carousel') return glowingCarouselMaterials(shade, bodyColor);
     return createDieFaceTextures(pattern, bodyColor, patternInk ?? bodyColor).map(
       // A colour painter ignores the ink; a mask painter cannot do
       // without one.
@@ -169,7 +174,7 @@ export const DieMesh = forwardRef<
   // The board's own clock moves the fish, the pulses, the neon and the
   // sea, so they run while the board draws and hold still when it stops,
   // like the water and the torches.
-  useSceneryTick(pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : pattern === 'thunder' ? THUNDER_TICK : pattern === 'knight' ? KNIGHT_TICK : pattern === 'dragon' ? DRAGON_TICK : null);
+  useSceneryTick(pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : pattern === 'thunder' ? THUNDER_TICK : pattern === 'knight' ? KNIGHT_TICK : pattern === 'dragon' ? DRAGON_TICK : pattern === 'carousel' ? CAROUSEL_TICK : null);
   // Unlit stickers with toneMapped:false — the face color IS the game
   // signal, so it must render as the exact palette hex from every angle and
   // must bypass the scene's tone mapping curve. This lets the rest of the

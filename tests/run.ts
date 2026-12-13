@@ -46,6 +46,11 @@ async function main(): Promise<void> {
   await import('./diceBamboo.test');
   await import('./diceLotus.test');
   await import('./bambooBlossom.test');
+  await import('./bigtop.test');
+  await import('./seasidefair.test');
+  await import('./diceCircus.test');
+  await import('./diceCarousel.test');
+  await import('./bigTopBoardwalk.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

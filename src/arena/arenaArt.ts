@@ -79,4 +79,6 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   joust: require('../../assets/arenas/joust.png'),
   dragonpeak: require('../../assets/arenas/dragonpeak.png'),
   kitehill: require('../../assets/arenas/kitehill.png'),
+  bigtop: require('../../assets/arenas/bigtop.png'),
+  seasidefair: require('../../assets/arenas/seasidefair.png'),
 };

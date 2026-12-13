@@ -43,6 +43,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'joust',
        'dragonpeak',
        'kitehill',
+       'bigtop',
+       'seasidefair',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1206,6 +1208,137 @@ def g_kitehill(d, c):
         d.ellipse([fx - 5, fy - 5, fx + 5, fy + 5], fill=(236, 200, 80))
 
 
+def g_bigtop(d, c):
+    # The Big Top, Big Top & Boardwalk: the big top itself, a round
+    # circus tent in cream and raspberry stripes with a scalloped gold
+    # edge, its door curtains tied back on a lit ring inside, a gold
+    # pennant on the pole and a string of bulbs either side; two
+    # spotlight beams cross in the dark behind it.
+    cream = (244, 234, 210)
+    cream_dark = (222, 208, 180)
+    rasp = (176, 44, 112)
+    rasp_dark = (146, 30, 92)
+    gold = (232, 190, 84)
+    navy = (34, 48, 90)
+    # No hills inside a tent: the dark of the canvas goes right down to the floor.
+    for y in range(84, 212, 4):
+        t = y / 348
+        d.rectangle([0, y, 348, y + 4], fill=(int(80 - 38 * t), int(70 - 40 * t), int(94 - 36 * t)))
+    d.rectangle([0, 200, 348, 212], fill=(107, 52, 96))
+    # Spotlight beams, behind everything.
+    d.polygon([(40, 200), (-10, 0), (110, 0)], fill=(92, 66, 110))
+    d.polygon([(308, 200), (238, 0), (358, 0)], fill=(92, 66, 110))
+    d.polygon([(40, 200), (30, 0), (84, 0)], fill=(124, 94, 136))
+    d.polygon([(308, 200), (264, 0), (318, 0)], fill=(124, 94, 136))
+    sparkles(d, ((150, 22, 4), (212, 30, 3), (20, 150, 3), (330, 140, 3), (176, 8, 3)), (255, 244, 200))
+    ax, ay = 174, 58
+    left, right, eave, foot = 26, 322, 176, 300
+    # The roof: eight stripes fanning from the pole to the eave.
+    n = 8
+    for i in range(n):
+        x0 = left + (right - left) * i / n
+        x1 = left + (right - left) * (i + 1) / n
+        d.polygon([(ax, ay), (x0, eave), (x1, eave)], fill=(cream if i % 2 else rasp))
+    # The wall: the same stripes, straight down, a shade deeper.
+    for i in range(n):
+        x0 = left + 10 + (right - left - 20) * i / n
+        x1 = left + 10 + (right - left - 20) * (i + 1) / n
+        d.rectangle([x0, eave, x1, foot], fill=(cream_dark if i % 2 else rasp_dark))
+    # The scalloped gold edge where they meet.
+    d.rectangle([left - 4, eave - 6, right + 4, eave + 8], fill=gold)
+    for i in range(n * 2):
+        x = left + (right - left) * (i + 0.5) / (n * 2)
+        d.ellipse([x - 11, eave - 2, x + 11, eave + 22], fill=gold)
+    # The doorway: lit warm inside, the sawdust ring showing, curtains tied back either side.
+    d.rectangle([126, 206, 222, foot], fill=(255, 226, 150))
+    d.ellipse([126, 178, 222, 236], fill=(255, 226, 150))
+    d.ellipse([140, 268, 208, 306], fill=(214, 180, 116))
+    d.polygon([(126, 190), (150, 190), (134, 250), (126, foot)], fill=navy)
+    d.polygon([(222, 190), (198, 190), (214, 250), (222, foot)], fill=navy)
+    d.polygon([(174, 232), (179, 246), (194, 246), (182, 255), (187, 270), (174, 261), (161, 270), (166, 255), (154, 246), (169, 246)], fill=rasp)
+    # The pole and its pennant.
+    d.rectangle([171, 18, 177, 62], fill=(120, 88, 60))
+    d.polygon([(177, 18), (228, 30), (177, 44)], fill=gold)
+    d.ellipse([166, 50, 182, 66], fill=gold)
+    # A string of bulbs from the pole down to each side.
+    for s in (-1, 1):
+        for k in range(1, 6):
+            x = ax + s * k * 30
+            y = ay + k * 14 + (k * (5 - k)) * 3
+            d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(255, 240, 184))
+    # The ground in front: the carpet, with a few stars on it.
+    for (sx, sy, r) in ((52, 322, 9), (300, 318, 9), (96, 336, 6), (254, 336, 6)):
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            q = r if k % 2 == 0 else r * 0.45
+            pts.append((sx + math.cos(a) * q, sy + math.sin(a) * q))
+        d.polygon(pts, fill=gold)
+
+
+def g_seasidefair(d, c):
+    # The Seaside Fair, Big Top & Boardwalk: a Ferris wheel on a pier
+    # over a turquoise sea, the carousel beside it, bunting overhead.
+    import math
+    cream = (246, 239, 220)
+    coral = (227, 127, 118)
+    teal = (47, 143, 138)
+    butter = (239, 196, 92)
+    white = (248, 245, 236)
+    # The sea behind the pier, and a line of foam where it meets the deck.
+    d.rectangle([0, 168, 348, 236], fill=(37, 168, 196))
+    d.rectangle([0, 168, 348, 182], fill=(28, 127, 180))
+    for x, y, w in ((14, 190, 52), (92, 204, 44), (214, 194, 56), (286, 210, 46), (150, 186, 36)):
+        d.arc([x, y, x + w, y + 16], 200, 340, fill=(214, 244, 240), width=4)
+    # The deck: boards across it, and the white railing along its far edge.
+    deck = (200, 176, 144)
+    d.rectangle([0, 236, 348, 348], fill=deck)
+    for y in (262, 292, 322):
+        d.line([(0, y), (348, y)], fill=darken(deck, 0.16), width=3)
+    d.rectangle([0, 222, 348, 229], fill=white)
+    for x in range(8, 348, 30):
+        d.rectangle([x, 222, x + 6, 246], fill=white)
+    d.rectangle([0, 244, 348, 250], fill=darken(deck, 0.28))
+    # The wheel: two legs, a rim, spokes, eight cars, a boss.
+    cx, cy, r = 138, 142, 104
+    d.polygon([(cx, cy), (cx - 78, 262), (cx - 60, 262)], fill=teal)
+    d.polygon([(cx, cy), (cx + 78, 262), (cx + 60, 262)], fill=teal)
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        d.line([(cx, cy), (cx + math.cos(a) * r, cy + math.sin(a) * r)], fill=white, width=5)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=white, width=10)
+    d.ellipse([cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5], outline=coral, width=6)
+    cars = (coral, butter, teal, (242, 166, 184), cream, coral, butter, teal)
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        x = cx + math.cos(a) * r
+        y = cy + math.sin(a) * r
+        d.polygon([(x - 20, y + 2), (x + 20, y + 2), (x, y - 12)], fill=darken(cars[k], 0.12))
+        d.rounded_rectangle([x - 17, y + 2, x + 17, y + 28], radius=7, fill=cars[k])
+    d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=butter)
+    # The carousel: a striped canopy, a drum, three horses' poles.
+    bx, by = 286, 186
+    d.rectangle([bx - 40, by + 34, bx + 40, by + 78], fill=cream)
+    for x in (bx - 26, bx, bx + 26):
+        d.line([(x, by + 34), (x, by + 78)], fill=butter, width=4)
+    d.rectangle([bx - 50, by + 76, bx + 50, by + 88], fill=coral)
+    for k in range(6):
+        x0 = bx - 54 + k * 18
+        d.polygon([(bx, by - 20), (x0, by + 34), (x0 + 18, by + 34)], fill=coral if k % 2 == 0 else cream)
+    d.rectangle([bx - 54, by + 30, bx + 54, by + 40], fill=teal)
+    d.ellipse([bx - 7, by - 32, bx + 7, by - 18], fill=butter)
+    # Bunting across the top.
+    pts = [(0, 14), (60, 38), (120, 46), (180, 44), (240, 36), (300, 22), (348, 8)]
+    d.line(pts, fill=white, width=3)
+    flags = (coral, cream, teal, butter, (242, 166, 184), coral, cream, teal, butter)
+    for k in range(9):
+        t = (k + 0.5) / 9
+        x = t * 348
+        y = 14 + 32 * math.sin(t * math.pi) - (6 if t > 0.5 else 0) * (t - 0.5) * 2
+        d.polygon([(x - 13, y), (x + 13, y), (x, y + 26)], fill=flags[k])
+    birds(d, [(34, 104, 1.5), (322, 118, 1.3)], col=(250, 250, 250))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1222,6 +1355,8 @@ GLYPHS = {
     'joust': g_joust,
     'dragonpeak': g_dragonpeak,
     'kitehill': g_kitehill,
+    'bigtop': g_bigtop,
+    'seasidefair': g_seasidefair,
 }
 
 for tid in IDS:

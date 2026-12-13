@@ -84,6 +84,8 @@ export const DIE_BLURBS: Record<string, string> = {
   knight: 'Shining armor with a golden crest.',
   dragon: 'Shimmering scales and a puff of smoke.',
   kite: 'Kite panels with fluttering ribbons.',
+  circus: 'Circus stripes and a confetti pop.',
+  carousel: 'Carousel lights that chase as it rolls.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -123,6 +125,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   joust: 'Knights on hobby horses at a joust.',
   dragonpeak: 'A sleepy dragon guards its gold.',
   kitehill: 'Kites swooping over a windy hill.',
+  bigtop: 'Acrobats and clowns under the big top.',
+  seasidefair: 'A Ferris wheel and a carousel on a pier.',
 };
 
 export function dieBlurb(id: string): string {
