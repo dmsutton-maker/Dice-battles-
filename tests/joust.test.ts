@@ -249,7 +249,7 @@ suite(`${WHAT.name} · the fence, the floor and the traps`, () => {
     note(`the fence is ${parts.length} pieces in one draw call: ${seen.left} left, ${seen.right} right, ${seen.far} far, ${seen.near} near`);
   });
 
-  test('the floor is a tiltyard: green turf, a chalk line down the middle, an earth track either side', () => {
+  test('the floor is a tiltyard: green turf, a cream tilt down the middle, a sand lane either side', () => {
     const px = surfacePixels(theme.structure, { a: theme.floor.a, b: theme.floor.b, accent: theme.wall.cap });
     const at = (x: number, y: number) => {
       // The mean of a small patch, so one speck does not decide it.
@@ -257,7 +257,8 @@ suite(`${WHAT.name} · the fence, the floor and the traps`, () => {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (let k = 0; k < 3; k++) c[k] += px[((y + dy) * 128 + x + dx) * 3 + k] / 9;
       return c;
     };
-    for (const y of [50, 80, 110]) {
+    // Three rows clear of the shield and its ring, which are painted at the middle (y 102, out to 11).
+    for (const y of [50, 80, 125]) {
       const chalk = at(56, y);
       const turf = at(50, y);
       const edge = at(14, y);

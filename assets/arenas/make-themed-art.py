@@ -42,6 +42,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'lotuspond',
        'joust',
        'dragonpeak',
+       'kitehill',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1151,6 +1152,60 @@ def g_dragonpeak(d, c):
     sparkles(d, [(270, 282, 5), (60, 310, 4), (318, 300, 4)], (255, 252, 230))
 
 
+def g_kitehill(d, c):
+    # Kite Hill, Wind & Wings: one big diamond kite up in the wind, four
+    # panels in coral, teal and cream with dark spars, its tail of bows
+    # streaming away below it and the string going down to the hill; a
+    # little white windmill on the hilltop and daisies in the grass.
+    coral = (236, 132, 110)
+    coral_dark = (206, 104, 86)
+    teal = (72, 176, 168)
+    cream = (250, 240, 214)
+    spar = (70, 62, 78)
+    white = (246, 242, 232)
+    shade = (214, 208, 196)
+    roof = (168, 96, 74)
+    grass = (98, 164, 76)
+    # A round hilltop in the board's own grass colours, in front of the scene's hills.
+    d.ellipse([-70, 214, 418, 520], fill=grass)
+    d.ellipse([-30, 232, 250, 480], fill=(122, 186, 94))
+    # The windmill, small, on the right of the hilltop: a tapering white tower, a russet cap, four sails.
+    mx, my = 276, 250
+    d.polygon([(mx - 30, 312), (mx + 30, 312), (mx + 19, my), (mx - 19, my)], fill=white)
+    d.polygon([(mx + 6, 312), (mx + 30, 312), (mx + 19, my), (mx + 4, my)], fill=shade)
+    d.pieslice([mx - 24, my - 26, mx + 24, my + 22], 180, 360, fill=roof)
+    d.rectangle([mx - 8, 284, mx + 8, 312], fill=(120, 88, 60))
+    for (ax, ay) in ((-50, -34), (34, -50), (50, 34), (-34, 50)):
+        d.line([(mx, my - 4), (mx + ax, my - 4 + ay)], fill=spar, width=5)
+        px, py = -ay * 0.26, ax * 0.26
+        d.polygon([(mx + ax * 0.3, my - 4 + ay * 0.3), (mx + ax, my - 4 + ay),
+                   (mx + ax + px, my - 4 + ay + py), (mx + ax * 0.3 + px, my - 4 + ay * 0.3 + py)], fill=cream)
+    d.ellipse([mx - 7, my - 11, mx + 7, my + 3], fill=spar)
+    # The string, from the hill up to the kite.
+    d.line([(96, 300), (118, 236), (150, 170)], fill=(250, 250, 244), width=3)
+    # The kite: a diamond, top, right, bottom, left; its cross is a third of the way down.
+    top, right, bottom, left, mid = (160, 14), (250, 96), (148, 216), (62, 92), (156, 94)
+    d.polygon([top, right, mid], fill=coral)
+    d.polygon([top, mid, left], fill=cream)
+    d.polygon([left, mid, bottom], fill=teal)
+    d.polygon([mid, right, bottom], fill=coral_dark)
+    d.line([top, bottom], fill=spar, width=6)
+    d.line([left, right], fill=spar, width=6)
+    d.line([top, right, bottom, left, top], fill=spar, width=5)
+    # The tail: a line curling away to the left with three bows on it.
+    tail = [(148, 216), (128, 244), (96, 250), (72, 232), (44, 236), (22, 262)]
+    d.line(tail, fill=spar, width=4)
+    for (bx, by), col in zip(((126, 245), (78, 235), (30, 254)), (coral, teal, cream)):
+        d.polygon([(bx, by), (bx - 17, by - 13), (bx - 17, by + 13)], fill=col)
+        d.polygon([(bx, by), (bx + 17, by - 13), (bx + 17, by + 13)], fill=col)
+    # Daisies in the grass along the front.
+    for (fx, fy) in ((40, 318), (112, 330), (188, 316), (316, 332)):
+        for k in range(6):
+            a = k * math.pi / 3
+            d.ellipse([fx + math.cos(a) * 9 - 6, fy + math.sin(a) * 9 - 6, fx + math.cos(a) * 9 + 6, fy + math.sin(a) * 9 + 6], fill=white)
+        d.ellipse([fx - 5, fy - 5, fx + 5, fy + 5], fill=(236, 200, 80))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1166,6 +1221,7 @@ GLYPHS = {
     'lotuspond': g_lotuspond,
     'joust': g_joust,
     'dragonpeak': g_dragonpeak,
+    'kitehill': g_kitehill,
 }
 
 for tid in IDS:

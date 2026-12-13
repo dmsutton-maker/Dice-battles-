@@ -43,6 +43,8 @@ export const PIT_MODES = {
   well: 15,
   // Dragon's Peak's treasure hole, Shield & Scale, 13 Dec 2026.
   coins: 16,
+  // Kite Hill's rabbit hole, Wind & Wings, 13 Dec 2026.
+  burrow: 17,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -445,6 +447,7 @@ const DEPTHS: Record<PitMode, number> = {
   tar: 0.08,
   well: 1.1,
   coins: 0.85,
+  burrow: 0.8,
 };
 
 /**

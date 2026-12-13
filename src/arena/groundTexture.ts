@@ -2259,23 +2259,27 @@ function lotusDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
 
 /**
  * The Jousting Field's floor (Shield & Scale, built 11 Dec 2026,
- * repainted 13 Dec 2026): a tiltyard seen from above. Deep springy
- * turf in tufts; a chalk tilting line down the middle with a bar
- * across each end; and either side of the line the lane a horse runs,
- * the grass worn right through to packed earth in one long track,
- * ragged at the edges where the turf is coming back, with a trail of
- * horseshoe prints up one lane and down the other. Outside the tray:
- * meadow grass in soft cushions.
+ * repainted for the third time 13 Dec 2026): a kept tournament ground
+ * seen from above, drawn cleanly. A short, even lawn in one mid green,
+ * mown in squares that differ by a few parts in a hundred; a thin
+ * painted line round it; the tilt down the middle as a low rail with a
+ * bar across each end, cream with a thin navy edge like the fence; a
+ * lane of raked sand either side of it, straight-edged, with a darker
+ * trodden margin and a neat trail of horseshoe prints, up one lane and
+ * down the other; and a quartered roundel where the riders meet.
+ * Outside the tray: quiet meadow grass.
  *
- * (The first floor was mown in bands across the board. In a picture it
- * was pale and stripy, which is what David turned down on another
- * board, so the bands are gone: the shapes on this floor are the two
- * tracks and the chalk, and each is one long line.)
+ * (The first floor was mown in bands across the board: pale and
+ * stripy. The second drew everything with soft noise and was a blur.
+ * The third cut everything along tufts of turf: the grass read as
+ * camouflage and the tracks as spilled dirt with torn edges. So this
+ * one has no tufts at all: every shape is a ruled one with a clean,
+ * slightly soft edge, and the grass is texture, not pattern.)
  *
  * The six face colours and the dice's own faces have to read on this,
- * so the turf is two close greens, the earth is a muted tan and
- * nothing on it is saturated. The chalk is the one bright thing and it
- * is a line, not a spot, so a die lying on it is still a die.
+ * so the lawn is darker and a good deal less saturated than the Green
+ * face, the sand is a mid tan well below ivory, and the only strong
+ * colours are the fence's own navy and cream, in thin shapes.
  */
 function joustTurf(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
   if (!tray) {
@@ -2294,108 +2298,111 @@ function joustTurf(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
     return c;
   }
 
-  const dx = x - TRAY_W / 2;
+  const CX = TRAY_W / 2;
+  const dx = x - CX;
   const dy = y - TRAY_H / 2;
   // Negative inside the playable board, 0 at the foot of the fence.
   const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
-  const CX = TRAY_W / 2;
+  const CREAM = p.accent;
+  const NAVY: Rgb = [47, 61, 107];
 
-  /*
-    Everything on this floor is cut along the same small cells, the
-    tufts of the turf, so every edge on it is a crisp one: where the
-    grass is worn through, it is worn through a tuft at a time, and
-    where it grows back over the chalk it does so a tuft at a time. (The
-    floor before this drew its edges with soft noise, and in a picture
-    it was a blur with blobs along the tracks.)
-  */
-  voronoi(x, y, 3.6, 0.18, 0.64, 91, 5, 23, 37, 11);
-  const cx = VORO.cx;
-  const cy = VORO.cy;
-  const seam = VORO.d2 - VORO.d1; // 0 on the line between two tufts
-  const pick = hash(VORO.cq * 3 + 1, VORO.cr * 5 + 2);
-  const pick2 = hash(VORO.cq * 7 + 4, VORO.cr * 3 + 9);
-  // Which way this tuft's blades lie, and where this texel is along and across them.
-  const lean = (pick2 - 0.5) * 1.5;
-  const bu = (x - cx) * Math.cos(lean) - (y - cy) * Math.sin(lean);
-  const bv = (x - cx) * Math.sin(lean) + (y - cy) * Math.cos(lean);
-  const blade = noise(bu * 1.05 + pick * 40 + 60, bv / 2.8 + pick2 * 40 + 60, 256);
-  // The side of the tuft the sun is on.
-  const sun = ((x - cx) * LIGHT_X + (y - cy) * LIGHT_Y) / 3.6;
+  // The lawn, mown in squares: six across the board and twelve along it, so the tilt runs
+  // down a join. One square is cut toward the stand and the next away from it, which is all
+  // the difference there is between them: a few parts in a hundred, soft at the join.
+  const CELL = (TRAY_W - RIM * 2) / 6;
+  const sq = (t: number) => Math.max(-1, Math.min(1, Math.sin(Math.PI * t) * 9));
+  const mow = sq((x - RIM) / CELL) * sq((y - RIM) / CELL);
+  const lightCut: Rgb = mix(shade(p.a, 0.76), [62, 138, 56], 0.55);
+  const darkCut: Rgb = mix(shade(p.b, 0.75), [54, 126, 52], 0.55);
+  let c = mix(darkCut, lightCut, 0.5 + mow * 0.42);
+  // Short blades, lying the way the mower went; too fine to be anything but grass on a phone.
+  const blade = noise(x * 2.3 + 17, y * 0.62 + 5, 512);
+  const fleck = noise(x * 1.1 + 40, y * 1.1 + 70, 512);
+  const drift = noise(x / 30 + 3, y / 30 + 8, 64);
+  c = shade(c, 0.925 + blade * 0.05 + fleck * 0.025 + (drift - 0.5) * 0.03);
+  let h = 0.5 + (blade - 0.5) * 0.035 + mow * 0.004;
 
-  // The two lanes, either side of the line: how far this TUFT is from the middle of its lane.
-  const LANE = 18;
-  const leftLane = x < CX;
+  // A thin painted line round the ground, a pace in from the fence.
+  const border = smoothstep(0.62, 0.3, Math.abs(inner + 6.4));
+  c = mix(c, CREAM, border * 0.8);
+
+  // The two lanes the horses run, one either side of the tilt: raked sand, straight-edged,
+  // with a darker trodden margin just inside the edge and the grass worn short just outside.
+  const LANE = 19;
+  const leftLane = dx < 0;
   const laneX = leftLane ? CX - LANE : CX + LANE;
-  const wander = (noise(y / 13 + (leftLane ? 2 : 9), 4.5, 64) - 0.5) * 3.2;
-  // Half by the tuft and half by the texel, and frayed by the blades that hang over the edge:
-  // an edge cut only along the tufts is a jigsaw.
-  const fray = (noise(x * 0.85 + 11, y / 3.4 + 5, SIZE) - 0.5) * 2.6;
-  const across =
-    Math.abs(cx - laneX - wander) * 0.4 + Math.abs(x - laneX - wander) * 0.6 + (pick - 0.5) * 1.3 + fray;
-  const along = cy * 0.4 + y * 0.6;
-  const inLength = along > 27 + pick2 * 2 - fray && along < 177 - pick * 2 + fray;
-  const bare = inLength && across < 6.3; // worn right through to the earth
-  const thin = inLength && !bare && across < 9.2; // trodden, yellowing, still grass
+  const laneD = roundRect(x - laneX, dy, 7, 70, 2.4);
+  if (laneD < 2.4) {
+    c = mix(c, mix(shade(c, 0.86), [104, 124, 62], 0.3), smoothstep(2.2, 0.2, laneD) * 0.55);
+    if (laneD < 0.4) {
+      const rake = Math.sin((x - laneX) * 3.6);
+      const grit = noise(x * 1.7 + 9, y * 1.7 + 3, 512) * 0.6 + hash(Math.floor(x * 2) + 7, Math.floor(y * 2) + 3) * 0.4;
+      const lie = noise(x / 9 + 21, y / 16 + 4, 64);
+      let sand: Rgb = mix([196, 168, 124], [184, 154, 110], lie);
+      sand = shade(sand, 0.97 + rake * 0.011 + grit * 0.06);
+      const margin = smoothstep(-1.75, -1.25, laneD);
+      sand = mix(sand, [146, 116, 82], margin * 0.72);
+      let hs = 0.47 + rake * 0.006 + (grit - 0.5) * 0.012;
 
-  // The chalk: the tilting line down the middle and a bar across each end, laid on the
-  // grass with a wheel, so its edge is the edge of the grass blades it caught.
-  const edge = (noise(x * 0.9 + 3, y * 0.9 + 7, SIZE) - 0.5) * 0.7;
-  const line = smoothstep(2.55, 2.05, Math.abs(x - CX) + edge) * smoothstep(21.4, 22, y) * smoothstep(182.6, 182, y);
-  const bar = (yy: number) => smoothstep(2.35, 1.85, Math.abs(y - yy) + edge) * smoothstep(29.6, 29, Math.abs(x - CX));
-  let chalk = Math.max(line, bar(22.6), bar(181.4));
+      // Horseshoe prints, up the right lane and down the left, near hoof and off hoof by turns.
+      const STEP = 8.75;
+      const along = y - (TRAY_H / 2 - 70);
+      const row = Math.floor(along / STEP);
+      const u = x - laneX - (row % 2 === 0 ? 1.9 : -1.9);
+      const v = (along - (row + 0.5) * STEP) * (leftLane ? -1 : 1);
+      // A shoe: a ring a little longer than it is wide, open at the heel.
+      const rr = Math.hypot(u, v * 0.86);
+      const shoe = smoothstep(2.3, 2.05, rr) * smoothstep(1.2, 1.45, rr) * smoothstep(-1.5, -1.05, v);
+      const lip = smoothstep(2.75, 2.5, rr) * smoothstep(2.05, 2.3, rr) * smoothstep(-1.5, -1.05, v);
+      const lit = Math.max(0, -(u * LIGHT_X + v * (leftLane ? -1 : 1) * LIGHT_Y)) / 2.4;
+      sand = mix(sand, [118, 92, 64], shoe * 0.9);
+      sand = mix(sand, [222, 198, 156], lip * Math.min(1, lit) * 0.5);
+      hs -= shoe * 0.1;
 
-  let c: Rgb;
-  let h: number;
-  if (bare) {
-    // Packed earth: clods the size of the tufts that were there, each a shade of its own,
-    // a dark crack between, grit, and a pebble now and then.
-    let earth: Rgb = mix([166, 138, 100], [150, 122, 86], noise(x / 7 + 3, y / 7, SIZE));
-    const grit = hash(Math.floor(x * 2) + 7, Math.floor(y * 2) + 3);
-    earth = shade(earth, 0.95 + grit * 0.08 + Math.max(-0.05, Math.min(0.05, sun * 0.12)));
-    earth = mix(earth, shade(earth, 0.86), smoothstep(0.4, 0.1, seam) * 0.35 * smoothstep(0.5, 0.8, pick2));
-    c = earth;
-    h = 0.45 + smoothstep(0.1, 0.9, seam) * 0.03 + (grit - 0.5) * 0.02;
-
-    // Horseshoe prints: a trail up the right lane and down the left, left hoof and right hoof by turns.
-    const STEP = 8.5;
-    const row = Math.floor(y / STEP);
-    const sideways = (row % 2 === 0 ? 1.9 : -1.9) + (hash(row, leftLane ? 3 : 4) - 0.5) * 1.2;
-    const u = x - (laneX + sideways);
-    const v = (y - (row + 0.5) * STEP - (hash(row, 9) - 0.5) * 2) * (leftLane ? -1 : 1);
-    const rr = Math.hypot(u, v * 0.9) * 0.84;
-    // A horseshoe: a ring pressed in, open at the heel, its far lip catching the light.
-    // No half a print at either end of the track.
-    const whole = row >= 4 && row <= 19 ? 1 : 0;
-    const ring = whole * smoothstep(2.3, 1.95, rr) * smoothstep(0.95, 1.3, rr) * smoothstep(-1.5, -0.7, v);
-    const lit = Math.max(0, -(u * LIGHT_X + v * (leftLane ? -1 : 1) * LIGHT_Y)) / 2;
-    c = mix(c, shade(earth, 0.6), ring * 0.85);
-    c = mix(c, lift(earth, 0.22), whole * smoothstep(2.75, 2.4, rr) * smoothstep(1.95, 2.3, rr) * Math.min(1, lit) * 0.45);
-    h -= ring * 0.12;
-    // Chalk does not last on a track horses run on: only a dusting where a bar crosses it.
-    chalk *= 0.3;
-  } else {
-    // Turf: the two greens, one tuft at a time, each lit on its sunny side, dark where it
-    // meets the next, its blades showing.
-    const drift = noise(x / 34 + 3, y / 34 + 8, 64);
-    let turf = mix(shade(p.b, 0.8), shade(p.a, 0.86), 0.35 + drift * 0.3 + pick * 0.16);
-    turf = shade(turf, 0.84);
-    if (thin) turf = mix(turf, [141, 148, 84], 0.3 + pick2 * 0.3);
-    turf = shade(turf, 1 + Math.max(-0.04, Math.min(0.05, sun * 0.1)));
-    turf = mix(turf, lift(turf, 0.16), smoothstep(0.6, 0.68, blade) * 0.6);
-    turf = mix(turf, shade(turf, 0.78), smoothstep(0.38, 0.3, blade) * 0.6);
-    turf = mix(turf, shade(turf, 0.84), smoothstep(0.45, 0.05, seam) * 0.4);
-    c = turf;
-    h = 0.5 + smoothstep(0.1, 1.2, seam) * 0.045 + (blade - 0.5) * 0.05 - (thin ? 0.015 : 0);
-    // A tuft here and there has grown back over the line.
-    if (pick > 0.93) chalk *= 0.45;
-    else chalk *= 0.82 + 0.18 * smoothstep(0.3, 0.6, blade);
+      const on = smoothstep(0.3, -0.3, laneD);
+      c = mix(c, sand, on);
+      h = h + (hs - h) * on;
+    }
   }
-  c = mix(c, [240, 238, 224], chalk * 0.92);
-  h += chalk * 0.02;
 
-  // Longer, darker grass and the fence's shadow along the foot of the wall.
-  c = mix(c, shade(c, 0.9), smoothstep(-9, -2, inner) * 0.5);
-  c = mix(c, shade(c, 0.8), smoothstep(-3.2, 0, inner) * 0.55);
+  // The tilt: a low rail down the middle with a bar across each end, painted as the fence
+  // is, cream with a thin navy edge. One shape, so the bars join the rail cleanly.
+  const tiltAt = (px: number, py: number) =>
+    Math.min(roundRect(px, py, 2.75, 80, 0.7), roundRect(px, Math.abs(py) - 77.25, 30, 2.75, 0.7));
+  const tilt = tiltAt(dx, dy);
+  if (tilt < 3) {
+    // Its shadow, on the side away from the sun.
+    const cast = smoothstep(0.5, -0.5, tiltAt(dx + 0.95, dy - 0.95));
+    c = mix(c, shade(c, 0.74), cast * 0.6);
+    c = mix(c, NAVY, smoothstep(0.28, -0.28, tilt));
+    const top = smoothstep(-0.52, -1.0, tilt);
+    c = mix(c, CREAM, top);
+    h += smoothstep(0.3, -0.5, tilt) * 0.07;
+  }
+
+  // Where the riders meet: a shield on the rail inside a painted ring, in the fence's two
+  // colours. Navy with a cream cross, its point toward the player.
+  const rd = Math.hypot(dx, dy);
+  if (rd < 11.5) {
+    const ringD = Math.abs(rd - 10);
+    c = mix(c, NAVY, smoothstep(1.2, 0.75, ringD));
+    c = mix(c, CREAM, smoothstep(0.62, 0.3, ringD));
+    const t = dy + 1;
+    const bow = t > 0 ? 1 : 1 - (t / 7.4) * (t / 7.4);
+    const sf = Math.min(6.5 * bow - Math.abs(dx), 5.5 - t); // above 0 inside the shield
+    if (sf > -0.4) {
+      const cross = Math.max(smoothstep(1.0, 0.65, Math.abs(dx)), smoothstep(1.0, 0.65, Math.abs(t - 1.6)));
+      let paint: Rgb = mix(NAVY, CREAM, smoothstep(0.3, 0.6, sf));
+      paint = mix(paint, mix(NAVY, CREAM, cross), smoothstep(0.85, 1.15, sf));
+      const on = smoothstep(-0.28, 0.28, sf);
+      c = mix(c, paint, on);
+      h = h + (0.5 - h) * on;
+    }
+  }
+
+  // The fence's shadow along the foot of the wall.
+  c = mix(c, shade(c, 0.9), smoothstep(-8, -2, inner) * 0.45);
+  c = mix(c, shade(c, 0.8), smoothstep(-3, 0, inner) * 0.55);
   SIDE.h = h;
   return c;
 }
@@ -2409,7 +2416,6 @@ function joustTurf(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
 const PEAK_COINS: readonly (readonly [number, number, number, number])[] = [
   [14.6, 187.5, 1.5, 0.4], [18.4, 190.2, 1.3, 2.1], [13.6, 182.4, 1.25, 1.2], [22.6, 188.6, 1.35, 3.0],
   [15.8, 177.2, 1.2, 0.9], [27.4, 190.6, 1.2, 1.7], [13.4, 168.6, 1.2, 2.6],
-  [13.6, 108.8, 1.25, 0.3], [98.4, 133.5, 1.2, 2.4],
 ];
 
 /** The gold of those coins. Not one of the theme's three colours: the third is the pale stone of the wall. */
@@ -2424,8 +2430,10 @@ const PEAK_SCRATCHES: readonly (readonly [number, number, number, number])[] = [
 /**
  * Dragon's Peak's floor (Shield & Scale, built 13 Dec 2026): a ledge of
  * dark slate high on a mountain. Big plates of it, split along their
- * natural faces so each is in two or three thin layers with a clean
- * step between, fine cracks where plate meets plate and not a joint
+ * natural faces, each one clean face tipped its own way and about half
+ * of them cleft once more along a straight line (the first floor had
+ * layers in patches inside every plate, and read as blotches; reviewed
+ * 13 Dec 2026), fine cracks where plate meets plate and not a joint
  * that anybody laid, mica glinting in it. The dragon's claws have gone
  * across it twice, three grooves side by side, and gold has rolled off
  * its hoard into the far left corner, with one or two further along the
@@ -2436,8 +2444,7 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   if (!tray) {
     // Bare rock, weathered to grit: one even tone with a fine grain, and
     // only the faintest lie of the land in it. What tells it is rock is
-    // what lies on it: stones of three sizes, each with its lit side and
-    // its shadow, a split here and there, and tufts of mountain grass.
+    // what lies on it: a split here and there, and tufts of mountain grass.
     const lay = noise(x / 32, y / 32, 4);
     const grit = noise(x * 1.1, y * 1.1, 128);
     const grain = noise(x / 3, y / 3, 64);
@@ -2494,39 +2501,9 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
       c = mix(c, shade(p.b, 0.58), split * 0.85);
       h -= split * 0.14;
     }
-    // Stones. Three sizes of square, wrapped with the tile; in each, one stone or none.
-    for (let size = 0; size < 3; size++) {
-      const cell = size === 0 ? 32 : size === 1 ? 16 : 8;
-      const wrap = SIZE / cell;
-      const gx = Math.floor(x / cell);
-      const gy = Math.floor(y / cell);
-      const wx = ((gx % wrap) + wrap) % wrap;
-      const wy = ((gy % wrap) + wrap) % wrap;
-      const pick = hash(wx * 3 + 1 + size * 17, wy * 5 + 2 + size * 29);
-      if (pick < (size === 0 ? 0.3 : size === 1 ? 0.42 : 0.5)) continue;
-      const sx = (gx + 0.28 + hash(wx + 11 + size, wy + 4) * 0.44) * cell;
-      const sy = (gy + 0.28 + hash(wx + 2, wy + 17 + size) * 0.44) * cell;
-      const r = (size === 0 ? 3.4 : size === 1 ? 1.7 : 0.8) * (0.7 + hash(wx + 7 + size, wy + 9) * 0.55);
-      if (Math.abs(x - sx) > r * 1.9 || Math.abs(y - sy) > r * 1.9) continue;
-      const turn = hash(wx + 5, wy + 3 + size) * 3.1;
-      const lx = (x - sx) * Math.cos(turn) + (y - sy) * Math.sin(turn);
-      const ly = -(x - sx) * Math.sin(turn) + (y - sy) * Math.cos(turn);
-      // Not an oval: four flat sides, their corners knocked off.
-      const d = Math.pow(Math.pow(Math.abs(lx / r), 2.6) + Math.pow(Math.abs(ly / (r * 0.72)), 2.6), 1 / 2.6);
-      const body = smoothstep(1, 0.86, d);
-      // Its shadow first, thrown away from the sun.
-      const sd = Math.hypot((x - sx + LX * r * 0.42) / r, (y - sy + LY * r * 0.42) / (r * 0.8));
-      c = mix(c, mix(shade(p.b, 0.62), [86, 76, 116], 0.25), smoothstep(1.2, 0.85, sd) * 0.75 * (1 - body));
-      if (body <= 0) continue;
-      // Two faces: the one toward the sun warm and pale, the one away from it in purple shade, a ridge between.
-      const face = ((x - sx) * LX + (y - sy) * LY) / r;
-      const base: Rgb = pick > 0.9 ? mix(p.accent, p.a, 0.5) : mix(lift(p.a, 0.06), p.b, hash(wx + 1 + size, wy + 8));
-      const lit: Rgb = lift(mix(base, p.accent, 0.3), 0.12);
-      const dim: Rgb = mix(shade(base, 0.74), [98, 88, 128], 0.2);
-      const stone = mix(dim, lit, smoothstep(-0.16, 0.12, face + (noise(x / 1.5, y / 1.5, 256) - 0.5) * 0.2));
-      c = mix(c, stone, body);
-      h = h * (1 - body) + (0.62 + face * 0.06) * body;
-    }
+    // No stones painted here. This picture is about a texel to the unit, and
+    // a painted stone came out as a dark smudge; the loose rock on the ledge
+    // is real, and set out by HoardWall (dragonpeakBoard.tsx).
     // Mountain grass: a tuft where a slow noise allows one, short blades fanned from a root.
     const tcell = 16;
     const tx = Math.floor(x / tcell);
@@ -2538,14 +2515,14 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
       const ry = (ty + 0.3 + hash(twx + 4, twy + 19) * 0.4) * tcell;
       const ddx = x - rx;
       const ddy = y - ry;
-      if (ddx * ddx + ddy * ddy < 9) {
+      if (ddx * ddx + ddy * ddy < 20) {
         for (let k = 0; k < 7; k++) {
           const a = (k / 7) * 6.2832 + hash(twx + k, twy) * 0.6;
-          const len = 1.6 + hash(twx + k * 3, twy + 2) * 1.2;
+          const len = 2.4 + hash(twx + k * 3, twy + 2) * 1.6;
           const along = ddx * Math.cos(a) + ddy * Math.sin(a);
           if (along < 0 || along > len) continue;
           const across = -ddx * Math.sin(a) + ddy * Math.cos(a);
-          const half = 0.3 * (1 - along / len) + 0.05;
+          const half = 0.55 * (1 - along / len) + 0.12;
           const blade = smoothstep(half, half * 0.3, Math.abs(across));
           if (blade <= 0) continue;
           c = mix(c, mix([104, 122, 78], [168, 174, 112], along / len), blade * 0.9);
@@ -2553,12 +2530,12 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
         }
         // An edelweiss beside every other tuft: a white star, a yellow middle.
         if (hash(twx + 31, twy + 7) > 0.5) {
-          const ex = ddx - 2.1;
-          const ey = ddy + 1.3;
+          const ex = ddx - 2.6;
+          const ey = ddy + 1.8;
           const er = Math.hypot(ex, ey);
-          const star = 0.62 + 0.3 * Math.cos(Math.atan2(ey, ex) * 6);
-          c = mix(c, [246, 243, 230], smoothstep(star, star - 0.25, er));
-          c = mix(c, [232, 196, 74], smoothstep(0.3, 0.12, er));
+          const star = 1.15 + 0.45 * Math.cos(Math.atan2(ey, ex) * 6);
+          c = mix(c, [246, 243, 230], smoothstep(star, star - 0.5, er));
+          c = mix(c, [232, 196, 74], smoothstep(0.6, 0.25, er));
         }
       }
     }
@@ -2586,19 +2563,31 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   if (id > 0.8) c = mix(c, [70, 84, 112], 0.4);
   else if (id < 0.16) c = mix(c, [104, 92, 108], 0.35);
 
-  // Each plate has split in layers: two or three levels, a clean step between.
-  const lam = (noise(x / 14 + id * 37, y / 14 + id * 19, 256) * 0.75 + noise(x / 6 + id * 11, y / 6 + id * 5, 256) * 0.25) * 2.7;
-  const level = Math.floor(lam);
-  const into = lam - level;
-  c = shade(c, 0.95 + level * 0.05);
-  let h = 0.44 + level * 0.05;
-  // Just above a step the layer's broken edge shows pale; just below it lies in the step's shade.
-  c = mix(c, lift(mix(c, p.accent, 0.3), 0.08), smoothstep(0.1, 0.0, into) * 0.45);
-  c = mix(c, shade(c, 0.8), smoothstep(0.88, 1.0, into) * 0.45);
+  // Each plate is one clean cleft face, tipped a hair its own way: the
+  // side toward the sun a touch lighter, evenly, from one edge to the
+  // other. No patches inside a plate: a floor of blotches is not slate.
+  const rx = x - cx;
+  const ry = y - cy;
+  const tip = Math.max(-0.6, Math.min(0.6, (rx * LX + ry * LY) / 27));
+  c = shade(c, 1 + tip * 0.11);
+  let h = 0.5 + tip * 0.07;
+  // About half the plates have split once more, along one straight line:
+  // the far side of it stands a layer proud, and the step shows as one
+  // thin line, bright if it faces the sun and dark if it does not.
+  if (hash(VORO.cq * 17 + 1, VORO.cr * 5 + 9) > 0.48) {
+    const fa = hash(VORO.cq * 11 + 3, VORO.cr * 13 + 7) * Math.PI;
+    const s = rx * Math.cos(fa) + ry * Math.sin(fa) - (hash(VORO.cq * 7 + 2, VORO.cr * 3 + 8) - 0.5) * 9;
+    const up = smoothstep(-1.1, 1.1, s);
+    c = shade(c, 0.97 + up * 0.065);
+    h += (up - 0.5) * 0.06;
+    const line = smoothstep(1.3, 0.25, Math.abs(s));
+    const toSun = -(Math.cos(fa) * LX + Math.sin(fa) * LY);
+    c = toSun > 0 ? mix(c, lift(mix(c, p.accent, 0.3), 0.07), line * 0.4 * Math.min(1, toSun * 2)) : mix(c, shade(c, 0.8), line * 0.4 * Math.min(1, -toSun * 2));
+  }
 
-  // The grain of the slate: fine, and all one way.
-  const grain = noise(x * 0.9 + id * 40, y * 0.22 + id * 11, 256);
-  c = shade(c, 0.95 + grain * 0.1);
+  // The grain of the slate: very fine, and only just there.
+  const grain = fbm(x * 0.5 + id * 40, y * 0.5 + id * 11, 256);
+  c = shade(c, 0.975 + grain * 0.05);
   h += (grain - 0.5) * 0.02;
 
   // The cracks between plates: the arris toward the sun bright, the one away from it dark.
@@ -2665,7 +2654,222 @@ function slateLedge(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/** Kite Hill: the wind blows up the board and a little to the right. In painter units, a unit vector. */
+const HILL_WIND_X = 0.26;
+const HILL_WIND_Y = 0.966;
+
+/** Stones that have come off Kite Hill's wall and lie in the grass at its foot: [x, y, half-length, half-width, turn]. */
+const HILL_STONES: readonly (readonly [number, number, number, number, number])[] = [
+  [15.2, 31.5, 2.5, 1.6, 0.5], [18.6, 28.2, 1.5, 1.1, 2.1], [97.4, 118.4, 2.3, 1.5, 1.3],
+  [95.6, 179.2, 2.6, 1.7, 2.7], [91.8, 182.6, 1.4, 1.0, 0.4], [14.6, 151.0, 2.0, 1.4, 1.9],
+];
+
+/**
+ * The kite mown into Kite Hill's grass: how far a point is OUTSIDE the
+ * mown part (negative inside it). A diamond with its cross a third of
+ * the way down, the two spars left standing as lines of long grass, and
+ * a tail curling away toward the player with three bows on it.
+ */
+function mownKite(x: number, y: number): number {
+  const ax = Math.abs(x - 56);
+  // The diamond: top (56, 178), sides (20 and 92, 142), bottom (56, 78).
+  const diamond = Math.max((ax * 36 + (y - 178) * 36) / 50.91, ((ax - 36) * 64 - (y - 142) * 36) / 73.43);
+  // The spars, standing: a strip of long grass down the middle and one across.
+  const spar = Math.min(ax, Math.abs(y - 142)) - 1.3;
+  let d = Math.max(diamond, -spar);
+  if (y < 82 && y > 12) {
+    // The tail: a line that swings from side to side as it comes down the board.
+    const tailX = (yy: number) => 56 + 9 * Math.sin((78 - yy) * 0.14);
+    const slope = 1.26 * Math.cos((78 - y) * 0.14);
+    // It stops short of the near wall.
+    const stop = y < 22 ? 22 - y : 0;
+    d = Math.min(d, Math.abs(x - tailX(y)) / Math.sqrt(1 + slope * slope) - 2.3 + stop);
+    // Three bows tied on it, one at each turn of the swing: two triangles point to point, and the knot between.
+    for (let k = 0; k < 3; k++) {
+      const by = 66.8 - k * 22.44;
+      const u = Math.abs(x - tailX(by));
+      const v = Math.abs(y - by);
+      d = Math.min(d, Math.max(v - u * 0.66, u - 10), Math.hypot(u, v) - 2.8);
+    }
+  }
+  return d;
+}
+
+/**
+ * Kite Hill's floor (Wind & Wings, built 13 Dec 2026): the top of a
+ * grassy hill. Long spring grass, combed one way by the wind so that
+ * every tuft shows its pale tips on the same side, thick with daisies
+ * in drifts and a dandelion here and there; and mown into it, short and
+ * light, a great kite: a diamond in four panels cut at two heights, its
+ * spars left standing as lines of long grass, and its tail curling down
+ * the board toward the player with three bows tied on it. Every edge is
+ * a hard one, the edge of the long grass where the mower stopped. A few
+ * stones have come off the wall and lie at its foot. Outside the tray:
+ * the meadow the hill is covered in, deeper and longer, in clumps, with
+ * daisies, buttercups and clover.
+ *
+ * The six face colours and the dice's own faces have to read on this:
+ * the grass is close greens, the daisies are small and white, and the
+ * mown kite is one soft step lighter than the grass round it.
+ */
+function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Every scale here divides the 128-unit tile, so the meadow wraps.
+    const lie = noise(x / 32 + 1, y / 32 + 2, 4);
+    const clump = noise(x / 8 + 3, y / 8 + 9, 16) * 0.65 + noise(x / 4 + 3, y / 4 + 9, 32) * 0.35;
+    const blade = noise(x + 5, y / 4 + 1, 32);
+    const speck = noise(x * 2, y * 2, 256);
+    let c = shade(mix(p.a, p.b, 0.15 + smoothstep(0.3, 0.7, lie) * 0.7), 0.94);
+    // Clumps of longer grass, hard-edged, pale on the side the wind lays them; the dark between.
+    const tall = smoothstep(0.55, 0.6, clump + (blade - 0.5) * 0.16);
+    const low = smoothstep(0.44, 0.39, clump + (blade - 0.5) * 0.16);
+    const lee = noise((x + HILL_WIND_X * 2.4) / 8 + 3, (y + HILL_WIND_Y * 2.4) / 8 + 9, 16) * 0.65 + noise((x + HILL_WIND_X * 2.4) / 4 + 3, (y + HILL_WIND_Y * 2.4) / 4 + 9, 32) * 0.35 - clump;
+    c = mix(c, mix(c, [120, 176, 84], 0.5), tall * (0.5 + Math.max(-0.3, Math.min(0.4, -lee * 5))));
+    c = mix(c, shade(c, 0.84), low * 0.7);
+    c = shade(c, 0.965 + blade * 0.05 + speck * 0.02);
+    c = mix(c, shade(c, 0.88), smoothstep(0.36, 0.28, blade) * 0.4);
+    c = mix(c, lift(c, 0.1), smoothstep(0.66, 0.74, blade) * tall * 0.6);
+    // Clover: dark round leaves in patches, where the grass is low.
+    const clover = smoothstep(0.62, 0.66, noise(x / 8 + 7, y / 8 + 4, 16)) * smoothstep(0.5, 0.64, noise(x / 1.6, y / 1.6, 80));
+    c = mix(c, [66, 122, 62], clover * (1 - tall) * 0.7);
+    let h = 0.5 + tall * 0.07 - low * 0.05 + (blade - 0.5) * 0.06;
+    // Flowers a long way off, in drifts: no more than a pale fleck each at this scale (the
+    // daisies and dandelions anybody can count are solid ones, kitehillBoard.tsx).
+    const gx = Math.floor(x / 8);
+    const gy = Math.floor(y / 8);
+    const kx = ((gx % 16) + 16) % 16;
+    const ky = ((gy % 16) + 16) % 16;
+    const pick = hash(kx * 3 + 11, ky * 7 + 5);
+    const drift = noise(x / 16 + 6, y / 16 + 3, 8);
+    if (pick < 0.05 + smoothstep(0.45, 0.75, drift) * 0.55) {
+      const fx = (gx + 0.3 + hash(kx + 31, ky + 17) * 0.4) * 8;
+      const fy = (gy + 0.3 + hash(kx + 53, ky + 29) * 0.4) * 8;
+      const r = Math.hypot(x - fx, y - fy);
+      const fleck = smoothstep(2.1, 0.7, r);
+      c = mix(c, hash(kx + 71, ky + 43) < 0.75 ? [232, 238, 218] : [226, 208, 110], fleck * 0.75);
+      h += fleck * 0.04;
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  // Negative inside the playable board, 0 at the foot of the wall.
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 2);
+
+  // The grass grows in tufts, and everything here is cut along them.
+  voronoi(x, y, 3.4, 0.16, 0.68, 97, 13, 41, 7, 59);
+  const cx = VORO.cx;
+  const cy = VORO.cy;
+  const seam = VORO.d2 - VORO.d1; // 0 on the line between two tufts
+  const pick = hash(VORO.cq * 3 + 2, VORO.cr * 5 + 1);
+  const pick2 = hash(VORO.cq * 7 + 3, VORO.cr * 3 + 8);
+  // Where this texel is along the wind and across it; the blades all lie that way, give or take.
+  const lean = (pick2 - 0.5) * 0.5;
+  const wx = HILL_WIND_X * Math.cos(lean) - HILL_WIND_Y * Math.sin(lean);
+  const wy = HILL_WIND_X * Math.sin(lean) + HILL_WIND_Y * Math.cos(lean);
+  const along = x * wx + y * wy;
+  const across = x * wy - y * wx;
+  const blade = noise(across * 1.15 + pick * 40 + 80, along / 3.2 + pick2 * 40 + 80, 256);
+  // The far side of each tuft, where the wind lays the blades over and their pale backs show.
+  const lee = ((x - cx) * wx + (y - cy) * wy) / 3.4;
+  const sun = ((x - cx) * LIGHT_X + (y - cy) * LIGHT_Y) / 3.4;
+
+  // The mown kite: its edge is the edge of the blades that hang over it.
+  const fray = (noise(across * 1.3 + 9, along / 2.6 + 4, 256) - 0.5) * 1.5;
+  const kite = mownKite(x, y) + fray;
+  const mown = kite < 0 && inner < -4.5;
+
+  let c: Rgb;
+  let h: number;
+  if (mown) {
+    // Short grass, cut at two heights by the panel: fine, even, a little speckled, the mower's
+    // clippings lying pale in it.
+    const high = (x < TRAY_W / 2) !== (y < 142) && y > 80;
+    const fine = noise(x * 1.7 + 3, y * 1.7 + 8, 256);
+    let turf = high ? shade(p.b, 0.9) : lift(p.a, 0.06);
+    turf = mix(turf, high ? [112, 170, 78] : [150, 204, 104], 0.3);
+    turf = shade(turf, 0.965 + fine * 0.07 + Math.max(-0.02, Math.min(0.025, sun * 0.05)));
+    turf = mix(turf, shade(turf, 0.9), smoothstep(0.42, 0.1, seam) * 0.3);
+    turf = mix(turf, lift(turf, 0.2), smoothstep(0.78, 0.84, blade) * 0.5);
+    // The long grass leans over the cut edge, and its shadow lies on the short.
+    turf = mix(turf, shade(turf, 0.8), smoothstep(-1.5, -0.1, kite) * 0.55);
+    c = turf;
+    h = 0.44 + (fine - 0.5) * 0.02;
+  } else {
+    // Long grass, a tuft at a time: the two greens and a deeper one, pale along the lee
+    // side, dark where it meets the next, its blades showing.
+    const drift = noise(x / 30 + 4, y / 30 + 9, 64);
+    let turf = mix(shade(p.b, 0.66), shade(p.a, 0.72), 0.2 + drift * 0.35 + pick * 0.22);
+    turf = mix(turf, [48, 116, 50], 0.42);
+    // Clover in the grass here and there: a deeper, bluer tuft.
+    if (pick > 0.9) turf = mix(turf, [64, 120, 66], 0.6);
+    turf = shade(turf, 1 + Math.max(-0.05, Math.min(0.05, sun * 0.1)));
+    turf = mix(turf, mix(turf, p.a, 0.42), smoothstep(0.05, 0.5, lee) * 0.6);
+    turf = mix(turf, lift(turf, 0.14), smoothstep(0.6, 0.68, blade) * 0.6);
+    turf = mix(turf, shade(turf, 0.76), smoothstep(0.38, 0.3, blade) * 0.6);
+    turf = mix(turf, shade(turf, 0.8), smoothstep(0.5, 0.05, seam) * 0.45);
+    c = turf;
+    h = 0.52 + smoothstep(0.1, 1.2, seam) * 0.05 + (blade - 0.5) * 0.06 + Math.max(0, lee) * 0.03;
+
+    // Daisies, one to a cell of six units, thick in drifts and thin between; never in the cut.
+    const gx = Math.floor(x / 6);
+    const gy = Math.floor(y / 6);
+    const fpick = hash(gx * 3 + 19, gy * 7 + 23);
+    const fdrift = noise(x / 19 + 2, y / 19 + 7, 64);
+    if (fpick < 0.1 + smoothstep(0.42, 0.72, fdrift) * 0.72) {
+      const fx = (gx + 0.3 + hash(gx + 37, gy + 13) * 0.4) * 6;
+      const fy = (gy + 0.3 + hash(gx + 59, gy + 31) * 0.4) * 6;
+      const size = 1.35 + hash(gx + 5, gy + 97) * 0.5;
+      const r = Math.hypot(x - fx, y - fy);
+      // The whole flower stands clear of the mown edge and of the wall.
+      if (r < size + 0.6 && mownKite(fx, fy) > size + 1.6 && Math.abs(fx - 56) < 42 && fy > 14 && fy < 190) {
+        const turn = Math.atan2(y - fy, x - fx);
+        if (hash(gx + 83, gy + 47) < 0.84) {
+          const petal = size * (0.74 + 0.26 * Math.cos(turn * 8 + fpick * 20));
+          c = mix(c, shade(c, 0.74), smoothstep(size + 0.5, size - 0.3, Math.hypot(x - fx - 0.45, y - fy + 0.45)) * 0.55);
+          c = mix(c, [246, 244, 234], smoothstep(petal + 0.16, petal - 0.16, r));
+          c = mix(c, [232, 196, 76], smoothstep(size * 0.36, size * 0.24, r));
+          h += smoothstep(petal + 0.2, petal - 0.2, r) * 0.1;
+        } else {
+          // A dandelion clock.
+          c = mix(c, [238, 240, 232], smoothstep(size + 0.2, size - 0.5, r) * (0.62 + 0.3 * Math.cos(turn * 11)));
+          c = mix(c, [150, 150, 128], smoothstep(size * 0.3, size * 0.16, r) * 0.8);
+          h += smoothstep(size, 0, r) * 0.07;
+        }
+      }
+    }
+  }
+
+  // Stones off the wall, lying in the grass at its foot: pale on top, lit on the sunny side.
+  for (let i = 0; i < HILL_STONES.length; i++) {
+    const s = HILL_STONES[i];
+    const ox = x - s[0];
+    const oy = y - s[1];
+    if (Math.abs(ox) > 4 || Math.abs(oy) > 4) continue;
+    const u = ox * Math.cos(s[4]) + oy * Math.sin(s[4]);
+    const v = -ox * Math.sin(s[4]) + oy * Math.cos(s[4]);
+    const e = Math.pow(Math.pow(Math.abs(u) / s[2], 2.6) + Math.pow(Math.abs(v) / s[3], 2.6), 1 / 2.6);
+    c = mix(c, shade(c, 0.66), smoothstep(1.5, 0.9, Math.pow(Math.pow(Math.abs(u + 0.5) / s[2], 2.6) + Math.pow(Math.abs(v - 0.5) / s[3], 2.6), 1 / 2.6)) * 0.6);
+    const lit = (ox * LIGHT_X + oy * LIGHT_Y) / s[2];
+    const stone = shade(mix(p.accent, [150, 146, 134], 0.35 + 0.3 * hash(i, 7)), 0.94 + lit * 0.12 + noise(x * 1.4, y * 1.4, 256) * 0.08);
+    const on = smoothstep(1.04, 0.92, e);
+    c = mix(c, stone, on);
+    c = mix(c, [150, 166, 96], on * smoothstep(0.55, 0.7, noise(x / 1.3 + i * 9, y / 1.3, 256)) * 0.5);
+    h = h * (1 - on) + (0.62 + (1 - e) * 0.06) * on;
+  }
+
+  // Longer, darker grass and the wall's shadow along its foot.
+  c = mix(c, shade(c, 0.9), smoothstep(-9, -2, inner) * 0.5);
+  c = mix(c, shade(c, 0.78), smoothstep(-3.2, 0, inner) * 0.55);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Wind & Wings (13 Dec 2026): Kite Hill.
+  dryStone: hillGrass,
   // Shield & Scale (13 Dec 2026): Dragon's Peak.
   hoardRock: slateLedge,
   // Shield & Scale (11 Dec 2026): the Jousting Field.
@@ -3809,6 +4013,7 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  dryStone: { bump: true, glow: false },
   // Shield & Scale (13 Dec 2026): Dragon's Peak's slate is cleft in plates with cracks between; nothing glows.
   hoardRock: { bump: true, glow: false },
   // Shield & Scale (11 Dec 2026): the Jousting Field's divots and chalk are relief; nothing glows.

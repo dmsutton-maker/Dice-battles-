@@ -53,6 +53,7 @@ export type JailKind =
   | 'lanternCage'   // lotus pond: a barrel-vaulted cage of red lacquer ribs on a pier, glowing paper between them, lanterns and tassels swinging
   | 'woodenStocks'  // jousting field: a wooden stocks frame across the back, bunting strung between its posts, a bucket of sponges
   | 'quartzCage'    // dragon's peak: a cage of pale quartz, six-sided columns for bars grown out of a rocky sill, coins and a crown left on it
+  | 'picnicBasket'  // kite hill: a wicker picnic hamper, its lid propped open behind as the bars, leather straps, a checked cloth over the front
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -95,4 +96,5 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   lotuspond: 'lanternCage',
   joust: 'woodenStocks',
   dragonpeak: 'quartzCage',
+  kitehill: 'picnicBasket',
 };

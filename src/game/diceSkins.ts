@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -617,6 +617,27 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'knight',
     pass: true,
     effect: 'knight',
+  },
+  /*
+    THE KITE DICE (built 13 Dec 2026): the Gold die at level 12 of the
+    season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    Every side is a diamond kite: two crossed sticks, and four panels of
+    teal, coral, sky and kite paper that each carry on over an edge, with
+    a ribbon tail tied with bows going once round the whole die
+    (paintKite.ts). Three ribbons stream out behind it as it rolls, and
+    where it lands a gust ruffles the floor and the ribbons settle with
+    a flick (diceKite.ts).
+
+    Kite-paper white, 71 ΔLab from the nearest face (Green). The panels
+    are pastel and greyed: coral is 38 from Red, the closest any comes.
+  */
+  {
+    id: 'kite',
+    name: 'Kite',
+    body: '#f2eee4',
+    pattern: 'kite',
+    pass: true,
+    effect: 'kite',
   },
   /*
     WON, NEVER BOUGHT.

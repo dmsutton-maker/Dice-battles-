@@ -1374,8 +1374,10 @@ suite('arenas · the floor is not cut in half', () => {
       bambooFence: [1670977126, 1413043954],
       // Lotus Pond (Bamboo & Blossom): NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
       lacquerRail: [2444428102, 912239687],
-      // Jousting Field, pinned 13 Dec 2026 after it was looked at in the arena preview: turf, a chalk tilting line, two earth tracks with horseshoe prints.
-      listsFence: [2096518399, 574562426],
+      // Jousting Field, re-pinned 13 Dec 2026 after its third floor was looked at in the arena preview: a short lawn mown in
+      // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
+      // with horseshoe prints, a shield in a ring at the middle.
+      listsFence: [1108701630, 4037314978],
       // Dragon's Peak (Shield & Scale), pinned 13 Dec 2026 after it was looked at in the arena preview: plates of dark cleft slate in two or three layers, fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with scree, grass and edelweiss outside.
       hoardRock: [3432108093, 451962333],
     };

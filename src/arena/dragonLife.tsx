@@ -16,8 +16,9 @@ import { BIRDS, BREATH, eyeOpen, HEAD, HOARD, jit, SMOKE, SPINE, TAIL, TAIL_SWIS
   broad soft snout, rosy cheeks, eyes shut in a smile, two stubby horns,
   wings far too small for it, apricot knobs down its back and a soft
   spade on the end of its tail. No teeth, no fire. It lies with its chin
-  on a heap of its gold in the left strip, its back behind the jail and
-  its tail down the right strip (dragonPlace.ts has where).
+  on top of the left wall, its gold on the ground in front of its nose,
+  its back behind the jail and its tail down the right strip
+  (dragonPlace.ts has where, and why the head is on the wall).
 
   What moves, all of it slowly and all of it on the scene's one clock:
   the flanks swell and sink as it breathes, the head lifts a little with
@@ -70,17 +71,75 @@ function along(pts: readonly (readonly number[])[], n: number): number[][] {
 }
 
 const RING = 14;
+/** The angle of point `j` of a ring: it starts at the belly and goes round over the back. */
+const ringAngle = (j: number) => (j / RING) * Math.PI * 2 - Math.PI / 2;
+/** Scales round a ring, and the length of one along the body. */
+const SCALE_ROUND = 12;
+const SCALE_LONG = 0.24;
+
+/**
+ * The dragon's scales: one tile of two rows of round-ended scales, the
+ * second row half a scale along, each scale paler at its middle and dark
+ * along the edge that overlaps the next. Near white, because the green is
+ * on the vertices and this only shades it. Without it the body was one
+ * flat green from end to end, and the plain green slab behind the jail.
+ */
+function scaleTexture(): THREE.Texture {
+  return cachedTexture('dragonpeak:scales', () => {
+    const N = 64;
+    const data = new Uint8Array(N * N * 4);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        // Two rows to the tile; in each row the scale is a round end pointing down the body (+v).
+        const v = (y + 0.5) / N * 2;
+        const row = Math.floor(v);
+        const u = ((x + 0.5) / N + row * 0.5) % 1;
+        const fx = (u - 0.5) * 2;
+        const fy = v - row;
+        // How far inside this scale's round end the point is; outside it, the scale above shows.
+        const d = Math.hypot(fx, (fy - 0.25) / 0.75);
+        const inside = d < 1 || fy < 0.25;
+        let k = 1;
+        if (inside) {
+          k = 1.06 - 0.2 * Math.min(1, Math.max(0, d - 0.35) / 0.65);
+          if (d > 0.84 && fy >= 0.25) k = 0.66;
+        } else {
+          k = 0.8;
+        }
+        const i = (y * N + x) * 4;
+        data[i] = Math.round(Math.min(255, 235 * k));
+        data[i + 1] = Math.round(Math.min(255, 240 * k));
+        data[i + 2] = Math.round(Math.min(255, 225 * k));
+        data[i + 3] = 255;
+      }
+    }
+    const t = new THREE.DataTexture(data, N, N);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  });
+}
 
 /**
  * A body lying on the ground: rings of `RING` points round a line of
- * [x, z, half-height, half-width], each ring across the line's own
- * direction, its lowest point on the ground. Green on top with a darker
- * band down the middle of the back, freckled, cream underneath.
+ * [x, z, half-height, half-width, lift], each ring across the line's own
+ * direction, its lowest point `lift` off the ground (nothing, if left
+ * out). Green on top with a darker band down the middle of the back,
+ * freckled, cream underneath. The rings start and end at the belly, so
+ * the seam in the scales (SCALES) is where nobody looks; the scales are
+ * laid `SCALE_ROUND` to a ring and one every `SCALE_LONG` along.
  */
 function lyingBody(line: number[][], freckle: number): THREE.BufferGeometry {
   const n = line.length;
-  const pos = new Float32Array(n * RING * 3);
-  const col = new Float32Array(n * RING * 3);
+  const pos = new Float32Array(n * (RING + 1) * 3);
+  const col = new Float32Array(n * (RING + 1) * 3);
+  const uv = new Float32Array(n * (RING + 1) * 2);
+  let run = 0;
   const green = new THREE.Color(GREEN);
   const dark = new THREE.Color(GREEN_DARK);
   const light = new THREE.Color(GREEN_LIGHT);
@@ -88,25 +147,29 @@ function lyingBody(line: number[][], freckle: number): THREE.BufferGeometry {
   const c = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const [x, z, hh, w] = line[i];
+    const lift = line[i][4] ?? 0;
     const a = line[Math.max(0, i - 1)];
     const b = line[Math.min(n - 1, i + 1)];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    if (i > 0) run += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
     // Across the line, to its left as it runs.
     const nx = (b[1] - a[1]) / len;
     const nz = -(b[0] - a[0]) / len;
-    for (let j = 0; j < RING; j++) {
-      const t = (j / RING) * Math.PI * 2;
+    for (let j = 0; j <= RING; j++) {
+      const t = ringAngle(j);
       const across = Math.cos(t) * w;
       const up = Math.sin(t);
-      const k = (i * RING + j) * 3;
+      const k = (i * (RING + 1) + j) * 3;
       pos[k] = x + nx * across;
-      pos[k + 1] = hh + up * hh;
+      pos[k + 1] = lift + hh + up * hh;
       pos[k + 2] = z + nz * across;
+      uv[(i * (RING + 1) + j) * 2] = (j / RING) * SCALE_ROUND;
+      uv[(i * (RING + 1) + j) * 2 + 1] = run / SCALE_LONG;
       // The back: a darker band along the top, lighter on the shoulders of
       // the curve, freckles of the dark green scattered either side.
       c.copy(green);
-      if (up > 0.86) c.lerp(dark, 0.55);
-      else if (up > 0.3 && jit(i * 7.3 + j * 3.1 + freckle, 1) > 0.8) c.lerp(dark, 0.7);
+      if (up > 0.86) c.lerp(dark, 0.6);
+      else if (up > 0.3 && jit(i * 7.3 + (j % RING) * 3.1 + freckle, 1) > 0.8) c.lerp(dark, 0.7);
       else if (up > 0.1) c.lerp(light, (1 - up) * 0.3);
       if (up < -0.15) c.copy(belly);
       col[k] = c.r;
@@ -117,25 +180,32 @@ function lyingBody(line: number[][], freckle: number): THREE.BufferGeometry {
   const index: number[] = [];
   for (let i = 0; i < n - 1; i++) {
     for (let j = 0; j < RING; j++) {
-      const a0 = i * RING + j;
-      const a1 = i * RING + ((j + 1) % RING);
-      const b0 = a0 + RING;
-      const b1 = a1 + RING;
+      const a0 = i * (RING + 1) + j;
+      const a1 = a0 + 1;
+      const b0 = a0 + RING + 1;
+      const b1 = a1 + RING + 1;
       index.push(a0, a1, b0, a1, b1, b0);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(index);
   g.computeVertexNormals();
   return g;
 }
 
-/** A knob for the dragon's back: a soft four-sided point, wider than it is tall, so it shows from above. */
+/**
+ * A plate for the dragon's back: a low four-sided point, half as long
+ * again as it is wide and lying along the spine, so from above the row
+ * of them is a ridge of diamonds. (They were square with a ball on top,
+ * and from above were six orange pawns standing behind the six real
+ * ones in the jail.)
+ */
 function knob(parts: Part[], x: number, y: number, z: number, size: number, yaw: number): void {
-  parts.push({ g: new THREE.ConeGeometry(1, 1.25, 4), p: [x, y + size * 0.45, z], r: [0, yaw + Math.PI / 4, 0], s: [size, size, size], c: KNOB });
-  parts.push({ g: ball(1, 8, 5), p: [x, y + size * 0.98, z], s: size * 0.3, c: KNOB_LIGHT });
+  parts.push({ g: new THREE.ConeGeometry(1, 1.1, 4), p: [x, y + size * 0.4, z], r: [0, yaw, 0], s: [size * 0.82, size, size * 1.5], c: KNOB });
+  parts.push({ g: new THREE.ConeGeometry(1, 1.1, 4), p: [x, y + size * 0.62, z], r: [0, yaw, 0], s: [size * 0.36, size * 0.62, size * 0.7], c: KNOB_LIGHT });
 }
 
 /** A foot seen from above: a pad, three toes, a blunt cream claw on each. `yaw` is which way the toes point. */
@@ -197,37 +267,44 @@ function wing(parts: Part[], root: V3, yaw: number, size: number, flip: number):
 
 const BODY_RINGS = 46;
 
-/** Everything of the dragon that keeps still: the neck and back, shoulder and haunch, feet, wings and the knobs. */
+/** The neck and back and the foreleg: what wears scales. */
+function hideParts(): Part[] {
+  const arm = along([[-3.16, -6.6, 0.22, 0.22], [-3.04, -5.95, 0.17, 0.18], [-3.02, -5.4, 0.14, 0.16]], 9);
+  return [{ g: lyingBody(along(SPINE, BODY_RINGS), 0) }, { g: lyingBody(arm, 31) }];
+}
+
+/** The rest of the dragon that keeps still: the plates down its back, its feet and its wings. */
 function bodyParts(): Part[] {
   const parts: Part[] = [];
   const line = along(SPINE, BODY_RINGS);
-  parts.push({ g: lyingBody(line, 0) });
   // The knobs down the back: one every so far along it, bigger where the body is.
   let since = 0.2;
   for (let i = 1; i < line.length - 1; i++) {
     since += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-    const [x, z, hh, w] = line[i];
-    const size = 0.08 + w * 0.2;
-    if (since < size * 3.0) continue;
+    const [x, z, hh, w, lift] = line[i];
+    const size = 0.09 + w * 0.24;
+    if (since < size * 2.7) continue;
     since = 0;
     const yaw = Math.atan2(line[i + 1][0] - line[i - 1][0], line[i + 1][1] - line[i - 1][1]);
-    knob(parts, x, hh * 2 - 0.03, z, size, yaw);
+    knob(parts, x, lift + hh * 2 - 0.03, z, size, yaw);
   }
   // A foreleg stretched out beside its neck, the paw resting by the gold; a hind foot tucked in under the haunch.
-  const arm = along([[-3.2, -6.6, 0.22, 0.22], [-3.08, -5.95, 0.17, 0.18], [-3.06, -5.4, 0.14, 0.16]], 9);
-  parts.push({ g: lyingBody(arm, 31) });
-  foot(parts, -3.06, -5.26, 1.15, 0.05);
+  foot(parts, -3.02, -5.26, 1.15, 0.05);
   foot(parts, 3.1, -5.9, 1.2, -0.1);
   // The wings, one on each shoulder of the curve, far too small to fly with.
-  wing(parts, [-3.5, 1.22, -6.5], 2.05, 1.55, 1);
-  wing(parts, [3.5, 1.22, -6.5], -2.05, 1.55, -1);
+  wing(parts, [-3.42, 1.22, -6.5], 2.05, 1.55, 1);
+  wing(parts, [3.42, 1.22, -6.5], -2.05, 1.55, -1);
   return parts;
 }
 
 /** The shoulder (side -1) or the haunch (side 1): the round of the body that fills a far corner, and swells as it breathes. */
 function bulgeParts(side: number): Part[] {
   const parts: Part[] = [];
-  parts.push({ g: ball(1, 18, 12), p: [0, 0.6, 0], s: [0.72, 0.64, 0.86], c: GREEN });
+  // Scaled like the body it is part of: the same scales, about the same size.
+  const round = ball(1, 18, 12);
+  const uv = round.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 18, uv.getY(i) * 9);
+  parts.push({ g: round, p: [0, 0.6, 0], s: [0.72, 0.64, 0.86], c: GREEN });
   // The darker band of the back goes over it, and freckles.
   for (let i = 0; i < 7; i++) {
     const a = jit(side * 5 + i, 1) * 6.28;
@@ -356,6 +433,7 @@ const TAIL_KNOBS = 9;
 const O = new THREE.Object3D();
 
 function Dragon() {
+  const neck = useRef<THREE.Mesh | null>(null);
   const body = useRef<THREE.Mesh | null>(null);
   const shoulder = useRef<THREE.Mesh | null>(null);
   const haunch = useRef<THREE.Mesh | null>(null);
@@ -366,6 +444,7 @@ function Dragon() {
   const knobs = useRef<THREE.InstancedMesh | null>(null);
   const spade = useRef<THREE.Mesh | null>(null);
 
+  const neckGeo = useFused(() => fuse(hideParts()), []);
   const bodyGeo = useFused(() => fuse(bodyParts()), []);
   const shoulderGeo = useFused(() => fuse(bulgeParts(-1)), []);
   const haunchGeo = useFused(() => fuse(bulgeParts(1)), []);
@@ -416,6 +495,8 @@ function Dragon() {
       const breath = Math.sin((t / BREATH.seconds) * Math.PI * 2);
       const b = body.current;
       if (b) b.scale.set(1, 1 + breath * BREATH.swell * 0.9, 1);
+      const nk = neck.current;
+      if (nk) nk.scale.set(1, 1 + breath * BREATH.swell * 0.9, 1);
       const s = shoulder.current;
       if (s) s.scale.set(1 + breath * BREATH.swell, 1 + breath * BREATH.swell, 1 + breath * BREATH.swell * 0.6);
       const hn = haunch.current;
@@ -432,7 +513,8 @@ function Dragon() {
         if (!e) continue;
         const u = (t * 0.13 + i * 0.37) % 1;
         const flick = u < 0.08 ? Math.sin((u / 0.08) * Math.PI) : 0;
-        e.rotation.set(0, (i === 0 ? Math.PI : 0) + (i === 0 ? -1 : 1) * (0.95 - flick * 0.5), (i === 0 ? -1 : 1) * 0.25, 'YXZ');
+        // Laid well back along the head: the one on the board's side must not reach out over the tray, flick and all.
+        e.rotation.set(0, (i === 0 ? Math.PI : 0) + (i === 0 ? -1 : 1) * (1.3 - flick * 0.3), (i === 0 ? -1 : 1) * 0.25, 'YXZ');
       }
       // The tail: a slow swish that runs down it to the tip.
       const tg = tail.current;
@@ -444,9 +526,9 @@ function Dragon() {
           const w = rest.w[i];
           const cx = rest.x[i] + TAIL_SWISH.reach * w * Math.sqrt(w) * Math.sin(phase - w * 1.9);
           const r = rest.r[i];
-          for (let j = 0; j < RING; j++) {
-            const k = (i * RING + j) * 3;
-            const th = (j / RING) * Math.PI * 2;
+          for (let j = 0; j <= RING; j++) {
+            const k = (i * (RING + 1) + j) * 3;
+            const th = ringAngle(j);
             a[k] = cx + Math.cos(th) * r;
             a[k + 1] = r * 0.9 + Math.sin(th) * r * 0.9;
             a[k + 2] = rest.z[i];
@@ -462,7 +544,7 @@ function Dragon() {
           const r = rest.r[i];
           O.position.set(rest.x[i] + TAIL_SWISH.reach * w * Math.sqrt(w) * Math.sin(phase - w * 1.9), r * 1.8 - 0.02, rest.z[i]);
           O.rotation.set(0, 0, 0);
-          O.scale.setScalar(0.07 + r * 0.36);
+          O.scale.setScalar(0.08 + r * 0.4);
           O.updateMatrix();
           kn.setMatrixAt(n, O.matrix);
         }
@@ -484,19 +566,25 @@ function Dragon() {
   useLayoutEffect(() => tick(0), [tick]);
 
   const skin = <meshStandardMaterial vertexColors roughness={0.62} side={THREE.DoubleSide} />;
+  // The neck, back and tail, and the two rounds of the body, wear scales; the face and the plates do not.
+  const scales = scaleTexture();
+  const scaly = <meshStandardMaterial vertexColors map={scales} roughness={0.62} side={THREE.DoubleSide} />;
   return (
     <group>
+      <mesh ref={neck} geometry={neckGeo}>
+        {scaly}
+      </mesh>
       <mesh ref={body} geometry={bodyGeo}>
         {skin}
       </mesh>
-      <mesh ref={shoulder} geometry={shoulderGeo} position={[-3.4, 0, -6.95]} rotation={[0, 0.45, 0]}>
-        {skin}
+      <mesh ref={shoulder} geometry={shoulderGeo} position={[-3.34, 0, -6.95]} rotation={[0, 0.45, 0]}>
+        {scaly}
       </mesh>
-      <mesh ref={haunch} geometry={haunchGeo} position={[3.4, 0, -6.95]} rotation={[0, -0.45, 0]}>
-        {skin}
+      <mesh ref={haunch} geometry={haunchGeo} position={[3.34, 0, -6.95]} rotation={[0, -0.45, 0]}>
+        {scaly}
       </mesh>
       <mesh ref={tail} geometry={tailGeo} frustumCulled={false}>
-        {skin}
+        {scaly}
       </mesh>
       <instancedMesh ref={knobs} args={[knobGeo, undefined, TAIL_KNOBS]} frustumCulled={false}>
         {skin}
@@ -650,9 +738,9 @@ function SmokeRings() {
         const u = ((t / life + i / SMOKE.rings) % 1 + 1) % 1;
         const ease = 1 - (1 - u) * (1 - u);
         const size = SMOKE.from + (SMOKE.to - SMOKE.from) * ease;
-        // Out in front of the snout and up, never back over its face; it leans in a little as it rises,
-        // because a thing that rises beside this board is seen further out, and would leave the frame.
-        m.position.set(NOSE[0] + 0.2 * ease + 0.03 * Math.sin(t * 0.6 + i * 2), NOSE[1] + 0.02 + SMOKE.rise * ease, NOSE[2] + 0.3 + 1.05 * u);
+        // Out in front of the snout and up, never back over its face, and never out over the tray.
+        // Along the top of the wall, toward the player: each ring is clear of the one before it (SMOKE.drift).
+        m.position.set(NOSE[0] - 0.08 * ease + 0.03 * Math.sin(t * 0.6 + i * 2), NOSE[1] + 0.02 + SMOKE.rise * ease, NOSE[2] + 0.3 + SMOKE.drift * u);
         m.rotation.set(Math.PI / 2 + 0.12 * Math.sin(t * 0.5 + i), 0, 0.1 * Math.sin(t * 0.4 + i * 1.3));
         m.scale.set(size, size, size * 3);
         // Solid when it leaves, then thinning to nothing.

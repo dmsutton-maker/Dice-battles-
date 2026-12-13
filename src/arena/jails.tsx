@@ -2387,6 +2387,19 @@ const DESIGNS: Record<JailKind, Design> = {
       if (r) std(r).emissiveIntensity = 0.26 + 0.12 * Math.sin(t * 0.9 + 1.4);
     },
   },
+  /*
+    Kite Hill's jail (Wind & Wings, 13 Dec 2026): SKELETON.
+  */
+  picnicBasket: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      cane: { color: p.bars, rough: 0.85 },
+    }),
+    build(k) {
+      platform(k);
+      for (let i = 0; i < 12; i++) k.cyl('cane', 0.04, 0.04, 1.0, 8, [-2.2 + i * 0.4, 0.5, -0.8]);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

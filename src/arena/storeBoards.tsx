@@ -10,6 +10,7 @@ import { LogWall, StumpCorner } from './rainforestBoard';
 import { BambooFence, WatchtowerCorner } from './pandagroveBoard';
 import { ListsFence, TentCorner } from './joustBoard';
 import { HoardWall, SpireCorner } from './dragonpeakBoard';
+import { DryStoneWall, MillCorner } from './kitehillBoard';
 import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
@@ -2999,6 +3000,7 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'bambooFence': return <BambooFence />;
     case 'listsFence': return <ListsFence />;
     case 'hoardRock': return <HoardWall />;
+    case 'dryStone': return <DryStoneWall />;
     case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
@@ -3026,6 +3028,7 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'bambooFence': return <WatchtowerCorner theme={theme} />;
     case 'listsFence': return <TentCorner theme={theme} />;
     case 'hoardRock': return <SpireCorner theme={theme} />;
+    case 'dryStone': return <MillCorner theme={theme} />;
     case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }

@@ -1908,6 +1908,10 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     });
     kit.scatter(new THREE.SphereGeometry(0.024, 8, 6), kit.std('#ffffff', { rough: 0.2, emissive: '#303040', glow: 0.3 }), jewels, { crown: true });
   },
+  /* Kite Hill's bump (Wind & Wings, 13 Dec 2026): the molehill. SKELETON. */
+  molehill: (kit, look) => {
+    kit.mesh(domeGeometry(28, 10, 0, 0.97), kit.std(look.color, { rough: look.roughness }), [0, C, 0]);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2056,6 +2060,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   cocoaPond: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // Dragon's Peak's treasure hole: the gold, the rock of the shaft, the glint.
   treasureHole: { mode: 'coins', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.depths, c: l.edge }) },
+  // Kite Hill's rabbit hole: the earth of the burrow, the dark at the bottom of it, the white of the rabbit.
+  rabbitHole: { mode: 'burrow', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -3378,14 +3384,15 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     lumps(kit, 771, [stone, '#8d7f8a', '#6a5e6c', '#a3939c'], 5, [0.09, 0.16], 0.13);
     // Coins on the slate round it, further out than the rubble.
     const gold = ['#f0c445', '#ffd95e', '#e0ae38', '#ffe27a'];
-    const spilled = ringSpots(772, 18, [0.36, 0.56]).map(({ p, rand }) => ({
+    // Eight, not eighteen: with a coin every hand's width the hole wore a dotted yellow ring.
+    const spilled = ringSpots(772, 8, [0.36, 0.56]).map(({ p, rand }) => ({
       position: p.setY(0.01),
       spin: rand() * 6,
       scale: 0.9 + rand() * 0.3,
       color: gold[Math.floor(rand() * gold.length)],
     }));
     // And a few lying on the rubble itself, tipped.
-    const perched = ringSpots(773, 9, [0.12, 0.2]).map(({ p, rand }) => ({
+    const perched = ringSpots(773, 4, [0.12, 0.2]).map(({ p, rand }) => ({
       position: p.setY(0.15),
       up: new THREE.Vector3(rand() - 0.5, 1.2, rand() - 0.5).normalize(),
       spin: rand() * 6,
@@ -3418,6 +3425,10 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       12,
     );
     kit.mesh(cup, kit.std('#ffd95e', { rough: 0.35, metal: 0.25, emissive: '#6a4c08', glow: 0.22, side: THREE.DoubleSide }), [H + 0.34, 0.0, -H - 0.3], { scale: 1.15 });
+  },
+  /* Kite Hill's pit (Wind & Wings, 13 Dec 2026): the rabbit hole. SKELETON. */
+  rabbitHole: (kit, look) => {
+    lumps(kit, 911, [look.border?.color ?? '#7a5a3c', '#6b4a32'], 5, [0.09, 0.15], 0.1);
   },
 };
 

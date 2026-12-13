@@ -78,6 +78,7 @@ export type DieEffectId =
   | 'lotus'
   | 'knight'
   | 'dragon'
+  | 'kite'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

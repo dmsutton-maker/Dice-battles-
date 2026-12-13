@@ -35,6 +35,7 @@ import { BambooClump, Footbridge, PandaPavilion, RiverStones } from './pandagrov
 import { BaleStack, HillCastle, LanceRack, Pavilion, TourneyBanner, ViewingStand } from './joustBoard';
 import { LotusBloom, MoonGateShelter, PaperLantern, RockLantern, WillowTree } from './lotuspondBoard';
 import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
+import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -985,6 +986,12 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'hoardChest': return <HoardChest side={p.x < 0 ? -1 : 1} />;
       case 'peakCrystal': return <PeakCrystal seed={p.x * 13 + p.z * 7} />;
       case 'peakRock': return <PeakRock seed={p.x * 13 + p.z * 7} />;
+      // Kite Hill (Wind & Wings, 13 Dec 2026).
+      case 'windSock': return <WindSock seed={p.x * 13 + p.z * 7} />;
+      case 'oakTree': return <OakTree />;
+      case 'picnicRug': return <PicnicRug seed={p.x * 13 + p.z * 7} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
+      case 'dandelions': return <Dandelions seed={p.x * 13 + p.z * 7} />;
+      case 'hillWindmill': return <HillWindmill />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} />;
@@ -1349,6 +1356,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'hoardRock':
       // Dragon's Peak: a cave mouth in a lump of rock, a lantern hung in it.
       return <CaveMouth theme={theme} />;
+    case 'dryStone':
+      // Kite Hill: a young tree, its crown a few low lumps of leaf with blossom on them.
+      return <SaplingShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1594,6 +1604,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'listsFence':
     // Shield & Scale (13 Dec 2026): Dragon's Peak.
     case 'hoardRock':
+    // Wind & Wings (13 Dec 2026): Kite Hill.
+    case 'dryStone':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1650,6 +1662,7 @@ function ThemedCorners({
       case 'lacquerRail':
       case 'listsFence':
       case 'hoardRock':
+      case 'dryStone':
       default:
         return <StoreCorner theme={theme} />;
     }

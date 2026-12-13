@@ -6,7 +6,7 @@ import { Instanced, Placement } from './Instanced';
 import { cachedTexture } from './textureCache';
 import type { ArenaTheme } from './themeData';
 import { ARENA_THEMES } from './themeData';
-import { HOARD, jit } from './dragonPlace';
+import { HEAD, HEAD_HALF, HOARD, jit, SPINE, TAIL, TAIL_SWISH } from './dragonPlace';
 
 /*
   Dragon's Peak's own pieces, Season 4 of the pass, Shield & Scale
@@ -339,7 +339,8 @@ function faceGeometry(): THREE.BufferGeometry {
  * the two long walls and the near one, bigger boulders banked up, so the
  * wall is a rocky bank and not a box. Gold coins are wedged in the
  * cracks between the rocks, on edge and at every tilt, and lie on a rock
- * here and there, and a point of quartz has grown in a gap now and then.
+ * here and there (half as many as at first, when the wall was a row of
+ * yellow dots), and a point of quartz has grown in a gap now and then.
  * The inside faces are painted rock, a centimetre proud. A flat rock sits
  * on each near corner post. Rocks, boulders, stones, coins and quartz are
  * one instanced draw each, and the four faces one mesh.
@@ -383,7 +384,7 @@ export function HoardWall() {
             scale: 0.07 + jit(seed, 11) * 0.05,
             color: tone(seed, 12),
           });
-          if (jit(seed, 13) < 0.6) {
+          if (jit(seed, 13) < 0.3) {
             // A coin on edge in the crack, turned across the wall so its face shows from above when it leans.
             coins.push({
               position: at(gap, -0.08 + (jit(seed, 14) - 0.5) * 0.12, wallHeight + 0.075),
@@ -393,7 +394,7 @@ export function HoardWall() {
               color: GOLD[Math.floor(jit(seed, 18) * GOLD.length)],
             });
           }
-          if (jit(seed, 19) < 0.34) {
+          if (jit(seed, 19) < 0.1) {
             coins.push({
               position: at(gap + 0.03, 0.14, wallHeight + 0.11),
               rotation: [0.9 + jit(seed, 20) * 0.5, run.yaw + 1.3 + jit(seed, 21), 0],
@@ -411,7 +412,7 @@ export function HoardWall() {
           }
         }
         // A coin lying on top of a big flat rock, now and then.
-        if (len > 0.6 && jit(seed, 29) < 0.6) {
+        if (len > 0.6 && jit(seed, 29) < 0.3) {
           coins.push({
             position: at(mid + (jit(seed, 30) - 0.5) * 0.2, off + (jit(seed, 31) - 0.5) * 0.14, wallHeight + high * 1.0 - 0.01),
             rotation: [(jit(seed, 32) - 0.5) * 0.35, jit(seed, 33) * 6, (jit(seed, 34) - 0.5) * 0.35],
@@ -460,7 +461,7 @@ export function HoardWall() {
               color: tone(seed, 14),
             });
           }
-          if (jit(seed, 15) < 0.4) {
+          if (jit(seed, 15) < 0.2) {
             coins.push({
               position: at(b + size * 0.3, wallThickness / 2 + 0.2 + jit(seed, 16) * 0.06, 0.012),
               rotation: [0, jit(seed, 17) * 6, 0],
@@ -488,7 +489,53 @@ export function HoardWall() {
         });
       }
     }
-    return { chunks, boulders, stones, coins, quartz };
+    // Loose rock on the ledge all round the board: stones of every size where nothing
+    // else is, a few of them in twos and threes, and a shard of quartz among them now
+    // and then. Real stones with a lit side each: the ground was bare paving without
+    // them. They ride in the same two draws as the wall's own stones and quartz.
+    const free = (x: number, z: number, room: number): boolean => {
+      if (Math.abs(x) < OUT_X + 0.34 + room && Math.abs(z) < OUT_Z + 0.34 + room) return false; // the wall and its bank
+      if (Math.abs(x) < 2.9 + room && z < -OUT_Z && z > -7.0 - room) return false; // the jail
+      if (z > 5.75 - room && z < 7.05 + room && Math.abs(x) < 3.35 + room) return false; // the pads
+      if (Math.hypot(Math.abs(x) - 3.3, z - 5.35) < 0.5 + room) return false; // the cave mouths
+      if (Math.hypot(x + 3.3, z - 7.9) < 1.35 + room) return false; // the pool
+      if (Math.hypot(x - 3.3, z - 7.9) < 0.75 + room || Math.hypot(x, z - 8.0) < 0.75 + room) return false; // the crates
+      if (props.some((q) => Math.hypot(x - q.x, z - q.z) < 0.62 * (q.scale ?? 1) + room)) return false;
+      if (Math.hypot(x - HOARD.x, z - HOARD.z) < HOARD.r + 0.12 + room) return false;
+      if (SPINE.some(([sx, sz, , w]) => Math.hypot(x - sx, z - sz) < w + 0.3 + room)) return false;
+      if (TAIL.some(([tx, tz, r]) => Math.hypot(x - tx, z - tz) < r + TAIL_SWISH.reach + 0.35 + room)) return false;
+      return true;
+    };
+    for (let i = 0; i < 520; i++) {
+      const seed = 4000 + i * 3.37;
+      const x = (jit(seed, 1) - 0.5) * 9.2;
+      const z = -10.2 + jit(seed, 2) * 19.4;
+      const size = 0.06 + jit(seed, 3) * jit(seed, 4) * 0.19;
+      if (!free(x, z, size)) continue;
+      stones.push({ position: [x, size * 0.5, z], rotation: [jit(seed, 5) * 3, jit(seed, 6) * 6, jit(seed, 7) * 0.6], scale: [size * 1.2, size * 0.85, size], color: tone(seed, 8) });
+      // A smaller one leaning on it, more often than not.
+      if (jit(seed, 9) < 0.6) {
+        const a = jit(seed, 10) * 6.28;
+        const d = size * 1.25;
+        if (free(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.03)) {
+          stones.push({ position: [x + Math.cos(a) * d, size * 0.3, z + Math.sin(a) * d], rotation: [jit(seed, 11) * 3, jit(seed, 12) * 6, 0], scale: size * 0.55, color: tone(seed, 13) });
+        }
+      }
+      if (jit(seed, 14) < 0.16) {
+        const a = jit(seed, 15) * 6.28;
+        quartz.push({
+          position: [x + Math.cos(a) * size * 1.2, 0.09, z + Math.sin(a) * size * 1.2],
+          rotation: [(jit(seed, 16) - 0.5) * 0.9, jit(seed, 17) * 6, (jit(seed, 18) - 0.5) * 0.9],
+          scale: [0.04, 0.13 + jit(seed, 19) * 0.08, 0.04],
+        });
+      }
+    }
+    // The dragon's chin lies on the left wall: nothing on top of the wall under it.
+    const clear = (q: Placement) => {
+      const [x, y, z] = q.position as V3;
+      return !(x < -OUT_X + wallThickness + 0.1 && y > wallHeight - 0.05 && Math.abs(x - HEAD.x) < HEAD_HALF && z > HEAD.z - 0.34 * HEAD.scale && z < HEAD.z + 0.9 * HEAD.scale);
+    };
+    return { chunks: chunks.filter(clear), boulders, stones: stones.filter(clear), coins: coins.filter(clear), quartz: quartz.filter(clear) };
   }, []);
   const chunkGeo = useFused(() => rock(11, 0, 0.28), []);
   const boulderGeo = useFused(() => rock(23, 1, 0.26), []);

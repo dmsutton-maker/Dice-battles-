@@ -8,6 +8,7 @@ import { makeRaindropPainter } from './paintRaindrop';
 import { makeLotusPainter } from './paintLotus';
 import { makeDragonPainter } from './paintDragon';
 import { makeKnightPainter } from './paintKnight';
+import { makeKitePainter } from './paintKite';
 export type { Rgb } from './goldfish';
 
 /**
@@ -102,6 +103,7 @@ export type PatternId =
   | 'lotus'
   | 'dragon'
   | 'knight'
+  | 'kite'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -938,6 +940,7 @@ export type ColorPatternId =
   | 'lotus'
   | 'dragon'
   | 'knight'
+  | 'kite'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3450,6 +3453,7 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   dragon: makeDragonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.

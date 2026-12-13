@@ -57,6 +57,8 @@ export type MoundKind =
   | 'hayPile'
   // Shield & Scale (13 Dec 2026): Dragon's Peak's heap of gold coins, a crown on top and a goblet tipped over in it.
   | 'goldHeap'
+  // Wind & Wings (13 Dec 2026): Kite Hill's molehill, fresh crumbly earth with the mole looking out of the top.
+  | 'molehill'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -88,6 +90,8 @@ export type PitKind =
   | 'horseTrough'
   // Shield & Scale (13 Dec 2026): Dragon's Peak's treasure hole, a hole in the rock with the dragon's coins at the bottom.
   | 'treasureHole'
+  // Wind & Wings (13 Dec 2026): Kite Hill's rabbit hole, a burrow in the turf with a rabbit looking up out of it.
+  | 'rabbitHole'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

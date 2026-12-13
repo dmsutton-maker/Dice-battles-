@@ -86,6 +86,7 @@ export type PropKind =
   | 'paperLantern' | 'lotusBloom' | 'rockLantern' | 'willowTree' // lotus pond (Bamboo & Blossom)
   | 'pavilion' | 'lanceRack' | 'tourneyBanner' | 'baleStack' | 'hillCastle' // jousting field (Shield & Scale)
   | 'coinHeap' | 'hoardChest' | 'peakCrystal' | 'peakRock' // dragon's peak (Shield & Scale)
+  | 'windSock' | 'oakTree' | 'picnicRug' | 'dandelions' | 'hillWindmill' // kite hill (Wind & Wings)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -160,6 +161,7 @@ export type ArenaStructure =
   | 'lacquerRail' // lotus pond: a low red-lacquer deck rail, round gold-capped posts, a lower rail and slim balusters between them, a pagoda on each far corner
   | 'listsFence' // jousting field: a post-and-rail fence of painted boards, cream and navy by the panel, gold-capped posts, shields leaned against it, a striped tent on each far corner
   | 'hoardRock' // dragon's peak: rough mountain rock piled round the ledge, gold coins wedged in its cracks, a stone spire on each far corner
+  | 'dryStone' // kite hill: a dry-stone wall, flat field stones laid without mortar under a row of cope stones set on edge, lichen and daisies along it, a windmill on each far corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -224,6 +226,7 @@ export type ThemedArenaId =
   | 'lotuspond'
   | 'joust'
   | 'dragonpeak'
+  | 'kitehill'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1804,9 +1807,11 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
 
       What stands in the strips stands against the fence, at x 3.0 to
       3.1 and no wider than 0.62, so the knights have the lane outside
-      it. The turf is a plain light green on purpose: the dice and the
-      six face colours have to read on it, and the busy things (stripes,
-      tents, shields) are all round the edge.
+      it (the two wider things, a tent and the rack of lances, stand
+      nearer the player than the knights ride). The turf is green and
+      nothing else on purpose: the dice and the six face colours have to
+      read on it, and the busy things (stripes, tents, shields) are all
+      round the edge.
     */
     structure: 'listsFence',
     meadow: '#62a04e', hill: '#508c40', mountain: '#8fbf6a', cloud: '#ffffff',
@@ -1895,6 +1900,66 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.8, color: '#b4a6ee' },
     },
   },
+
+  kitehill: {
+    /*
+      Kite Hill, Season 5 of the pass, Wind & Wings (March 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md). The top of a grassy hill on
+      a breezy spring day: short grass with daisies for the board, the
+      wind combed through it, a dry-stone wall round it, a little
+      windmill on each far corner with its sails turning, a picnic
+      hamper for the jail with its lid propped up as the bars, a rabbit
+      hole and a molehill. Six children stand in the strips flying six
+      kites, no two the same shape, over the walls; a big windmill turns
+      beside the jail and an oak stands on the other side; dandelion
+      seeds drift across, the long grass ripples and cloud shadows slide
+      over the hill (kiteLife.tsx).
+
+      The children stand OUTSIDE what is against the walls (x about
+      3.3 to 3.45) and the kites fly over the walls and the strips, never
+      over the tray. The ground is a deeper green than the board, so the
+      board is the sunlit crown of the hill.
+    */
+    structure: 'dryStone',
+    // No peaks: this IS the top of the hill. (So the ground painter's third colour is the wall's pale cope stone.)
+    meadow: '#4f9442', hill: '#43823a', mountain: null, cloud: '#ffffff',
+    floor: { a: '#a8d07a', b: '#98c06c' },
+    wall: { color: '#8f8a7e', cap: '#c4bdaa' },
+    tower: { body: '#f1ece0', roof: '#a8604a' },
+    jail: { platform: '#c9a468', bars: '#8a6238' },
+    retreat: { padA: '#f6f1e2', padB: '#e6dfc8', post: '#7a5a3c', canopy: '#5f9a4a', pool: '#6fb7d6' },
+    sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
+    props: [
+      // Tall things (the wind socks) stand where no kite flies; the low
+      // ones (dandelions, the rugs) go anywhere. kitehillPlace.ts has
+      // where the children stand and the kites fly.
+      { kind: 'windSock', x: -3.05, z: -3.7, scale: 0.9 },
+      { kind: 'dandelions', x: -3.06, z: -1.0, scale: 0.9 },
+      { kind: 'dandelions', x: -3.05, z: 0.5, scale: 0.75 },
+      { kind: 'picnicRug', x: -3.1, z: 2.8, scale: 0.9 },
+      { kind: 'windSock', x: 3.05, z: -4.5, scale: 0.85 },
+      { kind: 'picnicRug', x: 3.1, z: -2.75, scale: 0.9 },
+      { kind: 'dandelions', x: 3.06, z: 1.9, scale: 0.9 },
+      { kind: 'windSock', x: 3.05, z: 4.3, scale: 0.8 },
+      { kind: 'hillWindmill', x: -3.1, z: -7.5, scale: 1.0 },
+      { kind: 'oakTree', x: 3.1, z: -7.4, scale: 1.0 },
+      { kind: 'dandelions', x: -0.9, z: -8.9, scale: 1.1 },
+      { kind: 'picnicRug', x: 0.9, z: -8.85, scale: 1.0 },
+      { kind: 'dandelions', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'molehill', color: '#6b4a32', roughness: 1, metalness: 0 },
+      { kind: 'rabbitHole', depths: '#2a1c12', surface: '#8a6a48', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#f4efe6', border: { kind: 'bank', color: '#7a5a3c' } },
+      'rabbit hole', 'molehill', 'Whoops! A die fell down a rabbit hole!',
+    ),
+    // Bright spring sun, high and a little to one side; a clear blue sky filling the shade.
+    lighting: {
+      hemisphere: { sky: '#eaf6ff', ground: '#86a86a', intensity: 1.08 },
+      key: { position: [4, 13, 6], intensity: 2.3, color: '#fff6dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfe6f6' },
+    },
+  },
 };
 
 /**
@@ -1975,4 +2040,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   joust: { name: 'Jousting Field', short: 'Joust', skyColor: '#a8d0f0', pass: true },
   // Season 4 of the pass, Shield & Scale (February 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
   dragonpeak: { name: "Dragon's Peak", short: 'Peak', skyColor: '#e8a878', pass: true },
+  // Season 5 of the pass, Wind & Wings (March 2027; built 13 Dec 2026): won on the pass only.
+  kitehill: { name: 'Kite Hill', short: 'Kites', skyColor: '#8fcff5', pass: true },
 };
