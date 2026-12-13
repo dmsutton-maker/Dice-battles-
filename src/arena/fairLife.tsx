@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './bigtopBoard';
-import type { Part, V3 } from './bigtopBoard';
+import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
+import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { AQUA, BUTTER, CORAL, CREAM, DARK_TIMBER, Fused, IRON, PARTY, PINK, SKY, TEAL, TIMBER, WHITE, tint } from './seasidefairBoard';
 import {
@@ -32,7 +32,9 @@ import { ARENA_THEMES } from './themeData';
  * - The sea is flat: one shader on one sheet, beside and beyond the
  *   pier. Its colour deepens away from the pier, pale sandbanks show
  *   through near it, the water breaks white round every pile and boat,
- *   and the pier's shadow lies on it.
+ *   and the pier's shadow lies on it. It covers a quarter of the screen,
+ *   so it is kept to four two-octave noises and four one-octave ones a
+ *   pixel, and the foam is only drawn round a pile that is really there.
  *
  * Everything moves on scenery ticks that allocate nothing
  * (sceneryClock.ts).
@@ -101,14 +103,23 @@ const SEA_PIER_GLSL = `
     float cell = (mod(a + step_ * 0.5, step_) - step_ * 0.5) * r;
     return length(vec2(cell, length(q) - r));
   }
+  // The same, but only where pileSpots() really stands a pile: one that would be under another
+  // part of the pier is left out there, and water must not break round a pile that is not there.
+  float ringAt(vec2 p, vec2 c, float r, float n) {
+    vec2 q = p - c;
+    float step_ = 6.2832 / n;
+    float a = floor(atan(q.x, -q.y) / step_ + 0.5) * step_;
+    vec2 at = c + vec2(sin(a), -cos(a)) * r;
+    return pier(at) > 0.03 ? ringPiles(q, r, n) : 1000.0;
+  }
   float piles(vec2 p) {
     float d = 1000.0;
-    if (p.y > ${f(DECK_END)}) {
-      d = length(vec2(abs(p.x) - ${f(DECK_HALF + PILE_OUT)}, mod(p.y + 0.3, ${f(PILE_STEP)}) - ${f(PILE_STEP / 2)}));
-    }
-    d = min(d, ringPiles(p - vec2(${f(ROUND_END[0])}, ${f(ROUND_END[1])}), ${f(ROUND_END[2] + PILE_OUT)}, ${f(END_PILES)}));
-    d = min(d, ringPiles(p - vec2(${f(RIDE_DECKS[0][0])}, ${f(RIDE_DECKS[0][1])}), ${f(RIDE_DECKS[0][2] + PILE_OUT)}, ${f(RIDE_PILES)}));
-    d = min(d, ringPiles(p - vec2(${f(RIDE_DECKS[1][0])}, ${f(RIDE_DECKS[1][1])}), ${f(RIDE_DECKS[1][2] + PILE_OUT)}, ${f(RIDE_PILES)}));
+    float row = floor((p.y + 0.3) / ${f(PILE_STEP)}) * ${f(PILE_STEP)} + ${f(PILE_STEP / 2 - 0.3)};
+    vec2 side = vec2(sign(p.x) * ${f(DECK_HALF + PILE_OUT)}, row);
+    if (row > ${f(DECK_END)} && pier(side) > 0.03) d = length(p - side);
+    d = min(d, ringAt(p, vec2(${f(ROUND_END[0])}, ${f(ROUND_END[1])}), ${f(ROUND_END[2] + PILE_OUT)}, ${f(END_PILES)}));
+    d = min(d, ringAt(p, vec2(${f(RIDE_DECKS[0][0])}, ${f(RIDE_DECKS[0][1])}), ${f(RIDE_DECKS[0][2] + PILE_OUT)}, ${f(RIDE_PILES)}));
+    d = min(d, ringAt(p, vec2(${f(RIDE_DECKS[1][0])}, ${f(RIDE_DECKS[1][1])}), ${f(RIDE_DECKS[1][2] + PILE_OUT)}, ${f(RIDE_PILES)}));
     return d - 0.08;
   }
 `;
@@ -156,24 +167,24 @@ const SEA_FRAGMENT = `
     float lie = cloud(p * 0.34 + vec2(4.0, 1.5));
     float chop = cloud(p * 1.1 + vec2(t * 0.05, -t * 0.07));
     float out_ = d + (lie - 0.5) * 1.5 + (chop - 0.5) * 0.3;
-    float depth = smoothstep(0.05, 2.3, out_);
+    float depth = smoothstep(-0.25, 1.9, out_);
     vec3 col = mix(uShallow, uMid, smoothstep(0.0, 0.5, depth));
     col = mix(col, uDeep, smoothstep(0.42, 1.0, depth));
-    float bank = smoothstep(0.56, 0.7, cloud(p * 0.6 + vec2(9.0, 3.0))) * (1.0 - smoothstep(0.2, 0.75, depth));
-    col = mix(col, uSand, bank * 0.6);
+    float bank = smoothstep(0.56, 0.7, vnoise(p * 0.75 + vec2(9.0, 3.0))) * (1.0 - smoothstep(0.2, 0.75, depth));
+    col = mix(col, uSand, bank * 0.45);
     col *= 0.96 + 0.08 * chop;
 
     // Sunlight on the bottom: a bright net that drifts, strongest in the shallows.
-    float v1 = 1.0 - abs(2.0 * cloud(p * 2.3 + vec2(-t * 0.06, t * 0.05) + 13.0) - 1.0);
-    float v2 = 1.0 - abs(2.0 * cloud(p * 3.3 + vec2(t * 0.05, t * 0.04) + 31.0) - 1.0);
-    col += uGlint * pow(v1 * v2, 2.6) * 0.24 * (1.0 - depth * 0.75);
+    float v1 = 1.0 - abs(2.0 * vnoise(p * 2.6 + vec2(-t * 0.06, t * 0.05) + 13.0) - 1.0);
+    float v2 = 1.0 - abs(2.0 * vnoise(p * 3.7 + vec2(t * 0.05, t * 0.04) + 31.0) - 1.0);
+    col += uGlint * pow(v1 * v2, 2.8) * 0.2 * (1.0 - depth * 0.75);
 
     // A lazy swell coming in from the open sea: long bands a little
     // lighter than the water between them, and a broken thread of white
     // on the back of each.
     float phase = p.y * 3.1 + 0.6 * sin(p.x * 0.8 + 1.0) + (chop - 0.5) * 1.6;
     float turn = fract((phase + t * 0.5) / 6.2832);
-    float crest = smoothstep(0.0, 0.05, turn) * pow(1.0 - smoothstep(0.05, 0.22, turn), 2.0);
+    float crest = smoothstep(0.0, 0.04, turn) * pow(1.0 - smoothstep(0.04, 0.13, turn), 2.0);
     float run = smoothstep(0.45, 0.68, vnoise(p * vec2(0.7, 0.55) + vec2(2.0, t * 0.02)));
     col = mix(col, uShallow, smoothstep(0.5, 0.05, turn) * 0.1);
     col = mix(col, uFoam, crest * run * 0.3);
@@ -186,11 +197,11 @@ const SEA_FRAGMENT = `
 
     // The water breaks round everything that stands in it: a ring of
     // white lace that swells and draws back, milky water outside it.
-    float lace = cloud(p * 4.4 + vec2(t * 0.16, -t * 0.1));
+    float lace = vnoise(p * 5.5 + vec2(t * 0.16, -t * 0.1));
     float surge = 0.5 + 0.5 * sin(t * 0.9 + p.x * 1.7 + p.y * 1.3);
     float reach = 0.07 + 0.06 * surge;
-    float milk = smoothstep(reach + 0.3, reach * 0.4, obj);
-    col = mix(col, mix(uShallow, uFoam, 0.65), milk * 0.45);
+    float milk = smoothstep(reach + 0.2, reach * 0.4, obj);
+    col = mix(col, mix(uShallow, uFoam, 0.6), milk * 0.32);
     float ring = 1.0 - smoothstep(reach * 0.45, reach, obj + (lace - 0.5) * 0.09);
     col = mix(col, uFoam, ring * 0.95);
 
@@ -219,7 +230,7 @@ function Sea() {
         uTime: { value: 0 },
         uDeep: { value: new THREE.Color('#1672b0') },
         uMid: { value: new THREE.Color('#1c9fc4') },
-        uShallow: { value: new THREE.Color('#3fc3c6') },
+        uShallow: { value: new THREE.Color('#34bcc6') },
         uSand: { value: new THREE.Color('#9be4d0') },
         uFoam: { value: new THREE.Color('#f6fcf8') },
         uGlint: { value: new THREE.Color('#fffbe2') },
@@ -259,7 +270,7 @@ function Sea() {
 /** A flat striped awning on four posts, `y` high: the ticket booths the walk starts and ends under. */
 function boothParts(x: number, z: number, a: string): Part[] {
   const parts: Part[] = [];
-  const half = 0.36;
+  const half = 0.31;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
     parts.push(rod([x + sx * (half - 0.04), GROUND, z + sz * (half - 0.04)], [x + sx * (half - 0.04), 1.3, z + sz * (half - 0.04)], 0.02, WHITE, 0.02, 5));
   }
@@ -301,6 +312,24 @@ function PierTimber() {
       const x = ROUND_END[0] + Math.sin(a) * (ROUND_END[2] + 0.03);
       const z = ROUND_END[1] - Math.cos(a) * (ROUND_END[2] + 0.03);
       for (const s2 of [-1, 1]) parts.push(rod([x + s2 * 0.07, GROUND + 0.24, z - s2 * 0.05], [x + s2 * 0.07 - 0.06, GROUND - 0.3, z - s2 * 0.05 - 0.04], 0.014, IRON, 0.014, 5));
+    }
+    // Left on the deck in front of the pads: a striped towel with a straw hat on it, a pair of sandals,
+    // and a coil of rope by a mooring cleat. All flat: this is right under the camera.
+    {
+      const towel = fuse([
+        { g: box(0.52, 0.012, 0.95), c: '#fbf5e6' },
+        ...[-0.19, -0.065, 0.065, 0.19].map((x, i): Part => ({ g: box(0.065, 0.014, 0.95), p: [x, 0.001, 0], c: i % 2 === 0 ? TEAL : CORAL })),
+        { g: cyl(0.17, 0.17, 0.016, 16), p: [0.05, 0.02, -0.2], c: '#ead9a0' },
+        { g: cyl(0.09, 0.1, 0.07, 14), p: [0.05, 0.055, -0.2], c: '#ead9a0' },
+        { g: cyl(0.102, 0.102, 0.022, 14), p: [0.05, 0.035, -0.2], c: CORAL },
+      ]);
+      towel.rotateY(0.35);
+      towel.translate(0.0, GROUND + 0.008, 7.1);
+      parts.push({ g: towel });
+      for (const [dx, dz] of [[0.5, 6.95], [0.62, 6.98]] as const) parts.push({ g: box(0.07, 0.014, 0.17), p: [dx, GROUND + 0.008, dz], r: [0, -0.3, 0], c: PINK });
+      for (let k = 0; k < 4; k++) parts.push({ g: hoop(0.07 + k * 0.045, 0.02, 20, 5), p: [-1.42, GROUND + 0.02, 7.25], c: tint('#d9c9a0', k, 0.08) });
+      parts.push({ g: box(0.26, 0.05, 0.06), p: [-1.42, GROUND + 0.07, 6.98], c: IRON });
+      for (const s2 of [-1, 1]) parts.push({ g: cyl(0.025, 0.03, 0.06, 6), p: [-1.42 + s2 * 0.07, GROUND + 0.03, 6.98], c: IRON });
     }
     parts.push(...boothParts(BOOTHS[0][0], BOOTHS[0][1], CORAL));
     parts.push(...boothParts(BOOTHS[1][0], BOOTHS[1][1], TEAL));
@@ -366,11 +395,11 @@ function wheelStandParts(): Part[] {
   // The back end of the axle: behind and below the wheel's plane.
   const back: V3 = [WHEEL.x, WHEEL.hub - WHEEL_SIN * 0.2, WHEEL.z - WHEEL_COS * 0.2];
   parts.push(rod([WHEEL.x, WHEEL.hub, WHEEL.z], back, 0.04, IRON, 0.04, 8));
-  for (const [dx, dz] of [[-0.56, 0.1], [0.56, 0.1], [-0.42, -0.72], [0.42, -0.72]] as const) {
+  for (const [dx, dz] of [[-0.48, 0.1], [0.48, 0.1], [-0.38, -0.66], [0.38, -0.66]] as const) {
     parts.push(rod([WHEEL.x + dx, GROUND, WHEEL.z + dz], back, 0.03, TEAL, 0.024, 6));
     parts.push({ g: box(0.16, 0.04, 0.16), p: [WHEEL.x + dx, GROUND + 0.02, WHEEL.z + dz], c: IRON });
   }
-  parts.push(rod([WHEEL.x - 0.5, GROUND + 0.2, WHEEL.z - 0.5], [WHEEL.x + 0.5, GROUND + 0.2, WHEEL.z - 0.5], 0.016, TEAL, 0.016, 5));
+  parts.push(rod([WHEEL.x - 0.44, GROUND + 0.2, WHEEL.z - 0.46], [WHEEL.x + 0.44, GROUND + 0.2, WHEEL.z - 0.46], 0.016, TEAL, 0.016, 5));
   // The boarding platform under the lowest car, with two steps up to it.
   const z = WHEEL.z + WHEEL_SIN * WHEEL.radius;
   parts.push({ g: box(0.62, 0.1, 0.34), p: [WHEEL.x, GROUND + 0.05, z + 0.04], c: TIMBER });
@@ -476,7 +505,8 @@ function carouselBaseParts(): Part[] {
   const R = CAROUSEL.deck;
   const top = paintByFace(new THREE.CircleGeometry(R, 48), (x, y) => {
     const r = Math.hypot(x, y);
-    return r > R * 0.9 ? CORAL : r > R * 0.84 ? BUTTER : r > R * 0.46 ? '#e9dcc0' : r > R * 0.4 ? BUTTER : TEAL;
+    // The ring the horses ride round is a deep sea green: pale horses on a pale deck were nothing at all.
+    return r > R * 0.93 ? CORAL : r > R * 0.88 ? BUTTER : r > R * 0.5 ? '#2a7f84' : r > R * 0.45 ? BUTTER : '#e9dcc0';
   });
   top.rotateX(-Math.PI / 2);
   const drum = paintByFace(new THREE.CylinderGeometry(0.19, 0.19, 0.6, 24, 1, true), (x, _y, z) => {
@@ -494,12 +524,12 @@ function carouselBaseParts(): Part[] {
 function carouselTopParts(): Part[] {
   const parts: Part[] = [];
   const y = GROUND + 0.74;
-  const roof = paintByFace(new THREE.ConeGeometry(0.46, 0.24, 24, 1, true), (x, _y, z) => {
+  const roof = paintByFace(new THREE.ConeGeometry(0.4, 0.2, 24, 1, true), (x, _y, z) => {
     const k = Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * 12 + 1e-4) % 12;
     return k % 2 === 0 ? CORAL : '#fbf5e6';
   });
   parts.push({ g: roof, p: [0, y + 0.12, 0] });
-  const skirt = paintByFace(new THREE.CylinderGeometry(0.46, 0.47, 0.07, 24, 1, true), (x, _y, z) => {
+  const skirt = paintByFace(new THREE.CylinderGeometry(0.4, 0.41, 0.07, 24, 1, true), (x, _y, z) => {
     const k = Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * 12 + 1e-4) % 12;
     return k % 2 === 0 ? '#fbf5e6' : TEAL;
   });
@@ -515,33 +545,57 @@ function carouselTopParts(): Part[] {
   for (let i = 0; i < CAROUSEL.horses; i++) {
     const a = (i / CAROUSEL.horses) * TAU;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    parts.push(rod([c * 0.44, y, s * 0.44], [c * CAROUSEL.ring, y, s * CAROUSEL.ring], 0.01, BUTTER, 0.01, 4));
+    parts.push(rod([c * 0.38, y, s * 0.38], [c * CAROUSEL.ring, y, s * CAROUSEL.ring], 0.01, BUTTER, 0.01, 4));
     parts.push(rod([c * CAROUSEL.ring, GROUND + 0.1, s * CAROUSEL.ring], [c * CAROUSEL.ring, y, s * CAROUSEL.ring], 0.012, BUTTER, 0.012, 5));
   }
   return parts;
 }
 
-/** One galloper, nose toward +z, its middle on the origin: painted by the instance, its mane, tail and saddle gilded. */
+/**
+ * One galloper, nose toward +z, its middle on the origin, drawn to be a
+ * horse from OVERHEAD, which is where it is seen from: a long body, a
+ * neck and head out in front with two ears, a gilded mane down the neck
+ * and a gilded tail streaming behind, a saddle on a cloth wider than
+ * the body, and all four legs flung out fore and aft at full gallop.
+ * Painted by the instance.
+ */
 function horseGeometry(): THREE.BufferGeometry {
   const body = new THREE.SphereGeometry(1, 12, 8);
-  body.scale(0.06, 0.062, 0.15);
+  body.scale(0.082, 0.07, 0.18);
   const head = new THREE.SphereGeometry(1, 10, 7);
-  head.scale(0.04, 0.045, 0.075);
+  head.scale(0.05, 0.05, 0.09);
+  const rump = new THREE.SphereGeometry(1, 10, 7);
+  rump.scale(0.086, 0.07, 0.09);
+  const gilt = '#e0b04a';
   const parts: Part[] = [
     { g: body, c: '#ffffff' },
-    { g: box(0.05, 0.13, 0.06), p: [0, 0.075, 0.12], r: [0.6, 0, 0], c: '#ffffff' },
-    { g: head, p: [0, 0.135, 0.19], r: [0.35, 0, 0], c: '#ffffff' },
-    { g: box(0.02, 0.12, 0.09), p: [0, 0.11, 0.09], r: [0.6, 0, 0], c: '#e0b04a' },
-    { g: box(0.09, 0.03, 0.1), p: [0, 0.062, -0.01], c: '#d9665c' },
-    { g: cone(0.03, 0.14, 6), p: [0, 0.01, -0.19], r: [-2.2, 0, 0], c: '#e0b04a' },
+    { g: rump, p: [0, 0.005, -0.1], c: '#ffffff' },
+    { g: box(0.062, 0.14, 0.075), p: [0, 0.075, 0.165], r: [0.75, 0, 0], c: '#ffffff' },
+    { g: head, p: [0, 0.13, 0.27], r: [0.3, 0, 0], c: '#ffffff' },
+    { g: cone(0.018, 0.05, 5), p: [-0.028, 0.185, 0.215], c: '#ffffff' },
+    { g: cone(0.018, 0.05, 5), p: [0.028, 0.185, 0.215], c: '#ffffff' },
+    // The mane, down the top of the neck, and the tail.
+    { g: box(0.03, 0.045, 0.2), p: [0, 0.145, 0.13], r: [0.75, 0, 0], c: gilt },
+    { g: cone(0.045, 0.2, 6), p: [0, 0.04, -0.27], r: [-1.75, 0, 0], c: gilt },
+    // The saddle cloth, wider than the horse, and the saddle on it.
+    { g: box(0.215, 0.014, 0.15), p: [0, 0.068, -0.01], c: '#f6e2a0' },
+    { g: box(0.11, 0.035, 0.11), p: [0, 0.085, -0.01], c: '#d9665c' },
+    { g: box(0.1, 0.012, 0.012), p: [0, 0.12, 0.3], c: '#d9665c' },
   ];
-  for (const [x, z, lean] of [[-0.035, 0.1, 0.7], [0.035, 0.09, 0.4], [-0.035, -0.09, -0.5], [0.035, -0.1, -0.8]] as const) {
-    parts.push({ g: box(0.022, 0.13, 0.024), p: [x, -0.08, z + lean * 0.04], r: [lean, 0, 0], c: '#ffffff' });
+  // Legs at full stretch: the fore pair reaching out past the chest, the hind pair kicked out behind.
+  for (const s of [-1, 1]) {
+    parts.push({ g: box(0.028, 0.03, 0.17), p: [s * 0.064, -0.045, 0.2], r: [0.3, s * 0.12, 0], c: '#ffffff' });
+    parts.push({ g: box(0.028, 0.03, 0.17), p: [s * 0.064, -0.045, -0.2], r: [-0.3, -s * 0.12, 0], c: '#ffffff' });
+    parts.push({ g: box(0.032, 0.03, 0.035), p: [s * 0.075, -0.07, 0.285], c: gilt });
+    parts.push({ g: box(0.032, 0.03, 0.035), p: [s * 0.075, -0.07, -0.285], c: gilt });
   }
   return fuse(parts);
 }
 
-const HORSE_HUES = ['#fffaf0', '#ffd9dc', '#d9f0ee', '#fff0c4', '#e6dcf6', '#fffaf0'];
+/** How big a galloper is drawn: about 0.8 long, four of them round a ring of 4. */
+const HORSE_SCALE = 1.35;
+
+const HORSE_HUES = ['#fffaf0', '#ffe2de', '#fff1c8', '#eaf6f3'];
 
 function Carousel() {
   const spin = useRef<THREE.Group | null>(null);
@@ -557,7 +611,7 @@ function Carousel() {
     if (b) {
       for (let i = 0; i < BULBS; i++) {
         const a = ((i + 0.5) / BULBS) * TAU;
-        DUMMY.position.set(Math.cos(a) * 0.475, GROUND + 0.74, Math.sin(a) * 0.475);
+        DUMMY.position.set(Math.cos(a) * 0.415, GROUND + 0.75, Math.sin(a) * 0.415);
         DUMMY.rotation.set(0, 0, 0);
         DUMMY.scale.setScalar(1);
         DUMMY.updateMatrix();
@@ -579,9 +633,9 @@ function Carousel() {
       for (let i = 0; i < CAROUSEL.horses; i++) {
         const a = (i / CAROUSEL.horses) * TAU;
         DUMMY.position.set(Math.cos(a) * CAROUSEL.ring, GROUND + horseLift(t, i), Math.sin(a) * CAROUSEL.ring);
-        // Nose along the way it is going: the deck turns clockwise seen from above.
-        DUMMY.rotation.set(0, -a + Math.PI, 0);
-        DUMMY.scale.setScalar(1.25);
+        // Nose along the way it is going. The first build had them a half turn out, galloping backwards.
+        DUMMY.rotation.set(0.1 * Math.sin(t * 1.5 + i * 2.6 + 1.2), -a, 0);
+        DUMMY.scale.setScalar(HORSE_SCALE);
         DUMMY.updateMatrix();
         h.setMatrixAt(i, DUMMY.matrix);
       }
@@ -610,9 +664,10 @@ function Carousel() {
 
 /* ── the walkers ──────────────────────────────────────────────────── */
 
-const SHIRTS = ['#e98a80', '#7fc8c0', '#f1d27a', '#9fb4e6', '#f6efdc', '#f2a6b8', '#74b8a0'];
+/* Shirts strong enough to be seen on sun-bleached boards; none is a face colour. */
+const SHIRTS = ['#cf5a50', '#2a7f84', '#dba02e', '#5a7fc4', '#3d5a60', '#d9648c', '#3f8a6c'];
 const SKINS = ['#e9bf9a', '#c98f66', '#f1cfae', '#a8704c', '#e2b08a', '#d9a47a', '#f1cfae'];
-const HATS = ['#ead9a0', '#f8f5ec', '#e37f76', '#ead9a0', '#86c6e6', '#f8f5ec', '#efc45c'];
+const HATS = ['#f8f5ec', '#e37f76', '#2f8f8a', '#f8f5ec', '#efc45c', '#e37f76', '#f8f5ec'];
 const HAIR = ['#4a3226', '#2e2420', '#8a5a34', '#2e2420', '#c9a05c', '#4a3226', '#6a4630'];
 const BALLOONS = [CORAL, SKY, BUTTER, PINK, AQUA, CORAL, SKY];
 
@@ -621,8 +676,14 @@ const isChild = (i: number) => i % 3 === 2;
 const hasBalloon = (i: number) => i % 2 === 0;
 const hasHat = (i: number) => i % 4 !== 3;
 
-/** Balls a walker is made of (head, balloon or scoop, second scoop) and cylinders (brim, crown, string or wafer). */
-const BALLS = 3;
+/**
+ * Balls a walker is made of (head, balloon or scoop, second scoop,
+ * shoulders, two arms) and cylinders (brim, crown, string or wafer).
+ * From overhead a person is a head on a pair of shoulders with an arm
+ * swinging either side; the first build had a sun hat wider than the
+ * shoulders, and the walkers were a row of pale discs.
+ */
+const BALLS = 6;
 const CYLS = 3;
 
 /** The walker being posed: its size, its bounce, and the way it faces. Scratch for `place`. */
@@ -650,6 +711,9 @@ function Walkers() {
       s.setColorAt(i * BALLS, HUE.set(hasHat(i) ? SKINS[i % SKINS.length] : HAIR[i % HAIR.length]));
       s.setColorAt(i * BALLS + 1, HUE.set(hasBalloon(i) ? BALLOONS[i % BALLOONS.length] : '#fbf3e0'));
       s.setColorAt(i * BALLS + 2, HUE.set(PINK));
+      s.setColorAt(i * BALLS + 3, HUE.set(SHIRTS[i % SHIRTS.length]));
+      s.setColorAt(i * BALLS + 4, HUE.set(SKINS[i % SKINS.length]));
+      s.setColorAt(i * BALLS + 5, HUE.set(SKINS[i % SKINS.length]));
       c.setColorAt(i * CYLS, HUE.set(HATS[i % HATS.length]));
       c.setColorAt(i * CYLS + 1, HUE.set(HATS[i % HATS.length]).multiplyScalar(0.92));
       c.setColorAt(i * CYLS + 2, HUE.set(hasBalloon(i) ? '#f4efe2' : '#d6a45e'));
@@ -690,14 +754,28 @@ function Walkers() {
         DUMMY.updateMatrix();
         s.setMatrixAt(i * BALLS, DUMMY.matrix);
 
-        // The hat: a wide brim and a low crown. Bare heads have none.
+        // The shoulders, in the shirt's colour, and an arm either side: the left one swings with the
+        // stride, the right one is held out to whatever is being carried.
+        place(DUMMY, 0, 0.485, 0);
+        DUMMY.scale.set(0.155 * k, 0.07 * k, 0.092 * k);
+        DUMMY.updateMatrix();
+        s.setMatrixAt(i * BALLS + 3, DUMMY.matrix);
+        place(DUMMY, -0.162, 0.43, Math.sin(step) * 0.075);
+        DUMMY.scale.set(0.038 * k, 0.045 * k, 0.085 * k);
+        DUMMY.updateMatrix();
+        s.setMatrixAt(i * BALLS + 4, DUMMY.matrix);
+        place(DUMMY, 0.16, 0.44, 0.07);
+        DUMMY.updateMatrix();
+        s.setMatrixAt(i * BALLS + 5, DUMMY.matrix);
+
+        // The hat: a brim narrower than the shoulders and a low crown. Bare heads have none.
         const hat = hasHat(i) ? k : 0;
         place(DUMMY, 0, 0.675, 0);
-        DUMMY.scale.set(0.17 * hat, 0.016 * hat, 0.17 * hat);
+        DUMMY.scale.set(0.128 * hat, 0.016 * hat, 0.128 * hat);
         DUMMY.updateMatrix();
         c.setMatrixAt(i * CYLS, DUMMY.matrix);
         place(DUMMY, 0, 0.715, 0);
-        DUMMY.scale.set(0.095 * hat, 0.07 * hat, 0.095 * hat);
+        DUMMY.scale.set(0.08 * hat, 0.07 * hat, 0.08 * hat);
         DUMMY.updateMatrix();
         c.setMatrixAt(i * CYLS + 1, DUMMY.matrix);
 

@@ -2603,10 +2603,11 @@ const DESIGNS: Record<JailKind, Design> = {
         k.ball('nut', 0.105, [x, y + 0.1, z], [1, 1.12, 1], 10);
         k.cone('straw', 0.035, 0.06, 6, [x, y + 0.225, z]);
       };
-      const stands = [-1.8, -1.08, -0.36, 0.36, 1.08, 1.8];
+      // They stand between the figures, so each can be seen past them.
+      const stands = [-1.44, -0.72, 0, 0.72, 1.44];
       stands.forEach((x, i) => {
         stand(x);
-        if (i !== 4) nut(x, 0.67, -0.56);
+        if (i !== 3) nut(x, 0.67, -0.56);
       });
       // The tub of wooden balls at the right-hand end of the deck, and one that got away.
       k.cyl('wood', 0.13, 0.11, 0.15, 12, [2.2, 0.075, 0.52]);
@@ -2615,7 +2616,7 @@ const DESIGNS: Record<JailKind, Design> = {
       k.ball('straw', 0.045, [-2.22, 0.045, 0.5]);
 
       // The coconut that was just hit: it rocks in its cup. Measured from the cup.
-      k.in('rock', [1.08, 0.67, -0.56]);
+      k.in('rock', [0.72, 0.67, -0.56]);
       k.ball('nut', 0.105, [0, 0.1, 0], [1, 1.12, 1], 10);
       k.cone('straw', 0.035, 0.06, 6, [0, 0.225, 0]);
       k.in('base');

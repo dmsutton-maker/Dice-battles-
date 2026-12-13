@@ -1391,6 +1391,9 @@ suite('arenas · the floor is not cut in half', () => {
       // Big Top (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even tan sawdust, three rings painted on it in cream between thin navy lines, a navy star edged in gold in the middle one and the outline of a star in each end ring, a thin navy line round the floor and a small gold star in each corner; outside, a plum carpet woven in big diamonds with a gold thread and small gold stars.
       // Re-pinned the same day by its reviewer: the sawdust deepened to a warm caramel tan, 48 from an ivory die in Lab where the first stood 37.
       ringKerb: [329977174, 2590319387],
+      // Seaside Fair (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: herringbone boards painted sea teal, a cream border with corner fans, a beach ball and two starfish in line; the pier's planks outside.
+      // Re-pinned the same day by its reviewer: the four corner fans taken out, so the court is a border, a ball and two starfish and no more.
+      pierRail: [1686063076, 660476249],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

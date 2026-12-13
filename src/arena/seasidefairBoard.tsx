@@ -1,8 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
-import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './bigtopBoard';
-import type { Part, V3 } from './bigtopBoard';
+import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
+import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { GROUND, jit } from './seasidefairPlace';
 import type { ArenaTheme } from './themeData';
@@ -13,7 +13,7 @@ import type { ArenaTheme } from './themeData';
   bays with a white rail along it and bunting strung outside; a
   helter-skelter on each far corner; an ice-cream kiosk on the retreat's
   two posts; and what stands round the board: bunches of balloons, pier
-  lamps with hanging baskets, deckchairs, the candyfloss stall and a
+  lamps, deckchairs, the candyfloss stall and a
   rowing boat on the water. The Ferris wheel, the carousel, the walkers,
   the gulls and the sea are the life's (fairLife.tsx).
 
@@ -22,7 +22,7 @@ import type { ArenaTheme } from './themeData';
   sling, a boat is a boat shape with its oars shipped.
 
   Everything that stands still is fused into one geometry per piece with
-  its colours on the vertices (the Big Top's `fuse`), so a piece is one
+  its colours on the vertices (fairKit.ts's `fuse`), so a piece is one
   draw call. Placed from a hash of where it stands, never Math.random.
 
   Colours: cream, a soft coral well away from the Red and Orange faces,
@@ -162,7 +162,7 @@ export function railParts(): Part[] {
       // The bay's top: two stripes, coral and cream, each two boards laid across the wall.
       for (let b = 0; b < 4; b++) {
         const paint = b < 2 ? CORAL : CREAM;
-        parts.push({ g: box(pl / 4 - 0.008, 0.05, T + 0.05), p: on(run, s0 + (b + 0.5) * (pl / 4), 0, WH + 0.025), r: [0, yaw, 0], c: tint(paint, q + b, 0.025) });
+        parts.push({ g: box(pl / 4 - 0.008, 0.05, T + 0.016), p: on(run, s0 + (b + 0.5) * (pl / 4), 0, WH + 0.025), r: [0, yaw, 0], c: tint(paint, q + b, 0.025) });
       }
       // The rail: a post at the joint with a ball on it, a rounded top rail, a lower rail and two slim balusters.
       parts.push({ g: box(0.075, RAIL + 0.02, 0.075), p: on(run, s0, 0, WH + 0.05 + (RAIL + 0.02) / 2), r: [0, yaw, 0], c: RAIL_PAINT });
@@ -218,17 +218,20 @@ export function railParts(): Part[] {
           const f1 = (i + 1) / steps;
           parts.push(rod(on(run, a + (b - a) * f0, out, sag(f0)), on(run, a + (b - a) * f1, out, sag(f1)), 0.006, '#d8ccb0', 0.006, 4));
         }
-        const flags = 7;
+        // Along the near wall the flags fly over bare deck, in every colour. Down the two long walls they
+        // hang over the strips the walkers use, so there they are fewer, shorter and in the wall's own
+        // two colours: a trim on the wall, not confetti on the people.
+        const flags = run.long ? 5 : 7;
         for (let i = 0; i < flags; i++) {
           const f = (i + 0.5) / flags;
           const s = a + (b - a) * f;
           const y = sag(f) - 0.004;
-          const reach = 0.2 + jit(run.id * 31 + m * 7 + i, 2) * 0.04;
+          const reach = (run.long ? 0.1 : 0.2) + jit(run.id * 31 + m * 7 + i, 2) * 0.04;
           const drop = 0.05 + jit(run.id * 31 + m * 7 + i, 4) * 0.06;
           const p0 = on(run, s - 0.075, out, y);
           const p1 = on(run, s + 0.075, out, y);
           const p2 = on(run, s + (jit(i + m, 6) - 0.5) * 0.05, out + reach, y - drop);
-          parts.push({ g: tri(p0, p1, p2), c: PARTY[(i + m * 2 + run.id) % PARTY.length] });
+          parts.push({ g: tri(p0, p1, p2), c: run.long ? (i % 2 === 0 ? CORAL : WHITE) : PARTY[(i + m * 2 + run.id) % PARTY.length] });
         }
       }
     }
@@ -329,8 +332,9 @@ function Skelter({ theme, left }: { theme: ArenaTheme; left: boolean }) {
 /**
  * The ice-cream kiosk, on each of the retreat's two posts: its striped
  * roof seen from straight above, small and flat, because these two are
- * the things nearest the camera. A giant cornet lies on the left one,
- * the sign every seaside kiosk has, and an ice lolly on the right.
+ * the things nearest the camera. A giant cornet lies flat on the left
+ * one, the sign every seaside kiosk has, and an ice lolly on the right:
+ * each drawn side-on, as a picture of itself, on a plain roof.
  */
 export function IceCreamKiosk({ theme }: { theme: ArenaTheme }) {
   const [ref, left] = useLeft();
@@ -338,33 +342,36 @@ export function IceCreamKiosk({ theme }: { theme: ArenaTheme }) {
 }
 
 const KIOSK_IN = 0.46;
-const KIOSK_FORE = 0.12;
-const KIOSK_SIZE = 0.72;
+/** Forward of the post, toward the player: clear of the near corner's cap, which hid half of it. */
+const KIOSK_FORE = 0.36;
+const KIOSK_SIZE = 0.8;
 
 function Kiosk({ theme, left }: { theme: ArenaTheme; left: boolean }) {
   const a = left ? theme.retreat.canopy : TEAL;
   const geo = useBuilt(() => {
+    // The roof: a plain cream board in a painted frame, so that the sign on it is the only thing to read.
     const parts: Part[] = [
-      { g: box(0.78, 0.04, 0.78), p: [0, 0.02, 0], c: WHITE },
-      ...stripes(0.72, 0.72, 8, a, CREAM, 0.055),
+      { g: box(0.8, 0.04, 0.8), p: [0, 0.02, 0], c: a },
+      { g: box(0.66, 0.045, 0.66), p: [0, 0.022, 0], c: '#fbf5e6' },
     ];
-    // A scalloped edge along the front.
-    for (let i = 0; i < 8; i++) parts.push({ g: cyl(0.045, 0.045, 0.02, 10), p: [-0.315 + i * 0.09, 0.03, 0.38], c: i % 2 === 0 ? a : CREAM });
     if (left) {
-      // The cornet, lying on its side: a wafer cone and three turns of soft ice cream.
-      const wafer = cone(0.1, 0.3, 12);
+      // An ice-cream cornet lying flat across the roof, as it is drawn on every kiosk: a wafer cone
+      // with its criss-cross scored on, a pink scoop and a cream one, and a chocolate flake.
+      const wafer = cone(0.15, 0.36, 14);
       wafer.rotateZ(Math.PI / 2);
-      parts.push({ g: wafer, p: [-0.14, 0.15, 0.02], c: '#d6a45e' });
-      parts.push({ g: ball(0.115, 12, 8), p: [0.05, 0.16, 0.02], c: '#fbf3e0' });
-      parts.push({ g: ball(0.09, 12, 8), p: [0.16, 0.16, 0.02], c: PINK });
-      parts.push({ g: ball(0.06, 10, 8), p: [0.245, 0.16, 0.02], c: '#fbf3e0' });
+      wafer.scale(1, 0.4, 1);
+      parts.push({ g: wafer, p: [-0.12, 0.07, 0], r: [0, 0.6, 0], c: '#d99f52' });
+      for (const k of [0, 1, 2]) parts.push({ g: box(0.02, 0.01, 0.26 - k * 0.075), p: [-0.035 - k * 0.075, 0.1, 0.024 + k * 0.05], r: [0, 0.6, 0], c: '#b9803c' });
+      parts.push({ g: ball(0.16, 14, 9), p: [0.09, 0.09, -0.14], s: [1, 0.5, 1], c: PINK });
+      parts.push({ g: ball(0.125, 12, 8), p: [0.215, 0.1, -0.225], s: [1, 0.55, 1], c: '#fffdf4' });
+      parts.push(rod([0.13, 0.13, -0.26], [0.17, 0.15, -0.36], 0.024, '#7a4a30', 0.024, 6));
     } else {
-      // The ice lolly, lying flat: coral at the top, cream below, on a wooden stick.
-      parts.push({ g: box(0.2, 0.07, 0.17), p: [0.07, 0.11, 0], c: CORAL });
-      parts.push({ g: box(0.14, 0.07, 0.17), p: [-0.1, 0.11, 0], c: '#fbf3e0' });
-      const round = cyl(0.085, 0.085, 0.07, 14);
-      parts.push({ g: round, p: [0.17, 0.11, 0], c: CORAL });
-      parts.push({ g: box(0.16, 0.025, 0.045), p: [-0.25, 0.1, 0], c: '#d9b98a' });
+      // An ice lolly lying flat across the roof: coral at the top with a bite out of the corner, cream
+      // below, on a wooden stick.
+      parts.push({ g: box(0.25, 0.08, 0.25), p: [0.12, 0.09, -0.05], r: [0, 0.4, 0], c: CORAL });
+      parts.push({ g: box(0.17, 0.08, 0.25), p: [-0.073, 0.09, 0.032], r: [0, 0.4, 0], c: '#fffdf4' });
+      parts.push({ g: ball(0.07, 10, 7), p: [0.27, 0.1, -0.2], s: [1, 0.7, 1], c: '#fbf5e6' });
+      parts.push({ g: box(0.19, 0.03, 0.06), p: [-0.24, 0.08, 0.103], r: [0, 0.4, 0], c: '#d9b98a' });
     }
     const roof = fuse(parts);
     // The retreat's posts stand at the very edge of what a phone shows, and anything lifted this high is
@@ -426,33 +433,23 @@ export function BalloonBunch({ seed }: { seed: number }) {
 }
 
 /**
- * A pier lamp: an iron post with a white globe, a cross arm along the
- * wall, and a basket of flowers hung from each end of it. Thin, because
- * the walkers pass right beside it.
+ * A pier lamp: an iron post with a white globe under a gilt cap, and a
+ * ring of iron scrollwork below it. Thin and plain, because the walkers
+ * pass right beside it: the first build hung a basket of flowers either
+ * side, and from overhead fourteen blooms a lamp were confetti that the
+ * walkers were lost in.
  */
 export function PierLamp({ seed }: { seed: number }) {
   const geo = useBuilt(() => {
     const parts: Part[] = [
       { g: cyl(0.07, 0.09, 0.1, 10), p: [0, GROUND + 0.05, 0], c: IRON },
       { g: cyl(0.03, 0.04, 1.36, 8), p: [0, GROUND + 0.68, 0], c: IRON },
+      { g: hoop(0.17, 0.014, 20, 5), p: [0, 1.22, 0], c: IRON },
       { g: ball(0.15, 12, 9), p: [0, 1.38, 0], c: '#fffaf0' },
       { g: cyl(0.05, 0.07, 0.05, 8), p: [0, 1.25, 0], c: IRON },
-      { g: cone(0.07, 0.08, 8), p: [0, 1.55, 0], c: IRON },
-      rod([0, 1.08, -0.3], [0, 1.08, 0.3], 0.014, IRON, 0.014, 6),
+      { g: cyl(0.03, 0.06, 0.05, 8), p: [0, 1.535, 0], c: BUTTER },
     ];
-    const blooms = [PINK, WHITE, CORAL, '#f7d9e0', BUTTER];
-    for (const s of [-1, 1]) {
-      const z = s * 0.3;
-      parts.push(rod([0, 1.08, z], [0, 0.98, z], 0.006, IRON, 0.006, 4));
-      const bowl = new THREE.SphereGeometry(0.13, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-      parts.push({ g: bowl, p: [0, 0.98, z], c: '#8a6a48' });
-      parts.push({ g: cyl(0.125, 0.125, 0.02, 12), p: [0, 0.98, z], c: '#4f8a52' });
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 6) * Math.PI * 2 + jit(seed + s, i);
-        const d = i === 6 ? 0 : 0.1;
-        parts.push({ g: ball(0.062, 7, 5), p: [Math.cos(a) * d, 1.015 + jit(seed, i + s * 9) * 0.025, z + Math.sin(a) * d], c: blooms[Math.floor(jit(seed + s * 3, i + 30) * blooms.length)] });
-      }
-    }
+    void seed;
     return fuse(parts);
   }, [seed]);
   return <Fused geo={geo} rough={0.6} />;

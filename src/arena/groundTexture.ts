@@ -3102,24 +3102,9 @@ function pierCourt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   line = Math.max(line, smoothstep(1.25, 0.75, Math.abs(inner + 6)));
   accent = Math.max(accent, smoothstep(0.7, 0.35, Math.abs(inner + 9.6)));
 
-  // A quarter fan in each corner of the border: an arc and four rays.
-  {
-    const cx = TRAY_W / 2 - RIM - 6 - Math.abs(dx);
-    const cy = TRAY_H / 2 - RIM - 6 - Math.abs(dy);
-    if (cx > 0 && cy > 0 && cx < 22 && cy < 22) {
-      const rr = Math.hypot(cx, cy);
-      const a = Math.atan2(cy, cx);
-      line = Math.max(line, smoothstep(1.0, 0.55, Math.abs(rr - 17)));
-      accent = Math.max(accent, smoothstep(0.65, 0.3, Math.abs(rr - 6.5)));
-      if (rr > 6.5 && rr < 17) {
-        const t = (a / (Math.PI / 2)) * 5;
-        const k = Math.floor(t);
-        const cell = t - k;
-        if (k > 0 || cell > 0.5) if (k < 4 || cell < 0.5) line = Math.max(line, smoothstep(0.95, 0.5, Math.min(cell, 1 - cell) * (Math.PI / 10) * rr));
-        panel = k % 2 === 0 ? 0.5 : -0.35;
-      }
-    }
-  }
+  // (The first build also painted a quarter fan in each corner. With the border, the ball and the two
+  // starfish that was five kinds of cream line on one floor, and the corners are where dice pile up:
+  // the fans were taken out so the court is calm.)
 
   // The beach ball: a ring, six seams that curl a little as they run out, and a cap.
   {

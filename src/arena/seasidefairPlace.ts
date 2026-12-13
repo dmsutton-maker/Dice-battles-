@@ -35,7 +35,7 @@ export const DECK_END = -7.5;
 /** The round platform at the very end of the pier: x, z, radius. */
 export const ROUND_END = [0, -7.6, 1.65] as const;
 /** The two round decks the rides stand on, built out from the far corners of the pier: x, z, radius. */
-export const RIDE_DECKS = [[-3.25, -7.0, 1.08], [3.25, -7.0, 1.08]] as const;
+export const RIDE_DECKS = [[-3.1, -7.1, 1.0], [3.1, -7.1, 1.0]] as const;
 
 const boxDistance = (px: number, pz: number, cx: number, cz: number, hx: number, hz: number): number => {
   const qx = Math.abs(px - cx) - hx;
@@ -61,18 +61,24 @@ export function seaDistance(x: number, z: number): number {
  * The Ferris wheel, on its round deck beyond the far left corner. It is
  * tipped back: from a camera overhead an upright wheel is one thin
  * line. `tilt` is how far back from upright, `hub` how high its axle is.
+ * Small enough to stand a clear margin inside a phone's frame: the first
+ * one touched the left edge, and a wheel cut by the frame is half a wheel.
  */
-export const WHEEL = { x: RIDE_DECKS[0][0] + 0.03, z: RIDE_DECKS[0][1] - 0.05, hub: 1.08, radius: 0.74, tilt: 1.0, cars: 8, /** Seconds for one turn. */ turn: 44 } as const;
+export const WHEEL = { x: RIDE_DECKS[0][0] + 0.04, z: RIDE_DECKS[0][1] - 0.05, hub: 0.98, radius: 0.6, tilt: 1.0, cars: 8, /** Seconds for one turn. */ turn: 44 } as const;
 
-/** The carousel, on its round deck beyond the far right corner. */
-export const CAROUSEL = { x: RIDE_DECKS[1][0] - 0.03, z: RIDE_DECKS[1][1], deck: 0.8, ring: 0.6, horses: 6, /** Seconds for one turn. */ turn: 26 } as const;
+/**
+ * The carousel, on its round deck beyond the far right corner. Four
+ * gallopers, not six: at this size six were a ring of crumbs, and four
+ * can each be big enough to be a horse.
+ */
+export const CAROUSEL = { x: RIDE_DECKS[1][0] - 0.04, z: RIDE_DECKS[1][1], deck: 0.84, ring: 0.63, horses: 4, /** Seconds for one turn. */ turn: 26 } as const;
 
 /* ── the walk ─────────────────────────────────────────────────────── */
 
 /** How big a walker is drawn: a figure a hand high is a dot from this camera. */
 export const WALKER_SCALE = 1.45;
-/** How far a walker's hat or balloon reaches from the middle of them, at that size. */
-export const WALKER_REACH = 0.17 * WALKER_SCALE;
+/** How far a walker's swinging arm reaches from the middle of them, at that size. */
+export const WALKER_REACH = 0.2 * WALKER_SCALE;
 export const WALKERS = 7;
 /** Seconds for one of them to walk the whole way. */
 export const WALK_SECONDS = 92;
@@ -85,9 +91,9 @@ export const WALK_SECONDS = 92;
  * the strips are too narrow for two files to pass.
  */
 const WAYPOINTS: readonly (readonly [number, number])[] = [
-  [-3.36, -5.45], [-3.38, -4.6], [-3.38, -2.0], [-3.38, 1.0], [-3.34, 3.4], [-3.24, 4.55], [-2.98, 5.3], [-2.4, 5.66],
-  [0, 5.68],
-  [2.4, 5.66], [2.98, 5.3], [3.24, 4.55], [3.34, 3.4], [3.38, 1.0], [3.38, -2.0], [3.38, -4.6], [3.36, -5.45],
+  [-3.36, -5.05], [-3.36, -4.3], [-3.36, -2.0], [-3.34, 1.0], [-3.28, 3.2], [-3.16, 4.5], [-2.96, 5.3], [-2.4, 5.64],
+  [0, 5.66],
+  [2.4, 5.64], [2.96, 5.3], [3.16, 4.5], [3.28, 3.2], [3.34, 1.0], [3.36, -2.0], [3.36, -4.3], [3.36, -5.05],
 ];
 
 /** The two awnings the walk starts and ends under. */

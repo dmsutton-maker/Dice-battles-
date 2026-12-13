@@ -3706,13 +3706,19 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
   },
   /*
     The Seaside Fair's pit (Big Top & Boardwalk, 13 Dec 2026): the gap
-    in the boards, with the sea below (real moving water). The deck's
-    boards run up to the hole from both sides and stop short, each
-    broken off at its own length with the raw wood showing at the
-    break; a trimmer is nailed across each end; somebody has put the
-    pier's striped trestle across the far side and hung a lifebelt on a
-    post by it; and a child's sandal has been left at the edge.
-    Nothing over the opening.
+    in the boards, with the sea below (real moving water, in the sea's
+    own colours, dark at the edge where the deck shades it). The board
+    is laid in herringbone, so what stands round the hole is the
+    herringbone's own boards, on the diagonal, each snapped off at its
+    own length with the raw wood showing at the break, their ends
+    reaching out over the water; two of the pier's joists run across
+    under where the boards used to be; somebody has put the pier's
+    striped trestle across the far side and hung a lifebelt on a post
+    by it; and a child's sandal has been left at the edge.
+
+    The first build laid straight boards down two sides and a trimmer
+    across each end, which was a framed pool with a stack of blocks
+    beside it. Nothing here is higher than 0.06 over the opening.
   */
   pierGap: (kit, look) => {
     const rand = rng(891);
@@ -3720,28 +3726,59 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const boards: Item[] = [];
     const breaks: Item[] = [];
     const nails: Item[] = [];
-    const n = 9;
-    const bw = (MOAT.size + 0.36) / n;
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < n; i++) {
-        const z = -H - 0.18 + (i + 0.5) * bw;
-        const inner = H + 0.02 + rand() * 0.12;
-        const outer = H + 0.46 + rand() * 0.06;
-        const h = 0.04 + rand() * 0.014;
-        boards.push({ position: new THREE.Vector3(s * (inner + outer) / 2, h / 2, z), scale: new THREE.Vector3(outer - inner, h, bw - 0.012), color: mixed('#3b828a', '#2c6870', rand()) });
-        // The break: a sliver of raw wood, skewed, a hair proud of the paint.
-        breaks.push({ position: new THREE.Vector3(s * (inner + 0.022), h / 2 + 0.002, z), spin: (rand() - 0.5) * 0.5, scale: new THREE.Vector3(0.05, h, bw - 0.03), color: mixed('#e2c79a', '#c9a876', rand()) });
-        nails.push({ position: new THREE.Vector3(s * (outer - 0.07), h + 0.002, z), color: '#4a4f58' });
+    // A board is 0.275 wide, as the painted ones are (5.5 of the floor's units), and lies at 45 degrees:
+    // so a row of them takes 0.39 of the edge each.
+    const BW = 0.275;
+    const STEP = BW * Math.SQRT2;
+    const COUNT = 6;
+    // The four sides, each with the way out of the hole and the way its boards run: a pinwheel, so the
+    // boards of two sides meet square at every corner, as herringbone does.
+    const sides: { nx: number; nz: number; dx: number; dz: number; paint: [string, string] }[] = [
+      { nx: 0, nz: -1, dx: 1, dz: -1, paint: ['#35777f', '#306d75'] },
+      { nx: 1, nz: 0, dx: 1, dz: 1, paint: ['#2d6770', '#295f68'] },
+      { nx: 0, nz: 1, dx: -1, dz: 1, paint: ['#35777f', '#306d75'] },
+      { nx: -1, nz: 0, dx: -1, dz: -1, paint: ['#2d6770', '#295f68'] },
+    ];
+    for (const side of sides) {
+      const dx = side.dx * Math.SQRT1_2;
+      const dz = side.dz * Math.SQRT1_2;
+      // Along the edge, the way the boards lean.
+      const tx = side.dx - side.nx;
+      const tz = side.dz - side.nz;
+      const spin = Math.atan2(-dz, dx);
+      for (let i = 0; i < COUNT; i++) {
+        // Where this board's middle line crosses the edge of the hole.
+        const along = -H - 0.1 + (i + 0.5) * STEP;
+        const ex = side.nx * H + tx * along;
+        const ez = side.nz * H + tz * along;
+        const reach = 0.05 + rand() * rand() * 0.4;
+        const back = 0.4 + rand() * 0.05;
+        const h = 0.04 + rand() * 0.015;
+        const len = reach + back;
+        const mid = (back - reach) / 2;
+        boards.push({
+          position: new THREE.Vector3(ex + dx * mid, h / 2, ez + dz * mid), spin, scale: new THREE.Vector3(len, h, BW - 0.014),
+          color: mixed(side.paint[0], side.paint[1], rand()),
+        });
+        // The break: a sliver of raw wood across the snapped end, skewed, a hair proud of the paint.
+        breaks.push({
+          position: new THREE.Vector3(ex - dx * (reach - 0.016), h / 2 + 0.002, ez - dz * (reach - 0.016)), spin: spin + (rand() - 0.5) * 0.45,
+          scale: new THREE.Vector3(0.045, h, BW - 0.03), color: mixed('#ecd2a4', '#cfae7c', rand()),
+        });
+        for (const k of [-1, 1]) {
+          nails.push({ position: new THREE.Vector3(ex + dx * (back - 0.08) + dz * k * 0.07, h + 0.002, ez + dz * (back - 0.08) - dx * k * 0.07), color: '#27474c' });
+        }
       }
-    }
-    // A trimmer across each end, bare timber, and a short one beside it.
-    for (const s of [-1, 1]) {
-      boards.push({ position: new THREE.Vector3(0, 0.03, s * (H + 0.1)), scale: new THREE.Vector3(MOAT.size + 0.9, 0.06, 0.17), color: mixed(timber, '#b89a72', 0.4 + rand() * 0.3) });
-      for (const x of [-0.8, 0, 0.8]) nails.push({ position: new THREE.Vector3(x + (rand() - 0.5) * 0.1, 0.062, s * (H + 0.1)), color: '#4a4f58' });
     }
     kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.85 }), boards);
     kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 1 }), breaks);
     kit.scatter(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 6), kit.std('#ffffff', { rough: 0.4, metal: 0.5 }), nails);
+
+    // The joists the boards were nailed to: two tarred beams across the opening, just clear of the water.
+    const joists: Item[] = [-0.42, 0.46].map((z, i) => ({
+      position: new THREE.Vector3(0, 0.031, z), scale: new THREE.Vector3(MOAT.size - 0.02, 0.014, 0.13), color: mixed(timber, '#4a3c30', 0.55 + i * 0.12),
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.95 }), joists);
 
     // The trestle across the far side: two pairs of splayed legs and a striped board on them.
     const tz = -(H + 0.36);

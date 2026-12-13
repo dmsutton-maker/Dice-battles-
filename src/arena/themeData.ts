@@ -2080,14 +2080,14 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     retreat: { padA: '#f3ecd9', padB: '#e9dcc6', post: '#f8f5ec', canopy: '#e37f76', pool: '#49c0c4' },
     sky: { sun: null, stars: false, body: null },
     props: [
-      { kind: 'pierLamp', x: -3.04, z: -3.4, scale: 1.0 },
-      { kind: 'balloonBunch', x: -3.04, z: -1.0, scale: 1.0 },
-      { kind: 'pierLamp', x: -3.04, z: 1.3, scale: 1.0 },
+      { kind: 'balloonBunch', x: -3.04, z: -3.7, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: -1.3, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: 1.2, scale: 1.0 },
       { kind: 'pierLamp', x: -3.04, z: 3.6, scale: 1.0 },
-      { kind: 'pierLamp', x: 3.04, z: -3.9, scale: 1.0 },
-      { kind: 'pierLamp', x: 3.04, z: -1.6, scale: 1.0 },
-      { kind: 'balloonBunch', x: 3.04, z: 0.8, scale: 1.0 },
-      { kind: 'pierLamp', x: 3.04, z: 3.2, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -3.5, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -1.0, scale: 1.0 },
+      { kind: 'balloonBunch', x: 3.04, z: 1.4, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: 3.7, scale: 1.0 },
       { kind: 'deckchairs', x: -0.6, z: -8.75, scale: 1.15 },
       { kind: 'flossStall', x: 0.5, z: -8.82, scale: 1.0 },
       { kind: 'rowBoat', x: -2.75, z: -8.85, scale: 0.95 },
@@ -2097,8 +2097,10 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ],
     look: look(
       { kind: 'pailCastle', color: '#e6cf98', roughness: 1, metalness: 0 },
-      { kind: 'pierGap', water: true, depths: '#14608a', surface: '#2fb0c4', surfaceOpacity: 0.92, surfaceRoughness: 0.08,
-        edge: '#f4fbf8', border: { kind: 'hull', color: '#8a7458' } },
+      // The water in the gap is the sea's own (fairLife.tsx's uMid and uDeep), and its edge is not foam but
+      // the shade under the deck.
+      { kind: 'pierGap', water: true, depths: '#0f5a8c', surface: '#1a94bc', surfaceOpacity: 0.92, surfaceRoughness: 0.08,
+        edge: '#0f587c', border: { kind: 'hull', color: '#8a7458' } },
       'gap in the boards', 'sandcastle', 'Splash! A die fell through the pier!',
     ),
     // Bright warm summer sun, high and a little to the right, the shade filled with sky.

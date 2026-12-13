@@ -1,9 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import {
-  ball, box, cone, CREAM, cyl, DARK_WOOD, fuse, GOLD, hoop, INK, NAVY, paintByFace, RASP, rod, star, STEEL, TEAL, useBuilt, WOOD,
-  type Part, type V3,
-} from './bigtopBoard';
+import { CREAM, DARK_WOOD, GOLD, INK, NAVY, RASP, star, STEEL, TEAL, WOOD } from './bigtopBoard';
+import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt, type Part, type V3 } from './fairKit';
 import {
   ACROBAT_SCALE, BOW_SECONDS, JUGGLER, JUGGLER_SCALE, RIDE, RIDE_SECONDS, RIDER_SCALE, RINGMASTER, RINGMASTER_SCALE, SPOTS, TRAPEZE,
 } from './bigtopPlace';
