@@ -278,6 +278,16 @@ fixes; then the season is ported alone to a clean copy, wired, the full
 suite run, and David sees pictures before it is published. House rules
 for builders: scratchpad `briefs/house-rules.md`.
 
+**Shield & Scale (13 Dec):** Jousting Field, Knight dice, Dragon dice,
+Dragon's Peak built, reviewed, fixed; alone on branch `shield-scale`
+(scratchpad `shield-wt`, commit `e2acbcf`), wired as Season 4 for
+`2027-03`; tsc clean, suite 1957 passed 0 failed there. NOT in the
+published tree; David has the pictures and has not yet said yes. To ship:
+`git checkout shield-scale -- src assets tests docs`, bump GAME_VERSION,
+CHANGELOG, update the calendar paragraph in AGENTS.md, full suite and both
+exports, OTA. Wind & Wings is next: Kite Hill and Kite dice in build;
+Butterfly House and Butterfly dice were finished before the pause.
+
 WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
 and silently drops every unfinished item from the working tree. To level
