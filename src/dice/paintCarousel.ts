@@ -184,44 +184,118 @@ const HAIR = 2; // mane and tail, gold
 const HOOF = 3; // hooves and bridle: gold too, and plain
 
 /**
- * A horse of the die: its neck and head, in the frame of its corner.
- * `x` runs clockwise round the color, the way the horse faces; `y` is
- * how far out from the middle of the side, along the diagonal. The
- * neck comes up out of the ring of bulbs, arched, with the mane in
- * locks down the back of it; the head turns down and forward, with a
- * gold noseband.
+ * A horse of the die: its head and neck, drawn in the corner of a side
+ * as an outline of corners, in texels. `x` runs to the right from the
+ * left of the head's own square and `y` DOWN from its top; the square
+ * is HEAD texels each way and sits in the corner of the side, its
+ * bottom left corner tucked under the ring of bulbs, so the neck comes
+ * up out of the ring. The shape is a chess knight's, which everybody
+ * reads as a horse: two ears, a long face that hangs forward and down
+ * to a square muzzle, the notch of the throat under the jaw, and a
+ * neck that broadens to its base.
  */
-const RIDE_HORSE: readonly Part[] = [
-  // The neck: broad where it comes out of the ring, leaning forward as it rises, and the crest where it turns
-  // over into the head.
-  [-8, 25.5, -1.3, 36.4, 5.0, 3.0, COAT],
-  [-0.3, 37.3, -0.3, 37.3, 3.0, 3.0, COAT],
-  // The head, hanging down and forward from the crest: a long face, broad at the cheek, narrow at the muzzle.
-  [1.0, 36.8, 10.2, 28.3, 3.0, 1.6, COAT],
-  // The ear.
-  [-0.4, 38.8, -0.2, 41.0, 0.95, 0.35, COAT],
-  // The mane, in locks down the back of the neck, and the forelock.
-  [-9.75, 30.3, -9.75, 30.3, 1.9, 1.9, HAIR],
-  [-7.7, 32.8, -7.7, 32.8, 1.9, 1.9, HAIR],
-  [-5.7, 35.3, -5.7, 35.3, 1.8, 1.8, HAIR],
-  [-3.4, 37.7, -3.4, 37.7, 1.5, 1.5, HAIR],
-  // The gold noseband of its bridle.
-  [6.1, 29.4, 8.8, 32.3, 0.6, 0.6, HOOF],
+export const CAROUSEL_HEAD = 14;
+/** Where the left and the top of that square are, in texels from the middle of the side. */
+const HEAD_LEFT = 16;
+const HEAD_TOP = 30;
+type Outline = readonly (readonly [number, number])[];
+const HEAD_COAT: Outline = [
+  [6.4, -0.4], [7.4, 1.3], [7.9, 1.4], [8.9, -0.3], [9.5, 1.5], [10.5, 2.0], [11.8, 3.2], [13.2, 4.8], [14.4, 6.2], [14.6, 7.8],
+  [13.8, 9.2], [12.2, 9.4], [11.2, 8.0], [10.3, 6.9], [9.2, 7.0], [8.7, 8.4], [9.8, 10], [10.8, 12], [11.4, 14],
+  [6, 14], [5, 12.2], [4.2, 11], [3.4, 10], [3.9, 7.6], [4.4, 5.6], [5.0, 3.9], [5.7, 2.6], [6.2, 1.5],
 ];
-const RIDE_EYE: readonly [number, number] = [2.6, 35.9];
-const RIDE_NOSTRIL: readonly [number, number] = [10.2, 28.5];
+/** The mane: gold, down the back of the neck, its outer edge cut into locks. It lies behind the coat. */
+const HEAD_MANE: Outline = [
+  [6.3, 0.8], [4.4, 0.8], [4.7, 1.6], [2.8, 2.1], [3.3, 3.0], [1.6, 3.7], [2.2, 4.7], [0.6, 5.7], [1.4, 6.7], [0, 7.9],
+  [0.3, 9.4], [1.8, 9.4], [3.6, 10.2], [4.6, 7.6], [5.0, 5.6], [5.6, 3.9], [6.2, 2.7], [6.8, 1.7],
+];
+const HEAD_EYE: readonly [number, number] = [9.6, 3.9];
+const HEAD_NOSTRIL: readonly [number, number] = [13.4, 6.9];
+/** The gold noseband of its bridle: from the bridge of the nose to the chin. */
+const HEAD_BAND: readonly [number, number, number, number] = [12.3, 3.8, 11.3, 8.3];
 
-/** A point of a side's frame, turned by quarter turns into the corner where both are positive, as (clockwise, outward along the diagonal). */
+/** How far outside an outline a point is, in texels: under nought inside it. */
+function outside(outline: Outline, x: number, y: number): number {
+  let best = Infinity;
+  let within = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [ax, ay] = outline[j];
+    const [bx, by] = outline[i];
+    const ex = bx - ax;
+    const ey = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+    best = Math.min(best, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+    // Does a line from the point straight out to the right cross this edge?
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * ex) within = !within;
+  }
+  return within ? -best : best;
+}
+
+/** A point of a side's frame, turned by quarter turns into the corner where both are positive. */
 export function carouselCorner(a: number, b: number): [number, number] {
   let x = a;
   let y = b;
-  // A quarter turn counter-clockwise at a time: the side is the same picture four times round.
+  // A quarter turn at a time: the side is the same picture four times round.
   for (let n = 0; n < 3 && !(x >= 0 && y >= 0); n++) {
     const was = x;
-    x = -y;
-    y = was;
+    x = y;
+    y = -was;
   }
-  return [(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2];
+  return [x, y];
+}
+
+/** How far outside the horse of its corner a point (a, b) of a side's frame is, in texels: its coat, and its mane. */
+function touchHead(a: number, b: number): [number, number, number, number] {
+  const [ca, cb] = carouselCorner(a, b);
+  const x = ca - HEAD_LEFT;
+  const y = HEAD_TOP - cb;
+  return [outside(HEAD_COAT, x, y), outside(HEAD_MANE, x, y), x, y];
+}
+
+/** How much of a texel at (a, b) of a side's frame a horse covers, 0 to 1: for the tests. */
+export function carouselHorseCover(a: number, b: number): number {
+  const [coat, mane] = touchHead(a, b);
+  return smoothstep(0.5, -0.5, Math.min(coat, mane));
+}
+
+/**
+ * Paint the horse of its corner over `px` at (a, b) of a side's frame.
+ * Lit from the top left of its own square: the crest of the neck, the
+ * forehead and the bridge of the nose are light, and the underside of
+ * the jaw and the front of the neck are in shade.
+ */
+function paintHead(px: Rgb, a: number, b: number): Rgb {
+  const [coat, mane, x, y] = touchHead(a, b);
+  const any = Math.min(coat, mane);
+  if (any > 2.2) return px;
+  // The dark line where the horse meets the cloth: what lifts it off the canopy.
+  px = mix(px, INK, smoothstep(1.9, 0.2, any) * 0.62);
+  if (mane < 0.6) {
+    // Locks: light on the crown of each, dark in the cuts between them and where the mane meets the neck.
+    let gold = mix(GOLD, GOLD_LIT, smoothstep(-0.2, -1.5, mane) * 0.8);
+    gold = mix(gold, GOLD_SHADE, smoothstep(-0.9, 0, mane) * 0.5 + smoothstep(1.4, 0.2, coat) * 0.5);
+    px = mix(px, gold, smoothstep(0.5, -0.5, mane));
+  }
+  if (coat < 0.6) {
+    // Which way the edge nearest this texel faces: toward the light, or away from it.
+    const toward = outside(HEAD_COAT, x - 0.9, y - 0.9) - coat;
+    const away = outside(HEAD_COAT, x + 0.9, y + 0.9) - coat;
+    const rim = smoothstep(-2.6, -0.2, coat);
+    let body = mix(HORSE, HORSE_LIT, 0.35 + Math.max(0, Math.min(1, toward * 0.9)) * 0.65);
+    body = mix(body, HORSE_SHADE, Math.max(0, Math.min(1, away * 0.9 - 0.1)) * rim * 0.9);
+    // The cheek: a round bone under the eye, a little light on it.
+    body = mix(body, HORSE_LIT, smoothstep(2.6, 0.6, Math.hypot(x - 8.8, y - 5.6)) * 0.35);
+    const band = HEAD_BAND;
+    const ex = band[2] - band[0];
+    const ey = band[3] - band[1];
+    const t = Math.max(0, Math.min(1, ((x - band[0]) * ex + (y - band[1]) * ey) / (ex * ex + ey * ey)));
+    const strap = Math.hypot(x - band[0] - ex * t, y - band[1] - ey * t);
+    body = mix(body, mix(GOLD, GOLD_SHADE, t * 0.5), smoothstep(0.85, 0.35, strap));
+    body = mix(body, INK, smoothstep(0.95, 0.4, Math.hypot(x - HEAD_EYE[0], y - HEAD_EYE[1])) * 0.9);
+    body = mix(body, INK, smoothstep(0.8, 0.3, Math.hypot(x - HEAD_NOSTRIL[0], y - HEAD_NOSTRIL[1])) * 0.8);
+    px = mix(px, body, smoothstep(0.5, -0.5, coat));
+  }
+  return px;
 }
 
 /**
@@ -383,13 +457,6 @@ export function carouselMirror(edge: CarouselEdge): number {
   return (1 - Math.abs(edge.gap) / CAROUSEL_MIRROR_WIDE - Math.pow(Math.abs(edge.along) / CAROUSEL_MIRROR_LONG, 2.2)) * CAROUSEL_MIRROR_WIDE;
 }
 
-/** How much of a texel at (a, b) of a side's frame a horse covers, 0 to 1: for the tests. */
-export function carouselHorseCover(a: number, b: number): number {
-  const [x, y] = carouselCorner(a, b);
-  const touch = touchHorse(RIDE_HORSE, x, y);
-  return smoothstep(0.5, -0.5, Math.min(touch[COAT].d, touch[HAIR].d, touch[HOOF].d));
-}
-
 /** The shell's painter, built once by patterns.ts from its own tools. */
 export function makeCarouselPainter(kit: PaintKit): (x: number, y: number) => Rgb {
   const ring = kit.STICKER_FRACTION * SIZE;
@@ -431,8 +498,7 @@ export function makeCarouselPainter(kit: PaintKit): (x: number, y: number) => Rg
     // THE HORSES: a head in each corner of the side, coming up out of the ring of lights, all facing the same
     // way round.
     if (d > SOCKET_IN) {
-      const [hx, hy] = carouselCorner(a, b);
-      px = paintHorse(px, RIDE_HORSE, hx, hy, RIDE_EYE, 0.55, null);
+      px = paintHead(px, a, b);
     }
 
     // A gold stud on every corner of the die, where three horses meet.

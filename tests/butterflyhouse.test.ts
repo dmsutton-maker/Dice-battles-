@@ -165,7 +165,7 @@ suite(`${WHAT.name} · a pass battlefield with a kit of its own`, () => {
     assertEqual(t.look.words.sink, WHAT.words.sink, 'the message when a die falls in');
     assert(!/[—–]/.test(t.look.words.sink), 'a long dash in the message');
     // The plan's own colours for the tiles.
-    assertEqual(`${t.floor.a} ${t.floor.b}`, '#c88a6a #b87a5c', 'the terracotta of the floor');
+    assertEqual(`${t.floor.a} ${t.floor.b}`, '#ad7568 #985e52', 'the terracotta of the floor');
   });
 
   test('its line in the preview is the one agreed, and fits', () => {

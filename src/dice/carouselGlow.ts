@@ -59,6 +59,8 @@ export const CAROUSEL_CHASE = { value: 0 };
 export const CAROUSEL_GAIN: { value: number } = { value: T.idleGain };
 export const CAROUSEL_FLARE = { value: 0 };
 export const CAROUSEL_TIME = { value: 0 };
+/** How much darker than its paint the glass of an unlit bulb is: a little while the dice lie still, a lot while one rolls. */
+export const CAROUSEL_DARK: { value: number } = { value: T.darkAtRest };
 /** How hard the dice are rolling, 0 to 1. */
 export const CAROUSEL_ROLL = { value: 0 };
 
@@ -133,6 +135,7 @@ export const CAROUSEL_TICK: SceneryTick = (seconds) => {
   // Kept small: it is only ever read through its fraction.
   CAROUSEL_CHASE.value = (CAROUSEL_CHASE.value + dt * (T.idleCycles + (T.rollCycles - T.idleCycles) * roll)) % 64;
   CAROUSEL_GAIN.value = T.idleGain + (1 - T.idleGain) * roll;
+  CAROUSEL_DARK.value = T.darkAtRest + (T.darkGlass - T.darkAtRest) * roll;
   CAROUSEL_TIME.value = seconds % 600;
   if (CAROUSEL_FLARE.value > 0) CAROUSEL_FLARE.value = Math.max(0, CAROUSEL_FLARE.value - dt / T.flareSeconds);
 };
@@ -211,6 +214,7 @@ const DECLARE = `uniform float uCarouselChase;
 uniform float uCarouselGain;
 uniform float uCarouselFlare;
 uniform float uCarouselTime;
+uniform float uCarouselDark;
 uniform sampler2D uCarouselMap;
 void main() {`;
 
@@ -239,7 +243,8 @@ const THROWN = linear([0xff, 0xd9, 0x9a]);
  * own time), whichever is the more.
  *
  * A bulb that is not lit is DARK GLASS: the paint under it is dimmed,
- * so the lit ones stand out. A lit bulb's glass turns the warm white,
+ * a little while the dice lie still and a lot while one rolls, so the
+ * lit ones stand out and the light is seen to run. A lit bulb's glass turns the warm white,
  * and it throws a little warm light on the paint round it (the map's
  * alpha, squared by multiplying: a power is the one thing a phone's
  * shader compiler may answer as it likes).
@@ -253,7 +258,7 @@ const CHASE_GLSL = `#include <map_fragment>
   float twinkle = 1.0 - ${f(T.twinkleDepth)} * (0.5 + 0.5 * sin(uCarouselTime * ${f(T.twinkleRate)} + cm.g * 6.2832));
   float flare = smoothstep(0.0, ${f(T.flareTail)}, uCarouselFlare) * twinkle;
   float lit = max(chase * uCarouselGain, flare);
-  diffuseColor.rgb *= 1.0 - cm.b * ${f(T.darkGlass)} * (1.0 - lit);
+  diffuseColor.rgb *= 1.0 - cm.b * uCarouselDark * (1.0 - lit);
   diffuseColor.rgb += vec3(${THROWN}) * cm.a * cm.a * (1.0 - cm.b) * lit * ${f(T.thrownGain)};
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LIT}), cm.b * lit);
 }
@@ -272,6 +277,7 @@ export function glowingCarouselMaterials(shade: THREE.MeshBasicMaterialParameter
       shader.uniforms.uCarouselGain = CAROUSEL_GAIN;
       shader.uniforms.uCarouselFlare = CAROUSEL_FLARE;
       shader.uniforms.uCarouselTime = CAROUSEL_TIME;
+      shader.uniforms.uCarouselDark = CAROUSEL_DARK;
       shader.uniforms.uCarouselMap = { value: glowMap };
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', DECLARE)

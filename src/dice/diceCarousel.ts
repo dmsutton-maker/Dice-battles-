@@ -26,8 +26,8 @@ import { carouselLanded, carouselRolling } from './carouselGlow';
  * which twinkles and shows on a dark one. White alone is lost on pale
  * flagstones. Gold and warm white, never the Yellow of a face.
  *
- * THE STRING is laid by a pen towed behind the die on a short line, a
- * bulb for every so far the pen is drawn. So the string is evenly
+ * THE STRING is laid by a pen towed behind the die on a short line,
+ * measured along the floor, a bulb for every so far the pen is drawn. So the string is evenly
  * spaced however fast the die is thrown, it is always BEHIND the die
  * and never on it, and when a die bounces straight back off a wall the
  * pen stays where it is until the die has gone back past it and takes
@@ -173,7 +173,9 @@ export class DiceCarousel implements DieEffect {
    * drawn straight toward the die until the line is just taut again,
    * and it hangs a bulb for every `trailGap` it is drawn. A pen is
    * never pushed, so a die that turns straight back passes over its
-   * pen without it hanging anything.
+   * pen without it hanging anything; and the line is measured along
+   * the floor, so a die falling straight down hangs nothing over
+   * itself.
    */
   private string(i: number, d: DieSample): void {
     if (this.fresh[i]) {
@@ -187,7 +189,9 @@ export class DiceCarousel implements DieEffect {
     const mx = d.x - this.penX[i];
     const my = d.y - this.penY[i];
     const mz = d.z - this.penZ[i];
-    const far = Math.hypot(mx, my, mz);
+    // The line is measured ALONG THE FLOOR: a die that drops straight down draws nothing after it, so no bulb is
+    // ever hung in the air above a die. The pen climbs and falls with the die as it is drawn.
+    const far = Math.hypot(mx, mz);
     if (far <= line) return;
     const pull = far - line;
     const ux = mx / far;

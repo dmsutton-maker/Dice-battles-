@@ -543,16 +543,16 @@ export class ParticlePool {
         // COVERING and hardly shining, which is what shows a light on a
         // pale floor, where a white one is lost. Never the Yellow of a
         // face. On at once, and out at the end.
-        r = 0.79; g = 0.62; b = 0.22;
-        a = Math.min(1, t / 0.04) * (1 - t * t * t) * 0.92;
-        glow = 0.1;
+        r = 0.74; g = 0.54; b = 0.17;
+        a = Math.min(1, t / 0.04) * (1 - t * t * t) * 0.95;
+        glow = 0.04;
       } else if (k === Kind.BulbHeart) {
         // The heart of that bulb: warm white, half light, twinkling to
         // its own time and never off, which is what shows it on a dark
         // floor.
-        r = 1; g = 0.96; b = 0.83;
+        r = 1; g = 0.97; b = 0.88;
         a = Math.min(1, t / 0.04) * Math.pow(1 - t, 0.6) * (0.72 + 0.28 * Math.sin(time * 17 + this.seed[i] * 5));
-        glow = 0.5;
+        glow = 0.3;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

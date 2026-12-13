@@ -1364,12 +1364,12 @@ suite('arenas · the floor is not cut in half', () => {
       // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; outside, a forest floor of deep and bright moss with ferns, russet leaves and twigs lying on it, sun coming through in patches, and standing rain.
       // (Re-pinned 11 Dec 2026 after a review: the puddles are a shade darker and bluer, so that a die's white body reads when it rests on one.)
       mossLogs: [1328079293, 392179019],
-      // Butterfly House (Wind & Wings), pinned 11 Dec 2026 after it was
-      // looked at in the arena preview: eight-sided terracotta tiles with
-      // pale squares at their corners, three oblongs of roof light lying
-      // on them, green in the joints at the edges; low planting with
-      // daisies outside.
-      ironGlass: [4217190879, 4143615506],
+      // Butterfly House, pinned 13 Dec 2026 after the floor was repainted and
+      // looked at in the arena preview: eight-sided tiles in two rosy clays
+      // with cream squares at their corners, a darker edge course inside a
+      // cream line, a star rosette in the middle, no light patches; low
+      // planting with daisies outside.
+      ironGlass: [3526188037, 4143615506],
       // Panda Grove: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
       bambooFence: [1670977126, 1413043954],
       // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few

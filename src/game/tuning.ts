@@ -998,10 +998,11 @@ export const TUNING = {
     chaseRise: 0.08,
     chaseHold: 0.27,
     chaseFall: 0.18,
-    /** How much darker than its paint the glass of a bulb is while it is not lit. */
-    darkGlass: 0.5,
+    /** How much darker than its paint the glass of a bulb is while it is not lit: while a die rolls, and while the dice lie still. */
+    darkGlass: 0.72,
+    darkAtRest: 0.38,
     /** How much of its light a lit bulb throws on the paint round it. */
-    thrownGain: 0.5,
+    thrownGain: 0.8,
     /** Seconds every bulb stays lit where a die lands, and the share of that over which they fade at the end. */
     flareSeconds: 1.4,
     flareTail: 0.4,
