@@ -1178,8 +1178,12 @@ function marketBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
  * cut end, every plank close to its neighbours in tone so that the deck
  * reads as one floor and not as stripes. A navy line with a cream one
  * inside it is painted round the edge, and in the middle a compass rose
- * in navy and cream, freshly painted and sharp, a brick-red diamond
- * marking north, which points at the sea. The first deck was pale,
+ * in navy and cream, a brick-red diamond marking north, which points at
+ * the sea. The rose is old paint, worn into the planks by years of
+ * boots: thin rings, the wood showing through, quiet enough that a die
+ * lying on it is what the eye finds (David, 13 Dec 2026: "tone down the
+ * compass"; the repaint before this one had it fresh and sharp, and it
+ * shouted). The first deck was pale,
  * bleached in patches and darker at one end, and its rose was worn to a
  * grey smudge: ivory dice had nothing to stand out from, and the eye had
  * nothing to settle on. Outside the tray: the top of the point, green
@@ -1257,12 +1261,16 @@ function pierDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   const cream: Rgb = [238, 230, 208];
   // Paint sits a little differently on each plank, never patchy.
   const coat = 0.8 + 0.14 * id;
+  // The border is a shade softer than fresh paint. The rose in the
+  // middle is walked on all day and is worn well into the wood.
+  const edge = coat * 0.82;
+  const worn = coat * 0.55;
 
   // The painted border: a navy band, and a thin cream line inside it.
   const band = smoothstep(-8.6, -8.1, inner) - smoothstep(-5.9, -5.4, inner);
   const pin = smoothstep(-10.9, -10.5, inner) - smoothstep(-10.0, -9.6, inner);
-  c = mix(c, navy, band * coat);
-  c = mix(c, cream, pin * coat * 0.9);
+  c = mix(c, navy, band * edge);
+  c = mix(c, cream, pin * edge * 0.9);
 
   // The compass rose. North is +y, the sea end.
   const r = Math.hypot(dx, dy);
@@ -1292,18 +1300,18 @@ function pierDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
     }
     const star = Math.max(dark, pale);
     // Two rings behind the star: a navy one outside, a cream one within.
-    const ringOut = smoothstep(1.25, 0.75, Math.abs(r - 30.2)) * (1 - star);
-    const ringIn = smoothstep(0.75, 0.35, Math.abs(r - 22.2)) * (1 - star);
-    c = mix(c, navy, Math.max(dark, ringOut) * coat);
-    c = mix(c, cream, Math.max(pale, ringIn * 0.9) * coat);
+    const ringOut = smoothstep(0.85, 0.45, Math.abs(r - 30.2)) * (1 - star);
+    const ringIn = smoothstep(0.6, 0.25, Math.abs(r - 22.2)) * (1 - star);
+    c = mix(c, navy, Math.max(dark, ringOut) * worn);
+    c = mix(c, cream, Math.max(pale, ringIn * 0.9) * worn * 0.9);
     // A thin navy line round the cream halves, so they hold their shape on pale wood.
-    c = mix(c, navy, pale * (1 - smoothstep(0.55, 0.95, pale)) * 0.7);
+    c = mix(c, navy, pale * (1 - smoothstep(0.55, 0.95, pale)) * 0.4);
     // North: a brick-red diamond beyond the ring. The lighthouse's brick, not the Red face.
     const nd = Math.abs(dx) / 2.6 + Math.abs(dy - 34) / 3.6;
-    c = mix(c, [158, 78, 62], smoothstep(1.05, 0.9, nd) * coat);
+    c = mix(c, [158, 78, 62], smoothstep(1.05, 0.9, nd) * worn);
     // And the boss in the middle.
-    c = mix(c, cream, smoothstep(3.4, 3.0, r) * coat);
-    c = mix(c, [158, 78, 62], smoothstep(2.1, 1.7, r) * coat);
+    c = mix(c, cream, smoothstep(3.4, 3.0, r) * worn);
+    c = mix(c, [158, 78, 62], smoothstep(2.1, 1.7, r) * worn);
   }
 
   // Grain, running the length of the plank, through wood and paint alike.
