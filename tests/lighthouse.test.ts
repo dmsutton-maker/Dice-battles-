@@ -100,8 +100,11 @@ suite(`${WHAT.name} · a pass battlefield with a kit of its own`, () => {
   });
 
   test('its colours are the plan\'s: planks, whitewash, navy, and a brick that is not the Red face', () => {
-    assertEqual(theme.floor.a, '#b8a68a', 'the planks');
-    assertEqual(theme.floor.b, '#a39276', 'the planks, weathered');
+    // The plan's planks were #b8a68a / #a39276. Repainted 13 Dec 2026, after
+    // David saw the board ("the water and the arena floor are not good"):
+    // under this bright rig they came out nearly as pale as the ivory dice.
+    assertEqual(theme.floor.a, '#b08a60', 'the planks');
+    assertEqual(theme.floor.b, '#93704c', 'the planks, the darker ones');
     assertEqual(theme.wall.color, '#d8dcdc', 'the whitewash');
     assertEqual(theme.tower.body, '#9a4a3a', 'the lighthouse brick');
     // Muted: nowhere near as strong as the Red face (#cc2533).

@@ -1171,132 +1171,182 @@ function marketBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
 }
 
 /**
- * Lighthouse Point's floor (Rumble & Rain, built 11 Dec 2026): a pier
- * deck. Weathered planks laid across the board, butt joints staggered
- * from row to row, a pair of nails where each plank crosses a joist,
- * silvered patches where the salt has bleached the wood, the far end
- * darker where the spray lands, and a compass rose painted on the deck
- * long ago: worn thin, and missing altogether from the three planks
- * that have been replaced since. Its north point is the long one, and
- * points at the sea. Outside the tray: the top of the point, turf combed
- * one way by the wind and worn thin in places.
+ * Lighthouse Point's floor (Rumble & Rain, built 11 Dec 2026; repainted
+ * 13 Dec 2026 after David saw it: "the water and the arena floor are not
+ * good"). A pier deck of warm, oiled timber: planks laid across the
+ * board, butt joints staggered from row to row, a pair of nails at each
+ * cut end, every plank close to its neighbours in tone so that the deck
+ * reads as one floor and not as stripes. A navy line with a cream one
+ * inside it is painted round the edge, and in the middle a compass rose
+ * in navy and cream, a brick-red diamond marking north, which points at
+ * the sea. The rose is old paint, worn into the planks by years of
+ * boots: thin rings, the wood showing through, quiet enough that a die
+ * lying on it is what the eye finds (David, 13 Dec 2026: "tone down the
+ * compass"; the repaint before this one had it fresh and sharp, and it
+ * shouted). The first deck was pale,
+ * bleached in patches and darker at one end, and its rose was worn to a
+ * grey smudge: ivory dice had nothing to stand out from, and the eye had
+ * nothing to settle on. Outside the tray: the top of the point, green
+ * turf in soft patches with darker tufts, and sea thrift and daisies in
+ * small clumps.
  */
 function pierDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
   if (!tray) {
-    // Turf: two greens in soft patches, combed one way by the wind.
+    // Turf: two greens in soft patches, a little combed by the wind.
     const patch = noise(x / 16, y / 16, 8) * 0.6 + noise(x / 8, y / 8, 16) * 0.4;
-    const comb = noise(x / 2, y / 16, 8);
-    let c = mix(p.b, p.a, smoothstep(0.3, 0.72, patch));
-    c = mix(c, lift(p.a, 0.22), smoothstep(0.6, 0.92, comb) * 0.3);
-    c = mix(c, shade(p.b, 0.84), smoothstep(0.42, 0.1, comb) * 0.3);
-    let h = 0.5 + (comb - 0.5) * 0.12;
-    // Worn places where the turf is thin and has dried to straw. Kept
-    // faint: the ground is drawn soft, and strong grey patches on it were
-    // smudges beside the pads, not worn turf.
-    const bare = smoothstep(0.66, 0.8, noise(x / 16 + 3, y / 16 + 7, 8) * 0.7 + noise(x / 4 + 1, y / 4 + 5, 32) * 0.3);
-    const straw: Rgb = mix([172, 172, 138], p.accent, 0.06);
-    c = mix(c, shade(straw, 0.94 + noise(x / 2 + 4, y / 2 + 1, 64) * 0.12), bare * 0.4);
-    h -= bare * 0.04;
+    const comb = noise(x / 2, y / 8, 16);
+    let c = mix(p.b, p.a, smoothstep(0.32, 0.68, patch));
+    c = mix(c, lift(p.a, 0.2), smoothstep(0.62, 0.92, comb) * 0.22);
+    let h = 0.5 + (comb - 0.5) * 0.1;
+    // Tufts: a darker tussock in about half of the 8-unit cells, lit on
+    // the side that faces the light.
+    const tx = Math.floor(x / 8);
+    const ty = Math.floor(y / 8);
+    const tw = ((tx % 16) + 16) % 16;
+    const th = ((ty % 16) + 16) % 16;
+    if (hash(tw + 51, th + 17) > 0.5) {
+      const ux = x - (tx + 0.3 + 0.4 * hash(tw + 3, th + 29)) * 8;
+      const uy = y - (ty + 0.3 + 0.4 * hash(tw + 13, th + 7)) * 8;
+      const size = 1.5 + hash(tw + 5, th + 61) * 1.1;
+      const d = Math.hypot(ux, uy * 1.25) / size;
+      const on = smoothstep(1, 0.55, d);
+      const lit = (ux * LIGHT_X + uy * LIGHT_Y) / size;
+      c = mix(c, shade(p.b, 0.74), on * 0.55);
+      c = mix(c, lift(p.a, 0.3), on * smoothstep(0.1, 0.8, lit) * 0.45);
+      h += on * 0.06;
+    }
+    // Flowers: a clump in one 16-unit cell in three, pink thrift or
+    // white daisies, five or six heads to a clump.
+    const fx = Math.floor(x / 16);
+    const fy = Math.floor(y / 16);
+    const fw = ((fx % 8) + 8) % 8;
+    const fh = ((fy % 8) + 8) % 8;
+    const pick = hash(fw + 71, fh + 43);
+    if (pick > 0.72) {
+      const cx = (fx + 0.32 + 0.36 * hash(fw + 23, fh + 5)) * 16;
+      const cy = (fy + 0.32 + 0.36 * hash(fw + 2, fh + 37)) * 16;
+      const tint: Rgb = pick > 0.86 ? [233, 150, 178] : [248, 246, 236];
+      for (let i = 0; i < 6; i++) {
+        const hx = cx + (hash(fw * 7 + i, fh + 3) - 0.5) * 8;
+        const hy = cy + (hash(fw + 9, fh * 5 + i) - 0.5) * 8;
+        const d = Math.hypot(x - hx, y - hy);
+        c = mix(c, tint, smoothstep(1.0, 0.5, d) * 0.9);
+        if (pick <= 0.86) c = mix(c, [236, 196, 84], smoothstep(0.45, 0.2, d));
+      }
+    }
+    // The accent keeps a say in the shadows between the patches.
+    c = mix(c, p.accent, smoothstep(0.4, 0.15, patch) * 0.06);
     SIDE.h = h;
     return c;
   }
 
   // Planks across the deck. Each row cuts its planks at its own places.
-  const PH = 6.4;
+  const PH = 6.8;
   const row = Math.floor(y / PH);
   const v = y - row * PH;
-  const len = 36 + hash(row, 3) * 26;
+  const len = 38 + hash(row, 3) * 24;
   const start = x + hash(row, 11) * len + (row % 2) * len * 0.5;
   const k = Math.floor(start / len);
   const u = start - k * len;
   const id = hash(row * 7 + k, row * 3 - k * 5);
-  // Three in a hundred are new wood: paler, warmer, never painted.
-  const fresh = hash(k + 19, row + 5) > 0.955;
 
-  let c: Rgb = mix(p.a, p.b, smoothstep(0.15, 0.85, id));
-  if (fresh) c = mix(lift(p.a, 0.16), [214, 190, 150], 0.35);
-  // Grain, running the length of the plank.
-  const grain = noise(x * 0.16 + id * 37, y * 1.7 + id * 11, 64);
-  c = shade(c, 0.955 + grain * 0.09);
-  // Salt-silvered patches.
-  const salt = fbm(x * 0.7 + 9, y * 0.7 + 4, SIZE);
-  if (!fresh) c = mix(c, [182, 180, 172], smoothstep(0.52, 0.82, salt) * 0.38);
-  // A knot in about one plank in four.
+  // Close in tone, plank to plank: a deck, not a barcode.
+  let c: Rgb = mix(p.a, p.b, 0.2 + 0.6 * id);
   let h = 0.52;
-  if (hash(k + 3, row + 41) > 0.74) {
-    const ku = len * (0.2 + 0.6 * hash(k + 8, row + 2));
-    const kv = PH * (0.38 + 0.24 * hash(k + 1, row + 9));
-    const d = Math.hypot((u - ku) / 1.5, (v - kv) / 0.95);
-    c = mix(c, shade(p.b, 0.7), smoothstep(1, 0.45, d) * 0.55);
-    c = mix(c, shade(p.b, 0.82), (smoothstep(1.9, 1.3, d) - smoothstep(1.3, 0.9, d)) * 0.3);
-  }
 
-  // The compass rose, painted and worn. North is +y, the sea end.
   const dx = x - TRAY_W / 2;
   const dy = y - TRAY_H / 2;
+  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 3);
+  const navy: Rgb = mix(p.accent, [38, 58, 96], 0.3);
+  const cream: Rgb = [238, 230, 208];
+  // Paint sits a little differently on each plank, never patchy.
+  const coat = 0.8 + 0.14 * id;
+  // The border is a shade softer than fresh paint. The rose in the
+  // middle is walked on all day and is worn well into the wood.
+  const edge = coat * 0.82;
+  const worn = coat * 0.55;
+
+  // The painted border: a navy band, and a thin cream line inside it.
+  const band = smoothstep(-8.6, -8.1, inner) - smoothstep(-5.9, -5.4, inner);
+  const pin = smoothstep(-10.9, -10.5, inner) - smoothstep(-10.0, -9.6, inner);
+  c = mix(c, navy, band * edge);
+  c = mix(c, cream, pin * edge * 0.9);
+
+  // The compass rose. North is +y, the sea end.
   const r = Math.hypot(dx, dy);
-  if (r < 36 && !fresh) {
+  if (r < 37) {
     const a = Math.atan2(dx, dy); // 0 at north, growing clockwise
     const q = Math.PI / 2;
-    const wear = smoothstep(0.22, 0.62, fbm(x * 1.3 + 31, y * 1.3 + 7, SIZE)) * (0.55 + 0.45 * id);
-    let navy = 0;
-    let cream = 0;
+    let dark = 0;
+    let pale = 0;
     // Two four-pointed stars: the cardinal one, and a shorter one between.
     for (let s = 0; s < 2; s++) {
       const turn = s === 0 ? 0 : Math.PI / 4;
       const t = (((a - turn) % q) + q) % q;
       const fold = t < q / 2 ? t : q - t;
-      const north = s === 0 && Math.abs(a) < q / 2;
-      const tip = s === 0 ? (north ? 33 : 26) : 15.5;
-      const waist = s === 0 ? 5.6 : 4.6;
+      const tip = s === 0 ? 27.5 : 17.5;
+      const waist = s === 0 ? 6.2 : 5.0;
       // The edge from the tip to the waist, at 45 degrees to the tip's axis.
       const px = r * Math.cos(fold);
       const py = r * Math.sin(fold);
       const ex = waist * Math.SQRT1_2 - tip;
       const ey = waist * Math.SQRT1_2;
       const side = (ex * py - ey * (px - tip)) / Math.hypot(ex, ey);
-      const inside = smoothstep(-0.35, 0.35, side);
-      if (inside > 0 && (s === 0 || navy + cream < 0.5)) {
-        if (t < q / 2 === (s === 0)) navy = Math.max(navy, inside);
-        else cream = Math.max(cream, inside);
+      const inside = smoothstep(-0.3, 0.3, side);
+      if (inside > 0 && (s === 0 || dark + pale < 0.5)) {
+        if (t < q / 2 === (s === 0)) dark = Math.max(dark, inside);
+        else pale = Math.max(pale, inside);
       }
     }
-    // A ring through the short points.
-    const ring = smoothstep(0.9, 0.4, Math.abs(r - 20.5)) * (navy + cream < 0.5 ? 1 : 0);
-    const ink: Rgb = mix(p.accent, [70, 82, 104], 0.35);
-    c = mix(c, ink, Math.max(navy, ring * 0.8) * wear * 0.62);
-    c = mix(c, [236, 232, 220], cream * wear * 0.5);
+    const star = Math.max(dark, pale);
+    // Two rings behind the star: a navy one outside, a cream one within.
+    const ringOut = smoothstep(0.85, 0.45, Math.abs(r - 30.2)) * (1 - star);
+    const ringIn = smoothstep(0.6, 0.25, Math.abs(r - 22.2)) * (1 - star);
+    c = mix(c, navy, Math.max(dark, ringOut) * worn);
+    c = mix(c, cream, Math.max(pale, ringIn * 0.9) * worn * 0.9);
+    // A thin navy line round the cream halves, so they hold their shape on pale wood.
+    c = mix(c, navy, pale * (1 - smoothstep(0.55, 0.95, pale)) * 0.4);
+    // North: a brick-red diamond beyond the ring. The lighthouse's brick, not the Red face.
+    const nd = Math.abs(dx) / 2.6 + Math.abs(dy - 34) / 3.6;
+    c = mix(c, [158, 78, 62], smoothstep(1.05, 0.9, nd) * worn);
+    // And the boss in the middle.
+    c = mix(c, cream, smoothstep(3.4, 3.0, r) * worn);
+    c = mix(c, [158, 78, 62], smoothstep(2.1, 1.7, r) * worn);
   }
 
-  // Nails: a pair where the plank crosses each of four joists, and a
-  // pair at each cut end. A little rust has wept from some of them.
-  const joist = (((x - 21.5) % 23) + 23) % 23;
-  const jd = Math.min(joist, 23 - joist);
-  const endD = Math.min(u - 1.4, len - 1.4 - u);
-  const along = Math.min(jd, Math.abs(endD));
+  // Grain, running the length of the plank, through wood and paint alike.
+  const grain = noise(x * 0.14 + id * 37, y * 1.6 + id * 11, 64);
+  c = shade(c, 0.95 + grain * 0.1);
+  // A knot in about one plank in five.
+  if (hash(k + 3, row + 41) > 0.8) {
+    const ku = len * (0.2 + 0.6 * hash(k + 8, row + 2));
+    const kv = PH * (0.38 + 0.24 * hash(k + 1, row + 9));
+    const d = Math.hypot((u - ku) / 1.5, (v - kv) / 0.95);
+    c = mix(c, shade(c, 0.72), smoothstep(1, 0.45, d) * 0.5);
+  }
+
+  // Nails: a pair at each cut end.
+  const endD = Math.min(u - 1.5, len - 1.5 - u);
   const across = Math.min(Math.abs(v - PH * 0.27), Math.abs(v - PH * 0.73));
-  const nail = Math.hypot(along, across);
-  if (nail < 1.8) {
-    if (id > 0.6) c = mix(c, [128, 96, 70], smoothstep(1.8, 0.5, nail) * 0.16);
-    c = mix(c, [96, 86, 78], smoothstep(0.62, 0.3, nail) * 0.6);
+  const nail = Math.hypot(endD, across);
+  if (nail < 0.7) {
+    c = mix(c, shade(p.b, 0.55), smoothstep(0.62, 0.3, nail) * 0.7);
     h -= smoothstep(0.62, 0.3, nail) * 0.05;
   }
 
   // The gaps between planks, and the cut ends.
-  const gap = smoothstep(0.62, 0.2, Math.min(v, PH - v));
-  const cut = smoothstep(0.5, 0.15, Math.min(u, len - u));
-  const dark = Math.max(gap, cut);
+  const gap = smoothstep(0.5, 0.16, Math.min(v, PH - v));
+  const cut = smoothstep(0.42, 0.14, Math.min(u, len - u));
+  const seam = Math.max(gap, cut);
   // The arris toward the light is bright, the one away from it in shade.
-  c = mix(c, lift(c, 0.2), (smoothstep(0.5, 1.0, v) - smoothstep(1.0, 1.7, v)) * 0.45);
-  c = mix(c, shade(c, 0.86), (smoothstep(PH - 1.7, PH - 1.0, v) - smoothstep(PH - 1.0, PH - 0.5, v)) * 0.4);
-  c = mix(c, shade(p.b, 0.5), dark * 0.9);
-  h -= dark * 0.3;
+  c = mix(c, lift(c, 0.2), (smoothstep(0.4, 0.85, v) - smoothstep(0.85, 1.5, v)) * 0.4);
+  c = mix(c, shade(c, 0.86), (smoothstep(PH - 1.5, PH - 0.85, v) - smoothstep(PH - 0.85, PH - 0.4, v)) * 0.35);
+  c = mix(c, shade(p.b, 0.42), seam * 0.92);
+  h -= seam * 0.3;
   h += Math.sin((v / PH) * Math.PI) * 0.03;
 
-  // Damp along the walls and at the sea end, where the spray lands.
-  const inner = roundRect(dx, dy, TRAY_W / 2 - RIM, TRAY_H / 2 - RIM, 3);
-  const wet = Math.max(smoothstep(-7, -0.5, inner) * 0.5, smoothstep(150, 200, y + salt * 34) * 0.55);
-  c = mix(c, shade(c, 0.82), wet);
+  // A soft shadow along the foot of the walls.
+  c = mix(c, shade(c, 0.8), smoothstep(-5, -0.5, inner) * 0.45);
 
   SIDE.h = h;
   return c;

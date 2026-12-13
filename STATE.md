@@ -258,8 +258,8 @@ Rainforest Falls. Update group `7e65adf7-2b41-455f-880a-70895adaebdf`.
 Hidden until 1 February (`tests/rumbleRain.test.ts`). David, 13 Dec: "The
 dice look good and so does rainforest falls", and "I do not like how
 lighthouse point looks, the water and the arena floor are not good".
-**Lighthouse Point's water and floor must be reworked, shown to David and
-shipped before 1 February.** March 2027 is the first month with nothing
+Lighthouse Point's sea and floor were reworked (darker sea, worn
+compass) and David said "It's good, put it in": v1.195.0. March 2027 is the first month with nothing
 built. The other four seasons stay paused on branch `season-build`
 (scratchpad worktree `season-wt`); that branch also holds these four
 items in an older form, so when work resumes there, merge the dev branch

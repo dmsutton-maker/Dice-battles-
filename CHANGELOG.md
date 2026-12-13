@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.195.0 — 2026-12-13 · requested by David
+
+David, 13 Dec 2026, of Lighthouse Point: "the water and the arena floor
+are not good"; then of the rework, "Darken the sea and tone down the
+compass"; then "It's good, put it in". JS only, runtime 4.0.0. No news
+post. Lighthouse Point is still hidden until 1 February 2027.
+
+### Changed
+- **Lighthouse Point's sea**: dark blue-green offshore, a deeper teal
+  over the shelf, a band of surf round the shore and rocks. It was one
+  flat grey slab with white scribbles.
+- **Its floor**: warm oiled planks with a soft navy border and a compass
+  rose that reads as paint worn into the deck. It was pale, striped and
+  blotchy.
+- Greener turf with a few flowers, a dimmer lighthouse beam across the
+  board, and a new shop picture to match.
+
 ## v1.194.0 — 2026-12-13 · requested by David
 
 David, 12 Dec 2026: "Work on the stuff for the next unbuilt season", and

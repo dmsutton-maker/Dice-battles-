@@ -181,14 +181,24 @@ const SEA_FRAGMENT = `
       d = mix(r, d, h) - 0.3 * h * (1.0 - h);
     }
 
-    // Slate water, a little paler and greener over the shelf, mottled by the chop.
+    // A dark, stormy blue-green out in the open water, a deep greyish
+    // teal over the shelf where the bottom shows through, the line
+    // between them wandering with the chop. (Repainted 13 Dec 2026: the
+    // first sea was one slate grey slab scribbled all over with white.
+    // The second was a holiday turquoise; David: "Darken the sea.")
     float chop = cloud(p * 0.9 + vec2(t * 0.04, -t * 0.06));
     float fine = cloud(p * 2.6 - vec2(t * 0.08, t * 0.05) + 5.0);
-    vec3 col = mix(uDeep, uShelf, clamp(smoothstep(1.7, 0.0, d) * 0.55 + (chop - 0.5) * 0.7, 0.0, 1.0));
-    col *= 0.9 + 0.2 * fine;
+    float depth = smoothstep(0.0, 1.45, d + (chop - 0.5) * 0.8);
+    vec3 col = mix(uShelf, uDeep, depth);
+    col = mix(col, uDeep * 0.8, smoothstep(2.5, 8.0, d) * 0.55);
+    col *= 0.93 + 0.14 * chop;
+    // Light caught in the shallows: thin bright veins that drift.
+    float vein = 1.0 - abs(2.0 * cloud(p * 1.9 + vec2(-t * 0.05, t * 0.04) + 13.0) - 1.0);
+    col += uShelf * pow(vein, 9.0) * 0.3 * (1.0 - depth * 0.85);
 
-    // The swell: crests running in to the shore, each with a sharp
-    // front and foam trailing off behind it, in broken lengths.
+    // The swell: long backs running in to the shore, each a band of
+    // lighter water with a darker trough behind it, and a thin broken
+    // line of foam on the crest that thickens as it nears the rocks.
     // They come in from the open sea, and only swing to face the
     // rocks in the last stride, as a real swell does on a point.
     float open_ = 0.9 * sin(p.x * 0.7 + 1.3) + 0.7 * sin(p.y * 0.9 - p.x * 0.4)
@@ -196,29 +206,33 @@ const SEA_FRAGMENT = `
     float wrap = smoothstep(0.9, 0.0, d);
     float phase = open_ + wrap * d * 3.0 + (chop - 0.5) * 1.2;
     float turn = fract((phase + t * ${SWELL_W.toFixed(2)}) / 6.2832);
-    float crest = smoothstep(0.0, 0.03, turn) * pow(1.0 - smoothstep(0.03, 0.3, turn), 2.0);
-    float run = smoothstep(0.34, 0.6, vnoise(p * vec2(0.8, 0.65) + vec2(3.0, t * 0.03)));
-    float inshore = smoothstep(2.2, 0.3, d);
-    // The back of each wave is darker, its face a little lighter.
-    col *= 1.0 - 0.2 * smoothstep(0.55, 0.97, turn);
-    col = mix(col, uShelf, smoothstep(0.3, 0.03, turn) * 0.3);
-    col = mix(col, uFoam, crest * run * (0.3 + 0.65 * inshore));
+    float crest = smoothstep(0.0, 0.025, turn) * pow(1.0 - smoothstep(0.025, 0.16, turn), 2.0);
+    float run = smoothstep(0.42, 0.66, vnoise(p * vec2(0.8, 0.65) + vec2(3.0, t * 0.03)));
+    float inshore = smoothstep(2.4, 0.3, d);
+    col *= 1.0 - 0.13 * smoothstep(0.6, 0.97, turn);
+    col = mix(col, uShelf, smoothstep(0.42, 0.03, turn) * 0.2);
+    col = mix(col, uFoam, crest * run * (0.1 + 0.7 * inshore));
 
-    // Surf on the rocks: where a crest has just come in the white runs
-    // further out and then draws back, and some reaches of the shore
-    // take more of it than others. Lace in it; spent foam beyond.
+    // Surf on the rocks: a band of white all the way round the shore
+    // and round every rock that stands in the water, its outer edge
+    // torn into lace. Where a crest has just come in it runs further
+    // out and then draws back, and some reaches take more than others.
+    // Outside it the water is milky with spent foam, and one thin line
+    // of an older wave is still on its way out.
     float arrived = fract((open_ + t * ${SWELL_W.toFixed(2)}) / 6.2832);
     float surge = smoothstep(0.0, 0.05, arrived) * pow(1.0 - arrived, 2.0);
     float exposed = smoothstep(0.2, 0.75, 0.5 + 0.3 * sin(p.x * 1.3 + p.y * 0.8 + 2.0) + 0.2 * sin(p.y * 2.1 - p.x * 0.7));
-    float reach = 0.012 + exposed * (0.05 + 0.34 * surge);
-    float lace = smoothstep(0.3, 0.7, cloud(p * 3.4 + vec2(t * 0.16, -t * 0.08)));
-    float surf = 1.0 - smoothstep(reach * 0.35, reach, d);
-    col = mix(col, uFoam, surf * (0.7 + 0.3 * lace));
-    float spent = smoothstep(1.3, 0.2, d) * smoothstep(0.52, 0.78, vnoise(p * 2.1 + vec2(-t * 0.05, t * 0.03) + 9.0));
-    col = mix(col, uFoam, spent * lace * 0.32);
-    // White horses out in the open water: it is blowing.
-    float caps = smoothstep(0.7, 0.78, vnoise(p * 2.6 + vec2(t * 0.11, t * 0.07) + 21.0)) * smoothstep(0.45, 0.7, fine);
-    col = mix(col, uFoam, caps * smoothstep(0.5, 1.4, d) * 0.5);
+    float reach = 0.1 + exposed * (0.07 + 0.3 * surge);
+    float lace = cloud(p * 3.4 + vec2(t * 0.16, -t * 0.08));
+    float milk = smoothstep(reach + 0.75, reach * 0.5, d);
+    col = mix(col, mix(uShelf, uFoam, 0.55), milk * 0.5);
+    float older = smoothstep(0.09, 0.02, abs(d - reach - 0.3 - 0.14 * chop)) * smoothstep(0.38, 0.6, lace);
+    col = mix(col, uFoam, older * 0.6);
+    float surf = 1.0 - smoothstep(reach * 0.45, reach, d + (lace - 0.5) * 0.16);
+    col = mix(col, uFoam, surf * 0.96);
+    // White horses out in the open water, a few: it is blowing.
+    float caps = smoothstep(0.74, 0.82, vnoise(p * 2.2 + vec2(t * 0.11, t * 0.07) + 21.0)) * smoothstep(0.45, 0.7, fine);
+    col = mix(col, uFoam, caps * smoothstep(0.9, 1.8, d) * 0.32);
 
     // Lightning far out: light on the water, strongest toward the horizon.
     float offing = smoothstep(-6.0, -11.5, p.y);
@@ -245,10 +259,10 @@ function Sea() {
         uTime: { value: 0 },
         uFlash: { value: 0 },
         uFlashX: { value: 0 },
-        uDeep: { value: new THREE.Color('#394b55') },
-        uShelf: { value: new THREE.Color('#62858a') },
-        uFoam: { value: new THREE.Color('#f3f8f6') },
-        uWet: { value: new THREE.Color('#3e444a') },
+        uDeep: { value: new THREE.Color('#123c4b') },
+        uShelf: { value: new THREE.Color('#2a7078') },
+        uFoam: { value: new THREE.Color('#dfe8e6') },
+        uWet: { value: new THREE.Color('#4a4f52') },
         uRocks: {
           value: Array.from({ length: 6 }, (_, i) => {
             const r = IN_THE_SEA[i];
@@ -458,7 +472,7 @@ const TO_BOARD = Math.atan2(-(0 - LAMP[2]), 0 - LAMP[0]);
  * at full strength it turned an Orange face halfway to Yellow and a Blue
  * prisoner to sky blue for the half second it was on them.
  */
-export const BEAM_ON_BOARD = 0.15;
+export const BEAM_ON_BOARD = 0.09;
 /**
  * Where that holds: the floor, the walls and the pen behind them, and a
  * margin for the figures' heads, which this camera sees a little beyond
