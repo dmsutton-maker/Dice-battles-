@@ -208,9 +208,19 @@ suite('inventory · a season still to come is shown nowhere', () => {
     const futureArenas = SEASONS.filter(hidden).flatMap((season) => idsOf(season, 'arena'));
     assertEqual(obtainableArenaCount(0, NOV), ARENA_ORDER.length - futureArenas.length, 'the future battlefields');
     assert(!dice.some((s) => s.id === 'sun' || s.id === 'moon'), 'tester mode shows June in November');
-    // In June, tester mode has the lot.
-    assertEqual(inventoryDice(0, JUNE).length, DICE_SKINS.length, 'tester mode in June');
-    assertEqual(inventoryArenas(0, JUNE).length, ARENA_ORDER.length, 'tester mode in June');
+    // In June, tester mode has the lot, less whatever is built for a
+    // month after June (Big Top & Boardwalk, July 2027, since 13 Dec
+    // 2026): a season still to come is hidden from tester mode too.
+    const afterJune = SEASONS.filter((season) => season.month > '2027-06' && season.earnedFrom === undefined);
+    const afterJuneDice = afterJune.flatMap((season) => idsOf(season, 'dice'));
+    const afterJuneArenas = afterJune.flatMap((season) => idsOf(season, 'arena'));
+    assertEqual(inventoryDice(0, JUNE).length, DICE_SKINS.length - afterJuneDice.length, 'tester mode in June');
+    assertEqual(inventoryArenas(0, JUNE).length, ARENA_ORDER.length - afterJuneArenas.length, 'tester mode in June');
+    for (const id of afterJuneDice) assert(!inventoryDice(0, JUNE).some((x) => x.id === id), `tester mode shows ${id} in June`);
+    // Once the last season built has started, it has the lot.
+    const LAST = at(`${SEASONS[SEASONS.length - 1].month}-15T12:00:00Z`);
+    assertEqual(inventoryDice(0, LAST).length, DICE_SKINS.length, 'tester mode in the last built season');
+    assertEqual(inventoryArenas(0, LAST).length, ARENA_ORDER.length, 'tester mode in the last built season');
     setUnlockAll(false);
     fresh();
   });

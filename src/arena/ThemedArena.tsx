@@ -29,7 +29,15 @@ import { buildRim, RimSpot } from './rim';
 import { ArenaProps } from './arenaProps';
 import { Campfire, Crate, Duel, Signpost } from './sceneryProps';
 import { Buoy, Creels, LifeboatShelter, RopeCoil, SeaGrass, SeaRock } from './lighthouseBoard';
+import { bedWall, BorderBed, GlasshouseShelter, HangingBasket, Orchid, WateringCan } from './butterflyhouseBoard';
 import { BigLeaf, Falls, GiantFern, MushroomLog, StiltHut, VinePost } from './rainforestBoard';
+import { BambooClump, Footbridge, PandaPavilion, RiverStones } from './pandagroveBoard';
+import { BaleStack, HillCastle, LanceRack, Pavilion, TourneyBanner, ViewingStand } from './joustBoard';
+import { LotusBloom, MoonGateShelter, PaperLantern, RockLantern, WillowTree } from './lotuspondBoard';
+import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragonpeakBoard';
+import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
+import { CircusBall, HoopStack, JugglingPins, PopcornCart, RingStand, StarTub, TentPole, Unicycle } from './bigtopBoard';
+import { BalloonBunch, Deckchairs, FlossStall, IceCreamKiosk, PierLamp, RowBoat } from './seasidefairBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -560,21 +568,26 @@ function Obelisk() {
   );
 }
 
-/** The Moon Garden's stone lantern, its window lit. */
-function StoneLantern() {
+/**
+ * The Moon Garden's stone lantern, its window lit. Slate blue unless the
+ * board says its stone is another colour (Panda Grove's is mossy grey).
+ */
+function StoneLantern({ color }: { color?: string }) {
+  const stone = color ?? '#8a93a8';
+  const dark = color ? `#${new THREE.Color(color).multiplyScalar(0.78).getHexString()}` : '#6c758c';
   return (
     <group>
       <mesh position={[0, 0.1, 0]}>
         <cylinderGeometry args={[0.2, 0.24, 0.2, 8]} />
-        <meshStandardMaterial color="#8a93a8" roughness={0.95} />
+        <meshStandardMaterial color={stone} roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.5, 0]}>
         <cylinderGeometry args={[0.08, 0.1, 0.6, 8]} />
-        <meshStandardMaterial color="#8a93a8" roughness={0.95} />
+        <meshStandardMaterial color={stone} roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.98, 0]}>
         <boxGeometry args={[0.34, 0.3, 0.34]} />
-        <meshStandardMaterial color="#6c758c" roughness={0.9} />
+        <meshStandardMaterial color={dark} roughness={0.9} />
       </mesh>
       {/* The window, unlit so it is a light in a dark world, not paint. */}
       <mesh position={[0, 0.98, 0]}>
@@ -587,7 +600,7 @@ function StoneLantern() {
       </mesh>
       <mesh position={[0, 1.22, 0]}>
         <coneGeometry args={[0.32, 0.2, 4]} />
-        <meshStandardMaterial color="#8a93a8" roughness={0.95} />
+        <meshStandardMaterial color={stone} roughness={0.95} />
       </mesh>
       {/* A lit finial: from above the roof hides the window, and this says it is lit. */}
       <mesh position={[0, 1.36, 0]}>
@@ -936,7 +949,7 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'signpost': return <Signpost color={p.color} />;
       case 'campfire': return <Campfire color={p.color} />;
       case 'obelisk': return <Obelisk />;
-      case 'stoneLantern': return <StoneLantern />;
+      case 'stoneLantern': return <StoneLantern color={p.color} />;
       // Sugar & Snow (8 Nov 2026).
       case 'cottage': return <Cottage color={p.color} />;
       case 'gumdrop': return <Gumdrop color={p.color} />;
@@ -955,6 +968,51 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'bigLeaf': return <BigLeaf seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
       case 'mushroomLog': return <MushroomLog seed={p.x * 13 + p.z * 7} />;
       case 'vinePost': return <VinePost seed={p.x * 13 + p.z * 7} toward={p.x < 0 ? 1 : -1} />;
+      // The Butterfly House (Wind & Wings, 11 Dec 2026).
+      case 'borderBed': return <BorderBed color={p.color} seed={p.x * 13 + p.z * 7} wall={bedWall(p.x)} />;
+      case 'hangingBasket': return <HangingBasket color={p.color} />;
+      case 'wateringCan': return <WateringCan />;
+      case 'orchid': return <Orchid color={p.color} wall={bedWall(p.x, p.z)} />;
+      // Panda Grove (Bamboo & Blossom, 11 Dec 2026).
+      case 'bambooClump': return <BambooClump seed={p.x * 13 + p.z * 7} lean={p.x < 0 ? -1 : 1} />;
+      case 'riverStones': return <RiverStones seed={p.x * 13 + p.z * 7} />;
+      case 'footbridge': return <Footbridge />;
+      // The Jousting Field (Shield & Scale, 11 Dec 2026). `side` is which way is away from the board, along x.
+      case 'pavilion': return <Pavilion color={p.color} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
+      case 'lanceRack': return <LanceRack side={p.x < 0 ? -1 : 1} seed={p.x * 13 + p.z * 7} />;
+      case 'tourneyBanner': return <TourneyBanner color={p.color} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} seed={p.x * 13 + p.z * 7} />;
+      case 'baleStack': return <BaleStack side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} seed={p.x * 13 + p.z * 7} />;
+      case 'hillCastle': return <HillCastle side={p.x < 0 ? -1 : 1} />;
+      // Dragon's Peak (Shield & Scale, 13 Dec 2026).
+      case 'coinHeap': return <CoinHeap seed={p.x * 13 + p.z * 7} />;
+      case 'hoardChest': return <HoardChest side={p.x < 0 ? -1 : 1} />;
+      case 'peakCrystal': return <PeakCrystal seed={p.x * 13 + p.z * 7} />;
+      case 'peakRock': return <PeakRock seed={p.x * 13 + p.z * 7} />;
+      // Kite Hill (Wind & Wings, 13 Dec 2026).
+      case 'windSock': return <WindSock seed={p.x * 13 + p.z * 7} />;
+      case 'oakTree': return <OakTree />;
+      case 'picnicRug': return <PicnicRug seed={p.x * 13 + p.z * 7} side={p.x < -2 ? -1 : p.x > 2 ? 1 : 0} />;
+      case 'dandelions': return <Dandelions seed={p.x * 13 + p.z * 7} />;
+      case 'hillWindmill': return <HillWindmill />;
+      // The Big Top (Big Top & Boardwalk, 13 Dec 2026). `side` is which way is away from the board, along x.
+      case 'tentPole': return <TentPole side={p.x < 0 ? -1 : 1} seed={p.x * 13 + p.z * 7} />;
+      case 'jugglingPins': return <JugglingPins seed={p.x * 13 + p.z * 7} />;
+      case 'circusBall': return <CircusBall color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'unicycle': return <Unicycle seed={p.x * 13 + p.z * 7} />;
+      case 'hoopStack': return <HoopStack seed={p.x * 13 + p.z * 7} />;
+      case 'starTub': return <StarTub color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'popcornCart': return <PopcornCart side={p.x < 0 ? -1 : 1} />;
+      // The Seaside Fair (Big Top & Boardwalk, 13 Dec 2026).
+      case 'balloonBunch': return <BalloonBunch seed={p.x * 13 + p.z * 7} />;
+      case 'pierLamp': return <PierLamp seed={p.x * 13 + p.z * 7} />;
+      case 'deckchairs': return <Deckchairs color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'flossStall': return <FlossStall seed={p.x * 13 + p.z * 7} />;
+      case 'rowBoat': return <RowBoat color={p.color} seed={p.x * 13 + p.z * 7} />;
+      // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
+      case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
+      case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
+      case 'rockLantern': return <RockLantern seed={p.x * 13 + p.z * 7} />;
+      case 'willowTree': return <WillowTree seed={p.x * 13 + p.z * 7} />;
     }
   })();
   return (
@@ -1293,12 +1351,36 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
           </mesh>
         </>
       );
+    case 'ironGlass':
+      // The Butterfly House: a basket of flowers hanging from the post.
+      return <GlasshouseShelter theme={theme} />;
     case 'whitewash':
       // Lighthouse Point: the lifeboat shed's roof, a life ring on it.
       return <LifeboatShelter theme={theme} />;
     case 'mossLogs':
       // Rainforest Falls: a little hut on stilts, thatched with palm leaves.
       return <StiltHut theme={theme} />;
+    case 'bambooFence':
+      // Panda Grove: a little pavilion roof, its corners turned up.
+      return <PandaPavilion theme={theme} />;
+    case 'listsFence':
+      // The Jousting Field: the royal viewing stand, a little crowd under a striped awning.
+      return <ViewingStand theme={theme} />;
+    case 'lacquerRail':
+      // Lotus Pond: a moon gate, a round red ring on a little wall, with a bench.
+      return <MoonGateShelter theme={theme} />;
+    case 'hoardRock':
+      // Dragon's Peak: a cave mouth in a lump of rock, a lantern hung in it.
+      return <CaveMouth theme={theme} />;
+    case 'dryStone':
+      // Kite Hill: a young tree, its crown a few low lumps of leaf with blossom on them.
+      return <SaplingShelter theme={theme} />;
+    case 'ringKerb':
+      // The Big Top: the ringmaster's stand, a striped round stand with his hat or his megaphone left on it.
+      return <RingStand theme={theme} />;
+    case 'pierRail':
+      // The Seaside Fair: an ice-cream kiosk's striped roof, a giant cornet or an ice lolly lying on it.
+      return <IceCreamKiosk theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1530,10 +1612,26 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     // Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit':
     case 'stringLights':
+    // Wind & Wings (11 Dec 2026): the Butterfly House.
+    case 'ironGlass':
     // Rumble & Rain (11 Dec 2026): Lighthouse Point.
     case 'whitewash':
     // Rumble & Rain (11 Dec 2026): Rainforest Falls.
     case 'mossLogs':
+    // Bamboo & Blossom (11 Dec 2026): Panda Grove.
+    case 'bambooFence':
+    // Bamboo & Blossom (11 Dec 2026): Lotus Pond.
+    case 'lacquerRail':
+    // Shield & Scale (11 Dec 2026): the Jousting Field.
+    case 'listsFence':
+    // Shield & Scale (13 Dec 2026): Dragon's Peak.
+    case 'hoardRock':
+    // Wind & Wings (13 Dec 2026): Kite Hill.
+    case 'dryStone':
+    // Big Top & Boardwalk (13 Dec 2026): the Big Top.
+    case 'ringKerb':
+    // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair.
+    case 'pierRail':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1583,8 +1681,16 @@ function ThemedCorners({
       case 'lanternWall':
       case 'icedBiscuit':
       case 'stringLights':
+      case 'ironGlass':
       case 'whitewash':
       case 'mossLogs':
+      case 'bambooFence':
+      case 'lacquerRail':
+      case 'listsFence':
+      case 'hoardRock':
+      case 'dryStone':
+      case 'ringKerb':
+      case 'pierRail':
       default:
         return <StoreCorner theme={theme} />;
     }

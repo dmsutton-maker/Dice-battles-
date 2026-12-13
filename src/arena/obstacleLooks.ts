@@ -43,10 +43,26 @@ export type MoundKind =
   | 'sunAltar' | 'moonLantern'
   // Sugar & Snow (8 Nov 2026): a drift of sugar snow; a heap of wrapped parcels.
   | 'sugarDrift' | 'parcelPile'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's round bed of flowers.
+  | 'flowerBed'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
   | 'ropePile'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
   | 'mossyLog'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's heap of swept bamboo leaves, a chewed stalk left on top.
+  | 'bambooLeaves'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's heap of round stepping stones, moss between them, a lotus bud on the top one.
+  | 'steppingStones'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's heap of loose hay, a knight's helmet dropped on top.
+  | 'hayPile'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's heap of gold coins, a crown on top and a goblet tipped over in it.
+  | 'goldHeap'
+  // Wind & Wings (13 Dec 2026): Kite Hill's molehill, fresh crumbly earth with the mole looking out of the top.
+  | 'molehill'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's cannon, the human-cannonball cannon on its striped carriage, its barrel pointing up out of the top.
+  | 'circusCannon'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's sandcastle, a heap of sand tipped out of a pail and patted round, shells pressed into it, a paper windmill stuck in the top.
+  | 'pailCastle'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -64,10 +80,26 @@ export type PitKind =
   | 'sunWell' | 'moonPond'
   // Sugar & Snow (8 Nov 2026): a pond of hot chocolate; a hole in a skating pond's ice.
   | 'cocoaPond' | 'skatingPond'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's lily pool.
+  | 'lilyPool'
   // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
   | 'rockPool'
   // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
   | 'plungePool'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's stream, running between smooth river stones under a bamboo spout.
+  | 'brook'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's koi pond in a red-lacquer frame, two koi on the water.
+  | 'koiPond'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's horse trough, a timber frame round the water, an iron horseshoe on the rim.
+  | 'horseTrough'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's treasure hole, a hole in the rock with the dragon's coins at the bottom.
+  | 'treasureHole'
+  // Wind & Wings (13 Dec 2026): Kite Hill's rabbit hole, a burrow in the turf with a rabbit looking up out of it.
+  | 'rabbitHole'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's trap door in the ring, its two leaves hanging open, a crash mat and confetti down below.
+  | 'trapDoor'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's gap in the boards, broken planks round a hole in the pier with the sea below, a striped trestle put across the end of it.
+  | 'pierGap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

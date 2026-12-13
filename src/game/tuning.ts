@@ -586,6 +586,86 @@ export const TUNING = {
     sinkPuffs: 7,
   },
   /**
+   * The Butterfly dice (diceButterfly.ts), the free-row die of the
+   * season "Wind & Wings", 11 Dec 2026: a shimmer of wing dust off a
+   * tumbling die, a puff of it where one lands, and two butterflies
+   * that lift off the die there, flutter up and away, and fade. Looks
+   * only, like the rest.
+   */
+  butterfly: {
+    particles: 440,
+    /** Grains of wing dust a second off a tumbling die. */
+    dustRate: 170,
+    /** The speed, in world units a second, at which a die sheds its full share of dust; slower, less. */
+    dustFullSpeed: 2.5,
+    /**
+     * A die with its middle this near to where it lies at rest sheds only
+     * from round its flanks, low, so that dust is never above its top. A
+     * die tumbling along the floor on an edge or a corner rides up to
+     * 0.33 high, so this is a little more.
+     */
+    dustSkirt: 0.4,
+    /** Seconds for dust to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    dustClear: 0.07,
+    /** How long the dust of a die that has all but stopped lasts, as a share of a fast die's: the shimmer is gone when the roll is read. */
+    dustSlowLife: 0.45,
+    /** Grains in the puff of dust round a die where it lands. */
+    puffCount: 22,
+    /** Butterflies that lift off each die where it lands. */
+    flyers: 2,
+    /** Seconds between one butterfly leaving a die and the next: they go one after the other. */
+    flyerBeat: 0.3,
+    /** How far a butterfly keeps from every other one in the air as it picks its way, in world units (a butterfly is 0.57 across). */
+    flyerApart: 1.0,
+    /** The length of a flying butterfly's forewing, in world units (a die is 0.9 across). Its wings span nearly twice that. */
+    wing: 0.3,
+    /** Seconds a butterfly flies before it has faded away. */
+    flightSeconds: 1.65,
+    /** How fast it leaves the die, in world units a second. */
+    flightSpeed: 1.25,
+    /** How high it climbs above where it left, in world units. */
+    flightClimb: 1.5,
+    /** Wing beats a second. */
+    wingBeat: 6.5,
+    /** Grains of dust that float off when a die goes under. */
+    farewell: 8,
+  },
+  /**
+   * The Bamboo dice (diceBamboo.ts), the level 12 Gold die of the season
+   * "Bamboo & Blossom", 11 Dec 2026: a few bamboo leaves spinning off
+   * behind a tumbling die, a handful kicked up where one lands, and a
+   * ring of leaves that settles round one where it comes to rest. Looks
+   * only, like the rest.
+   */
+  bamboo: {
+    /** Leaves there are to draw with, for both dice together: a fixed handful, the oldest used again. */
+    leaves: 44,
+    /** The length of a leaf, in world units (a die is 0.9 across). */
+    leafLength: 0.5,
+    /** Leaves a second spinning off a die tumbling at full speed. */
+    shedRate: 7,
+    /** The speed, in world units a second, at which a die sheds its full share of leaves; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a leaf that has spun off stays in the air before it has faded. */
+    shedSeconds: 0.85,
+    /** A die with its middle this near to where it lies at rest sheds low, from its trailing flank, so no leaf is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Leaves kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Leaves in the ring that settles round a die where it comes to rest. */
+    ringCount: 8,
+    /** How far out the ring lies, nearest and furthest, in die halves from the middle of the die. */
+    ringNear: 1.65,
+    ringFar: 2.15,
+    /** Seconds a leaf takes to come down into the ring. */
+    ringSettle: 0.55,
+    /** Seconds the ring lies there, and seconds it takes to fade. */
+    ringHold: 1.9,
+    ringFade: 0.6,
+    /** Leaves left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
    * The Raindrop dice (diceRaindrop.ts), the free-row die of the season
    * "Rumble & Rain", 11 Dec 2026: a fine spray of drops flicked off a
    * tumbling die, and where one lands a ring of ripples that spreads out
@@ -634,6 +714,331 @@ export const TUNING = {
     gravity: 9,
     /** Drops thrown up when a die goes under. */
     farewell: 8,
+  },
+  /**
+   * The Lotus dice (diceLotus.ts), "Bamboo & Blossom", 11 Dec 2026: a
+   * few petals drifting off a tumbling die, and where it lands a lotus
+   * that blooms open on the floor beside it, lies there and fades. Looks
+   * only.
+   */
+  lotus: {
+    /**
+     * Petals there are to drift with, for both dice together: a fixed handful, the oldest used again.
+     * Two dice thrown hard have up to 34 out at once; at 30, three a throw were cut off while still plain to see.
+     */
+    petals: 40,
+    /** The length of a drifting petal, in world units (a die is 0.9 across). */
+    petalLength: 0.38,
+    /** Petals a second drifting off a die tumbling at full speed. */
+    shedRate: 9,
+    /** The speed, in world units a second, at which a die sheds its full share of petals; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a petal that has drifted off stays in the air before it has faded. */
+    shedSeconds: 1.5,
+    /** A die with its middle this near to where it lies at rest sheds low, so no petal is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Petals kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Flowers that can be out at once for each die. */
+    blooms: 2,
+    /** The length of the biggest petal of a flower, in world units: the flower is about twice this across. */
+    bloomLength: 0.46,
+    /** Seconds a flower takes to open, seconds it lies open, and seconds it takes to fade. */
+    bloomOpen: 0.5,
+    bloomHold: 1.7,
+    bloomFade: 0.7,
+    /** A flower this near to a die that has come to rest is the one beside it: no other is opened. */
+    bloomKeep: 1.5,
+    /** Petals left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
+   * The Knight dice (diceKnight.ts, knightGlow.ts), built 13 Dec 2026
+   * for the season "Shield & Scale": polished steel that catches the
+   * light in flashes while a die rolls, each flash with a glint that
+   * stands off the die for a moment; where it lands, a small spark of
+   * gold struck off the floor at its foot, and a shine that runs once
+   * round its gold belt. Looks only.
+   */
+  knight: {
+    particles: 96,
+    /** Beats a second: on each one the steel may catch the light. */
+    glintsPerSecond: 3.2,
+    /** How late into its beat a flash may start, as a share of the beat: uneven gaps are light, even ones a lighthouse. */
+    glintJitter: 0.4,
+    /** The share of beats on which a ROLLING die catches the light. */
+    rollChance: 0.85,
+    /** The share of beats on which a die AT REST does, and how strongly (1 is a rolling die's flash). */
+    idleChance: 0.07,
+    idleGain: 0.3,
+    /** Seconds a flash takes to cross the die from one corner to the other. */
+    sweepSeconds: 0.3,
+    /** How wide the streak of light is, as a share of the die. */
+    sweepWidth: 0.13,
+    /** How much light a flash adds to the steel: to all of it, and more to the bright backs of the plates. */
+    steelLift: 0.1,
+    steelGain: 0.75,
+    /** How far the middle of the streak is turned to white on polished steel. */
+    steelCore: 0.8,
+    /** How pale the paint has to be to count as polished: from none to all. */
+    polishFrom: 0.1,
+    polishTo: 0.45,
+    /** Seconds for the flashes to come up when a die starts to roll, and to die away when it stops. */
+    riseSeconds: 0.1,
+    calmSeconds: 0.45,
+    /** Seconds the shine takes to run once round the belt where a die lands. */
+    lapSeconds: 0.8,
+    /** How bright the head of the shine is, the tail behind it, and the lift of the whole belt while it runs. */
+    shineGain: 1.15,
+    shineTail: 0.5,
+    beltLift: 0.22,
+    /** A second die landing after this share of the lap sends the shine round again, so it has one of its own. */
+    lapAgain: 0.4,
+    /** Seconds a glint stands off a rolling die, and how big it is across, in world units (a die is 0.9). */
+    glintSeconds: 0.26,
+    glintSize: 0.95,
+    /** Seconds the gold spark shows at the foot of a die that has landed, and how big it is across. */
+    sparkSeconds: 0.34,
+    sparkSize: 0.8,
+    /** Flecks of gold thrown off the floor with it, and how big a fleck is. */
+    flecks: 11,
+    fleckSize: 0.085,
+    /** Flecks of gold that drift off when a die goes under. */
+    sinkFlecks: 8,
+  },
+  /**
+   * The Dragon dice (diceDragon.ts, dragonGlow.ts), built 13 Dec 2026
+   * for the season "Shield & Scale": scales that shift between emerald
+   * and teal as a die turns, two thin wisps of smoke trailing behind it
+   * while it rolls, and where it lands a smoke ring round its foot and
+   * one shimmer rippling over the scales from corner to corner. Smoke,
+   * never fire. Looks only.
+   */
+  dragon: {
+    particles: 520,
+    /** How far round the colours a scale goes between facing the eye and lying edge on to it, in radians. */
+    viewTurn: 4.4,
+    /** How far apart the scales are set from each other in the same colours, in radians. */
+    ownTurn: 2.4,
+    /** How fast the colours drift on a die at rest, in radians a second: slow, a hide breathing. */
+    restTurn: 0.4,
+    /** How much faster they drift while a die rolls, in radians a second. */
+    rollTurn: 5,
+    /** Seconds for the drift to quicken when a die starts rolling, and to slow again when it stops. */
+    riseSeconds: 0.15,
+    calmSeconds: 0.9,
+    /** How far a scale is pushed between emerald and teal, 0 (the paint as it is) to 1. */
+    hueGain: 0.95,
+    /** A scale at its most emerald: the share of its painted red, green and blue that is kept. A deep forest green. */
+    emeraldRed: 0.85,
+    emeraldGreen: 0.9,
+    emeraldBlue: 0.5,
+    /** A scale at its most teal: the share of its red and green kept, and of its green added as blue. */
+    tealRed: 0.65,
+    tealGreen: 0.92,
+    tealBlue: 0.32,
+    /** The glint along the keel and tip of a scale leaning hard to teal. */
+    glintGain: 0.16,
+    /** Seconds the ripple of a landing takes from one corner of the die to the opposite one. */
+    rippleSeconds: 0.8,
+    /** How wide the band of the ripple is, as a share of the way across the die. */
+    rippleWidth: 0.12,
+    /** How far the ripple lifts the keel and tip of a scale toward pale mint, and the rest of it. */
+    rippleGain: 0.75,
+    rippleWash: 0.14,
+    /** A second die landing winds the ripple back to this much left to run, and no further. */
+    rippleJoin: 0.7,
+    /** How far a die goes between one puff of a wisp and the next, in board units: an even thread at any speed. */
+    wispGap: 0.07,
+    /** Puffs a second from each wisp of a die that tumbles on the spot. */
+    wispIdleRate: 9,
+    /** The most puffs a wisp is given in one frame, however far the die jumped. */
+    wispMostAFrame: 4,
+    /** How far each wisp starts to one side of the die's path, and how far behind its middle, in die halves. */
+    wispApart: 0.5,
+    wispBehind: 1.15,
+    /** How a wisp wavers from side to side as it is laid: how many radians a board unit, and how far, in board units. */
+    wispWaver: 5.5,
+    wispSway: 0.07,
+    /** How big a puff of a wisp is when it is laid, in board units (a die is 0.9), and how long it lasts. */
+    wispSize: 0.15,
+    wispSeconds: 0.5,
+    /** Seconds for smoke to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    wispClear: 0.07,
+    /** Puffs in the smoke ring of one landing: enough to run together into one ring. */
+    ringPuffs: 34,
+    /** How big each is when the ring leaves the die, and how far out from its middle it starts, in die halves. */
+    ringSize: 0.4,
+    ringStart: 1.6,
+    /** How fast the ring rolls outward, in board units a second, and how long it lasts. */
+    ringSpeed: 1.25,
+    ringSeconds: 0.85,
+    /** How far the pale crown of a puff sits toward the light from its dark underside, in puff sizes. */
+    crownLean: 0.13,
+    /** Puffs off a die that goes under. */
+    sinkPuffs: 7,
+  },
+  /**
+   * The Kite dice (diceKite.ts), the level 12 Gold die of the season
+   * "Wind & Wings", 13 Dec 2026: three ribbon tails that stream out
+   * behind a die as it rolls and flutter, a gust of air on the floor
+   * where it lands, and the ribbons let go with a flick where it comes
+   * to rest. Looks only.
+   */
+  kite: {
+    /** The pool of blown dust, for both dice: a gust uses fourteen puffs. */
+    particles: 72,
+    /** Ribbons to a die. */
+    ribbons: 3,
+    /** Points along one ribbon: the more, the smoother it bends. */
+    ribbonJoints: 12,
+    /** How long a ribbon is once it is drawn out, in world units (a die is 0.9 across). */
+    ribbonLength: 1.25,
+    /** How wide a ribbon's strip is: its bows are this wide, the ribbon between them about a third of it. */
+    ribbonWidth: 0.2,
+    /** How far behind the middle of the die the ribbons are tied, in die halves. */
+    ribbonBehind: 1.12,
+    /** How far apart the three are tied, in die halves: all but one knot. */
+    ribbonSpread: 0.07,
+    /** How hard each outer ribbon is drawn aside from straight behind the die, in ribbon links a link: the three fan out, wider as the die slows. */
+    ribbonFan: 2.2,
+    /** How long the two outer ribbons are, as a share of the middle one. */
+    ribbonShorter: 0.8,
+    /** How quickly the knot comes round behind a die that has changed its way: so much of the angle each second. */
+    ribbonTurn: 10,
+    /** How quickly a towed ribbon comes round to streaming straight out behind its die: so much of the way each second. */
+    ribbonStream: 7,
+    /** How far a towed ribbon droops, as a share of its own length. */
+    ribbonSag: 0.18,
+    /** How far the free end of a ribbon swings each way as it flutters. */
+    flutter: 0.11,
+    /** How fast it flutters, in radians a second. */
+    flutterRate: 19,
+    /** Seconds from a die coming to rest to its ribbons being gone. */
+    settleSeconds: 0.8,
+    /** How fast a ribbon that has been let go falls, in world units a second. */
+    settleFall: 2.6,
+    /** The flick as they are let go: how far it throws the ribbon aside, and how long it takes to run down it. */
+    flick: 0.13,
+    flickSeconds: 0.3,
+    /** Seconds the ribbons lie where a die went under. */
+    floatSeconds: 1.0,
+    /** How far out from the die the gust spreads, in world units. */
+    gustReach: 1.55,
+    /** Seconds a gust lasts. */
+    gustSeconds: 0.6,
+    /** How far round a gust turns as it spreads, in radians. */
+    gustSpin: 1.3,
+    /** Seconds between the gust's two rings. */
+    gustBeat: 0.07,
+    /** Puffs of dust a gust blows out. */
+    gustDust: 14,
+    /** Seconds dust over the top of a die that has stopped is given to go. */
+    dustClear: 0.07,
+  },
+  /**
+   * The Big Top dice (diceCircus.ts), built 13 Dec 2026 for the season
+   * "Big Top & Boardwalk": a trail of confetti behind a die while it
+   * rolls, and a confetti pop where it lands. Three papers, rose, aqua
+   * and sky. Silent. Looks only.
+   */
+  circus: {
+    particles: 360,
+    /** How far a die goes between one piece of the trail and the next, in board units: as thick at any speed. */
+    trailGap: 0.08,
+    /** Pieces a second off a die that tumbles on the spot. */
+    trailIdleRate: 14,
+    /** The most pieces the trail is given in one frame, however far the die jumped. */
+    trailMostAFrame: 3,
+    /** How far behind the middle of the die the trail starts, and how far to each side it spreads, in die halves. */
+    trailBehind: 1.15,
+    trailSpread: 0.9,
+    /** How big a piece of the trail is, in board units (a die is 0.9), and how long it lasts. */
+    trailSize: 0.18,
+    trailSeconds: 0.8,
+    /** How fast a piece of the trail comes to fall: paper, so slowly. */
+    flutterFall: 2.6,
+    /** Pieces in the pop where a die lands. */
+    popCount: 44,
+    /** How far out from the middle of the die the pop starts, in die halves: outside its foot. */
+    popStart: 1.3,
+    /** How fast the pop is thrown outward and upward, in board units a second, and what pulls it down again. */
+    popSpeed: 2.3,
+    popRise: 3.4,
+    popFall: 6.5,
+    /** How big a piece of the pop is, and how long it lasts: long enough to come down and lie on the floor a moment. */
+    popSize: 0.21,
+    popSeconds: 1.4,
+    /** How strong the pop is for a die that slid to a stop and never landed: low, below its top. */
+    popAtRest: 0.3,
+    /** Seconds for paper to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Pieces that drift off when a die goes under. */
+    sinkPieces: 9,
+  },
+  /**
+   * The Carousel dice (diceCarousel.ts, carouselGlow.ts), built 13 Dec
+   * 2026 for the season "Big Top & Boardwalk": the ring of light bulbs
+   * round every color chases while a die rolls and all light at once,
+   * twinkling, where it lands; a string of lit bulbs hangs in the air
+   * behind it, and a ring of them opens round its foot. Silent. Looks
+   * only.
+   */
+  carousel: {
+    /** The pool: an ordinary throw of two dice has well under two hundred sprites alight at once. */
+    particles: 280,
+    /** Whole cycles of the chase a second (four bulbs lit in turn is one cycle): while a die rolls, and while the dice lie still. */
+    rollCycles: 2.2,
+    idleCycles: 0.35,
+    /** How bright the chase is while the dice lie still, as a share of a rolling die's. */
+    idleGain: 0.6,
+    /** Seconds for the chase to quicken when a die starts to roll, and to idle again when the dice stop. */
+    riseSeconds: 0.12,
+    calmSeconds: 0.5,
+    /** A bulb's turn, as shares of a cycle: how long it takes to come up, how long until it starts to go, and how long going. */
+    chaseRise: 0.08,
+    chaseHold: 0.27,
+    chaseFall: 0.18,
+    /** How much darker than its paint the glass of a bulb is while it is not lit: while a die rolls, and while the dice lie still. */
+    darkGlass: 0.72,
+    darkAtRest: 0.38,
+    /** How much of its light a lit bulb throws on the paint round it. */
+    thrownGain: 0.8,
+    /** Seconds every bulb stays lit where a die lands, and the share of that over which they fade at the end. */
+    flareSeconds: 1.4,
+    flareTail: 0.4,
+    /** What a second die landing holds the lights up to, of a whole lighting-up. */
+    flareJoin: 0.7,
+    /** The twinkle of a bulb lit by a landing: how fast (radians a second), and how far it dips. Never off. */
+    twinkleRate: 15,
+    twinkleDepth: 0.4,
+    /** How far behind the die its string of lights is towed, in die halves: clear of the die. */
+    trailLine: 1.5,
+    /** How far apart the bulbs of the string hang, in board units (a die is 0.9), and the most hung in one frame. */
+    trailGap: 0.26,
+    trailMostAFrame: 3,
+    /** How long a bulb of the string hangs, in seconds. */
+    trailSeconds: 0.9,
+    /** How big a bulb is, in board units, and how much of that is its white heart. */
+    bulbSize: 0.24,
+    heartShare: 0.72,
+    /** Bulbs in the ring where a die lands. */
+    ringCount: 12,
+    /** How far out from the middle of the die the ring starts, in die halves: outside its foot. And how high off the floor. */
+    ringStart: 1.5,
+    ringHeight: 0.12,
+    /** How fast the ring opens, in board units a second, and what slows it. */
+    ringSpeed: 1.5,
+    ringDrag: 2.6,
+    /** How big a bulb of the ring is, and how long the ring lasts. */
+    ringSize: 0.26,
+    ringSeconds: 0.9,
+    /** How strong the ring is for a die that slid to a stop and never landed. */
+    ringAtRest: 0.3,
+    /** Seconds for a bulb to be gone from over the top face of a die that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Bulbs that drift off when a die goes under. */
+    sinkBulbs: 6,
   },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.

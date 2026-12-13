@@ -79,8 +79,16 @@ export type PropKind =
   // the Moon Garden's stone lanterns.
   | 'obelisk'       // a tall sandstone needle with a gold tip
   | 'stoneLantern'  // a stone garden lantern, its window lit
+  | 'borderBed' | 'hangingBasket' | 'wateringCan' | 'orchid' // butterfly house (Wind & Wings)
   | 'ropeCoil' | 'creels' | 'buoy' | 'seaGrass' | 'seaRock' // lighthouse point (Rumble & Rain)
   | 'falls' | 'giantFern' | 'bigLeaf' | 'mushroomLog' | 'vinePost' // rainforest falls (Rumble & Rain)
+  | 'bambooClump' | 'riverStones' | 'footbridge' // panda grove (Bamboo & Blossom)
+  | 'paperLantern' | 'lotusBloom' | 'rockLantern' | 'willowTree' // lotus pond (Bamboo & Blossom)
+  | 'pavilion' | 'lanceRack' | 'tourneyBanner' | 'baleStack' | 'hillCastle' // jousting field (Shield & Scale)
+  | 'coinHeap' | 'hoardChest' | 'peakCrystal' | 'peakRock' // dragon's peak (Shield & Scale)
+  | 'windSock' | 'oakTree' | 'picnicRug' | 'dandelions' | 'hillWindmill' // kite hill (Wind & Wings)
+  | 'tentPole' | 'jugglingPins' | 'circusBall' | 'unicycle' | 'hoopStack' | 'starTub' | 'popcornCart' // big top (Big Top & Boardwalk)
+  | 'balloonBunch' | 'pierLamp' | 'deckchairs' | 'flossStall' | 'rowBoat' // seaside fair (Big Top & Boardwalk)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -148,8 +156,16 @@ export type ArenaStructure =
   | 'lanternWall' // moon garden: a low wall of dark stone, paper lanterns on posts, bamboo
   | 'icedBiscuit' // gingerbread village: gingerbread slabs under an icing cap, gumdrops along it
   | 'stringLights' // twinkle market: low snowy stone strung with warm bulbs between posts
+  | 'ironGlass' // butterfly house: white-painted iron glazing bars and glass panes, a little glazed roof along the top
   | 'whitewash' // lighthouse point: whitewashed stone under a navy coping, a rope lying along it through iron cleats
   | 'mossLogs' // rainforest falls: big fallen logs laid end to end, moss along their tops, bracket fungus and ferns
+  | 'bambooFence' // panda grove: a fence of green bamboo poles under a lashed top rail, tied with dark rope at every post
+  | 'lacquerRail' // lotus pond: a low red-lacquer deck rail, round gold-capped posts, a lower rail and slim balusters between them, a pagoda on each far corner
+  | 'listsFence' // jousting field: a post-and-rail fence of painted boards, cream and navy by the panel, gold-capped posts, shields leaned against it, a striped tent on each far corner
+  | 'hoardRock' // dragon's peak: rough mountain rock piled round the ledge, gold coins wedged in its cracks, a stone spire on each far corner
+  | 'dryStone' // kite hill: a dry-stone wall, flat field stones laid without mortar under a row of cope stones set on edge, lichen and daisies along it, a windmill on each far corner
+  | 'ringKerb' // big top: the circus ring's kerb, padded sections painted cream with a navy star on each, a raspberry band at every joint, a row of bulbs along its outer edge, a drum on a striped podium on each far corner
+  | 'pierRail' // seaside fair: a boarded wall painted like a row of beach huts, its top in bays of cream, coral and aqua, a white hand rail on turned posts along it, lifebelts leaned on the rail, bunting strung outside, a helter-skelter on each far corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -207,8 +223,16 @@ export type ThemedArenaId =
   | 'dino'
   | 'suntemple' | 'moongarden'
   | 'gingerbread' | 'twinklemarket'
+  | 'butterflyhouse'
   | 'lighthouse'
   | 'rainforest'
+  | 'pandagrove'
+  | 'lotuspond'
+  | 'joust'
+  | 'dragonpeak'
+  | 'kitehill'
+  | 'bigtop'
+  | 'seasidefair'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1480,6 +1504,65 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     lighting: night('#4a5a90', '#202640', '#ffe6c0'),
   },
 
+  butterflyhouse: {
+    /*
+      Butterfly House, Season 5 of the pass, Wind & Wings (April 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A Victorian glasshouse:
+      terracotta quarry tiles for the board, walls of white-painted iron
+      glazing bars and glass with a little glazed roof along their tops,
+      a potted palm on each far corner, a white wire flower stand shaped
+      like a bird cage for the jail, a lily pool and a flower bed, and
+      butterflies everywhere while a gardener waters the beds
+      (butterflyLife.tsx).
+
+      The strips beside the walls hold the long border beds at x ±3.0,
+      built up against the wall; the gardener's path runs outside them
+      at ±3.36 and has to stay inside an iPhone's frame, so nothing in
+      a strip may stand further out than a bed does.
+    */
+    structure: 'ironGlass',
+    // No mountain: the ground painter's accent (the daisies) is then the
+    // wall's white, and the shop picture draws no peaks behind a glasshouse.
+    meadow: '#86b86c', hill: '#6fa45c', mountain: null, cloud: null,
+    floor: { a: '#ad7568', b: '#985e52' },
+    wall: { color: '#cfe6dc', cap: '#f4f6f2' },
+    tower: { body: '#b8623c', roof: '#4f9a4a' },
+    jail: { platform: '#5c7468', bars: '#f4f6f2' },
+    retreat: { padA: '#f1ede2', padB: '#e2dccb', post: '#eef0ea', canopy: '#e88aa8', pool: '#6fb7c4' },
+    sky: { sun: { color: '#fffbe8', size: 1.6 }, stars: false, body: null },
+    props: [
+      // Set out by eye, not on a grid: no two beds the same length, and
+      // nothing on one side of the board level with its like on the other.
+      // The first thing down each long wall starts clear of the pier the
+      // palm stands on, which comes 0.3 out of the wall as far as z -4.76.
+      { kind: 'borderBed', x: -3.0, z: -3.9, scale: 1.05, color: '#e88aa8' },
+      { kind: 'hangingBasket', x: -3.04, z: -2.4, scale: 0.95, color: '#b9a0e0' },
+      { kind: 'borderBed', x: -3.02, z: 0.1, scale: 0.9, color: '#f3d98a' },
+      { kind: 'orchid', x: -3.03, z: 2.95, scale: 0.85 },
+      { kind: 'orchid', x: 3.0, z: -4.2, scale: 0.94 },
+      { kind: 'borderBed', x: 3.0, z: -2.65, scale: 0.95, color: '#f29a7a' },
+      { kind: 'wateringCan', x: 3.02, z: 0.75, scale: 0.9 },
+      { kind: 'borderBed', x: 3.0, z: 2.5, scale: 1.05, color: '#b9a0e0' },
+      { kind: 'orchid', x: -2.3, z: -8.75, scale: 1.2 },
+      { kind: 'hangingBasket', x: 0.45, z: -9.0, scale: 1.1, color: '#e88aa8' },
+      { kind: 'orchid', x: 2.75, z: -8.9, scale: 1.05, color: '#f6ecc0' },
+      { kind: 'hangingBasket', x: -3.95, z: -9.15, scale: 1.0, color: '#f29a7a' },
+      { kind: 'borderBed', x: 3.95, z: -9.15, scale: 1.0, color: '#e88aa8' },
+    ],
+    look: look(
+      { kind: 'flowerBed', color: '#6b4a34', roughness: 0.95, metalness: 0 },
+      { kind: 'lilyPool', water: true, depths: '#1f4a4a', surface: '#5fb0a8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#eaf6ee', border: { kind: 'stone', color: '#e9e4d6' } },
+      'lily pool', 'flower bed', 'Splash! A die fell in the lily pool!',
+    ),
+    // Soft, bright, diffused glasshouse light: a strong pale sky, a gentle key.
+    lighting: {
+      hemisphere: { sky: '#f4fff6', ground: '#b8a888', intensity: 1.15 },
+      key: { position: [4, 12, 6], intensity: 1.9, color: '#fff8e6' },
+      fill: { position: [-6, 8, -4], intensity: 0.9, color: '#dff0e6' },
+    },
+  },
+
   lighthouse: {
     /*
       Lighthouse Point, Season 3 of the pass, Rumble & Rain (built
@@ -1595,6 +1678,438 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.8, color: '#cfe8d6' },
     },
   },
+
+  pandagrove: {
+    /*
+      Panda Grove, Season 6 of the pass, Bamboo & Blossom (May 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A clearing in a bamboo
+      forest on a misty morning: a dry garden of raked warm-grey gravel
+      round an island of moss and two stepping stones (repainted
+      13 Dec 2026: the first floor was pale sand close to the ivory of
+      the dice, and the ground outside a pale green), a fence of green
+      bamboo tied with dark rope, a thatched watchtower on each far
+      corner, a bamboo cage for the jail,
+      a stream and a pile of swept leaves, and two pandas sitting in the
+      strips munching bamboo while a cub tumbles from one to the other
+      (pandaLife.tsx).
+
+      The strips beside the walls hold the bamboo, the stones and the
+      lanterns at x ±3.0 to ±3.1; the pandas sit outside them and the
+      cub's path runs round the far end, over the little bridge.
+    */
+    structure: 'bambooFence',
+    meadow: '#5a8750', hill: '#447249', mountain: '#9fc4ac', cloud: '#eef6f0',
+    floor: { a: '#82786a', b: '#62594e' },
+    wall: { color: '#6f8448', cap: '#c9b877' },
+    tower: { body: '#a8b86a', roof: '#c9a85a' },
+    jail: { platform: '#76825a', bars: '#9ab060' },
+    retreat: { padA: '#ece6d2', padB: '#dcd4bc', post: '#7d6a4a', canopy: '#5f7f6a', pool: '#6fb3a8' },
+    sky: { sun: { color: '#fff8e0', size: 1.2 }, stars: false, body: null },
+    props: [
+      // Set out by eye: nothing on one side of the board is level with
+      // its like on the other. The pandas sit at z -0.85 on the left and
+      // -3.0 on the right, the rake leans on the right-hand wall at z 3.5,
+      // and the cub's path runs outside all of it (pandaPlace.ts, which
+      // also says where the bridge is: tests/pandagrove.test.ts holds
+      // the two to each other).
+      { kind: 'bambooClump', x: -3.05, z: -4.0, scale: 1.0 },
+      { kind: 'riverStones', x: -3.06, z: -2.65, scale: 0.8 },
+      { kind: 'stoneLantern', x: -3.04, z: 1.15, scale: 0.85, color: '#a9ab96' },
+      { kind: 'bambooClump', x: -3.06, z: 3.25, scale: 0.85 },
+      { kind: 'stoneLantern', x: 3.05, z: -4.0, scale: 0.8, color: '#9fa38e' },
+      { kind: 'bambooClump', x: 3.04, z: -1.3, scale: 0.95 },
+      { kind: 'riverStones', x: 3.07, z: 0.4, scale: 0.95 },
+      { kind: 'bambooClump', x: 3.05, z: 1.9, scale: 0.8 },
+      { kind: 'footbridge', x: 3.1, z: -7.5, scale: 1.0 },
+      { kind: 'bambooClump', x: -2.5, z: -9.15, scale: 1.1 },
+      { kind: 'bambooClump', x: 0.4, z: -9.25, scale: 0.95 },
+      { kind: 'riverStones', x: 2.6, z: -9.05, scale: 1.0 },
+      { kind: 'bambooClump', x: -3.95, z: -9.1, scale: 1.05 },
+      { kind: 'bambooClump', x: -4.12, z: -6.85, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'bambooLeaves', color: '#a9b06a', roughness: 0.9, metalness: 0 },
+      { kind: 'brook', water: true, depths: '#1f4a44', surface: '#62b3a6', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#f0faf4', border: { kind: 'stone', color: '#8f948c' } },
+      'stream', 'leaf pile', 'Splash! A die fell in the stream!',
+    ),
+    // Soft misty morning light: a pale green-white sky all round, a gentle warm sun.
+    lighting: {
+      hemisphere: { sky: '#f0faf2', ground: '#9aa88a', intensity: 1.1 },
+      key: { position: [4, 12, 6], intensity: 1.95, color: '#fff6e0' },
+      fill: { position: [-6, 8, -4], intensity: 0.9, color: '#d8eee0' },
+    },
+  },
+
+  lotuspond: {
+    /*
+      Lotus Pond, Season 6 of the pass, Bamboo & Blossom (May 2027;
+      built 11 Dec 2026; docs/seasons-3-to-8.md). A wooden deck out over
+      a pond at dusk: wide boards for the board, a low red-lacquer rail
+      round it on round gold-capped posts, a small pagoda on each far
+      corner, a lantern cage for the jail, a koi pond and a heap of
+      stepping stones for the hazards. Everything outside the rail is
+      water: lotus leaves and blossoms floating on it, paper lanterns on
+      mooring posts, stone lanterns on little rocks, a willow dipping its
+      branches in at the far left. Koi swim slow loops under the
+      water beside the deck, frogs sit on the lily pads and hop, the
+      lanterns swell with light as it gets dark and dragonflies dart
+      (lotusLife.tsx). The retreat is a landing at the near end, under
+      two moon gates with a bench each.
+
+      Everything that stands in the strips stands against the rail, at
+      x ±3.0 to ±3.1; the koi use the water between and beyond.
+    */
+    structure: 'lacquerRail',
+    meadow: '#3d7c7a', hill: '#58968e', mountain: null, cloud: '#f6d9c8',
+    floor: { a: '#b89a78', b: '#a88a6a' },
+    // The cap is what the shared near corner posts and the rim of the retreat's pool are painted: lacquer, like the rail (tan, they sat oddly on a wooden jetty).
+    wall: { color: '#7a2a2a', cap: '#8f3330' },
+    tower: { body: '#8a2f2c', roof: '#4f6676' },
+    jail: { platform: '#6a4a3a', bars: '#8f3330' },
+    retreat: { padA: '#dccaa4', padB: '#cbb48c', post: '#5a3a2c', canopy: '#f2b45a', pool: '#5a9a92' },
+    sky: { sun: { color: '#ffc89a', size: 1.3 }, stars: false, body: null },
+    props: [
+      // Set out by eye: no two sides alike, and nothing on one side is
+      // level with its like on the other.
+      { kind: 'lotusBloom', x: -3.08, z: -3.9, scale: 1.0 },
+      { kind: 'paperLantern', x: -3.04, z: -1.85, scale: 0.9 },
+      { kind: 'lotusBloom', x: -3.1, z: 0.7, scale: 0.9 },
+      { kind: 'rockLantern', x: -3.05, z: 2.95, scale: 0.85 },
+      { kind: 'paperLantern', x: 3.06, z: -4.3, scale: 0.95 },
+      { kind: 'lotusBloom', x: 3.1, z: -2.1, scale: 1.0 },
+      { kind: 'rockLantern', x: 3.04, z: 0.1, scale: 0.8 },
+      { kind: 'lotusBloom', x: 3.08, z: 2.5, scale: 0.9 },
+      { kind: 'lotusBloom', x: -0.9, z: -8.95, scale: 1.1 },
+      { kind: 'paperLantern', x: 0.75, z: -8.9, scale: 0.95 },
+      { kind: 'lotusBloom', x: 2.3, z: -9.0, scale: 1.0 },
+      { kind: 'willowTree', x: -3.05, z: -8.8, scale: 0.95 },
+      { kind: 'rockLantern', x: 3.55, z: -8.75, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'steppingStones', color: '#bdbfb0', roughness: 0.95, metalness: 0 },
+      { kind: 'koiPond', water: true, depths: '#123a3f', surface: '#4a9a96', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#f0f8f2', border: { kind: 'stone', color: '#9a9a8c' } },
+      'koi pond', 'stepping stones', 'Splash! A die fell in with the koi!',
+    ),
+    // A warm dusk key light on a peach sky, a cool violet fill from the other side.
+    lighting: {
+      hemisphere: { sky: '#ffe6d6', ground: '#6f8a86', intensity: 1.05 },
+      key: { position: [4, 12, 6], intensity: 2.2, color: '#ffdcb4' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#cbc0ea' },
+    },
+  },
+
+  joust: {
+    /*
+      The Jousting Field, Season 4 of the pass, Shield & Scale (March
+      2027; built 11 Dec 2026; docs/seasons-3-to-8.md). A tournament
+      ground on a bright spring day: mown turf with a chalk tilting line
+      down the middle, a post-and-rail fence round it painted cream and
+      navy a panel at a time, a striped tent with a pennant on each far
+      corner, a set of wooden stocks hung with bunting for the jail, a
+      horse trough and a heap of hay for the hazards. A small castle
+      stands on its hill beyond the left strip and a herald waits with
+      his trumpet beyond the right; two knights on hobby horses trot up
+      and down the strips, wave their lances at each end, and the
+      pennants stir (joustLife.tsx). The retreat is the royal viewing
+      stand, a little crowd under a striped awning.
+
+      What stands in the strips stands against the fence, at x 3.0 to
+      3.1 and no wider than 0.62, so the knights have the lane outside
+      it (the two wider things, a tent and the rack of lances, stand
+      nearer the player than the knights ride). The turf is green and
+      nothing else on purpose: the dice and the six face colours have to
+      read on it, and the busy things (stripes, tents, shields) are all
+      round the edge.
+    */
+    structure: 'listsFence',
+    meadow: '#62a04e', hill: '#508c40', mountain: '#8fbf6a', cloud: '#ffffff',
+    floor: { a: '#8fbf6a', b: '#7fae5c' },
+    wall: { color: '#2f3d6b', cap: '#efe8d2' },
+    tower: { body: '#efe6cf', roof: '#26345f' },
+    jail: { platform: '#7a5a3a', bars: '#5b432e' },
+    retreat: { padA: '#f1ead4', padB: '#d3dcec', post: '#5b432e', canopy: '#26345f', pool: '#6ba7d2' },
+    sky: { sun: { color: '#fff6d8', size: 1.4 }, stars: false, body: null },
+    props: [
+      // Set out by eye: nothing on one side is level with its like on the other.
+      { kind: 'tourneyBanner', x: -3.05, z: -4.25, scale: 0.85, color: '#26345f' },
+      { kind: 'baleStack', x: -3.06, z: -2.05, scale: 0.95 },
+      { kind: 'lanceRack', x: -3.04, z: 1.75, scale: 1.0 },
+      { kind: 'pavilion', x: -3.04, z: 3.6, scale: 0.8, color: '#26345f' },
+      { kind: 'baleStack', x: 3.05, z: -3.85, scale: 1.0 },
+      { kind: 'baleStack', x: 3.05, z: -1.15, scale: 0.85 },
+      { kind: 'pavilion', x: 3.04, z: 1.55, scale: 0.85, color: '#efe6cf' },
+      { kind: 'tourneyBanner', x: 3.06, z: 3.35, scale: 0.85, color: '#efe6cf' },
+      { kind: 'hillCastle', x: -3.1, z: -7.6, scale: 1.25 },
+      { kind: 'tourneyBanner', x: -1.15, z: -8.95, scale: 0.8, color: '#efe6cf' },
+      { kind: 'baleStack', x: 1.1, z: -9.0, scale: 0.9 },
+      { kind: 'pavilion', x: -3.95, z: -9.15, scale: 0.8, color: '#26345f' },
+      { kind: 'tourneyBanner', x: 3.95, z: -9.15, scale: 0.85, color: '#26345f' },
+    ],
+    look: look(
+      { kind: 'hayPile', color: '#d6b45e', roughness: 1, metalness: 0 },
+      { kind: 'horseTrough', water: true, depths: '#1d4560', surface: '#5aa0c8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#e8f4ff', border: { kind: 'hull', color: '#8a6440' } },
+      'horse trough', 'hay pile', 'Splash! A die fell in the horse trough!',
+    ),
+    // Clear, bright midday sun: the shared daylight rig.
+    lighting: DAY,
+  },
+  dragonpeak: {
+    /*
+      Dragon's Peak, Season 4 of the pass, Shield & Scale (March
+      2027; built 13 Dec 2026; docs/seasons-3-to-8.md), the season's big
+      prize. A ledge high on a mountain at sunset: a floor of dark cleft
+      slate, a wall of rough rock piled round it with gold coins wedged
+      in the cracks, a stone spire on each far corner, a cage of quartz
+      for the jail, a hole full of coins and a heap of gold for the
+      hazards. A big friendly green dragon lies curled round the far end
+      of the board, asleep with its chin on its hoard: its head down the
+      left strip, its back behind the jail, its tail down the right
+      strip. The tail swishes, the back rises and falls, smoke rings
+      puff from its nose, one eye opens now and then, and small birds
+      circle (dragonLife.tsx). The retreat is a cave mouth with a
+      lantern.
+
+      The dragon has the far half of both strips (dragonPlace.ts), so
+      the props stand against the wall in the near half and in the far
+      corners. The slate is dark on purpose, as the plan has it, and lit
+      warm: ivory dice and the six face colours read on it better than
+      on any pale floor.
+    */
+    structure: 'hoardRock',
+    meadow: '#9b939f', hill: '#857d8d', mountain: '#d8b890', cloud: '#ffd9c0',
+    floor: { a: '#5a5560', b: '#4e4954' },
+    wall: { color: '#6a5e6c', cap: '#a3939c' },
+    tower: { body: '#8d7f8a', roof: '#e2b23c' },
+    jail: { platform: '#6e6272', bars: '#cfe9f2' },
+    retreat: { padA: '#b9a9ae', padB: '#a2929c', post: '#6b5648', canopy: '#7d7080', pool: '#b7a7a6' },
+    sky: { sun: { color: '#ffd08a', size: 1.7 }, stars: false, body: null },
+    props: [
+      // Set out by eye. The far half of each strip is the dragon's.
+      { kind: 'peakCrystal', x: -3.2, z: 0.55, scale: 1.25 },
+      { kind: 'coinHeap', x: -3.3, z: 2.1, scale: 1.2 },
+      { kind: 'peakRock', x: -3.2, z: 3.65, scale: 1.15 },
+      { kind: 'coinHeap', x: 3.3, z: -0.45, scale: 1.2 },
+      { kind: 'hoardChest', x: 3.24, z: 1.35, scale: 1.35 },
+      { kind: 'peakCrystal', x: 3.2, z: 3.2, scale: 1.15 },
+      { kind: 'peakCrystal', x: -3.95, z: -9.15, scale: 1.1 },
+      { kind: 'peakRock', x: 3.95, z: -9.15, scale: 1.1 },
+    ],
+    look: look(
+      { kind: 'goldHeap', color: '#e2b23c', roughness: 0.4, metalness: 0.5 },
+      { kind: 'treasureHole', depths: '#2c2630', surface: '#e2b23c', surfaceOpacity: 1, surfaceRoughness: 0.4,
+        edge: '#fff0b0', border: { kind: 'stone', color: '#7d7080' } },
+      'treasure hole', 'gold heap', "Clink! A die fell in the dragon's treasure!",
+    ),
+    // Sunset on a mountain: a low warm sun off to one side, cool purple in the shade.
+    lighting: {
+      hemisphere: { sky: '#ffe9d8', ground: '#7c6f92', intensity: 1.05 },
+      key: { position: [6, 9, 5], intensity: 2.3, color: '#ffdaa8' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#b4a6ee' },
+    },
+  },
+
+  kitehill: {
+    /*
+      Kite Hill, Season 5 of the pass, Wind & Wings (April 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md). The top of a grassy hill on
+      a breezy spring day: short grass with daisies for the board, the
+      wind combed through it, a dry-stone wall round it, a little
+      windmill on each far corner with its sails turning, a picnic
+      hamper for the jail with its lid propped up as the bars, a rabbit
+      hole and a molehill. Six children stand in the strips flying six
+      kites, no two the same shape, over the walls; a big windmill turns
+      beside the jail and an oak stands on the other side; dandelion
+      seeds drift across, the long grass ripples and cloud shadows slide
+      over the hill (kiteLife.tsx).
+
+      The children stand in the strips between the things that are
+      against the walls, and the kites fly over the walls, never over
+      the tray (kitehillPlace.ts; tests/kitehill.test.ts holds both). The ground is a deeper green than the board, so the
+      board is the sunlit crown of the hill.
+    */
+    structure: 'dryStone',
+    // No peaks: this IS the top of the hill. (So the ground painter's third colour is the wall's pale cope stone.)
+    meadow: '#4f9442', hill: '#43823a', mountain: null, cloud: '#ffffff',
+    floor: { a: '#a8d07a', b: '#98c06c' },
+    wall: { color: '#8f8a7e', cap: '#c4bdaa' },
+    tower: { body: '#f1ece0', roof: '#a8604a' },
+    jail: { platform: '#c9a468', bars: '#8a6238' },
+    retreat: { padA: '#f6f1e2', padB: '#e6dfc8', post: '#7a5a3c', canopy: '#5f9a4a', pool: '#6fb7d6' },
+    sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
+    props: [
+      // Tall things (the wind socks) stand at the near end, where no kite
+      // flies; the dandelions stand between the children, under the kites; a rug lies at the feet of the
+      // nearest child on each side, short of where that child's kite is seen (a kite over a rug was a muddle). kitehillPlace.ts has
+      // where the children stand and the kites fly.
+      { kind: 'dandelions', x: -3.06, z: -3.4, scale: 0.9 },
+      { kind: 'dandelions', x: -3.05, z: -0.9, scale: 0.75 },
+      { kind: 'picnicRug', x: -3.1, z: 2.45, scale: 0.7 },
+      { kind: 'windSock', x: -3.05, z: 4.75, scale: 0.8 },
+      { kind: 'dandelions', x: 3.06, z: -3.5, scale: 0.9 },
+      { kind: 'dandelions', x: 3.06, z: -0.9, scale: 0.8 },
+      { kind: 'picnicRug', x: 3.1, z: 2.35, scale: 0.7 },
+      { kind: 'windSock', x: 3.05, z: 4.75, scale: 0.8 },
+      { kind: 'hillWindmill', x: -3.1, z: -7.9, scale: 1.0 },
+      { kind: 'oakTree', x: 3.1, z: -7.4, scale: 0.85 },
+      { kind: 'dandelions', x: -0.9, z: -8.9, scale: 1.1 },
+      { kind: 'picnicRug', x: 0.9, z: -8.85, scale: 1.0 },
+      { kind: 'dandelions', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'molehill', color: '#6b4a32', roughness: 1, metalness: 0 },
+      { kind: 'rabbitHole', depths: '#2a1c12', surface: '#8a6a48', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#f4efe6', border: { kind: 'bank', color: '#7a5a3c' } },
+      'rabbit hole', 'molehill', 'Whoops! A die fell down a rabbit hole!',
+    ),
+    // Bright spring sun, high and a little to one side; a clear blue sky filling the shade.
+    lighting: {
+      hemisphere: { sky: '#eaf6ff', ground: '#86a86a', intensity: 1.08 },
+      key: { position: [4, 13, 6], intensity: 2.3, color: '#fff6dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfe6f6' },
+    },
+  },
+  bigtop: {
+    /*
+      The Big Top, Season 8 of the pass, Big Top & Boardwalk (July 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md). The circus ring inside the
+      tent: clean sawdust with three painted rings on it and a star in
+      the middle one, the ring kerb round it painted cream with a navy
+      star on every section and a row of bulbs along its outer edge, a
+      drum on a striped podium on each far corner, an empty circus
+      wagon with its door standing open for the jail (no animals), a
+      trap door and the cannon for the hazards. Outside the kerb the
+      tent floor is a deep plum carpet with gold stars woven in. An
+      acrobat swings on a trapeze over the left strip, a juggler keeps
+      five balls up on the right, a performer walks a big ball across
+      the front and the ringmaster sweeps off his hat and bows beside
+      the jail, each in a follow-spot's pool of light (circusLife.tsx).
+      The retreat is the ringmaster's stand, his hat and megaphone left
+      on it.
+
+      What stands in the strips stands against the kerb, at x 3.0 to
+      3.1 and no wider than 0.62, and none of it under the trapeze or
+      beside the juggler (bigtopPlace.ts). The sawdust is a quiet tan
+      and nothing else on purpose: the dice and the six face colours
+      have to read on it, and the strong colours (navy, raspberry,
+      gold) are thin painted lines on it and everything round the edge.
+    */
+    structure: 'ringKerb',
+    meadow: '#6b3460', hill: '#59294f', mountain: '#c9a23d', cloud: null,
+    floor: { a: '#e0c890', b: '#d0b880' },
+    wall: { color: '#e8dfc6', cap: '#efe6cf' },
+    tower: { body: '#efe6cf', roof: '#a01e64' },
+    jail: { platform: '#8a6440', bars: '#c9a23d' },
+    retreat: { padA: '#f1ead4', padB: '#e6d6dc', post: '#22305a', canopy: '#a01e64', pool: '#24626c' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // Set out by eye: nothing on one side is level with its like on the other. The trapeze swings over the
+      // left strip from z -4.3 to -1.1 and the juggler stands on the right at z -2.55, so nothing wide is there.
+      // The kerb's top hides the carpet out to about x 3.0 from the camera, so what lies flat is set out in
+      // the middle of what shows of each strip (x 3.4); only the poles stand against the kerb.
+      { kind: 'tentPole', x: -3.04, z: -4.7, scale: 0.9 },
+      { kind: 'hoopStack', x: -3.42, z: 0.15, scale: 1.0 },
+      { kind: 'starTub', x: -3.4, z: 1.95, scale: 1.05, color: '#a01e64' },
+      { kind: 'unicycle', x: -3.36, z: 3.75, scale: 0.95 },
+      { kind: 'tentPole', x: 3.04, z: -4.55, scale: 0.9 },
+      { kind: 'jugglingPins', x: 3.42, z: -0.55, scale: 1.05 },
+      { kind: 'circusBall', x: 3.4, z: 1.45, scale: 0.95, color: '#a01e64' },
+      { kind: 'hoopStack', x: 3.36, z: 3.6, scale: 0.95 },
+      { kind: 'popcornCart', x: -3.1, z: -7.55, scale: 1.15 },
+      { kind: 'circusBall', x: -1.15, z: -8.95, scale: 0.85, color: '#22305a' },
+      { kind: 'starTub', x: 1.1, z: -9.0, scale: 1.0 },
+      { kind: 'tentPole', x: -3.95, z: -9.15, scale: 0.55 },
+      { kind: 'tentPole', x: 3.95, z: -9.15, scale: 0.55 },
+    ],
+    look: look(
+      { kind: 'circusCannon', color: '#a01e64', roughness: 0.6, metalness: 0 },
+      { kind: 'trapDoor', depths: '#2a1e3a', surface: '#efe6cf', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#c9a23d', border: { kind: 'hull', color: '#8a6440' } },
+      'trap door', 'cannon', 'Ta-da! A die vanished through the trap door!',
+    ),
+    // The inside of the tent is dark, but the ring is under the spotlights: as bright as a day board, the
+    // light warm, the shade filled with a little of the tent's plum.
+    lighting: {
+      hemisphere: { sky: '#fff3e0', ground: '#7a5a78', intensity: 1.05 },
+      key: { position: [4, 13, 6], intensity: 2.3, color: '#fff1d6' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#ecd6f0' },
+    },
+  },
+  seasidefair: {
+    /*
+      The Seaside Fair, Season 8 of the pass, Big Top & Boardwalk (July 2027; built
+      13 Dec 2026; docs/seasons-3-to-8.md), the season's big prize. A
+      fairground on a pier on a summer afternoon. The board is a games
+      court painted on the deck: herringbone boards in sea teal, a cream
+      line round them and a big painted beach ball in the middle. The
+      walls are boarded and painted like a row of beach huts, a white
+      hand rail along the top and bunting strung outside; a
+      helter-skelter stands on each far corner; the jail is the coconut
+      shy; the bump is a sandcastle somebody has tipped out of a pail,
+      a paper windmill stuck in the top, and the pit is a gap in the
+      boards with the sea below.
+
+      Outside the walls is the pier's own sun-bleached deck, the plan's
+      two plank colours, and beyond its edge a clear turquoise sea that
+      glitters and breaks white round every pile. The pier widens
+      beside the jail to carry the Ferris wheel on the left (tipped
+      back, so that it is a wheel from overhead) and the carousel on
+      the right, and ends in a round platform with deckchairs and the
+      candyfloss stall on it. People in sun hats walk the deck from the
+      wheel round the front of the board to the carousel, with balloons
+      and ice creams, and gulls glide over the water (fairLife.tsx).
+
+      The walkers use the whole of what shows of each strip, so what
+      stands there is thin and stands against the wall at x 3.04:
+      bunches of balloons and pier lamps. What stands at z -8.7 and
+      beyond is on the end platform or afloat (seasidefairPlace.ts).
+
+      The plan's floor is the pale pier boards. Those are nearly the
+      dice's own ivory, so they are the deck outside, and the board
+      itself is painted a teal a good deal darker than the dice and
+      far duller than the Green and Blue faces.
+    */
+    structure: 'pierRail',
+    meadow: '#c8b090', hill: '#b8a080', mountain: null, cloud: '#ffffff',
+    floor: { a: '#3b828a', b: '#30717a' },
+    wall: { color: '#e6dfcc', cap: '#f1e9d6' },
+    tower: { body: '#f4ecd8', roof: '#e37f76' },
+    jail: { platform: '#b89a72', bars: '#e37f76' },
+    retreat: { padA: '#f3ecd9', padB: '#e9dcc6', post: '#f8f5ec', canopy: '#e37f76', pool: '#49c0c4' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'balloonBunch', x: -3.04, z: -3.7, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: -1.3, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: 1.2, scale: 1.0 },
+      { kind: 'pierLamp', x: -3.04, z: 3.6, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -3.5, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: -1.0, scale: 1.0 },
+      { kind: 'balloonBunch', x: 3.04, z: 1.4, scale: 1.0 },
+      { kind: 'pierLamp', x: 3.04, z: 3.7, scale: 1.0 },
+      { kind: 'deckchairs', x: -0.6, z: -8.75, scale: 1.15 },
+      { kind: 'flossStall', x: 0.5, z: -8.82, scale: 1.0 },
+      { kind: 'rowBoat', x: -2.75, z: -8.85, scale: 0.95 },
+      { kind: 'rowBoat', x: 2.65, z: -8.95, scale: 0.9, color: '#efc45c' },
+      { kind: 'buoy', x: -3.95, z: -9.2, scale: 0.85, color: '#2f8f8a' },
+      { kind: 'buoy', x: 3.95, z: -9.15, scale: 0.85, color: '#e37f76' },
+    ],
+    look: look(
+      { kind: 'pailCastle', color: '#e6cf98', roughness: 1, metalness: 0 },
+      // The water in the gap is the sea's own (fairLife.tsx's uMid and uDeep), and its edge is not foam but
+      // the shade under the deck.
+      { kind: 'pierGap', water: true, depths: '#0f5a8c', surface: '#1a94bc', surfaceOpacity: 0.92, surfaceRoughness: 0.08,
+        edge: '#0f587c', border: { kind: 'hull', color: '#8a7458' } },
+      'gap in the boards', 'sandcastle', 'Splash! A die fell through the pier!',
+    ),
+    // Bright warm summer sun, high and a little to the right, the shade filled with sky.
+    lighting: {
+      hemisphere: { sky: '#fff6e2', ground: '#9cc4c8', intensity: 1.1 },
+      key: { position: [4, 13, 6], intensity: 2.4, color: '#fff2d2' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#d8eef6' },
+    },
+  },
 };
 
 /**
@@ -1663,7 +2178,22 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Season 1 of the pass, Sugar & Snow (October to December 2026; built 8 Nov): won on the pass only.
   gingerbread: { name: 'Gingerbread Village', short: 'Village', skyColor: '#cfe4f2', pass: true },
   twinklemarket: { name: 'Twinkle Market', short: 'Market', skyColor: '#1a2448', pass: true },
+  // Season 5 of the pass, Wind & Wings (April 2027; built 11 Dec 2026): won on the pass only.
+  butterflyhouse: { name: 'Butterfly House', short: 'Butterflies', skyColor: '#d8eee0', pass: true },
   // Season 3 of the pass, Rumble & Rain (built 11 Dec 2026): won on the pass only.
   lighthouse: { name: 'Lighthouse Point', short: 'Lighthouse', skyColor: '#4a5a6e', pass: true },
   rainforest: { name: 'Rainforest Falls', short: 'Rainforest', skyColor: '#7ea88a', pass: true },
+  // Season 6 of the pass, Bamboo & Blossom (May 2027; built 11 Dec 2026): won on the pass only.
+  pandagrove: { name: 'Panda Grove', short: 'Pandas', skyColor: '#cfe8d8', pass: true },
+  lotuspond: { name: 'Lotus Pond', short: 'Lotus', skyColor: '#f0d8c8', pass: true },
+  // Season 4 of the pass, Shield & Scale (March 2027; built 11 Dec 2026): won on the pass only.
+  joust: { name: 'Jousting Field', short: 'Joust', skyColor: '#a8d0f0', pass: true },
+  // Season 4 of the pass, Shield & Scale (March 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
+  dragonpeak: { name: "Dragon's Peak", short: 'Peak', skyColor: '#e8a878', pass: true },
+  // Season 5 of the pass, Wind & Wings (April 2027; built 13 Dec 2026): won on the pass only.
+  kitehill: { name: 'Kite Hill', short: 'Kites', skyColor: '#8fcff5', pass: true },
+  // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only.
+  bigtop: { name: 'Big Top', short: 'Circus', skyColor: '#2a1e3a', pass: true },
+  // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
+  seasidefair: { name: 'Seaside Fair', short: 'Fair', skyColor: '#9ad4f5', pass: true },
 };

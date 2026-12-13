@@ -15,7 +15,15 @@ import { GardenLife } from './gardenLife';
 import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
 import { LighthouseLife } from './lighthouseLife';
+import { ButterflyLife } from './butterflyLife';
 import { RainforestLife } from './rainforestLife';
+import { PandaLife } from './pandaLife';
+import { JoustLife } from './joustLife';
+import { DragonLife } from './dragonLife';
+import { KiteLife } from './kiteLife';
+import { CircusLife } from './circusLife';
+import { FairLife } from './fairLife';
+import { LotusLife } from './lotusLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1581,6 +1589,21 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'whitewash' && <LighthouseLife />}
       {/* Rumble & Rain (11 Dec 2026): rain, a toucan, frogs on the lily pond, butterflies and mist at Rainforest Falls. */}
       {theme.structure === 'mossLogs' && <RainforestLife />}
+      {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
+      {theme.structure === 'ironGlass' && <ButterflyLife />}
+      {/* Bamboo & Blossom (11 Dec 2026): two pandas munching bamboo, a cub tumbling between them, falling leaves and mist at Panda Grove. */}
+      {theme.structure === 'bambooFence' && <PandaLife />}
+      {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
+      {theme.structure === 'listsFence' && <JoustLife />}
+      {/* Shield & Scale (13 Dec 2026): a big friendly dragon asleep round the far end of Dragon's Peak, smoke rings, a swishing tail, small birds circling. */}
+      {theme.structure === 'hoardRock' && <DragonLife />}
+      {/* Wind & Wings (13 Dec 2026): six children flying six kites, windmill sails turning, dandelion seeds, rippling grass and cloud shadows on Kite Hill. */}
+      {theme.structure === 'dryStone' && <KiteLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): an acrobat on a trapeze, a juggler, a ball walker, the ringmaster bowing and pools of spotlight under the Big Top. */}
+      {theme.structure === 'ringKerb' && <CircusLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): the sea, the Ferris wheel, the carousel, walkers with balloons and gulls at the Seaside Fair. */}
+      {theme.structure === 'pierRail' && <FairLife />}
+      {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );
 }

@@ -41,6 +41,12 @@ export const PIT_MODES = {
   tar: 14,
   // The Sun Temple's well, season 2 of the pass, 21 Oct 2026.
   well: 15,
+  // Dragon's Peak's treasure hole, Shield & Scale, 13 Dec 2026.
+  coins: 16,
+  // Kite Hill's rabbit hole, Wind & Wings, 13 Dec 2026.
+  burrow: 17,
+  // The Big Top's trap door, Big Top & Boardwalk, 13 Dec 2026.
+  trapDoor: 18,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -250,6 +256,45 @@ const FRAGMENT = `
     col *= 1.0 - 0.35 * smoothstep(0.93, 1.0, fract(u * 2.2 + 0.5 * mod(course, 2.0)));
     col *= 0.85 + 0.15 * noise(vec2(u * 9.0, y * 12.0));
     return col * (1.0 - 0.65 * d) + uC * 0.05 * (1.0 - d);
+  #elif MODE == 16
+    // The treasure hole's shaft: rough rock in beds, lit warm near the
+    // lip and going dark, the gold's own light coming up it from below.
+    float bed = floor(y * 4.0 + 0.6 * noise(vec2(u * 2.0, 3.0)));
+    float k = fbm(vec2(u * 3.5 + bed * 7.0, y * 6.0));
+    vec3 col = uB * (0.6 + 0.6 * k);
+    col *= 1.0 - 0.4 * smoothstep(0.86, 1.0, fract(y * 4.0 + 0.6 * noise(vec2(u * 2.0, 3.0))));
+    return col * (1.05 - 0.6 * d) + uA * 0.22 * smoothstep(0.35, 1.0, d);
+  #elif MODE == 17
+    // The burrow's sides: crumbly earth going dark, small stones in it,
+    // pale roots hanging down from the turf, and the grass at the lip.
+    float k = fbm(vec2(u * 5.0, y * 7.0));
+    vec3 col = uA * (0.6 + 0.6 * k);
+    col = mix(col, uA * 1.4, smoothstep(0.74, 0.8, noise(vec2(u * 11.0, y * 13.0 + 3.0))) * 0.6);
+    float strand = floor(u * 2.6);
+    float root = smoothstep(0.045, 0.01, abs(fract(u * 2.6 + 0.25 * noise(vec2(y * 5.0, strand))) - 0.5))
+               * smoothstep(0.35 + 0.5 * hash(vec2(strand, 2.0)), 0.1, d) * step(0.35, hash(vec2(strand, 5.0)));
+    col = mix(col, srgb(vec3(0.84, 0.76, 0.6)), root * 0.75);
+    col = mix(col, srgb(vec3(0.36, 0.62, 0.27)) * (0.8 + 0.4 * k), smoothstep(0.11, 0.03, d));
+    return col * (1.05 - 0.6 * d);
+  #elif MODE == 18
+    // Under the ring: dark boarding, and on the two side walls the
+    // leaves of the trap door hanging open from their hinges, the
+    // sawdust-coloured planks of the ring floor with two iron straps
+    // across them and a ring to pull them up by.
+    float board = floor(u * 4.0);
+    vec3 col = uB * (1.5 + 0.5 * hash(vec2(board, n.x * 3.0 + n.y)));
+    col *= 1.0 - 0.4 * smoothstep(0.92, 1.0, fract(u * 4.0));
+    col *= 1.0 - 0.55 * d;
+    float leaf = abs(n.x) * step(d, 0.74);
+    float plank = floor(u * 3.0 + 0.5);
+    vec3 wood = srgb(vec3(0.78, 0.64, 0.42)) * (0.86 + 0.2 * hash(vec2(plank, 4.0)));
+    wood *= 1.0 - 0.45 * smoothstep(0.9, 1.0, fract(u * 3.0 + 0.5));
+    float strap = smoothstep(0.035, 0.02, abs(d - 0.16)) + smoothstep(0.035, 0.02, abs(d - 0.58));
+    wood = mix(wood, srgb(vec3(0.2, 0.19, 0.26)), clamp(strap, 0.0, 1.0));
+    float pull = abs(length(vec2(u, (d - 0.37) * uDepth)) - 0.09);
+    wood = mix(wood, uC, smoothstep(0.03, 0.015, pull));
+    wood *= 1.0 - 0.5 * smoothstep(0.66, 0.74, d);
+    return mix(col, wood * (1.0 - 0.3 * d), leaf);
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -340,6 +385,115 @@ const FRAGMENT = `
     col = mix(col, uC, rays * 0.35);
     col = mix(col, uC, smoothstep(0.27, 0.13, r + 0.03 * sin(ang * 5.0 + t * 2.0)));
     return col;
+  #elif MODE == 16
+    // The dragon's coins at the bottom of the hole: heaped, so the middle
+    // of the heap is nearer and brighter and its edges fall away into the
+    // dark under the walls. Three layers of coins of three sizes, each an
+    // oval lying its own way with a darker rim and a raised middle, a
+    // jewel among them here and there, and a slow glint that comes to one
+    // coin and then another.
+    float rim = clamp(max(abs(q.x), abs(q.y)) / uHalf, 0.0, 1.0);
+    float heap = 1.0 - 0.72 * smoothstep(0.25, 1.0, rim);
+    vec3 col = uA * 0.2;
+    for (int layer = 0; layer < 3; layer++) {
+      float fl = float(layer);
+      vec2 g = q * (2.3 + fl * 0.9) + vec2(3.7, 1.9) * fl + 0.31;
+      vec2 cell = floor(g);
+      float h = hash(cell + 7.3 * fl);
+      vec2 f = fract(g) - 0.5 - 0.26 * (hash2(cell + 2.1 * fl) - 0.5);
+      float a = h * 6.2831;
+      float tilt = 0.45 + 0.55 * hash(cell + 3.3 + fl);
+      vec2 dd = vec2(cos(a) * f.x + sin(a) * f.y, (-sin(a) * f.x + cos(a) * f.y) / tilt);
+      float dist = length(dd);
+      float r = 0.4 + 0.07 * h;
+      float body = smoothstep(r, r - 0.045, dist);
+      vec3 coin = uA * (0.66 + 0.5 * h + 0.1 * fl);
+      coin = mix(coin, uA * 0.42, smoothstep(r - 0.13, r - 0.06, dist));
+      coin = mix(coin, uA * 0.56, smoothstep(0.045, 0.0, abs(dist - r * 0.52)) * 0.6);
+      coin += uC * smoothstep(0.22, 0.0, length(dd - vec2(0.14, -0.14))) * 0.3;
+      // One in nine is a jewel, not a coin: rose or sea-green, cut in facets.
+      float gem = step(0.89, hash(cell + 11.7 + fl));
+      vec3 jewel = mix(srgb(vec3(0.82, 0.35, 0.47)), srgb(vec3(0.35, 0.78, 0.85)), step(0.5, hash(cell + 5.1)));
+      jewel *= 0.7 + 0.6 * step(0.0, dd.x * dd.y);
+      coin = mix(coin, jewel, gem * step(dist, r * 0.62));
+      float tw = pow(max(sin(t * 0.9 + h * 37.0), 0.0), 10.0);
+      coin += uC * tw * smoothstep(0.3, 0.0, dist) * 0.9;
+      // The shadow the coin throws on what lies under it.
+      col *= 1.0 - 0.5 * smoothstep(r + 0.14, r, length(dd + vec2(0.07, -0.07))) * (1.0 - body);
+      col = mix(col, coin, body);
+    }
+    return col * heap;
+  #elif MODE == 17
+    // The bottom of the burrow: dark earth with a little straw in it, and
+    // a rabbit sitting there looking up. Two long ears (one twitches), a
+    // round head, white cheeks, a pink nose that never stops, bright eyes
+    // that blink now and then. +y here is toward the player, so the ears
+    // are at the top of the screen and the chin at the bottom.
+    vec3 col = uB * (0.9 + 0.8 * fbm(q * 3.0));
+    col = mix(col, srgb(vec3(0.74, 0.62, 0.38)), smoothstep(0.78, 0.84, noise(q * vec2(19.0, 5.0) + 7.0)) * 0.45);
+    vec3 fur = srgb(vec3(0.74, 0.62, 0.49));
+    vec3 furDark = srgb(vec3(0.58, 0.46, 0.36));
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? -1.0 : 1.0;
+      float lean = s * 0.3 + (i == 0 ? 0.0 : 0.22 * smoothstep(0.6, 1.0, sin(t * 0.8)) * sin(t * 9.0));
+      vec2 e = q - vec2(s * 0.17, -0.2);
+      e = vec2(cos(lean) * e.x + sin(lean) * e.y, -sin(lean) * e.x + cos(lean) * e.y) - vec2(0.0, -0.3);
+      float ear = length(e / vec2(0.115, 0.33));
+      col = mix(col, furDark, smoothstep(1.04, 0.96, ear));
+      col = mix(col, srgb(vec3(0.95, 0.72, 0.72)), smoothstep(1.05, 0.9, length((e - vec2(0.0, 0.03)) / vec2(0.06, 0.25))));
+    }
+    float head = length((q - vec2(0.0, 0.06)) / vec2(0.34, 0.31));
+    col = mix(col, fur * (1.08 - 0.22 * head), smoothstep(1.03, 0.97, head));
+    float muzzle = length((q - vec2(0.0, 0.2)) / vec2(0.2, 0.135));
+    col = mix(col, uC, smoothstep(1.05, 0.85, muzzle));
+    col = mix(col, furDark, smoothstep(0.012, 0.004, abs(q.x)) * step(0.17, q.y) * step(q.y, 0.3) * step(muzzle, 1.0));
+    float nose = length((q - vec2(0.0, 0.14 + 0.008 * sin(t * 6.0))) / vec2(0.05, 0.038));
+    col = mix(col, srgb(vec3(0.9, 0.52, 0.58)), smoothstep(1.1, 0.8, nose));
+    float blink = smoothstep(0.985, 0.995, sin(t * 0.9));
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? -1.0 : 1.0;
+      vec2 ey = q - vec2(s * 0.155, 0.0);
+      float eye = length(ey / vec2(0.052, mix(0.062, 0.012, blink)));
+      col = mix(col, srgb(vec3(0.1, 0.07, 0.07)), smoothstep(1.1, 0.85, eye));
+      col = mix(col, vec3(1.0), smoothstep(0.024, 0.012, length(ey - vec2(0.018, -0.022))) * (1.0 - blink));
+    }
+    return col;
+  #elif MODE == 18
+    // What a die lands on: the crash mat, a fat cushion in raspberry and
+    // cream stripes with a gold star in the middle of it, on the dark
+    // boards under the ring, with the confetti that went down with the
+    // last one lying on it and glinting by turns.
+    vec3 col = uB * (1.2 + 0.5 * noise(q * vec2(3.0, 14.0)));
+    vec2 m = abs(q) - vec2(0.56);
+    float mat = length(max(m, 0.0)) + min(max(m.x, m.y), 0.0) - 0.16;
+    vec3 rasp = srgb(vec3(0.63, 0.12, 0.39));
+    vec3 cloth = mix(rasp, uA, step(0.5, fract(q.x * 2.5 + 0.25)));
+    // Buttoned: the cushion dips at each button, so it is darker there and lighter between.
+    vec2 bq = fract(q * 2.5 + 0.25) - 0.5;
+    cloth *= 0.82 + 0.22 * smoothstep(0.0, 0.45, length(bq));
+    cloth *= 0.75 + 0.3 * smoothstep(0.0, -0.3, mat);
+    col = mix(col * (1.0 - 0.5 * smoothstep(0.2, 0.0, mat)), cloth, smoothstep(0.012, -0.012, mat));
+    // The star.
+    vec2 sp = vec2(abs(q.x), -q.y);
+    const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+    const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
+    sp -= 2.0 * max(dot(k1, sp), 0.0) * k1;
+    sp -= 2.0 * max(dot(k2, sp), 0.0) * k2;
+    sp.x = abs(sp.x);
+    sp.y -= 0.22;
+    vec2 ba = 0.46 * vec2(0.587785252292, 0.809016994375) - vec2(0.0, 1.0);
+    float hh = clamp(dot(sp, ba) / dot(ba, ba), 0.0, 0.22);
+    float starD = length(sp - ba * hh) * sign(sp.y * ba.x - sp.x * ba.y);
+    col = mix(col, uC * 1.1, smoothstep(0.012, -0.012, starD));
+    // Confetti.
+    vec2 g = q * 7.0 + 3.1;
+    vec2 cell = floor(g);
+    float h = hash(cell);
+    vec2 f = fract(g) - 0.5 - 0.3 * (hash2(cell) - 0.5);
+    float bit = smoothstep(0.13, 0.09, max(abs(f.x), abs(f.y) * 1.6)) * step(0.62, h);
+    vec3 paper = h < 0.72 ? srgb(vec3(0.95, 0.9, 0.78)) : h < 0.82 ? srgb(vec3(0.89, 0.72, 0.78)) : h < 0.92 ? srgb(vec3(0.62, 0.82, 0.78)) : srgb(vec3(0.95, 0.85, 0.54));
+    paper *= 0.85 + 0.35 * pow(max(sin(t * 0.8 + h * 40.0), 0.0), 6.0);
+    return mix(col, paper, bit);
   #else
     return liquid(q, t);
   #endif
@@ -396,6 +550,9 @@ const DEPTHS: Record<PitMode, number> = {
   toyBox: 0.75,
   tar: 0.08,
   well: 1.1,
+  coins: 0.85,
+  burrow: 0.8,
+  trapDoor: 1.15,
 };
 
 /**

@@ -49,10 +49,29 @@ export const Kind = {
   Storm: 30,
   StormLit: 31,
   Crackle: 32,
+  // Wind & Wings (11 Dec 2026): the Butterfly dice's wing dust.
+  WingDust: 55,
   // Rumble & Rain (11 Dec 2026): the Raindrop dice's drop of rain water,
   // and the glint that sits on it.
   Rain: 35,
   RainGlint: 36,
+  // Shield & Scale (13 Dec 2026): the Knight dice's fleck of gold, struck
+  // off the floor where one lands.
+  GoldFleck: 40,
+  // Shield & Scale (13 Dec 2026): the Dragon dice's smoke, its charcoal
+  // underside and the pale crown that rides on it.
+  DragonSmoke: 45,
+  DragonPuff: 46,
+  // Wind & Wings (13 Dec 2026): the Kite dice's puff of blown dust, where a gust ruffles the floor.
+  Gust: 50,
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top dice's confetti, three papers: rose, aqua and sky.
+  ConfettiRose: 70,
+  ConfettiAqua: 71,
+  ConfettiSky: 72,
+  // Big Top & Boardwalk (13 Dec 2026): the Carousel dice's light bulb in the air, a disc of gold and the
+  // warm white heart that sits on it.
+  BulbGlow: 75,
+  BulbHeart: 76,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -91,6 +110,52 @@ const FRAGMENT = `
     gl_FragColor = vec4(vColor.rgb * alpha, alpha * (1.0 - vGlow));
   }
 `;
+/*
+  A pool of PAPER (the Big Top dice's confetti, 13 Dec 2026). As soft
+  round dots the confetti read as soap bubbles, so a pool built with
+  `'paper'` draws each particle as a small flat strip with a clean edge,
+  turned its own way and tipping over as it falls. Nothing in such a
+  pool glows, so `aGlow` carries the strip instead: its whole part is
+  the turn, in 64ths of a half turn, and its fraction is how much of
+  the strip's width faces the camera.
+*/
+const FRAGMENT_PAPER = `
+  varying vec4 vColor;
+  varying float vGlow;
+  void main() {
+    float turn = floor(vGlow) * 0.0490874;
+    float tip = fract(vGlow);
+    vec2 q = gl_PointCoord - 0.5;
+    float c = cos(turn);
+    float s = sin(turn);
+    vec2 e = abs(vec2(c * q.x + s * q.y, c * q.y - s * q.x)) - vec2(0.33, 0.04 + 0.18 * tip);
+    float a = 1.0 - smoothstep(-0.03, 0.03, max(e.x, e.y));
+    if (a <= 0.0) discard;
+    float alpha = vColor.a * a;
+    gl_FragColor = vec4(vColor.rgb * alpha, alpha);
+  }
+`;
+/*
+  A pool of LIGHT BULBS (the Carousel dice, 13 Dec 2026). As soft round
+  dots the bulbs hung in the air were blurred orbs; a pool built with
+  `'bulb'` draws each particle as a round disc that is solid nearly to
+  its rim, so a gold disc with a white heart reads as a bulb. `aGlow`
+  means what it does for a dot.
+*/
+const FRAGMENT_BULB = `
+  varying vec4 vColor;
+  varying float vGlow;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float alpha = vColor.a * (1.0 - smoothstep(0.72, 1.0, d));
+    gl_FragColor = vec4(vColor.rgb * alpha, alpha * (1.0 - vGlow));
+  }
+`;
+/** Where paper comes to lie: just clear of the floor. */
+const PAPER_FLOOR = 0.03;
+/** The drag that marks a piece of paper as lying on the floor: it goes nowhere. */
+const PAPER_LYING = 1000;
 
 /** Flame colour over its life: white-hot, yellow, orange, red, soot. */
 const FLAME_RAMP: readonly (readonly [number, number, number, number])[] = [
@@ -137,7 +202,8 @@ export class ParticlePool {
   private readonly glow: Float32Array;
   private readonly attrs: THREE.BufferAttribute[];
 
-  constructor(readonly capacity: number) {
+  /** `sprite` is `'paper'` for a pool of confetti (FRAGMENT_PAPER) and `'bulb'` for one of light bulbs (FRAGMENT_BULB); every other pool is soft round dots. */
+  constructor(readonly capacity: number, readonly sprite: 'dot' | 'paper' | 'bulb' = 'dot') {
     const n = capacity;
     this.pos = new Float32Array(n * 3);
     this.vel = new Float32Array(n * 3);
@@ -167,7 +233,7 @@ export class ParticlePool {
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
+      fragmentShader: sprite === 'paper' ? FRAGMENT_PAPER : sprite === 'bulb' ? FRAGMENT_BULB : FRAGMENT,
       uniforms: { uScale: { value: 400 } },
       transparent: true,
       depthWrite: false,
@@ -215,7 +281,7 @@ export class ParticlePool {
    * it by up to `fore` for each unit of height, and to either side by
    * up to `aside`; with both at 0 it is the column straight above.
    * Each particle found is given `within` seconds more at most. For a
-   * die at rest, whose top face is the roll (diceRaindrop.ts).
+   * die at rest, whose top face is the roll (diceButterfly.ts).
    */
   clearOver(x: number, y: number, z: number, radius: number, fore = 0, aside = 0, within = 0.07): void {
     for (let i = 0; i < this.capacity; i++) {
@@ -269,15 +335,24 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake;
+        k === Kind.Sugar || k === Kind.Flake ||
+        k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
       this.vel[p] = this.vel[p] * damp + wx;
       this.vel[p + 1] = this.vel[p + 1] * damp + this.lift[i] * dt;
       this.vel[p + 2] = this.vel[p + 2] * damp + wz;
       this.pos[p] += this.vel[p] * dt;
+      const wasAt = this.pos[p + 1];
       this.pos[p + 1] += this.vel[p + 1] * dt;
       this.pos[p + 2] += this.vel[p + 2] * dt;
+      if (this.sprite === 'paper' && wasAt >= PAPER_FLOOR && this.pos[p + 1] < PAPER_FLOOR) {
+        // Paper that comes down on the floor lies there, rather than falling through it out of sight.
+        this.pos[p + 1] = PAPER_FLOOR;
+        this.vel[p] = 0; this.vel[p + 1] = 0; this.vel[p + 2] = 0;
+        this.lift[i] = 0;
+        this.drag[i] = PAPER_LYING;
+      }
       if (
         (k === Kind.Drop && this.pos[p + 1] < WATER_Y) ||
         ((k === Kind.Shard || k === Kind.Crumb) && this.pos[p + 1] < 0.02)
@@ -401,6 +476,17 @@ export class ParticlePool {
         r = lerp(0.3, 0.8, hot); g = lerp(0.52, 0.9, hot); b = 1;
         a = Math.pow(1 - t, 0.6);
         glow = 0.3;
+      } else if (k === Kind.WingDust) {
+        // Wing dust: a grain of rose or of aqua, one or the other by the
+        // grain, twinkling as it turns. Mostly covering, so it shows on
+        // a pale floor as well as a dark one.
+        if (this.seed[i] % 2 < 1) {
+          r = 1; g = 0.36; b = 0.66;
+        } else {
+          r = 0.15; g = 0.72; b = 0.82;
+        }
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 0.8) * (0.7 + 0.3 * Math.sin(time * 15 + this.seed[i] * 7));
+        glow = 0.3;
       } else if (k === Kind.Rain) {
         // A drop of rain water off the Raindrop dice: a clear blue, deeper
         // than the sky-blue floor it falls on and well off the Blue face,
@@ -416,6 +502,74 @@ export class ParticlePool {
         r = 0.94; g = 0.98; b = 1;
         a = Math.min(1, t / 0.06) * Math.pow(1 - t, 0.5);
         glow = 0.55;
+      } else if (k === Kind.GoldFleck) {
+        // A fleck of gold off the Knight dice: pale gold for an instant,
+        // then the antique gold of the belt, darkening as it falls. It
+        // COVERS, with only a little light of its own: a gold-brown
+        // dot shows on a pale floor, where a bright one is lost. Never
+        // the Yellow of a face.
+        const hot = Math.max(0, 1 - t / 0.3);
+        r = lerp(0.72, 0.98, hot); g = lerp(0.54, 0.9, hot); b = lerp(0.2, 0.66, hot);
+        a = Math.pow(1 - t, 0.5);
+        glow = 0.3;
+      } else if (k === Kind.DragonSmoke) {
+        // The underside of a puff of the Dragon dice's smoke: warm
+        // charcoal, covering and not glowing, which is what shows the
+        // smoke on a pale floor; darkest when new, paling as it thins.
+        r = lerp(0.21, 0.45, t); g = lerp(0.2, 0.43, t); b = lerp(0.19, 0.42, t);
+        a = Math.min(1, t / 0.05) * (1 - Math.pow(t, 2)) * 0.8;
+        glow = 0;
+      } else if (k === Kind.DragonPuff) {
+        // The crown of that puff: a pale warm grey, still covering,
+        // which is what shows the smoke on a dark floor. Smoke, not
+        // steam: it is never white.
+        r = lerp(0.83, 0.68, t); g = lerp(0.82, 0.67, t); b = lerp(0.8, 0.66, t);
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.2) * 0.78;
+        glow = 0.03;
+      } else if (k === Kind.Gust) {
+        // Dust on a gust of air: a middle grey-blue that covers, so it shows on a pale floor and on a dark one.
+        r = 0.6; g = 0.66; b = 0.74;
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.3) * 0.5;
+        glow = 0;
+      } else if (k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky) {
+        // A piece of confetti off the Big Top dice: rose, aqua or sky
+        // paper, soft party colors each far from every face. It COVERS
+        // and hardly shines, which is what shows it on a pale floor,
+        // and it flashes its pale back as it turns over in the air.
+        if (k === Kind.ConfettiRose) {
+          r = 0.94; g = 0.47; b = 0.66;
+        } else if (k === Kind.ConfettiAqua) {
+          r = 0.24; g = 0.77; b = 0.75;
+        } else {
+          r = 0.38; g = 0.66; b = 0.94;
+        }
+        const turned = 0.5 + 0.5 * Math.sin(time * 13 + this.seed[i] * 7);
+        r = lerp(r, 1, turned * 0.22); g = lerp(g, 1, turned * 0.22); b = lerp(b, 1, turned * 0.22);
+        a = Math.min(1, t / 0.05) * (1 - t * t * t) * (0.8 + 0.2 * turned);
+        glow = 0.06;
+        if (this.sprite === 'paper') {
+          // A strip of paper (FRAGMENT_PAPER): it spins as it falls and shows its face and its edge by turns; on the
+          // floor it lies flat and still. Opaque, since a strip has no soft rim to carry it.
+          const lying = this.drag[i] >= PAPER_LYING;
+          const spin = this.seed[i] * 0.37 + (lying ? 0 : this.age[i] * (0.4 + (this.seed[i] % 1) * 0.9));
+          glow = Math.floor((spin - Math.floor(spin)) * 64) + (lying ? 0.98 : 0.02 + 0.96 * turned);
+          a = Math.min(1, t / 0.05) * (1 - t * t * t * t * t * t);
+        }
+      } else if (k === Kind.BulbGlow) {
+        // The body of a light bulb off the Carousel dice: antique gold,
+        // COVERING and hardly shining, which is what shows a light on a
+        // pale floor, where a white one is lost. Never the Yellow of a
+        // face. On at once, and out at the end.
+        r = 0.74; g = 0.54; b = 0.17;
+        a = Math.min(1, t / 0.04) * (1 - t * t * t) * 0.95;
+        glow = 0.04;
+      } else if (k === Kind.BulbHeart) {
+        // The heart of that bulb: warm white, half light, twinkling to
+        // its own time and never off, which is what shows it on a dark
+        // floor.
+        r = 1; g = 0.97; b = 0.88;
+        a = Math.min(1, t / 0.04) * Math.pow(1 - t, 0.6) * (0.72 + 0.28 * Math.sin(time * 17 + this.seed[i] * 5));
+        glow = 0.3;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

@@ -1,5 +1,42 @@
 # Changelog
 
+## v1.196.0 — 2026-12-14 · requested by David
+
+David, 13 Dec 2026: "Build the seasons in the order that they are in and
+so continue building the dice and arenas now", and of the finished four
+seasons, 14 Dec: "do whatever you think is best and then put them into
+the game". JS only, runtime 4.0.0. No news post. Everything here is
+hidden until its month (`tests/shieldScale.test.ts`, `windWings.test.ts`,
+`bambooBlossom.test.ts`, `bigTopBoardwalk.test.ts`).
+
+### Added (hidden until their month)
+- **Season 4, Shield & Scale (March 2027):** Jousting Field, Knight dice,
+  Dragon dice (free row), Dragon's Peak.
+- **Season 5, Wind & Wings (April):** Kite Hill, Kite dice, Butterfly
+  dice (free row), Butterfly House.
+- **Season 6, Bamboo & Blossom (May):** Panda Grove, Bamboo dice, Lotus
+  dice (free row), Lotus Pond.
+- **Season 8, Big Top & Boardwalk (July, after June's Sun & Moon):** Big
+  Top, Big Top dice, Carousel dice (free row), Seaside Fair.
+- Every item was built, reviewed by a second builder from their own
+  pictures, and fixed. Every month from October 2026 to July 2027 now has
+  its own season; August 2027 is the first with nothing built.
+
+### Decided for David, who left the open calls to Claude
+- Kite dice stay sky blue (the plan's white read as washed-out
+  patchwork); Big Top dice stay raspberry (the plan's navy read as stars
+  and stripes); the dragon's chin stays on the wall (its head was too
+  small on the ground); Panda Grove keeps its raked gravel; Bamboo &
+  Blossom is May and Big Top & Boardwalk is July.
+- **Carousel dice ship as built** and read as fairground lights more than
+  a carousel at phone size. It is July's free die; a redesign with bigger
+  horses can go out any time before then.
+
+### Not checked
+- Nothing here has been seen on a phone. New shader work (the Dragon
+  dice's view-angle shimmer, three pit modes, the pond and sea sheets, the
+  carousel bulb chase) has only run in the browser preview.
+
 ## v1.195.0 — 2026-12-13 · requested by David
 
 David, 13 Dec 2026, of Lighthouse Point: "the water and the arena floor

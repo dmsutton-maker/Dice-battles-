@@ -1364,6 +1364,36 @@ suite('arenas · the floor is not cut in half', () => {
       // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; outside, a forest floor of deep and bright moss with ferns, russet leaves and twigs lying on it, sun coming through in patches, and standing rain.
       // (Re-pinned 11 Dec 2026 after a review: the puddles are a shade darker and bluer, so that a die's white body reads when it rests on one.)
       mossLogs: [1328079293, 392179019],
+      // Butterfly House, pinned 13 Dec 2026 after the floor was repainted and
+      // looked at in the arena preview: eight-sided tiles in two rosy clays
+      // with cream squares at their corners, a darker edge course inside a
+      // cream line, a star rosette in the middle, no light patches; low
+      // planting with daisies outside.
+      ironGlass: [3526188037, 4143615506],
+      // Panda Grove, pinned 13 Dec 2026 after the floor was repainted and looked at in the arena preview (game camera at 1x
+      // and 2x, home screen with dice, hazards and prisoners): warm grey gravel raked in straight lines down the court, rings
+      // round an island of moss with three flat stones and round two stepping stones, two rake lines round the edge inside a
+      // bamboo edging and a course of dark slate; outside, deep green grove floor with moss cushions, leaf shadows and a
+      // path of stepping stones. (The numbers here before were the first build's pale sand, never pinned on purpose.)
+      bambooFence: [2655977471, 3244131991],
+      // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few
+      // petals; outside, only the soft bed of the pond (the water, the pads and the koi are real things over it).
+      // Re-pinned 13 Dec 2026 by the review: the boards oiled a warmer teak, the pale worn middle and the blotchy damp gone.
+      lacquerRail: [2866159993, 4221114],
+      // Jousting Field, re-pinned 13 Dec 2026 after its third floor was looked at in the arena preview: a short lawn mown in
+      // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
+      // with horseshoe prints, a shield in a ring at the middle.
+      listsFence: [1108701630, 4037314978],
+      // Dragon's Peak (Shield & Scale), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview: plates of dark cleft slate, each one clean face and half of them cleft once along a straight line (the layers in patches read as blotches), fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with grass and edelweiss outside (the painted scree came out as smudges and is real stones now).
+      hoardRock: [3640549088, 1810232520],
+      // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
+      dryStone: [1490731450, 582681979],
+      // Big Top (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even tan sawdust, three rings painted on it in cream between thin navy lines, a navy star edged in gold in the middle one and the outline of a star in each end ring, a thin navy line round the floor and a small gold star in each corner; outside, a plum carpet woven in big diamonds with a gold thread and small gold stars.
+      // Re-pinned the same day by its reviewer: the sawdust deepened to a warm caramel tan, 48 from an ivory die in Lab where the first stood 37.
+      ringKerb: [329977174, 2590319387],
+      // Seaside Fair (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: herringbone boards painted sea teal, a cream border with corner fans, a beach ball and two starfish in line; the pier's planks outside.
+      // Re-pinned the same day by its reviewer: the four corner fans taken out, so the court is a border, a ball and two starfish and no more.
+      pierRail: [1686063076, 660476249],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

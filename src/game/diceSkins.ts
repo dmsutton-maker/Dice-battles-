@@ -62,7 +62,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'raindrop';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -487,6 +487,48 @@ export const DICE_SKINS: DiceSkin[] = [
     effect: 'thunder',
   },
   /*
+    THE BUTTERFLY DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    Eight butterflies resting on a dusky wing, one on every corner, four
+    rose and four aqua, each with its wings spread over the two edges
+    that meet there (paintButterfly.ts, butterflyWing.ts). Wing dust
+    comes off it as it rolls, and where it lands two butterflies lift
+    off, flutter up and away, and fade (diceButterfly.ts).
+
+    Dusky plum, 69 ΔLab from the nearest face (Purple, which is far
+    paler). The butterflies are rose and aqua, the two hues no face has.
+  */
+  {
+    id: 'butterfly',
+    name: 'Butterfly',
+    body: '#3a2a4a',
+    pattern: 'butterfly',
+    pass: true,
+    effect: 'butterfly',
+  },
+
+  /*
+    BAMBOO. The level 12 Gold die of the season "Bamboo & Blossom"
+    (docs/seasons-3-to-8.md, built 11 Dec 2026). A die bound round with
+    bamboo canes: each is a hoop round the whole die, with its joints,
+    and slim leaves lie across them (paintBamboo.ts, bambooLeaf.ts).
+    A few leaves spin off behind it as it rolls, and where it comes to
+    rest a ring of leaves settles round it (diceBamboo.ts).
+
+    Green-gold, as the plan gave it: a dull olive between the Green
+    face and the Yellow one and vivid as neither, 44 ΔLab from Green,
+    its nearest. Every colour sits in a dark ring, so no cane is
+    mistaken for a face.
+  */
+  {
+    id: 'bamboo',
+    name: 'Bamboo',
+    body: '#8a9a4a',
+    pattern: 'bamboo',
+    pass: true,
+    effect: 'bamboo',
+  },
+  /*
     THE RAINDROP DICE (built 11 Dec 2026): the free-row die at level 20
     of the season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md).
     Rain on a window: a pane of rain-grey blue glass with beads of water
@@ -508,7 +550,149 @@ export const DICE_SKINS: DiceSkin[] = [
     pass: true,
     effect: 'raindrop',
   },
+  /*
+    THE LOTUS DICE (built 11 Dec 2026): the free-row die at level 20 of
+    the season "Bamboo & Blossom" in David's plan (docs/seasons-3-to-8.md).
+    A lotus round every colour: a ring of gold stamens, then eight pale
+    petals in two layers, the edge petals reaching over the edge onto the
+    next side so the flowers are laced into one design, the three sides
+    round one corner wide open and the three round the other closing, and
+    a few drops of dew (paintLotus.ts, lotusPetal.ts). A few petals drift
+    off it as it rolls, and where it lands a lotus blooms open on the floor
+    beside it, lies there and fades (diceLotus.ts).
 
+    The palest petal pink, 76 ΔLab from the nearest face (Purple). The
+    roses are lighter and pinker than Red and the gold is neither Yellow
+    nor Orange; a deep rose ring circles every colour.
+  */
+  {
+    id: 'lotus',
+    name: 'Lotus',
+    body: '#f4e0e4',
+    pattern: 'lotus',
+    pass: true,
+    effect: 'lotus',
+  },
+  /*
+    THE DRAGON DICE (built 13 Dec 2026): the free-row die at level 20 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A dragon's hide: big overlapping scales laid like roof tiles in rows
+    that run round the die as one belt and close over its top and bottom,
+    every scale somewhere between emerald and teal (paintDragon.ts). The
+    colour of the scales shifts as the die turns, and where it lands one
+    shimmer ripples over them from corner to corner (dragonGlow.ts). Two
+    thin wisps of smoke trail behind it while it rolls, and a smoke ring
+    puffs out round its foot where it lands (diceDragon.ts). Smoke, never
+    fire: the dragon is a friendly, sleepy one, and the Fire dice burn.
+
+    Deep emerald, 68 ΔLab from the nearest face (Green): far darker than
+    the Green sticker, which sits in a nearly black rim besides.
+  */
+  {
+    id: 'dragon',
+    name: 'Dragon',
+    body: '#1f4a3a',
+    pattern: 'dragon',
+    pass: true,
+    effect: 'dragon',
+  },
+  /*
+    THE KNIGHT DICE (built 13 Dec 2026): the Gold-row die at level 12 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A suit of armor: polished steel plates laid one over the next from
+    two corners of the die down to its waist, riveted, with a belt of
+    antique gold round the waist that carries a golden fleur-de-lis on
+    every side (paintKnight.ts). The steel catches the light in flashes
+    while it rolls, and where it lands the belt shines once round its
+    whole length (knightGlow.ts) and a small spark of gold jumps from
+    its foot (diceKnight.ts).
+
+    Brushed steel grey, 72 ΔLab from the nearest face (Purple). The gold
+    is a dark antique gold, 44 from Orange and further from Yellow.
+  */
+  {
+    id: 'knight',
+    name: 'Knight',
+    body: '#7d8794',
+    pattern: 'knight',
+    pass: true,
+    effect: 'knight',
+  },
+  /*
+    THE KITE DICE (built 13 Dec 2026): the Gold die at level 12 of the
+    season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    A breezy blue sky with white clouds, and two diamond kites flying
+    whole on every side, in teal, coral and kite-paper white, each with
+    a ribbon tail and two bows going round the color beside it
+    (paintKite.ts). Three ribbon tails stream out behind it as it
+    rolls, and where it lands a gust ruffles the floor and the ribbons
+    settle with a flick (diceKite.ts).
+
+    The plan's shell was kite-paper white (#f2eee4) with pastel panels.
+    Built that way it read as a pale patchwork at the size of a die on
+    a phone, so the review of 13 Dec 2026 put the kites in a sky. Sky
+    blue, 67 ΔLab from the nearest face (Purple) and far paler than the
+    Blue face. Coral is 33 from Red, the closest any color comes.
+  */
+  {
+    id: 'kite',
+    name: 'Kite',
+    body: '#74b4e2',
+    pattern: 'kite',
+    pass: true,
+    effect: 'kite',
+  },
+  /*
+    THE BIG TOP DICE (built 13 Dec 2026): the Gold die at level 12 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A circus tent: broad stripes of deep
+    raspberry and tent cream fan out from a gold knob on one corner,
+    sweep round the die and gather at a second knob on the opposite
+    corner, with big gold stars on the raspberry and a scalloped gold
+    valance round every color (paintCircus.ts). A trail of paper
+    confetti follows it as it rolls, and where it lands the confetti
+    pops (diceCircus.ts).
+
+    Tent cream, 71 ΔLab from the nearest face (Green). The plan asked
+    for navy stripes rather than red, since red and cream would read as
+    the Red face and as Candy Cane; built in navy it read as stars and
+    stripes, not a tent, so the review of 13 Dec 2026 made them a
+    fairground raspberry, 44 from Red and 53 from Purple. The gold is
+    antique, 39 from Yellow.
+  */
+  {
+    id: 'circus',
+    name: 'Big Top',
+    body: '#f4ece0',
+    pattern: 'circus',
+    pass: true,
+    effect: 'circus',
+  },
+  /*
+    THE CAROUSEL DICE (built 13 Dec 2026): the Free die at level 20 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A carousel seen from over its canopy:
+    mulberry cloth in gores, a ring of sixteen light bulbs round every
+    color, a white horse's head with a gold mane in each corner of
+    every side, all facing the same way round, and a painted mirror
+    panel folded over the middle of every edge (paintCarousel.ts). The
+    bulbs chase round the ring while it rolls and all light at once
+    where it lands (carouselGlow.ts), and it leaves a string of lights
+    in the air behind it and a ring of them where it lands
+    (diceCarousel.ts).
+
+    Painted mulberry, the plan's color: 63 ΔLab from the nearest face
+    (Purple, which is far paler). The gold is antique, 39 from Yellow,
+    and a lit bulb is warm white, never the Yellow of a face.
+  */
+  {
+    id: 'carousel',
+    name: 'Carousel',
+    body: '#5a3a5a',
+    pattern: 'carousel',
+    pass: true,
+    effect: 'carousel',
+  },
   /*
     WON, NEVER BOUGHT.
 

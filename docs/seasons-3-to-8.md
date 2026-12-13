@@ -14,9 +14,14 @@ start on January first."
 
 So the calendar is: Season 1 Sugar & Snow runs October to December 2026;
 Season 2 Fire & Ice is January 2027; Season 3 Rumble & Rain, built on
-11 Dec 2026, is February 2027; Seasons 4 to 6 are March to May 2027,
-THREE months for the FOUR still planned below (one has to drop or move,
-David's call); and Sun & Moon, already built, is Season 7 in June 2027.
+11 Dec 2026, is February 2027; Season 4 Shield & Scale, built on 13 Dec
+2026, is March 2027; Season 5 Wind & Wings, built on 13 Dec 2026, is
+April 2027; Season 6 Bamboo & Blossom, built on 13 Dec 2026, is May
+2027; Sun & Moon, already built, is Season 7 in June 2027; and Season 8
+Big Top & Boardwalk, built on 13 Dec 2026, is July 2027, after Sun &
+Moon. So every month from October 2026 to July 2027 has a built season,
+and all five seasons planned below are built. August 2027 is the first
+month with nothing built.
 Each season is built a fortnight before it starts, shown to David, and
 shipped before the 1st (see "The season pass turns over on the 1st of
 the month" in `AGENTS.md`).
@@ -26,8 +31,11 @@ the month" in `AGENTS.md`).
 | 1 | Oct–Dec 2026 | Sugar & Snow (built 8 Nov 2026, v1.172.0; Season 1 from v1.173.0) | Gingerbread & Glitter |
 | 2 | Jan 2027 | Fire & Ice (was Season 1 until 8 Nov 2026) | — |
 | 3 | Feb 2027 | Rumble & Rain (built 11 Dec 2026) | Thunder & Rain |
-| 4–6 | Mar–May 2027 | three of: Shield & Scale, Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk | Dragon & Knight, —, Bamboo & Lotus, Circus & Fair |
+| 4 | Mar 2027 | Shield & Scale (built 13 Dec 2026) | Dragon & Knight |
+| 5 | Apr 2027 | Wind & Wings (built 13 Dec 2026) | — |
+| 6 | May 2027 | Bamboo & Blossom (built 13 Dec 2026) | Bamboo & Lotus |
 | 7 | Jun 2027 | Sun & Moon | (built; moved from November) |
+| 8 | Jul 2027 | Big Top & Boardwalk (built 13 Dec 2026) | Circus & Fair |
 
 The section headings below keep the numbers and months of the plan as
 it was written on 26 Oct 2026; read them as the order, not the dates.
@@ -396,6 +404,10 @@ It starts on 1 March. Build it by 15 February.
   mistaken for a face colour. Check coral against Red and Orange when it
   is built.
 - **Blurb:** "Kite panels with fluttering ribbons." (36)
+- **Note, 13 Dec 2026:** as built, the shell is sky blue (`#74b4e2`),
+  not white. The white shell with pastel panels read as a pale
+  patchwork at the size of a die on a phone, so the review put the
+  kites in a blue sky with white clouds (see `src/game/diceSkins.ts`).
 
 ### Butterfly dice · Free, level 20
 
@@ -475,6 +487,9 @@ It starts on 1 April. Build it by 15 March.
 - **Where it lands:** a soft "tok" knock (a new sound, short and woody),
   and a ring of leaves settles round it.
 - **Blurb:** "Bamboo stalks and spinning leaves." (34)
+- **Note, 13 Dec 2026:** as built, it is silent. No new sounds were
+  made for any of these seasons, so there is no "tok"; the ring of
+  leaves is what marks the landing.
 
 ### Lotus dice · Free, level 20
 
@@ -521,6 +536,10 @@ It starts on 1 April. Build it by 15 March.
 A loud, happy month: a big top and a seaside fairground. It starts on
 1 May. Build it by 15 April.
 
+**Note, 13 Dec 2026:** as built, it is Season 8 and runs in July 2027,
+after Sun & Moon (Season 7, June): March to May went to Shield & Scale,
+Wind & Wings and Bamboo & Blossom.
+
 ### Big Top · battlefield · Gold, level 6
 
 - **id** `bigtop` · short name **Circus** · sky `#2a1e3a`, the inside
@@ -561,6 +580,12 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 - **Colours:** use navy rather than red. Red and cream would read as the
   Red face and as Candy Cane.
 - **Blurb:** "Circus stripes and a confetti pop." (34)
+- **Note, 13 Dec 2026:** as built, the stripes are a fairground
+  raspberry, not the plan's navy. Built in navy it read as stars and
+  stripes rather than a tent, so the review made them raspberry, 44
+  ΔLab from Red and 53 from Purple (see `src/game/diceSkins.ts`).
+  Raspberry or navy is David's decision, still pending. There is no
+  drum-roll: no new sounds were made for any of these seasons.
 
 ### Carousel dice · Free, level 20
 
@@ -572,6 +597,10 @@ A loud, happy month: a big top and a seaside fairground. It starts on
   pulses but as dots.
 - **Where it lands:** all the bulbs light at once and twinkle.
 - **Blurb:** "Carousel lights that chase as it rolls." (39)
+- **Note, 13 Dec 2026:** as built, each side also has a small white
+  horse's head with a gold mane in every corner, which the plan did not
+  ask for. They are small at the size of a die on a phone, and the die
+  may be redesigned: that is David's decision, still pending.
 
 ### Seaside Fair · battlefield · Gold, level 30
 
@@ -608,15 +637,18 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 | 1 | Oct–Dec 2026 | Sugar & Snow | Gingerbread Village | Gingerbread dice | Snow Globe dice | Twinkle Market |
 | 2 | Jan 2027 | Fire & Ice | Snowy Hollow | Fire dice | Ice dice | Volcano Rim |
 | 3 | Feb 2027 (built) | Rumble & Rain | Lighthouse Point | Thunder dice | Raindrop dice | Rainforest Falls |
-| 4 | Feb 2027 | Shield & Scale | Jousting Field | Knight dice | Dragon dice | Dragon's Peak |
-| 5 | Mar 2027 | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
-| 6 | Apr 2027 | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
-| 7 | May 2027 | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
-| 7 | Jun 2027 | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
+| 4 | Mar 2027 (built) | Shield & Scale | Jousting Field | Knight dice | Dragon dice | Dragon's Peak |
+| 5 | Apr 2027 (built) | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
+| 6 | May 2027 (built) | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
+| 7 | Jun 2027 (built) | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
+| 8 | Jul 2027 (built) | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
 
-Rumble & Rain is built and is Season 3 for February 2027. Rows 4 to 7
-above keep the plan's own numbering and months; only March to May are
-free before Sun & Moon, so one of the four still to build waits.
+Rumble & Rain is built and is Season 3 for February 2027; Shield &
+Scale is built and is Season 4 for March 2027; Wind & Wings is built
+and is Season 5 for April 2027; Bamboo & Blossom is built and is
+Season 6 for May 2027; Big Top & Boardwalk, the last of the plan, is
+built and is Season 8 for July 2027, after Sun & Moon in June. No month
+before August 2027 is without a built season.
 
 ### What to decide before building
 

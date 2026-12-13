@@ -2,7 +2,15 @@ import * as THREE from 'three';
 import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
 import { makeThunderPainter } from './paintThunder';
+import { makeButterflyPainter } from './paintButterfly';
+import { makeBambooPainter } from './paintBamboo';
 import { makeRaindropPainter } from './paintRaindrop';
+import { makeLotusPainter } from './paintLotus';
+import { makeDragonPainter } from './paintDragon';
+import { makeKnightPainter } from './paintKnight';
+import { makeKitePainter } from './paintKite';
+import { makeCircusPainter } from './paintCircus';
+import { makeCarouselPainter } from './paintCarousel';
 export type { Rgb } from './goldfish';
 
 /**
@@ -91,7 +99,15 @@ export type PatternId =
   | 'gingerbread'
   | 'snowglobe'
   | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
+  | 'dragon'
+  | 'knight'
+  | 'kite'
+  | 'circus'
+  | 'carousel'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -922,7 +938,15 @@ export type ColorPatternId =
   | 'gingerbread'
   | 'snowglobe'
   | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
+  | 'dragon'
+  | 'knight'
+  | 'kite'
+  | 'circus'
+  | 'carousel'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3429,7 +3453,15 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
     return mixRgb(px, brass, smoothstep(r * 1.24, r * 1.16, d) * smoothstep(r * 1.0, r * 1.06, d));
   },
   thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  butterfly: makeButterflyPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  bamboo: makeBambooPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  dragon: makeDragonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  circus: makeCircusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  carousel: makeCarouselPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4628,6 +4660,9 @@ export const SMOOTH_EDGES: ReadonlySet<string> = new Set([
   'frost',
   'lavender',
   'tartan',
+  // The Knight dice (13 Dec 2026): bright lips and dark lines at 45 degrees
+  // on steel, where a staircase shows as a saw.
+  'knight',
   // Not neon: it supersamples itself 3x3 (4 Nov 2026), and a thin bright
   // tube on black glass crosses EDGE_STEP in one texel by design, so this
   // pass would blur it wider than the glow map for 40% more painting.
