@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MOAT, MOUND } from '../game/obstacles';
 import type { MoundKind, ObstacleLook, PitKind } from './obstacleLooks';
 import { createPitMaterial, PitMode } from './pitShader';
+import { KOI_LENGTH, koiBodyGeometry, koiTailGeometry } from './lotusPlace';
 
 /**
  * The two traps, drawn as each board's own hazard.
@@ -1655,6 +1656,137 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
   },
 
   /*
+    Panda Grove's bump (Bamboo & Blossom, 11 Dec 2026): the leaves that
+    were raked off the gravel, in a heap. Bamboo leaves, so long and
+    narrow, and every age from this morning's green to straw; under
+    them last week's, gone brown and packed down. A panda has been at
+    it since: the stalk it was eating is lying across the top, bitten
+    pale at one end, with two leaves still on it.
+
+    The Autumn Woods' pile is round orange leaves; this one is lances,
+    green and straw, and has somebody's lunch on it.
+  */
+  bambooLeaves: (kit, look) => {
+    const rand = rng(641);
+    const under = paintVertices(domeGeometry(28, 10, 0, 0.94), (c) =>
+      mixed('#8f8a55', '#6c6840', Math.max(0, 0.62 - (c.y + C) * 1.15) + rand() * 0.12),
+    );
+    kit.mesh(under, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    const hues = [look.color, look.color, '#c6b878', '#8f9c54', '#d6c890', '#7f8c4a', '#b7bf70', '#9aab5c', '#e0d6a4'];
+    const leaves = domeSpots(642, 150, 0, 0.87).map(({ p, n, rand: r }) => ({
+      position: p,
+      // Lying on the heap, but none of them quite flat to it.
+      up: n.clone().add(new THREE.Vector3(r() - 0.5, 0, r() - 0.5).multiplyScalar(0.55)).normalize(),
+      spin: r() * Math.PI * 2,
+      scale: new THREE.Vector3(0.12 + r() * 0.06, 1, 0.3 + r() * 0.14),
+      color: hues[Math.floor(r() * hues.length)],
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: look.roughness, side: THREE.DoubleSide }), leaves);
+    // The stalk across the top: two joints, a bitten end, a cut end.
+    const lay: [number, number, number] = [0, 0.5, Math.PI / 2 - 0.08];
+    // A point `along` the stalk from its middle, the way `lay` turns it.
+    const at = (along: number, lift = 0): [number, number, number] => [
+      0.02 - Math.cos(0.5) * Math.cos(0.08) * along,
+      MOUND_TOP + 0.045 + lift + Math.sin(0.08) * along,
+      -0.01 + Math.sin(0.5) * Math.cos(0.08) * along,
+    ];
+    const cane = kit.std('#8fb055', { rough: 0.5 });
+    const joint = kit.std('#5f8a3a', { rough: 0.6 });
+    const bitten = kit.std('#ece6c0', { rough: 0.7 });
+    kit.mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.46, 8), cane, at(0), { rot: lay, flags: { crown: true } });
+    for (const s of [-0.09, 0.1]) kit.mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 8), joint, at(s), { rot: lay, flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.037, 0.03, 8), bitten, at(0.24), { rot: lay, flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 8), bitten, at(-0.233), { rot: lay, flags: { crown: true } });
+    const fresh = [0, 1].map((i) => ({
+      position: new THREE.Vector3(...at(-0.16 + i * 0.03, 0.035)),
+      up: new THREE.Vector3(i ? 0.5 : -0.4, 1, 0.3).normalize(),
+      spin: 2.2 + i * 1.5,
+      scale: new THREE.Vector3(0.14, 1, 0.3),
+      color: i ? '#6fa64a' : '#86b356',
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.7, side: THREE.DoubleSide }), fresh, { crown: true });
+  },
+
+  /*
+    Lotus Pond's bump (Bamboo & Blossom, 11 Dec 2026): a heap of stepping
+    stones, the round flat ones that are laid across a pond to walk on,
+    piled up as they would be before anybody has laid them. Fourteen of
+    them in every size, grey and grey-green and one of warm sandstone,
+    lying on the mound at the slant of the ground under each, with dark
+    moss packed in the gaps and green at the edges of a few. A lotus bud
+    stands up out of the crack at the top, and a pink petal has dropped
+    on a stone beside it.
+  */
+  steppingStones: (kit, look) => {
+    const rand = rng(641);
+    const moss = paintVertices(domeGeometry(28, 10, 0, 0.93), (c) =>
+      mixed('#3f5f44', '#2a4438', Math.min(1, Math.max(0, (c.y + C) * 0.5)) + rand() * 0.12),
+    );
+    kit.mesh(moss, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    // Stones, packed in by hand: each one is tried at a random place and kept if it does not sit on another.
+    const tones = [look.color, '#c9c7b8', '#b4b6a8', '#d6d2c0', '#c4b896', '#a9ad9e', '#bfc0b2'];
+    const placed: { x: number; z: number; r: number }[] = [];
+    const stones: Item[] = [];
+    const caps: Item[] = [];
+    // The biggest lies on the very top; the rest get smaller as they are fitted in round it.
+    const sizes = [0.27, 0.235, 0.22, 0.21, 0.195, 0.18, 0.165, 0.15, 0.14, 0.13, 0.12, 0.11, 0.1, 0.095, 0.09, 0.085, 0.08];
+    for (const r of sizes) {
+      for (let tries = 0; tries < 90; tries++) {
+        const d = placed.length === 0 ? 0.04 : Math.sqrt(rand()) * (0.84 - r * 0.6);
+        const a = rand() * Math.PI * 2;
+        const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+        if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r - 0.012)) continue;
+        placed.push({ x, z, r });
+        const { p, n } = onDome(d, a);
+        const flat = 0.3 + rand() * 0.14;
+        stones.push({
+          position: p.clone().addScaledVector(n, -r * flat * 0.2),
+          up: n,
+          spin: rand() * 6,
+          scale: new THREE.Vector3(r, r * flat, r * (0.86 + rand() * 0.2)),
+          color: tones[placed.length === 4 ? 4 : Math.floor(rand() * (tones.length - 1))],
+        });
+        // Moss at the edge of one in three, on the side away from the light.
+        if (rand() > 0.62) {
+          caps.push({
+            position: p.clone().addScaledVector(n, r * flat * 0.62).add(new THREE.Vector3(-r * 0.38, 0, r * 0.3)),
+            up: n,
+            spin: rand() * 6,
+            scale: new THREE.Vector3(r * 0.5, r * flat * 0.34, r * 0.34),
+            color: rand() > 0.5 ? '#5f8a4a' : '#4f7a42',
+          });
+        }
+        break;
+      }
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 0.88, 1, 11), kit.std('#ffffff', { rough: 0.9 }), stones);
+    kit.scatter(new THREE.SphereGeometry(1, 8, 5), kit.std('#ffffff', { rough: 0.95 }), caps);
+    // The bud: a stem, a green cup, and pink petals folded together to a point.
+    const top = MOUND_TOP - 0.03;
+    kit.mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.2, 6), kit.std('#5f8a4a', { rough: 0.8 }), [0.02, top + 0.09, -0.01], {
+      rot: [0.12, 0, -0.08],
+      flags: { crown: true },
+    });
+    const petals: Item[] = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      petals.push({
+        position: new THREE.Vector3(0.012 + Math.cos(a) * 0.026, top + 0.245, -0.025 + Math.sin(a) * 0.026),
+        up: new THREE.Vector3(-Math.cos(a) * 0.22, 1, -Math.sin(a) * 0.22).normalize(),
+        scale: new THREE.Vector3(0.036, 0.1, 0.036),
+        color: i % 2 ? '#f2b0c4' : '#f8c8d6',
+      });
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 5), kit.std('#ffffff', { rough: 0.55 }), petals, { crown: true });
+    kit.mesh(new THREE.SphereGeometry(0.036, 8, 5), kit.std('#5f8a4a', { rough: 0.8 }), [0.012, top + 0.19, -0.025], { scale: [1, 0.7, 1], flags: { crown: true } });
+    // A petal that has come off, lying on a stone.
+    const fall = onDome(0.34, 2.4);
+    kit.mesh(new THREE.SphereGeometry(1, 8, 5), kit.std('#f4bfce', { rough: 0.6 }), fall.p.clone().addScaledVector(fall.n, 0.012).toArray() as [number, number, number], {
+      rot: [0.1, 0.9, 0.1],
+      scale: [0.075, 0.008, 0.032],
+    });
+  },
+  /*
     The Jousting Field's hay pile (Shield & Scale, 13 Dec 2026): loose
     hay forked into a heap for the horses, not the farm's neat stack.
     Shaggy all over, darker where it is trodden at the foot, stalks
@@ -1963,6 +2095,8 @@ export const WATER_PITS: readonly PitKind[] = [
   'lilyPool',
   'rockPool',
   'plungePool',
+  'brook',
+  'koiPond',
   'horseTrough',
   // New water pits go ABOVE this comment, one line per season.
 ];
@@ -3054,6 +3188,177 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(leafShape(), kit.std('#ffffff', { side: THREE.DoubleSide, rough: 0.8 }), fern);
   },
 
+  /*
+    Panda Grove's stream (Bamboo & Blossom, 11 Dec 2026): real water
+    (the Pit component draws it moving) between smooth river stones.
+  */
+  brook: (kit, look) => {
+    const stone = look.border?.color ?? '#8f948c';
+    const rand = rng(611);
+    const tones = [stone, '#a9ada3', '#7d827b', '#c4c2b4', '#6a706c', '#b4b0a0', stone];
+    // River stones, worn smooth: big ones and small ones turn about along
+    // each bank, each set back by its own width so none hangs over the
+    // water, and a big one on every corner.
+    const stones: Item[] = [];
+    const bank = (side: number, along: number, out: number) =>
+      [new THREE.Vector3(along, 0, -out), new THREE.Vector3(out, 0, along), new THREE.Vector3(-along, 0, out), new THREE.Vector3(-out, 0, -along)][side];
+    for (let side = 0; side < 4; side++) {
+      const count = 5 + (side % 2);
+      for (let i = 0; i < count; i++) {
+        const big = i % 2 === side % 2;
+        const r = big ? 0.16 + rand() * 0.07 : 0.085 + rand() * 0.045;
+        const along = -H + 0.12 + ((i + 0.5 + (rand() - 0.5) * 0.4) / count) * (MOAT.size - 0.24);
+        const tall = r * (0.42 + rand() * 0.16);
+        stones.push({
+          position: bank(side, along, H + r * 1.06 + 0.012 + rand() * 0.04).setY(tall * 0.35),
+          spin: rand() * 6,
+          scale: new THREE.Vector3(r, tall, r * (0.74 + rand() * 0.3)),
+          color: tones[Math.floor(rand() * tones.length)],
+        });
+      }
+      const r = 0.19 + rand() * 0.05;
+      stones.push({
+        position: bank(side, H + r * 0.75, H + r * 0.75).setY(r * 0.2),
+        spin: rand() * 6,
+        scale: new THREE.Vector3(r, r * 0.52, r * 0.86),
+        color: tones[side],
+      });
+    }
+    // Pebbles in the gaps, further out.
+    for (const { p, rand: r } of ringSpots(612, 22, [0.3, 0.46])) {
+      const s = 0.035 + r() * 0.035;
+      stones.push({ position: p.setY(s * 0.3), spin: r() * 6, scale: new THREE.Vector3(s, s * 0.6, s * 0.8), color: tones[Math.floor(r() * tones.length)] });
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 14, 9), kit.std('#ffffff', { rough: 0.38 }), stones);
+
+    // A bamboo spout on the far left corner: a post, and a pipe through
+    // it that runs a thread of water onto the stones at the stream's edge.
+    const px = -H - 0.36;
+    const pz = -H - 0.36;
+    const green = kit.std('#8fb055', { rough: 0.5 });
+    const joint = kit.std('#5f8a3a', { rough: 0.6 });
+    const pale = kit.std('#ece6c0', { rough: 0.7 });
+    const dark = kit.std('#2f2a22', { rough: 1 });
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.5, 8), green, [px, 0.25, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.018, 8), joint, [px, 0.2, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 8), pale, [px, 0.504, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 8), dark, [px, 0.508, pz]);
+    // The pipe leans down toward the water's corner and stops short of it.
+    const pipe = new THREE.Vector3(1, -0.42, 1).normalize();
+    const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, pipe));
+    const lay: [number, number, number] = [turn.x, turn.y, turn.z];
+    const along = (d: number): [number, number, number] => [px + pipe.x * d, 0.4 + pipe.y * d, pz + pipe.z * d];
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 7), green, along(0.1), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 7), joint, along(0.02), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.012, 7), pale, along(0.322), { rot: lay });
+    kit.mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 7), dark, along(0.326), { rot: lay });
+    kit.mesh(new THREE.TorusGeometry(0.062, 0.014, 5, 10), dark, [px, 0.4, pz], { rot: [Math.PI / 2, 0, 0] });
+    const mouth = along(0.33);
+    const water = kit.basic(look.edge, { opacity: 0.85 });
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.016, mouth[1] - 0.09, 5), water, [mouth[0] + 0.01, (mouth[1] + 0.09) / 2, mouth[2] + 0.01]);
+    // The flat stone it falls on, wet and dark, and the ring where it lands.
+    kit.mesh(new THREE.SphereGeometry(1, 12, 8), kit.std('#5f6662', { rough: 0.15 }), [mouth[0] + 0.01, 0.045, mouth[2] + 0.01], { scale: [0.13, 0.05, 0.11] });
+    kit.mesh(new THREE.TorusGeometry(0.035, 0.008, 4, 10), water, [mouth[0] + 0.01, 0.098, mouth[2] + 0.01], { rot: [Math.PI / 2, 0, 0] });
+
+    // Bamboo leaves on the water, come down from upstream.
+    const afloat = [
+      [0.36, -0.22, 0.6, '#8fb055'],
+      [-0.24, 0.42, 2.1, '#b7bf70'],
+      [0.5, 0.56, 4.0, '#9aab5c'],
+    ] as const;
+    kit.scatter(
+      leafShape(),
+      kit.std('#ffffff', { rough: 0.6, side: THREE.DoubleSide }),
+      afloat.map(([x, z, spin, color]) => ({ position: new THREE.Vector3(x, 0.05, z), spin, scale: new THREE.Vector3(0.13, 1, 0.3), color })),
+      { float: true },
+    );
+    // Rushes among the stones at two of the corners.
+    const rushes: Item[] = [];
+    for (const [cx, cz, n] of [[H + 0.3, -H - 0.24, 6], [-H - 0.26, H + 0.3, 5]] as const) {
+      for (let i = 0; i < n; i++) {
+        const h = 0.2 + rand() * 0.2;
+        rushes.push({
+          position: new THREE.Vector3(cx + (rand() - 0.5) * 0.14, h / 2, cz + (rand() - 0.5) * 0.14),
+          up: new THREE.Vector3((rand() - 0.5) * 0.5, 1, (rand() - 0.5) * 0.5).normalize(),
+          scale: new THREE.Vector3(0.014, h, 0.014),
+          color: rand() > 0.5 ? '#7fa24a' : '#9cba60',
+        });
+      }
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 4), kit.std('#ffffff', { rough: 0.8 }), rushes);
+  },
+
+  /*
+    Lotus Pond's pit (Bamboo & Blossom, 11 Dec 2026): a koi pond cut
+    into the deck. Real water (the Pit component draws it moving), in a
+    frame of red lacquer with a line of gold down the top of it, the
+    same lacquer as the rails round the deck, and a gold lotus bud on
+    each outside corner. A white koi with red patches and a
+    golden one circle on the water, a lily pad with a pink blossom
+    floats on it, and a bamboo dipper has been left lying across one
+    corner of the frame.
+  */
+  koiPond: (kit, look) => {
+    const lacquer = kit.std('#8f3330', { rough: 0.38 });
+    const gold = kit.std('#d8ac52', { rough: 0.35, metal: 0.45 });
+    const wood = 0.2;
+    frame(kit, wood, 0.1, lacquer);
+    // A gold line down the middle of the top of each side.
+    const line = 0.026;
+    const lines: Item[] = [];
+    for (const [x, z, w, d] of [
+      [0, -(H + wood / 2), MOAT.size + wood * 2 - 0.1, line],
+      [0, H + wood / 2, MOAT.size + wood * 2 - 0.1, line],
+      [-(H + wood / 2), 0, line, MOAT.size],
+      [H + wood / 2, 0, line, MOAT.size],
+    ] as const) {
+      lines.push({ position: new THREE.Vector3(x, 0.1, z), scale: new THREE.Vector3(w, 0.006, d) });
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), gold, lines);
+    // A lotus bud on each outside corner: a round base and a point. One draw call for each shape.
+    const corner = H + wood - 0.035;
+    const bases: Item[] = [];
+    const points: Item[] = [];
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      bases.push({ position: new THREE.Vector3(sx * corner, 0.12, sz * corner), scale: new THREE.Vector3(1, 0.85, 1) });
+      points.push({ position: new THREE.Vector3(sx * corner, 0.21, sz * corner), scale: new THREE.Vector3(1, 1, 1) });
+    }
+    kit.scatter(new THREE.SphereGeometry(0.062, 10, 7), gold, bases);
+    kit.scatter(new THREE.ConeGeometry(0.045, 0.12, 8), gold, points);
+    // (Two flat grey stones lay on the boards at two corners until 13 Dec 2026: at phone size they were grey smudges on a clean deck.)
+    // The koi, flat on the water.
+    const fish = kit.std('#ffffff', { painted: true, rough: 0.5, side: THREE.DoubleSide });
+    for (const [kind, x, z, yaw] of [[0, -0.3, -0.18, 0.7], [1, 0.34, 0.34, -2.3]] as const) {
+      kit.mesh(koiBodyGeometry(kind), fish, [x, 0.052, z], { rot: [0, yaw, 0], flags: { float: true } });
+      const tx = x - Math.sin(yaw) * KOI_LENGTH * 0.5;
+      const tz = z - Math.cos(yaw) * KOI_LENGTH * 0.5;
+      kit.mesh(koiTailGeometry(kind), fish, [tx, 0.052, tz], { rot: [0, yaw + (kind ? 0.3 : -0.25), 0], flags: { float: true } });
+    }
+    // A pad with a blossom on it.
+    const pad = new THREE.CircleGeometry(0.2, 18, 0.3, Math.PI * 2 - 0.6);
+    pad.rotateX(-Math.PI / 2);
+    kit.mesh(pad, kit.std('#5d9a4a', { rough: 0.6 }), [0.46, 0.05, -0.5], { rot: [0, 1.4, 0], flags: { float: true } });
+    const pad2 = new THREE.CircleGeometry(0.13, 14, 0.3, Math.PI * 2 - 0.6);
+    pad2.rotateX(-Math.PI / 2);
+    kit.mesh(pad2, kit.std('#4f8a3f', { rough: 0.6 }), [-0.58, 0.05, 0.42], { rot: [0, 3, 0], flags: { float: true } });
+    const petals: Item[] = [];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      petals.push({
+        position: new THREE.Vector3(0.46 + 0.03 + Math.cos(a) * 0.055, 0.085, -0.5 + Math.sin(a) * 0.055),
+        up: new THREE.Vector3(Math.cos(a) * 0.9, 1, Math.sin(a) * 0.9).normalize(),
+        scale: new THREE.Vector3(0.034, 0.075, 0.034),
+        color: k % 2 ? '#f2a8bd' : '#f8c6d4',
+      });
+    }
+    kit.scatter(new THREE.ConeGeometry(1, 1, 5), kit.std('#ffffff', { rough: 0.55 }), petals, { float: true });
+    kit.mesh(new THREE.SphereGeometry(0.03, 8, 5), kit.std('#f0c14a', { rough: 0.6 }), [0.49, 0.092, -0.5], { scale: [1, 0.7, 1], flags: { float: true } });
+    // The dipper: a bamboo handle with a cup on the end, lying across the far right corner of the frame, pointing away from the water.
+    const bamboo = kit.std('#b9b46a', { rough: 0.5 });
+    const dip = H + wood * 0.5;
+    kit.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6), bamboo, [dip + 0.2, 0.125, dip + 0.2], { rot: [Math.PI / 2, 0, -0.78 + Math.PI / 2] });
+    kit.mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.07, 10), bamboo, [dip + 0.415, 0.15, dip + 0.415]);
+  },
   /*
     The Jousting Field's horse trough (Shield & Scale, 13 Dec 2026): a
     big square trough of oak boards, two boards high, no two the same

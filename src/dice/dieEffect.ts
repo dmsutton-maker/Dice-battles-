@@ -10,7 +10,9 @@ import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
 import { DiceThunder } from './diceThunder';
 import { DiceButterfly } from './diceButterfly';
+import { DiceBamboo } from './diceBamboo';
 import { DiceRaindrop } from './diceRaindrop';
+import { DiceLotus } from './diceLotus';
 import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
 import { DiceKite } from './diceKite';
@@ -72,7 +74,9 @@ export type DieEffectId =
   | 'gingerbread' | 'snowglobe'
   | 'thunder'
   | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
   | 'knight'
   | 'dragon'
   | 'kite'
@@ -99,8 +103,12 @@ export function createDieEffect(
   if (id === 'thunder') return new DiceThunder(dice);
   // Wind & Wings (11 Dec 2026): wing dust, and two butterflies that fly off where it lands.
   if (id === 'butterfly') return new DiceButterfly(dice);
+  // Bamboo & Blossom (11 Dec 2026): leaves that spin off, and a ring of them where it comes to rest.
+  if (id === 'bamboo') return new DiceBamboo(dice, moat);
   // Rumble & Rain (11 Dec 2026): a spray of drops, and ripples on the floor where it lands.
   if (id === 'raindrop') return new DiceRaindrop(dice, moat);
+  // Bamboo & Blossom (11 Dec 2026): petals that drift off, and a lotus that blooms on the floor where it lands.
+  if (id === 'lotus') return new DiceLotus(dice, moat);
   // Shield & Scale (13 Dec 2026): a spark of gold where it lands, and the light on its steel.
   if (id === 'knight') return new DiceKnight(dice);
   if (id === 'dragon') return new DiceDragon(dice);

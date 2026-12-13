@@ -74,7 +74,9 @@ suite('fire dice · the skin', () => {
       'gingerbread:gingerbread', 'snowglobe:snowglobe',
       'thunder:thunder',
       'butterfly:butterfly',
+      'bamboo:bamboo',
       'raindrop:raindrop',
+      'lotus:lotus',
       'knight:knight',
       'dragon:dragon',
       'kite:kite',
@@ -213,8 +215,16 @@ suite('fire dice · it never hides the roll', () => {
       // file imports nothing at all, and is checked below like the rest.
       './diceButterfly',
       './butterflyWing',
+      // Bamboo & Blossom (11 Dec 2026): the Bamboo dice, and the picture
+      // of a leaf their effect shares with their painter, which imports nothing.
+      './diceBamboo',
+      './bambooLeaf',
       // Rumble & Rain (11 Dec 2026): the Raindrop dice, checked the same way.
       './diceRaindrop',
+      // Bamboo & Blossom (11 Dec 2026): the Lotus dice, and the picture of a
+      // petal their effect shares with their painter, which imports nothing.
+      './diceLotus',
+      './lotusPetal',
       // Shield & Scale (13 Dec 2026): the Knight dice, and the light on
       // their steel and their gold belt.
       './diceKnight',
@@ -226,7 +236,7 @@ suite('fire dice · it never hides the roll', () => {
       // Wind & Wings (13 Dec 2026): the Kite dice, checked the same way.
       './diceKite',
     ]);
-    for (const file of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

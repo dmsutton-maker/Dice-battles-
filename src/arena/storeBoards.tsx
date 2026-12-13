@@ -7,9 +7,11 @@ import { LIVE, troughOf, WaterSurface } from './water';
 import { POINT_LIGHT } from './lighthousePlace';
 import { PalmCorner } from './butterflyhouseBoard';
 import { LogWall, StumpCorner } from './rainforestBoard';
+import { BambooFence, WatchtowerCorner } from './pandagroveBoard';
 import { ListsFence, TentCorner } from './joustBoard';
 import { HoardWall, SpireCorner } from './dragonpeakBoard';
 import { DryStoneWall, MillCorner } from './kitehillBoard';
+import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2995,9 +2997,11 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'whitewash': return <PointWall />;
     case 'mossLogs': return <LogWall />;
     case 'ironGlass': return <GlasshouseWall />;
+    case 'bambooFence': return <BambooFence />;
     case 'listsFence': return <ListsFence />;
     case 'hoardRock': return <HoardWall />;
     case 'dryStone': return <DryStoneWall />;
+    case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
 }
@@ -3021,9 +3025,11 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'whitewash': return <PointCorner theme={theme} />;
     case 'mossLogs': return <StumpCorner theme={theme} />;
     case 'ironGlass': return <GlasshouseCorner theme={theme} />;
+    case 'bambooFence': return <WatchtowerCorner theme={theme} />;
     case 'listsFence': return <TentCorner theme={theme} />;
     case 'hoardRock': return <SpireCorner theme={theme} />;
     case 'dryStone': return <MillCorner theme={theme} />;
+    case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }
 }
@@ -3042,6 +3048,8 @@ export function StoreBackdrop({ theme }: { theme: ArenaTheme }) {
     case 'coralRim': return <ReefBackdrop />;
     // The Moon Garden's fireflies: silver and lantern-gold, not the glade's spores.
     case 'lanternWall': return <Fireflies colors={['#dfe8ff', '#ffe9b0']} />;
+    // Lotus Pond (11 Dec 2026): the landing at the near end, the light on the water.
+    case 'lacquerRail': return <PondBackdrop />;
     default: return null;
   }
 }

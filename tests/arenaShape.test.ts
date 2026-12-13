@@ -1370,6 +1370,12 @@ suite('arenas · the floor is not cut in half', () => {
       // cream line, a star rosette in the middle, no light patches; low
       // planting with daisies outside.
       ironGlass: [3526188037, 4143615506],
+      // Panda Grove: NOT YET PINNED FOR GOOD. The floor is still being painted (11 Dec 2026); these are the skeleton's numbers, so the table has an entry while it is.
+      bambooFence: [1670977126, 1413043954],
+      // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few
+      // petals; outside, only the soft bed of the pond (the water, the pads and the koi are real things over it).
+      // Re-pinned 13 Dec 2026 by the review: the boards oiled a warmer teak, the pale worn middle and the blotchy damp gone.
+      lacquerRail: [2866159993, 4221114],
       // Jousting Field, re-pinned 13 Dec 2026 after its third floor was looked at in the arena preview: a short lawn mown in
       // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
       // with horseshoe prints, a shield in a ring at the middle.

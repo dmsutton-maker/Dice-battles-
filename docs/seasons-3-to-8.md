@@ -16,9 +16,11 @@ So the calendar is: Season 1 Sugar & Snow runs October to December 2026;
 Season 2 Fire & Ice is January 2027; Season 3 Rumble & Rain, built on
 11 Dec 2026, is February 2027; Season 4 Shield & Scale, built on 13 Dec
 2026, is March 2027; Season 5 Wind & Wings, built on 13 Dec 2026, is
-April 2027; Season 6 is May 2027, ONE month for the TWO still planned
-below (one has to drop or move, David's call); and Sun & Moon, already
-built, is Season 7 in June 2027.
+April 2027; Season 6 Bamboo & Blossom, built on 13 Dec 2026, is May
+2027; and Sun & Moon, already built, is Season 7 in June 2027. So every
+month from October 2026 to June 2027 has a built season. The one still
+planned below, Big Top & Boardwalk, is not finished; it is planned for
+July 2027, as Season 8, after Sun & Moon.
 Each season is built a fortnight before it starts, shown to David, and
 shipped before the 1st (see "The season pass turns over on the 1st of
 the month" in `AGENTS.md`).
@@ -30,8 +32,9 @@ the month" in `AGENTS.md`).
 | 3 | Feb 2027 | Rumble & Rain (built 11 Dec 2026) | Thunder & Rain |
 | 4 | Mar 2027 | Shield & Scale (built 13 Dec 2026) | Dragon & Knight |
 | 5 | Apr 2027 | Wind & Wings (built 13 Dec 2026) | — |
-| 6 | May 2027 | one of: Bamboo & Blossom, Big Top & Boardwalk | Bamboo & Lotus, Circus & Fair |
+| 6 | May 2027 | Bamboo & Blossom (built 13 Dec 2026) | Bamboo & Lotus |
 | 7 | Jun 2027 | Sun & Moon | (built; moved from November) |
+| 8 | Jul 2027 | Big Top & Boardwalk (planned, not yet built) | Circus & Fair |
 
 The section headings below keep the numbers and months of the plan as
 it was written on 26 Oct 2026; read them as the order, not the dates.
@@ -483,6 +486,9 @@ It starts on 1 April. Build it by 15 March.
 - **Where it lands:** a soft "tok" knock (a new sound, short and woody),
   and a ring of leaves settles round it.
 - **Blurb:** "Bamboo stalks and spinning leaves." (34)
+- **Note, 13 Dec 2026:** as built, it is silent. No new sounds were
+  made for any of these seasons, so there is no "tok"; the ring of
+  leaves is what marks the landing.
 
 ### Lotus dice · Free, level 20
 
@@ -618,15 +624,16 @@ A loud, happy month: a big top and a seaside fairground. It starts on
 | 3 | Feb 2027 (built) | Rumble & Rain | Lighthouse Point | Thunder dice | Raindrop dice | Rainforest Falls |
 | 4 | Mar 2027 (built) | Shield & Scale | Jousting Field | Knight dice | Dragon dice | Dragon's Peak |
 | 5 | Apr 2027 (built) | Wind & Wings | Kite Hill | Kite dice | Butterfly dice | Butterfly House |
-| 6 | Apr 2027 | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
-| 7 | May 2027 | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
-| 7 | Jun 2027 | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
+| 6 | May 2027 (built) | Bamboo & Blossom | Panda Grove | Bamboo dice | Lotus dice | Lotus Pond |
+| 7 | Jun 2027 (built) | Sun & Moon | Sun Temple | Sun dice | Moon dice | Moon Garden |
+| 8 | Jul 2027 (planned) | Big Top & Boardwalk | Big Top | Big Top dice | Carousel dice | Seaside Fair |
 
 Rumble & Rain is built and is Season 3 for February 2027; Shield &
 Scale is built and is Season 4 for March 2027; Wind & Wings is built
-and is Season 5 for April 2027. Rows 6 and 7 above keep the plan's own
-numbering and months; only May is free before Sun & Moon, so one of the
-two still to build waits.
+and is Season 5 for April 2027; Bamboo & Blossom is built and is
+Season 6 for May 2027. With Sun & Moon in June, no month before July
+2027 is without a built season. Big Top & Boardwalk, the last of the
+plan, is not built yet and is planned for July 2027, after Sun & Moon.
 
 ### What to decide before building
 

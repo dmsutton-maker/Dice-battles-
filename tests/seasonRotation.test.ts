@@ -43,10 +43,12 @@ import { SEASON_1_PASS } from '../src/game/products';
   to go until the end of December, and for fire and ice to start on
   January first." So Season 1 is Sugar & Snow, October to December 2026;
   Season 2 is Fire & Ice, January 2027; and Sun & Moon is Season 7, in
-  June 2027, with four seasons to be built between. The first of those,
+  June 2027, with four seasons built between. The first of those,
   Rumble & Rain, was built on 11 Dec 2026 and is Season 3, February 2027;
   the second, Shield & Scale, on 13 Dec 2026, and is Season 4, March 2027;
-  the third, Wind & Wings, on 13 Dec 2026, and is Season 5, April 2027.
+  the third, Wind & Wings, on 13 Dec 2026, and is Season 5, April 2027;
+  the fourth, Bamboo & Blossom, on 13 Dec 2026, and is Season 6, May
+  2027. So no month from October 2026 to June 2027 is a stand-in.
 */
 const at = (iso: string) => Date.parse(iso);
 const OCT = at('2026-10-15T12:00:00Z');
@@ -57,6 +59,7 @@ const FEB = at('2027-02-15T12:00:00Z');
 const MAR = at('2027-03-15T12:00:00Z');
 const APR = at('2027-04-15T12:00:00Z');
 const MAY = at('2027-05-15T12:00:00Z');
+const JUN = at('2027-06-15T12:00:00Z');
 
 suite('season pass · one season a month, New York time', () => {
   test('the seasons run on from October 2026, in order, never overlapping', () => {
@@ -91,6 +94,9 @@ suite('season pass · one season a month, New York time', () => {
     const windWings = SEASONS.find((s) => s.name === 'Wind & Wings')!;
     assertEqual(`${windWings.number} ${windWings.month}`, '5 2027-04', 'Wind & Wings is Season 5, April 2027');
     assertEqual(seasonEndMonth(windWings), '2027-05', 'Wind & Wings runs one month');
+    const bambooBlossom = SEASONS.find((s) => s.name === 'Bamboo & Blossom')!;
+    assertEqual(`${bambooBlossom.number} ${bambooBlossom.month}`, '6 2027-05', 'Bamboo & Blossom is Season 6, May 2027');
+    assertEqual(seasonEndMonth(bambooBlossom), '2027-06', 'Bamboo & Blossom runs one month');
     const sunMoon = SEASONS.find((s) => s.name === 'Sun & Moon')!;
     assertEqual(sunMoon.month, '2027-06', 'Sun & Moon is June 2027');
     assertEqual(sunMoon.number, 7, 'Sun & Moon is Season 7 (since the swap of 8 Nov 2026)');
@@ -163,6 +169,17 @@ suite('season pass · one season a month, New York time', () => {
     assertEqual(seasonEndsAt(APR), at('2027-05-01T04:00:00Z'), 'Season 5 ends on 1 May');
     assertEqual(seasonAt(at('2027-05-01T03:59:59Z')).number, 5, 'the last second of April');
     assertEqual(seasonAt(at('2027-05-01T04:00:00Z')).number, 6, 'the first of May');
+    assertEqual(seasonAt(MAY).name, 'Bamboo & Blossom', 'May');
+    // May and June are both summer time in New York: 04:00 UTC.
+    assertEqual(seasonEndsAt(MAY), at('2027-06-01T04:00:00Z'), 'Season 6 ends on 1 June');
+    assertEqual(seasonAt(at('2027-06-01T03:59:59Z')).number, 6, 'the last second of May');
+    assertEqual(seasonAt(at('2027-06-01T04:00:00Z')).number, 7, 'the first of June');
+    assertEqual(seasonAt(JUN).name, 'Sun & Moon', 'June');
+    // Every month from October 2026 to June 2027 is a built season, under its own name.
+    for (let m = '2026-10'; m <= '2027-06'; m = nextMonth(m)) {
+      const running = seasonAt(monthStartUtc(m) + 14 * 86_400_000);
+      assert(SEASONS.includes(running), `${m} is a stand-in ("${running.name}"), not a built season`);
+    }
     assertEqual(seasonEndsAt(OCT), at('2027-01-01T05:00:00Z'), 'Season 1 ends on 1 January');
     assertEqual(seasonEndsAt(NOV), at('2027-01-01T05:00:00Z'), 'still 1 January from November');
     assertEqual(seasonEndsAt(DEC), at('2027-01-01T05:00:00Z'), 'still 1 January from December');
@@ -220,6 +237,15 @@ suite('season pass · one season a month, New York time', () => {
       assertEqual(may.name, 'Season 6', 'a stand-in has a plain name');
       assertEqual(may.items, SEASONS.find((x) => x.name === 'Wind & Wings')!.items, "Wind & Wings' items stand in");
     }
+    // July, the first month after Sun & Moon with nothing built (Big
+    // Top & Boardwalk is planned for it): June's items stand in, as
+    // "Season 8".
+    if (!SEASONS.some((x) => x.month === '2027-07')) {
+      const jul = seasonAt(at('2027-07-15T12:00:00Z'));
+      assertEqual(jul.number, 8, 'July with nothing built is "Season 8"');
+      assertEqual(jul.name, 'Season 8', 'a stand-in has a plain name');
+      assertEqual(jul.items, SEASONS.find((x) => x.name === 'Sun & Moon')!.items, "Sun & Moon's items stand in");
+    }
     // And before the first season, the first.
     assertEqual(seasonAt(at('2026-09-01T00:00:00Z')).id, 'season-1', 'before the start');
   });
@@ -245,6 +271,12 @@ suite('season pass · one season a month, New York time', () => {
     const april = addXp(march.state, 90, APR);
     assertEqual(april.state.season, 'season-5', 'April');
     assertEqual(april.state.xp, 90, "Season 4's experience carried into Season 5");
+    const may = addXp(april.state, 110, MAY);
+    assertEqual(may.state.season, 'season-6', 'May');
+    assertEqual(may.state.xp, 110, "Season 5's experience carried into Season 6");
+    const june = addXp(may.state, 130, JUN);
+    assertEqual(june.state.season, 'season-7', 'June');
+    assertEqual(june.state.xp, 130, "Season 6's experience carried into Season 7");
     assertEqual(claimGold(october, JAN).state.season, 'season-2', 'Gold claimed against the old season');
   });
 
@@ -307,6 +339,10 @@ suite('season pass · an item knows which season it was on', () => {
     assertEqual(passTag('dice', 'kite', MAR), 'Season 5 pass', 'Wind & Wings, waiting for April');
     assertEqual(passTag('dice', 'kite', APR), 'Gold Pass level 12', 'Wind & Wings in April');
     assertEqual(passTag('dice', 'butterfly', APR), 'Pass level 20', "Wind & Wings' free row");
+    assertEqual(passTag('dice', 'bamboo', APR), 'Season 6 pass', 'Bamboo & Blossom, waiting for May');
+    assertEqual(passTag('dice', 'bamboo', MAY), 'Gold Pass level 12', 'Bamboo & Blossom in May');
+    assertEqual(passTag('dice', 'lotus', MAY), 'Pass level 20', "Bamboo & Blossom's free row");
+    assertEqual(passTag('dice', 'bamboo', JUN), 'Season 6 pass', 'Bamboo & Blossom, after May');
     assertEqual(passTag('dice', 'sun', OCT), 'Season 7 pass', 'a season still to come');
     assertEqual(passTag('dice', 'ivory', OCT), null, 'a die that was never on a pass');
   });

@@ -1965,6 +1965,237 @@ const DESIGNS: Record<JailKind, Design> = {
   },
 
   /*
+    Panda Grove, Season 6 of the pass, Bamboo & Blossom (11 Dec 2026): a
+    bamboo cage, and not the jungle's. The jungle's is a row of yellow
+    poles tied with vine. This one is a lattice: thin green canes
+    crossed on the slant into diamonds and tied with dark rope where
+    they cross, between two stout gold posts under a gold rail, the
+    canes' tops left sticking up past the rail at whatever length they
+    were cut. The sides slope down to a low post at each front corner
+    and the front is open. A basket of bamboo shoots stands in the back
+    corner, and a bamboo wind chime hangs off an arm at the other end,
+    turning in the air.
+
+    The lattice is kept low, lower than the posts: the cub passes
+    behind it on its way round (pandaPlace.ts), and is seen over it.
+  */
+  groveCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      bamboo: { color: p.bars, rough: 0.55 },
+      pale: { color: '#b5c070', rough: 0.55 },
+      gold: { color: '#d3bf7c', rough: 0.5 },
+      rope: { color: '#3b2f26', rough: 1 },
+      cut: { color: '#efe8c4', rough: 0.7 },
+      moss: { color: '#6f9a5a', rough: 1 },
+      shoot: { color: '#8a6a44', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      // The deck: canes laid side by side along the slab, no two the same
+      // green, thickness or length, and lashed down across with rope
+      // between the figures. All of it lower than a figure's base.
+      const deck = [PLATFORM_D / 2 - 0.07, -(PLATFORM_D / 2 - 0.07)];
+      const poles = 11;
+      for (let i = 0; i < poles; i++) {
+        const z = deck[1] + ((deck[0] - deck[1]) * (i + (jit(i + 40) - 0.5) * 0.3)) / (poles - 1);
+        const r = 0.05 + jit(i + 60) * 0.012;
+        const len = PLATFORM_W - 0.08 - jit(i + 80) * 0.07;
+        k.cyl(['bamboo', 'pale', 'gold', 'bamboo', 'pale'][Math.floor(jit(i + 20) * 5)], r, r, len, 6, [(jit(i + 100) - 0.5) * 0.06, -0.012, z], [0, 0, PI / 2]);
+      }
+      for (const x of [-2.2, 2.19]) {
+        k.box('gold', [0.07, 0.014, deck[0] - deck[1] + 0.12], [x, 0.054, 0]);
+        for (const z of [-0.5, 0.05, 0.56]) k.box('rope', [0.085, 0.016, 0.028], [x, 0.058, z + (jit(x + z * 9) - 0.5) * 0.1]);
+      }
+      // A cane's cut end: a pale ring round the dark hollow.
+      const cutEnd = (x: number, y: number, z: number, r: number) => {
+        k.cyl('cut', r, r, 0.012, 8, [x, y + 0.004, z]);
+        k.cyl('rope', r * 0.6, r * 0.6, 0.012, 8, [x, y + 0.009, z]);
+      };
+      // The four posts: two stout ones at the back, two low ones at the front.
+      for (const s of [-1, 1]) {
+        k.cyl('gold', 0.078, 0.088, 1.26, 8, [s * 2.3, 0.63, -0.84]);
+        cutEnd(s * 2.3, 1.26, -0.84, 0.078);
+        for (const y of [0.33, 0.7]) k.cyl('shoot', 0.09, 0.09, 0.018, 8, [s * 2.3, y, -0.84]);
+        k.cyl('gold', 0.066, 0.074, 0.6, 8, [s * 2.3, 0.3, 0.62]);
+        cutEnd(s * 2.3, 0.6, 0.62, 0.066);
+        for (const y of [0.99, 1.06, 0.1]) k.ring('rope', 0.095, 0.022, [s * 2.3, y, -0.84], [PI / 2, 0, 0], PI * 2, 10);
+        k.ring('rope', 0.08, 0.02, [s * 2.3, 0.5, 0.62], [PI / 2, 0, 0], PI * 2, 10);
+      }
+      // The lattice across the back: canes on the slant one way, then the other in front of them.
+      const low = 0.07;
+      const step = 0.46;
+      for (let i = -2; i <= 9; i++) {
+        for (const way of [1, -1]) {
+          // A cane climbs from its foot at one in one; it starts and stops where a post is in its way.
+          const foot = way * (-2.3 + i * step);
+          const reach = 0.95 + jit(i * 2 + way) * 0.13;
+          const from = Math.max(0, -2.22 - way * foot);
+          const to = Math.min(reach, 2.22 - way * foot);
+          if (to - from < 0.17) continue;
+          const mid = (from + to) / 2;
+          k.cyl(way > 0 ? 'bamboo' : 'pale', 0.027, 0.03, (to - from) * Math.SQRT2, 6, [foot + way * mid, low + mid, way > 0 ? -0.865 : -0.805], [0, 0, -way * (PI / 4)]);
+        }
+      }
+      // The rails, top and bottom, and the rope where the canes cross half way up.
+      k.cyl('gold', 0.05, 0.05, 4.86, 8, [0, 1.0, -0.835], [0, 0, PI / 2]);
+      k.cyl('gold', 0.04, 0.04, 4.6, 8, [0, 0.08, -0.835], [0, 0, PI / 2]);
+      for (let i = -4; i <= 4; i++) {
+        k.ball('rope', 0.034, [i * step, low + step, -0.79], [1, 1.25, 0.9]);
+        if (i % 2 === 0) k.ring('rope', 0.058, 0.015, [i * step + 0.2, 1.0, -0.835], [0, PI / 2, 0], PI * 2, 8);
+      }
+      // The sides: a rail sloping down to the front post, one along the floor, two uprights and a slanted cane between.
+      for (const s of [-1, 1]) {
+        k.cyl('gold', 0.04, 0.04, 1.53, 7, [s * 2.3, 0.78, -0.11], [1.85, 0, 0]);
+        k.cyl('gold', 0.035, 0.035, 1.46, 7, [s * 2.3, 0.1, -0.11], [PI / 2, 0, 0]);
+        k.cyl('bamboo', 0.03, 0.03, 0.82, 6, [s * 2.3, 0.45, -0.36]);
+        k.cyl('pale', 0.03, 0.03, 0.66, 6, [s * 2.3, 0.37, 0.14]);
+        k.cyl('bamboo', 0.026, 0.026, 0.86, 6, [s * 2.3, 0.44, -0.1], [s > 0 ? 0.62 : -0.62, 0, 0]);
+      }
+      // Moss on the slab's back corners.
+      for (const [x, z, w] of [[-2.05, -0.93, 0.3], [1.5, -0.95, 0.22], [2.32, -0.5, 0.16]] as const) {
+        k.ball('moss', 1, [x, 0, z], [w, 0.035, w * 0.6], 8);
+      }
+      // A basket of shoots in the back corner, behind the last figure.
+      k.cyl('gold', 0.15, 0.12, 0.17, 10, [2.02, 0.085, -0.56]);
+      k.ring('shoot', 0.15, 0.018, [2.02, 0.17, -0.56], [PI / 2, 0, 0], PI * 2, 12);
+      k.ring('shoot', 0.137, 0.012, [2.02, 0.09, -0.56], [PI / 2, 0, 0], PI * 2, 12);
+      for (const [x, z, h, lean] of [[1.96, -0.58, 0.2, 0.2], [2.07, -0.52, 0.24, -0.25], [2.04, -0.62, 0.17, 0.1]] as const) {
+        k.cone('shoot', 0.045, h, 7, [x, 0.17 + h / 2 - 0.03, z], [lean, 0, lean * 0.6]);
+        k.cone('cut', 0.02, h * 0.4, 6, [x + lean * 0.03, 0.17 + h * 0.78 - 0.03, z + lean * 0.03], [lean, 0, lean * 0.6]);
+      }
+      // The arm the chime hangs from, off the top of the left-hand post.
+      k.cyl('gold', 0.028, 0.028, 0.7, 6, [-2.3, 1.2, -0.52], [PI / 2, 0, 0]);
+      k.ring('rope', 0.04, 0.012, [-2.3, 1.2, -0.24], [0, 0, 0], PI * 2, 8);
+      // The chime: four tubes of different lengths round a wooden clapper.
+      k.in('chime', [-2.3, 1.18, -0.24]);
+      k.cyl('rope', 0.006, 0.006, 0.1, 4, [0, -0.05, 0]);
+      k.cyl('gold', 0.085, 0.085, 0.022, 10, [0, -0.1, 0]);
+      [0.3, 0.22, 0.34, 0.26].forEach((len, i) => {
+        const a = (i / 4) * PI * 2 + 0.5;
+        k.cyl('pale', 0.022, 0.022, len, 6, [Math.cos(a) * 0.052, -0.13 - len / 2, Math.sin(a) * 0.052]);
+        k.cyl('cut', 0.023, 0.023, 0.012, 6, [Math.cos(a) * 0.052, -0.125, Math.sin(a) * 0.052]);
+      });
+      k.cyl('rope', 0.005, 0.005, 0.36, 4, [0, -0.28, 0]);
+      k.cyl('rope', 0.034, 0.034, 0.018, 8, [0, -0.3, 0]);
+      k.box('cut', [0.06, 0.09, 0.006], [0, -0.5, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const c = live.layers.chime;
+      if (c) {
+        c.rotation.z = 0.09 * Math.sin(t * 1.2);
+        c.rotation.x = 0.06 * Math.sin(t * 0.9 + 1);
+      }
+    },
+  },
+
+  /*
+    Lotus Pond, Season 6 of the pass, Bamboo & Blossom (built 11 Dec
+    2026): a lantern cage on a pier. A cage of slim red-lacquer bars
+    across the back, and above them a band of glowing paper in a lattice,
+    like the side of a great lantern; four round posts, each ending in a
+    gold lotus bud, and a top beam that rises in the middle like the
+    ridge of a roof. Three paper lanterns hang from it on short cords,
+    each with a gold cap and a tassel, and sway. The sides are low rails
+    with a bar or two. The front is open and low, like every pen.
+  */
+  lanternCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      lacquer: { color: p.bars, rough: 0.4 },
+      gold: { color: '#d8ac52', rough: 0.35, metal: 0.45 },
+      paper: { color: '#ffdca0', unlit: true },
+      lamp: { color: '#f2683c', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // A lacquered frame round the slab, a hair proud of its top.
+      for (const z of [PLATFORM_D / 2 - 0.02, -PLATFORM_D / 2 + 0.02]) k.box('lacquer', [PLATFORM_W + 0.02, 0.082, 0.08], [0, -0.029, z]);
+      for (const s of [-1, 1]) k.box('lacquer', [0.08, 0.082, PLATFORM_D], [s * (PLATFORM_W / 2 - 0.02), -0.029, 0]);
+
+      const BZ = -0.84;
+      // The ridge of the top beam: low at the ends, rising in the middle.
+      const ridge = (x: number) => 1.02 + 0.12 * (1 - (x / 2.3) * (x / 2.3));
+      // Four posts, uneven, each ending in a lotus bud: a round base and a gold point.
+      const posts: [number, number][] = [[-2.3, 1.1], [-0.78, 0.94], [0.92, 0.98], [2.3, 1.1]];
+      for (const [x, h] of posts) {
+        k.cyl('lacquer', 0.065, 0.082, h, 10, [x, h / 2, BZ]);
+        k.cyl('gold', 0.1, 0.1, 0.05, 10, [x, 0.025, BZ]);
+        k.cyl('gold', 0.092, 0.092, 0.028, 10, [x, h - 0.12, BZ]);
+        k.ball('gold', 0.075, [x, h + 0.02, BZ], [1, 0.9, 1], 8);
+        k.cone('gold', 0.06, 0.17, 8, [x, h + 0.14, BZ]);
+      }
+      // The beam: short lengths that follow the ridge, a gold line along the top.
+      const cuts = span(-2.3, 2.3, 9);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const [x0, x1] = [cuts[i], cuts[i + 1]];
+        const [y0, y1] = [ridge(x0), ridge(x1)];
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const slope = Math.atan2(y1 - y0, x1 - x0);
+        k.box('lacquer', [len + 0.01, 0.09, 0.1], [(x0 + x1) / 2, (y0 + y1) / 2, BZ], [0, 0, slope]);
+        k.box('gold', [len, 0.012, 0.035], [(x0 + x1) / 2, (y0 + y1) / 2 + 0.05, BZ], [0, 0, slope]);
+      }
+      // Rails across: one under the paper and one near the floor.
+      k.box('lacquer', [4.6, 0.06, 0.07], [0, 0.7, BZ]);
+      k.box('lacquer', [4.6, 0.055, 0.07], [0, 0.2, BZ]);
+      // The paper: three panels between the posts, each as tall as the beam above it allows, with lattice ribs over it.
+      const panels: [number, number][] = [[-2.22, -0.86], [-0.7, 0.84], [1.0, 2.22]];
+      panels.forEach(([x0, x1], pi) => {
+        const xc = (x0 + x1) / 2;
+        const top = ridge(xc) - 0.07;
+        k.box('paper', [x1 - x0, top - 0.73, 0.014], [xc, (top + 0.73) / 2, BZ - 0.02]);
+        const ribs = 3 + (pi === 1 ? 1 : 0);
+        for (let r = 1; r <= ribs; r++) {
+          const x = x0 + ((x1 - x0) * (r + (jit(pi * 7 + r) - 0.5) * 0.25)) / (ribs + 1);
+          k.box('lacquer', [0.022, top - 0.73, 0.022], [x, (top + 0.73) / 2, BZ + 0.012]);
+        }
+        k.box('lacquer', [x1 - x0, 0.022, 0.022], [xc, 0.73 + (top - 0.73) * (0.45 + jit(pi + 3) * 0.2), BZ + 0.012]);
+      });
+      // The bars of the cage below, never two the same distance apart.
+      let bx = -2.14;
+      for (let i = 0; bx < 2.2; i++) {
+        const nearPost = posts.some(([px]) => Math.abs(px - bx) < 0.12);
+        if (!nearPost) k.cyl('lacquer', 0.019, 0.021, 0.7 - 0.2, 8, [bx, 0.45, BZ]);
+        bx += 0.23 + jit(i + 20) * 0.1;
+      }
+      // The sides: a rail at the top and the foot, a bar or two between, and a low post at the front.
+      for (const s of [-1, 1]) {
+        const x = s * 2.3;
+        const mid = (BZ + 0.5) / 2;
+        k.box('lacquer', [0.06, 0.06, 0.5 - BZ], [x, 0.62, mid]);
+        k.box('lacquer', [0.055, 0.055, 0.5 - BZ], [x, 0.2, mid]);
+        for (const z of [-0.46, -0.06, 0.28]) k.cyl('lacquer', 0.019, 0.021, 0.45, 8, [x, 0.4, z + s * 0.02]);
+        k.cyl('lacquer', 0.058, 0.07, 0.62, 10, [x, 0.31, 0.5]);
+        k.ball('gold', 0.07, [x, 0.65, 0.5], [1, 0.9, 1], 8);
+        k.cone('gold', 0.045, 0.12, 8, [x, 0.77, 0.5]);
+      }
+      // Three paper lanterns on cords from the beam, each its own size.
+      const hung: [number, number][] = [[-1.5, 0.13], [0.05, 0.17], [1.55, 0.12]];
+      hung.forEach(([x, r], i) => {
+        const top = ridge(x) - 0.06;
+        k.in(`lantern${i}`, [x, top, BZ + 0.15]);
+        k.cyl('gold', 0.007, 0.007, 0.1, 4, [0, -0.05, 0]);
+        k.cyl('gold', r * 0.55, r * 0.55, 0.03, 10, [0, -0.115, 0]);
+        k.ball('lamp', r, [0, -0.115 - r * 1.05, 0], [1, 1.12, 1], 10);
+        k.cyl('gold', r * 0.5, r * 0.5, 0.03, 10, [0, -0.115 - r * 2.1, 0]);
+        k.cyl('gold', 0.01, 0.01, 0.16, 4, [0, -0.115 - r * 2.1 - 0.09, 0]);
+        k.ball('gold', 0.026, [0, -0.115 - r * 2.1 - 0.19, 0], [1, 1.4, 1], 6);
+        k.in('base');
+      });
+    },
+    tick(t, live) {
+      for (let i = 0; i < 3; i++) {
+        const l = live.layers[`lantern${i}`];
+        if (l) {
+          l.rotation.z = 0.1 * Math.sin(t * 1.1 + i * 2.3);
+          l.rotation.x = 0.05 * Math.sin(t * 0.8 + i * 1.4);
+        }
+      }
+    },
+  },
+
+  /*
     The Jousting Field, Season 4 of the pass, Shield & Scale (11 Dec
     2026): a pair of wooden stocks, kept comic and gentle. Nobody is in
     them. A long beam of oak lies across the back of the pen between two

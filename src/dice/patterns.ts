@@ -3,7 +3,9 @@ import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
 import { makeThunderPainter } from './paintThunder';
 import { makeButterflyPainter } from './paintButterfly';
+import { makeBambooPainter } from './paintBamboo';
 import { makeRaindropPainter } from './paintRaindrop';
+import { makeLotusPainter } from './paintLotus';
 import { makeDragonPainter } from './paintDragon';
 import { makeKnightPainter } from './paintKnight';
 import { makeKitePainter } from './paintKite';
@@ -96,7 +98,9 @@ export type PatternId =
   | 'snowglobe'
   | 'thunder'
   | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
   | 'dragon'
   | 'knight'
   | 'kite'
@@ -931,7 +935,9 @@ export type ColorPatternId =
   | 'snowglobe'
   | 'thunder'
   | 'butterfly'
+  | 'bamboo'
   | 'raindrop'
+  | 'lotus'
   | 'dragon'
   | 'knight'
   | 'kite'
@@ -3442,7 +3448,9 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   },
   thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   butterfly: makeButterflyPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  bamboo: makeBambooPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   dragon: makeDragonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),

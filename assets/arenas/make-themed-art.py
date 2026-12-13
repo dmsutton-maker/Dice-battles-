@@ -38,6 +38,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'lighthouse',
        'butterflyhouse',
        'rainforest',
+       'pandagrove',
+       'lotuspond',
        'joust',
        'dragonpeak',
        'kitehill',
@@ -879,6 +881,134 @@ def g_rainforest(d, c):
         d.line([(x, y), (x - 8, y + 30)], fill=(214, 236, 226), width=4)
 
 
+def g_pandagrove(d, c):
+    # Panda Grove, Bamboo & Blossom: a panda sitting in the bamboo with a
+    # stalk in its paws, mist lying along the ground behind it.
+    cane = (126, 168, 84)
+    cane_dark = (92, 138, 66)
+    leaf = (98, 152, 74)
+    black = (44, 42, 46)
+    white = (248, 246, 238)
+    shade = (220, 220, 208)
+    # Bamboo behind, no two canes the same: lean, thickness, where the joints fall.
+    for x, top, w, lean, step in ((34, 6, 15, 7, 58), (76, -10, 10, -5, 47), (262, -6, 12, 6, 52), (306, 10, 16, -8, 61), (328, 40, 9, 3, 44)):
+        d.line([(x, 318), (x + lean, top)], fill=cane, width=w)
+        d.line([(x - w * 0.3, 318), (x + lean - w * 0.3, top)], fill=cane_dark, width=max(2, w // 4))
+        for y in range(300, max(top, 0), -step):
+            jx = x + lean * (318 - y) / (318 - top)
+            d.line([(jx - w * 0.75, y), (jx + w * 0.75, y)], fill=cane_dark, width=4)
+    for x, y, flip in ((44, 64, 1), (86, 122, -1), (300, 92, -1), (266, 46, 1), (312, 168, 1)):
+        for k, (dx, dy) in enumerate(((46, -14), (40, 10), (24, -30))):
+            tip = (x + flip * dx, y + dy)
+            d.polygon([(x, y), (x + flip * dx * 0.5, y + dy * 0.5 - 7), tip, (x + flip * dx * 0.5, y + dy * 0.5 + 7)],
+                      fill=leaf if k else cane_dark)
+    # Mist along the ground: a shade paler than the sky, not white (white bands read as snow).
+    mist = lighten(c['sky'], 0.28)
+    for x, y, w, h in ((-40, 186, 190, 30), (210, 178, 200, 34), (96, 198, 150, 22)):
+        d.ellipse([x, y, x + w, y + h], fill=mist)
+    # The panda: back legs out in front, round body, round head.
+    d.ellipse([92, 176, 256, 326], fill=white)
+    d.ellipse([110, 250, 238, 330], fill=shade)
+    d.ellipse([92, 176, 256, 252], fill=black)
+    d.ellipse([112, 196, 236, 300], fill=white)
+    for x in (82, 204):
+        d.ellipse([x, 262, x + 62, 334], fill=black)
+        d.ellipse([x + 16, 284, x + 46, 318], fill=(112, 104, 104))
+    # The stalk it is eating, across its chest, a leaf still on the end.
+    d.line([(112, 286), (262, 150)], fill=cane, width=15)
+    for t in (0.3, 0.62):
+        jx, jy = 112 + 150 * t, 286 - 136 * t
+        d.line([(jx - 8, jy - 9), (jx + 8, jy + 9)], fill=cane_dark, width=4)
+    d.polygon([(258, 152), (296, 118), (312, 126), (280, 160)], fill=leaf)
+    d.polygon([(256, 150), (270, 104), (284, 108), (272, 152)], fill=cane_dark)
+    # Arms over the stalk.
+    d.ellipse([92, 214, 150, 290], fill=black)
+    d.ellipse([186, 190, 250, 252], fill=black)
+    # Head, ears, eye patches, nose.
+    for x in (104, 204):
+        d.ellipse([x, 52, x + 44, 96], fill=black)
+    d.ellipse([106, 64, 242, 190], fill=white)
+    d.polygon([(136, 112), (160, 106), (166, 134), (150, 152), (130, 140)], fill=black)
+    d.polygon([(212, 112), (188, 106), (182, 134), (198, 152), (218, 140)], fill=black)
+    for x in (150, 198):
+        d.ellipse([x - 6, 120, x + 6, 132], fill=white)
+        d.ellipse([x - 3, 123, x + 3, 129], fill=black)
+    d.ellipse([163, 148, 185, 162], fill=black)
+    d.line([(174, 160), (174, 170)], fill=black, width=3)
+    d.arc([160, 160, 174, 178], 0, 140, fill=black, width=3)
+    d.arc([174, 160, 188, 178], 40, 180, fill=black, width=3)
+    tufts(d, ((40, 332, 20), (300, 330, 22)), cane_dark)
+
+def g_lotuspond(d, c):
+    # Lotus Pond, Bamboo & Blossom: a peach dusk over a pond, a big pink
+    # lotus on its pads, a red paper lantern glowing on a post, a koi
+    # under the water and the red rail of the deck along the bottom.
+    pad = (92, 150, 80)
+    pad_dark = (66, 118, 66)
+    pink = (246, 170, 196)
+    pink_dark = (222, 124, 160)
+    pale = (252, 220, 230)
+    red = (150, 52, 48)
+    gold = (226, 182, 86)
+    # The low sun, half under the far water, and a streak of it on the pond.
+    d.ellipse([112, 120, 236, 244], fill=(255, 196, 148))
+    d.rectangle([0, 200, S, S], fill=c['meadow'])
+    d.ellipse([-70, 180, 170, 260], fill=c['hill'])
+    d.ellipse([180, 186, 420, 262], fill=c['hill'])
+    for x, w, y in ((120, 110, 214), (136, 78, 224), (150, 48, 234)):
+        d.rectangle([x, y, x + w, y + 5], fill=(236, 196, 164))
+    # Pads, flat on the water, each with its notch.
+    for x, y, w, h, a0 in ((20, 236, 96, 36, 20), (206, 224, 84, 30, 200), (250, 270, 80, 30, 330), (120, 282, 100, 34, 140)):
+        d.ellipse([x, y, x + w, y + h], fill=pad)
+        d.pieslice([x, y, x + w, y + h], a0, a0 + 24, fill=c['meadow'])
+        d.arc([x + 3, y + 3, x + w - 3, y + h - 3], 190, 350, fill=pad_dark, width=3)
+    # A koi, white with orange, seen from above.
+    d.polygon([(232, 276), (214, 286), (220, 268)], fill=(244, 244, 236))
+    d.ellipse([232, 264, 296, 288], fill=(248, 244, 234))
+    d.ellipse([248, 266, 276, 284], fill=(240, 106, 50))
+    d.ellipse([278, 268, 296, 284], fill=(240, 106, 50))
+    # The big lotus: two rounds of petals round a gold heart, on a stem.
+    cx, cy = 124, 190
+    d.line([(cx, cy + 20), (cx - 12, 286)], fill=pad_dark, width=9)
+    for k in range(9):
+        a = math.radians(k * 40 + 10)
+        x, y = cx + math.cos(a) * 54, cy + math.sin(a) * 30
+        d.ellipse([x - 28, y - 22, x + 28, y + 22], fill=pink_dark)
+    for k in range(7):
+        a = math.radians(k * 51 + 25)
+        x, y = cx + math.cos(a) * 36, cy + math.sin(a) * 20
+        d.ellipse([x - 25, y - 20, x + 25, y + 20], fill=pink)
+    for k in range(5):
+        a = math.radians(k * 72 + 40)
+        x, y = cx + math.cos(a) * 17, cy + math.sin(a) * 10
+        d.ellipse([x - 17, y - 15, x + 17, y + 15], fill=pale)
+    d.ellipse([cx - 14, cy - 10, cx + 14, cy + 10], fill=(244, 200, 84))
+    # A bud beside it.
+    d.line([(190, 240), (186, 286)], fill=pad_dark, width=6)
+    d.polygon([(190, 196), (176, 222), (190, 244), (204, 222)], fill=pink)
+    d.polygon([(190, 196), (190, 244), (204, 222)], fill=pink_dark)
+    # The lantern: a post out of the water, a round red lantern hung from an arm, a gold cap and a tassel.
+    d.rectangle([286, 96, 294, 262], fill=(96, 58, 44))
+    d.line([(290, 104), (252, 104)], fill=(96, 58, 44), width=7)
+    d.line([(254, 104), (254, 118)], fill=gold, width=3)
+    d.rectangle([240, 116, 268, 124], fill=gold)
+    d.ellipse([232, 122, 276, 178], fill=(242, 104, 60))
+    d.ellipse([240, 128, 258, 150], fill=(255, 168, 108))
+    d.rectangle([240, 176, 268, 184], fill=gold)
+    d.line([(254, 184), (254, 206)], fill=gold, width=4)
+    d.ellipse([248, 204, 260, 218], fill=gold)
+    # The deck along the bottom: boards, and the red rail on gold-capped posts.
+    d.rectangle([0, 322, 348, 348], fill=(190, 154, 118))
+    for x in range(14, 348, 58):
+        d.line([(x, 322), (x, 348)], fill=(150, 116, 86), width=3)
+    d.rectangle([0, 306, 348, 322], fill=red)
+    d.rectangle([0, 306, 348, 311], fill=(186, 84, 72))
+    for x in (30, 130, 232, 322):
+        d.rectangle([x - 9, 280, x + 9, 322], fill=red)
+        d.ellipse([x - 12, 264, x + 12, 286], fill=gold)
+        d.polygon([(x - 7, 270), (x, 244), (x + 7, 270)], fill=gold)
+
+
 def g_joust(d, c):
     # The Jousting Field, Shield & Scale: a striped tournament tent with a
     # pennant flying, the painted tilt fence across the front of it, and a
@@ -1087,6 +1217,8 @@ GLYPHS = {
     'lighthouse': g_lighthouse,
     'butterflyhouse': g_butterflyhouse,
     'rainforest': g_rainforest,
+    'pandagrove': g_pandagrove,
+    'lotuspond': g_lotuspond,
     'joust': g_joust,
     'dragonpeak': g_dragonpeak,
     'kitehill': g_kitehill,

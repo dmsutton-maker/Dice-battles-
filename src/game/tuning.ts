@@ -631,6 +631,41 @@ export const TUNING = {
     farewell: 8,
   },
   /**
+   * The Bamboo dice (diceBamboo.ts), the level 12 Gold die of the season
+   * "Bamboo & Blossom", 11 Dec 2026: a few bamboo leaves spinning off
+   * behind a tumbling die, a handful kicked up where one lands, and a
+   * ring of leaves that settles round one where it comes to rest. Looks
+   * only, like the rest.
+   */
+  bamboo: {
+    /** Leaves there are to draw with, for both dice together: a fixed handful, the oldest used again. */
+    leaves: 44,
+    /** The length of a leaf, in world units (a die is 0.9 across). */
+    leafLength: 0.5,
+    /** Leaves a second spinning off a die tumbling at full speed. */
+    shedRate: 7,
+    /** The speed, in world units a second, at which a die sheds its full share of leaves; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a leaf that has spun off stays in the air before it has faded. */
+    shedSeconds: 0.85,
+    /** A die with its middle this near to where it lies at rest sheds low, from its trailing flank, so no leaf is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Leaves kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Leaves in the ring that settles round a die where it comes to rest. */
+    ringCount: 8,
+    /** How far out the ring lies, nearest and furthest, in die halves from the middle of the die. */
+    ringNear: 1.65,
+    ringFar: 2.15,
+    /** Seconds a leaf takes to come down into the ring. */
+    ringSettle: 0.55,
+    /** Seconds the ring lies there, and seconds it takes to fade. */
+    ringHold: 1.9,
+    ringFade: 0.6,
+    /** Leaves left floating where a die goes under. */
+    farewell: 3,
+  },
+  /**
    * The Raindrop dice (diceRaindrop.ts), the free-row die of the season
    * "Rumble & Rain", 11 Dec 2026: a fine spray of drops flicked off a
    * tumbling die, and where one lands a ring of ripples that spreads out
@@ -679,6 +714,43 @@ export const TUNING = {
     gravity: 9,
     /** Drops thrown up when a die goes under. */
     farewell: 8,
+  },
+  /**
+   * The Lotus dice (diceLotus.ts), "Bamboo & Blossom", 11 Dec 2026: a
+   * few petals drifting off a tumbling die, and where it lands a lotus
+   * that blooms open on the floor beside it, lies there and fades. Looks
+   * only.
+   */
+  lotus: {
+    /**
+     * Petals there are to drift with, for both dice together: a fixed handful, the oldest used again.
+     * Two dice thrown hard have up to 34 out at once; at 30, three a throw were cut off while still plain to see.
+     */
+    petals: 40,
+    /** The length of a drifting petal, in world units (a die is 0.9 across). */
+    petalLength: 0.38,
+    /** Petals a second drifting off a die tumbling at full speed. */
+    shedRate: 9,
+    /** The speed, in world units a second, at which a die sheds its full share of petals; slower, fewer. */
+    shedFullSpeed: 3,
+    /** Seconds a petal that has drifted off stays in the air before it has faded. */
+    shedSeconds: 1.5,
+    /** A die with its middle this near to where it lies at rest sheds low, so no petal is thrown above its top. */
+    shedSkirt: 0.4,
+    /** Petals kicked up round a die where it lands. */
+    burstCount: 5,
+    /** Flowers that can be out at once for each die. */
+    blooms: 2,
+    /** The length of the biggest petal of a flower, in world units: the flower is about twice this across. */
+    bloomLength: 0.46,
+    /** Seconds a flower takes to open, seconds it lies open, and seconds it takes to fade. */
+    bloomOpen: 0.5,
+    bloomHold: 1.7,
+    bloomFade: 0.7,
+    /** A flower this near to a die that has come to rest is the one beside it: no other is opened. */
+    bloomKeep: 1.5,
+    /** Petals left floating where a die goes under. */
+    farewell: 3,
   },
   /**
    * The Knight dice (diceKnight.ts, knightGlow.ts), built 13 Dec 2026
