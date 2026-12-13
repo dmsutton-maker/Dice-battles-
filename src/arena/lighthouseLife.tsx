@@ -181,10 +181,11 @@ const SEA_FRAGMENT = `
       d = mix(r, d, h) - 0.3 * h * (1.0 - h);
     }
 
-    // Deep teal out in the open water, turquoise over the shelf where
-    // the bottom shows through, the line between them wandering with
-    // the chop. (Repainted 13 Dec 2026: the first sea was one slate
-    // grey slab scribbled all over with white.)
+    // A dark, stormy blue-green out in the open water, a deep greyish
+    // teal over the shelf where the bottom shows through, the line
+    // between them wandering with the chop. (Repainted 13 Dec 2026: the
+    // first sea was one slate grey slab scribbled all over with white.
+    // The second was a holiday turquoise; David: "Darken the sea.")
     float chop = cloud(p * 0.9 + vec2(t * 0.04, -t * 0.06));
     float fine = cloud(p * 2.6 - vec2(t * 0.08, t * 0.05) + 5.0);
     float depth = smoothstep(0.0, 1.45, d + (chop - 0.5) * 0.8);
@@ -258,9 +259,9 @@ function Sea() {
         uTime: { value: 0 },
         uFlash: { value: 0 },
         uFlashX: { value: 0 },
-        uDeep: { value: new THREE.Color('#1c5873') },
-        uShelf: { value: new THREE.Color('#49aeb0') },
-        uFoam: { value: new THREE.Color('#f3f8f6') },
+        uDeep: { value: new THREE.Color('#123c4b') },
+        uShelf: { value: new THREE.Color('#2a7078') },
+        uFoam: { value: new THREE.Color('#dfe8e6') },
         uWet: { value: new THREE.Color('#4a4f52') },
         uRocks: {
           value: Array.from({ length: 6 }, (_, i) => {
