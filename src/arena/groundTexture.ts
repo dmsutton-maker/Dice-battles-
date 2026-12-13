@@ -2640,7 +2640,7 @@ function mownKite(x: number, y: number): number {
  * Kite Hill's floor (Wind & Wings, built 13 Dec 2026): the top of a
  * grassy hill. Long spring grass, combed one way by the wind so that
  * every tuft shows its pale tips on the same side, thick with daisies
- * in drifts and a dandelion here and there; and mown into it, short and
+ * in drifts; and mown into it, short and
  * light, a great kite: a diamond in four panels cut at two heights, its
  * spars left standing as lines of long grass, and its tail curling down
  * the board toward the player with three bows tied on it. Every edge is
@@ -2712,13 +2712,15 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   const wy = HILL_WIND_X * Math.sin(lean) + HILL_WIND_Y * Math.cos(lean);
   const along = x * wx + y * wy;
   const across = x * wy - y * wx;
-  const blade = noise(across * 1.15 + pick * 40 + 80, along / 3.2 + pick2 * 40 + 80, 256);
+  // Broad and soft: anything finer than a texel or two turns to grit when the floor is drawn big.
+  const blade = noise(across * 0.5 + pick * 40 + 80, along / 5 + pick2 * 40 + 80, 256);
   // The far side of each tuft, where the wind lays the blades over and their pale backs show.
   const lee = ((x - cx) * wx + (y - cy) * wy) / 3.4;
   const sun = ((x - cx) * LIGHT_X + (y - cy) * LIGHT_Y) / 3.4;
 
   // The mown kite: its edge is the edge of the blades that hang over it.
-  const fray = (noise(across * 1.3 + 9, along / 2.6 + 4, 256) - 0.5) * 1.5;
+  // A clean cut: the edge wavers by a blade's width and no more, so the kite's outline is a crisp one.
+  const fray = (noise(across * 0.55 + 9, along / 3.4 + 4, 256) - 0.5) * 0.45;
   const kite = mownKite(x, y) + fray;
   const mown = kite < 0 && inner < -4.5;
 
@@ -2731,9 +2733,9 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
     const fine = noise(x * 1.7 + 3, y * 1.7 + 8, 256);
     let turf = high ? shade(p.b, 0.9) : lift(p.a, 0.06);
     turf = mix(turf, high ? [112, 170, 78] : [150, 204, 104], 0.3);
-    turf = shade(turf, 0.965 + fine * 0.07 + Math.max(-0.02, Math.min(0.025, sun * 0.05)));
-    turf = mix(turf, shade(turf, 0.9), smoothstep(0.42, 0.1, seam) * 0.3);
-    turf = mix(turf, lift(turf, 0.2), smoothstep(0.78, 0.84, blade) * 0.5);
+    turf = shade(turf, 0.98 + fine * 0.04 + Math.max(-0.012, Math.min(0.015, sun * 0.03)));
+    turf = mix(turf, shade(turf, 0.94), smoothstep(0.42, 0.1, seam) * 0.2);
+    turf = mix(turf, lift(turf, 0.12), smoothstep(0.74, 0.86, blade) * 0.3);
     // The long grass leans over the cut edge, and its shadow lies on the short.
     turf = mix(turf, shade(turf, 0.8), smoothstep(-1.5, -0.1, kite) * 0.55);
     c = turf;
@@ -2742,17 +2744,19 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
     // Long grass, a tuft at a time: the two greens and a deeper one, pale along the lee
     // side, dark where it meets the next, its blades showing.
     const drift = noise(x / 30 + 4, y / 30 + 9, 64);
-    let turf = mix(shade(p.b, 0.66), shade(p.a, 0.72), 0.2 + drift * 0.35 + pick * 0.22);
+    // (Reviewed 13 Dec 2026: the tufts are kept QUIET. Drawn at full strength they made a
+    // cobbled, gritty floor, the "mush" David turned down on another board; what he took was
+    // a clean lawn with crisp shapes on it. So this is one even, deep green with only a
+    // breath of the tufts and the wind in it, and the kite and the daisies are the shapes.)
+    let turf = mix(shade(p.b, 0.66), shade(p.a, 0.72), 0.3 + drift * 0.3 + pick * 0.05);
     turf = mix(turf, [48, 116, 50], 0.42);
-    // Clover in the grass here and there: a deeper, bluer tuft.
-    if (pick > 0.9) turf = mix(turf, [64, 120, 66], 0.6);
-    turf = shade(turf, 1 + Math.max(-0.05, Math.min(0.05, sun * 0.1)));
-    turf = mix(turf, mix(turf, p.a, 0.42), smoothstep(0.05, 0.5, lee) * 0.6);
-    turf = mix(turf, lift(turf, 0.14), smoothstep(0.6, 0.68, blade) * 0.6);
-    turf = mix(turf, shade(turf, 0.76), smoothstep(0.38, 0.3, blade) * 0.6);
-    turf = mix(turf, shade(turf, 0.8), smoothstep(0.5, 0.05, seam) * 0.45);
+    turf = shade(turf, 1 + Math.max(-0.02, Math.min(0.02, sun * 0.04)));
+    turf = mix(turf, mix(turf, p.a, 0.42), smoothstep(0.05, 0.5, lee) * 0.16);
+    turf = mix(turf, lift(turf, 0.1), smoothstep(0.56, 0.72, blade) * 0.3);
+    turf = mix(turf, shade(turf, 0.86), smoothstep(0.42, 0.28, blade) * 0.3);
+    turf = mix(turf, shade(turf, 0.9), smoothstep(0.5, 0.05, seam) * 0.14);
     c = turf;
-    h = 0.52 + smoothstep(0.1, 1.2, seam) * 0.05 + (blade - 0.5) * 0.06 + Math.max(0, lee) * 0.03;
+    h = 0.52 + smoothstep(0.1, 1.2, seam) * 0.02 + (blade - 0.5) * 0.03 + Math.max(0, lee) * 0.012;
 
     // Daisies, one to a cell of six units, thick in drifts and thin between; never in the cut.
     const gx = Math.floor(x / 6);
@@ -2767,18 +2771,12 @@ function hillGrass(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
       // The whole flower stands clear of the mown edge and of the wall.
       if (r < size + 0.6 && mownKite(fx, fy) > size + 1.6 && Math.abs(fx - 56) < 42 && fy > 14 && fy < 190) {
         const turn = Math.atan2(y - fy, x - fx);
-        if (hash(gx + 83, gy + 47) < 0.84) {
-          const petal = size * (0.74 + 0.26 * Math.cos(turn * 8 + fpick * 20));
-          c = mix(c, shade(c, 0.74), smoothstep(size + 0.5, size - 0.3, Math.hypot(x - fx - 0.45, y - fy + 0.45)) * 0.55);
-          c = mix(c, [246, 244, 234], smoothstep(petal + 0.16, petal - 0.16, r));
-          c = mix(c, [232, 196, 76], smoothstep(size * 0.36, size * 0.24, r));
-          h += smoothstep(petal + 0.2, petal - 0.2, r) * 0.1;
-        } else {
-          // A dandelion clock.
-          c = mix(c, [238, 240, 232], smoothstep(size + 0.2, size - 0.5, r) * (0.62 + 0.3 * Math.cos(turn * 11)));
-          c = mix(c, [150, 150, 128], smoothstep(size * 0.3, size * 0.16, r) * 0.8);
-          h += smoothstep(size, 0, r) * 0.07;
-        }
+        // Daisies only: the dandelion clocks that used to be painted among them were grey smudges at this size.
+        const petal = size * (0.74 + 0.26 * Math.cos(turn * 8 + fpick * 20));
+        c = mix(c, shade(c, 0.74), smoothstep(size + 0.5, size - 0.3, Math.hypot(x - fx - 0.45, y - fy + 0.45)) * 0.55);
+        c = mix(c, [246, 244, 234], smoothstep(petal + 0.16, petal - 0.16, r));
+        c = mix(c, [232, 196, 76], smoothstep(size * 0.36, size * 0.24, r));
+        h += smoothstep(petal + 0.2, petal - 0.2, r) * 0.1;
       }
     }
   }

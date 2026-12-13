@@ -88,9 +88,9 @@ const CREAM = rgb('#f4ece0');
 const CREAM_LIT = rgb('#fff9ee');
 const CREAM_SHADE = rgb('#c2b296');
 /** The navy stripe, far darker than the Blue face: its lit middle and its shade at a seam. */
-const NAVY = rgb('#22305a');
-const NAVY_LIT = rgb('#3d5290');
-const NAVY_SHADE = rgb('#141c3a');
+const NAVY = rgb('#a01a58');
+const NAVY_LIT = rgb('#cc3c80');
+const NAVY_SHADE = rgb('#5e0e30');
 /** The stitching along a seam, and the shadow under a star. */
 const STITCH = rgb('#5a4a2a');
 /** Antique gold, for the stars, the knobs and the rope: lit, itself, and in shade. Never the Yellow of a face. */
@@ -253,7 +253,7 @@ export function makeCircusPainter(kit: PaintKit): (x: number, y: number) => Rgb 
     const near = smoothstep(0, 0.7, stripe.seam);
     const navyShare = stripe.navy ? 0.5 + 0.5 * near : 0.5 - 0.5 * near;
     const shade = 1 - full;
-    let cream = mix(CREAM, CREAM_SHADE, shade * 0.62 + Math.max(0, -weather) * 0.25);
+    let cream = mix(CREAM, CREAM_SHADE, shade * 0.78 + Math.max(0, -weather) * 0.25);
     cream = mix(cream, CREAM_LIT, Math.max(0, full - 0.72) * 2.6 + Math.max(0, weather) * 0.2);
     cream = mix(cream, CREAM_SHADE, Math.max(0, weave) * 0.1);
     let navy = mix(NAVY, NAVY_SHADE, shade * 0.75 + Math.max(0, -weather) * 0.3);

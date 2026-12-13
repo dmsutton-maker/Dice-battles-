@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ball, box, cyl, fuse, Part, rod, useFused, V3 } from './kitehillBoard';
 import {
-  FLYERS, Flyer, HAND_HEIGHT, HAND_REACH, jit, kiteAt, KITE_SPAN, KitePose, KiteShape, meadowSpots, WIND_X, WIND_Z,
+  FLYERS, Flyer, HAND_HEIGHT, HAND_REACH, jit, kiteAt, KITE_SPAN, KitePose, KiteShape, meadowSpots, TUFTS, WIND_X, WIND_Z,
 } from './kitehillPlace';
 import { useSceneryTick } from './sceneryClock';
 import { cachedTexture } from './textureCache';
@@ -288,7 +288,7 @@ const SKIN = ['#f0c8a0', '#c98e62', '#e6b48a', '#8d5a3c', '#f4d2b0', '#b77a50'];
 
 /** How far back a child leans to watch the kite, and how big a child is drawn. */
 const CHILD_LEAN = 0.38;
-const CHILD_SCALE = 1.3;
+const CHILD_SCALE = 1.5;
 /** Where that puts the hands, from where the child stands: up, and back toward the player. */
 const HANDS_AT_Y = CHILD_SCALE * ((HAND_HEIGHT + 0.08) * Math.cos(CHILD_LEAN) + HAND_REACH * Math.sin(CHILD_LEAN));
 const HANDS_AT_Z = CHILD_SCALE * ((HAND_HEIGHT + 0.08) * Math.sin(CHILD_LEAN) - HAND_REACH * Math.cos(CHILD_LEAN));
@@ -424,8 +424,9 @@ function Seeds() {
           const room = 0.5 + (7.2 - z) * 0.03;
           x = side * (3.0 + jit(i, 3) * room + 0.1 * Math.sin(t * 0.7 + i));
         }
-        const y = 0.5 + jit(i, 4) * 1.5 + 0.22 * Math.sin(t * 0.9 + i * 2.1);
-        const size = 0.085 * Math.min(1, s * 14, (1 - s) * 14) * (0.8 + jit(i, 5) * 0.5);
+        // Low, and small: a seed high up is near the camera and was a white blob over a child's hat.
+        const y = 0.35 + jit(i, 4) * 0.8 + 0.18 * Math.sin(t * 0.9 + i * 2.1);
+        const size = 0.07 * Math.min(1, s * 14, (1 - s) * 14) * (0.8 + jit(i, 5) * 0.5);
         // Lying nearly flat, face up to the camera, turning slowly and rocking a little.
         Q.setFromEuler(E.set(-Math.PI / 2 + 0.25 * Math.sin(t * 0.8 + i), 0, t * 0.5 + i, 'YXZ'));
         m.setMatrixAt(i, M.compose(P.set(x, y, z), Q, S.setScalar(size)));
@@ -447,9 +448,10 @@ function Seeds() {
 
 /* ── the long grass, and the daisies in it ────────────────────────── */
 
-const TUFTS = 260;
-/** The long grass is paler than the turf it stands in: it is the backs of the blades that show when the wind lays them over. */
-const TUFT_GREENS = ['#8cc866', '#a2d47a', '#74b456', '#b4dc86'];
+/** A little paler than the turf they stand in (the backs of the blades show when the wind lays them over), but grass, not confetti: the kites are the pale things here. */
+const TUFT_GREENS = ['#7dbb58', '#8fc566', '#69a94c', '#9ccb70'];
+/** The gusts are slow: the grass is rewritten at most this often (seconds), however fast the board is drawing. */
+const TUFT_STEP = 1 / 20;
 
 /** Three blades from one root, splayed: a tuft of long grass, one unit tall. */
 function tuftGeometry(): THREE.BufferGeometry {
@@ -486,7 +488,7 @@ function Meadow() {
   const spots = useMemo(() => meadowSpots(TUFTS, 7, 0.08), []);
   const daisies = useMemo(() => {
     const out: { x: number; z: number; r: number; turn: number }[] = [];
-    for (const s of meadowSpots(120, 23, 0.12)) {
+    for (const s of meadowSpots(90, 23, 0.12)) {
       // One, two or three together.
       const n = 1 + Math.floor(s.k * 2.99);
       for (let k = 0; k < n; k++) {
@@ -517,10 +519,14 @@ function Meadow() {
   const white = useRef<THREE.InstancedMesh | null>(null);
   const yellow = useRef<THREE.InstancedMesh | null>(null);
 
+  const last = useRef(-1e9);
   const tick = useMemo(
     () => (t: number) => {
       const m = grass.current;
       if (!m) return;
+      // Twenty times a second is as often as the board draws at rest, and all a slow gust needs.
+      if (Math.abs(t - last.current) < TUFT_STEP) return;
+      last.current = t;
       for (let i = 0; i < spots.length; i++) {
         const s = spots[i];
         // How far down the wind this tuft is, and so where in the passing gusts.
@@ -553,6 +559,7 @@ function Meadow() {
     });
     if (white.current) white.current.instanceMatrix.needsUpdate = true;
     if (yellow.current) yellow.current.instanceMatrix.needsUpdate = true;
+    last.current = -1e9;
     tick(0);
   }, [tick, spots, daisies]);
 
@@ -616,11 +623,11 @@ function placeCloud(m: THREE.Mesh | null, t: number, lag: number, x0: number): v
 }
 
 /**
- * Two cloud shadows sliding over the whole hill, down the wind, one
- * after the other. They lie on the grass and the board; whatever stands
- * up (dice, walls, figures) stays in the sun, which is what tells you
- * they are shadows and not things. Soft and faint: nothing a die could
- * be lost in.
+ * Two cloud shadows sliding over the hill, down the wind, one after the
+ * other. They lie on the grass ROUND the board only: at y -0.03 they
+ * are under the tray's floor, so the board itself never gets a dark
+ * patch a die could be lost in (and must not: keep them below y 0).
+ * Soft and faint.
  */
 function CloudShadows() {
   const map = useMemo(cloudTexture, []);

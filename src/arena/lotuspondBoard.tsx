@@ -296,15 +296,17 @@ export function railPlacements() {
 export function LacquerRail() {
   const post = useBuilt(postGeometry);
   const { posts, beams, inlay, lower, balusters, binding, panels, bands } = useMemo(railPlacements, []);
-  const lanterns = useMemo(() => {
-    const out: { p: V3; yaw: number }[] = [];
-    for (const [w, i] of HANGING) {
-      const run = RUNS[w];
-      const at = on(run, POSTS[w][i], wallThickness / 2 + 0.2, WH + 0.34);
-      out.push({ p: at, yaw: Math.atan2(run.nx, run.nz) });
-    }
-    return out;
-  }, []);
+  // The lanterns hung out over the water: the paper of all seven is one draw call, their gold is another.
+  const lanterns = useMemo<Placement[]>(
+    () =>
+      HANGING.map(([w, i], n) => {
+        const run = RUNS[w];
+        return { position: on(run, POSTS[w][i], wallThickness / 2 + 0.2, WH + 0.34), rotation: [0, Math.atan2(run.nx, run.nz), 0], scale: 0.9 + jit(n, 5) * 0.25 };
+      }),
+    [],
+  );
+  const paper = useBuilt(() => paperLanternGeometry(0.085, 0.1).translate(0, -0.13, 0));
+  const trim = useBuilt(hangingTrimGeometry);
   const arms = useMemo<Placement[]>(
     () =>
       HANGING.map(([w, i]) => {
@@ -351,37 +353,25 @@ export function LacquerRail() {
         <cylinderGeometry args={[1, 1, 1, 5]} />
         <meshStandardMaterial color="#ffffff" roughness={0.4} />
       </Instanced>
-      {lanterns.map((l, i) => (
-        <group key={i} position={l.p} rotation={[0, l.yaw, 0]}>
-          <HangingLantern size={0.9 + jit(i, 5) * 0.25} />
-        </group>
-      ))}
+      <Instanced items={lanterns}>
+        <primitive object={paper} attach="geometry" />
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      </Instanced>
+      <Instanced items={lanterns}>
+        <primitive object={trim} attach="geometry" />
+        <meshStandardMaterial color="#d8ac52" />
+      </Instanced>
     </group>
   );
 }
 
-/** A small paper lantern on a cord: ribbed, a gold cap and foot, a tassel. */
-function HangingLantern({ size = 1 }: { size?: number }) {
-  const body = useBuilt(() => paperLanternGeometry(0.085, 0.1));
-  return (
-    <group scale={size}>
-      <mesh position={[0, -0.13, 0]} geometry={body}>
-        <meshBasicMaterial vertexColors toneMapped={false} />
-      </mesh>
-      <mesh position={[0, -0.015, 0]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.03, 4]} />
-        <meshStandardMaterial color="#d8ac52" />
-      </mesh>
-      <mesh position={[0, -0.235, 0]}>
-        <cylinderGeometry args={[0.006, 0.006, 0.07, 4]} />
-        <meshStandardMaterial color="#d8ac52" />
-      </mesh>
-      <mesh position={[0, -0.28, 0]} scale={[1, 1.5, 1]}>
-        <sphereGeometry args={[0.014, 6, 5]} />
-        <meshStandardMaterial color="#d8ac52" />
-      </mesh>
-    </group>
-  );
+/** The gold of a small hanging lantern: the cord it hangs by, the cord under it and the bob on the end. The paper is paperLanternGeometry, hung 0.13 below. */
+function hangingTrimGeometry(): THREE.BufferGeometry {
+  return fuse([
+    { g: cyl(0.005, 0.005, 0.03, 4), p: [0, -0.015, 0] },
+    { g: cyl(0.006, 0.006, 0.07, 4), p: [0, -0.235, 0] },
+    { g: ball(0.014, 6, 5), p: [0, -0.28, 0], s: [1, 1.5, 1] },
+  ]);
 }
 
 /**
@@ -499,7 +489,7 @@ function Pagoda({ theme, left }: { theme: ArenaTheme; left: boolean }) {
     () =>
       fuse([
         // The plinth, and the lower storey: four red pillars round a lacquered core, a gold band under the eave.
-        { g: box(0.62, 0.1, 0.62), p: [0, 0.05, 0], c: theme.wall.cap },
+        { g: box(0.62, 0.1, 0.62), p: [0, 0.05, 0], c: '#cdb27a' },
         { g: box(0.5, 0.03, 0.5), p: [0, 0.115, 0], c: '#9a8a6a' },
         { g: box(0.4, 0.36, 0.4), p: [0, 0.31, 0], c: theme.tower.body },
         { g: box(0.44, 0.03, 0.44), p: [0, 0.495, 0], c: GOLD[0] },
@@ -517,7 +507,7 @@ function Pagoda({ theme, left }: { theme: ArenaTheme; left: boolean }) {
         ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([sx, sz]): Part => ({ g: cyl(0.032, 0.036, 0.36, 8), p: [sx * 0.2, 0.31, sz * 0.2], c: LACQUER[0] })),
         ...([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([sx, sz]): Part => ({ g: cyl(0.026, 0.03, 0.22, 8), p: [sx * 0.12, 0.915, sz * 0.12], c: LACQUER[0] })),
       ]),
-    [theme.tower.body, theme.wall.cap],
+    [theme.tower.body],
   );
   // The little lit windows in each side of the lower storey, and the tassels hung from the eave corners.
   const lit = useMemo<Placement[]>(() => {
@@ -889,7 +879,8 @@ function shoreGeometry(w: number): THREE.BufferGeometry {
     uv.push(0, 0.5, 1, 0.5);
     if (i > 0) {
       const k = i * 2;
-      idx.push(k - 2, k - 1, k, k, k - 1, k + 1);
+      // Wound to face UP: wound the other way the whole band is culled and never drawn (it was, until 13 Dec 2026).
+      idx.push(k - 2, k, k - 1, k, k + 1, k - 1);
     }
   });
   const g = new THREE.BufferGeometry();

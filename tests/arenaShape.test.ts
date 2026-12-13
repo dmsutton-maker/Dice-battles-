@@ -1381,8 +1381,8 @@ suite('arenas · the floor is not cut in half', () => {
       listsFence: [1108701630, 4037314978],
       // Dragon's Peak (Shield & Scale), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview: plates of dark cleft slate, each one clean face and half of them cleft once along a straight line (the layers in patches read as blotches), fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with grass and edelweiss outside (the painted scree came out as smudges and is real stones now).
       hoardRock: [3640549088, 1810232520],
-      // Kite Hill (Wind & Wings), pinned 13 Dec 2026 after it was looked at in the arena preview: long spring grass in tufts combed one way by the wind, daisies in drifts, and a great kite mown short into it (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
-      dryStone: [1163447748, 582681979],
+      // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
+      dryStone: [1490731450, 582681979],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

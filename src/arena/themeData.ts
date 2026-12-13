@@ -1931,15 +1931,16 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     sky: { sun: { color: '#fff6d0', size: 1.2 }, stars: false, body: null },
     props: [
       // Tall things (the wind socks) stand at the near end, where no kite
-      // flies; the low ones (dandelions, the rugs) stand between the children. kitehillPlace.ts has
+      // flies; the dandelions stand between the children, under the kites; a rug lies at the feet of the
+      // nearest child on each side, short of where that child's kite is seen (a kite over a rug was a muddle). kitehillPlace.ts has
       // where the children stand and the kites fly.
       { kind: 'dandelions', x: -3.06, z: -3.4, scale: 0.9 },
       { kind: 'dandelions', x: -3.05, z: -0.9, scale: 0.75 },
-      { kind: 'picnicRug', x: -3.1, z: 1.9, scale: 0.9 },
+      { kind: 'picnicRug', x: -3.1, z: 2.45, scale: 0.7 },
       { kind: 'windSock', x: -3.05, z: 4.75, scale: 0.8 },
       { kind: 'dandelions', x: 3.06, z: -3.5, scale: 0.9 },
-      { kind: 'picnicRug', x: 3.1, z: -0.9, scale: 0.9 },
-      { kind: 'dandelions', x: 3.06, z: 1.7, scale: 0.8 },
+      { kind: 'dandelions', x: 3.06, z: -0.9, scale: 0.8 },
+      { kind: 'picnicRug', x: 3.1, z: 2.35, scale: 0.7 },
       { kind: 'windSock', x: 3.05, z: 4.75, scale: 0.8 },
       { kind: 'hillWindmill', x: -3.1, z: -7.9, scale: 1.0 },
       { kind: 'oakTree', x: 3.1, z: -7.4, scale: 0.85 },

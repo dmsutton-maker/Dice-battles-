@@ -139,10 +139,10 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 };
 
 /** How much of the strip's width the ribbon itself takes: the rest is room for its bows. */
-const BAND = 0.38;
+const BAND = 0.4;
 /** Where along a ribbon its two bows are tied, how far each wing reaches along it, and how much of the width its knot takes. */
 const BOWS: readonly number[] = [0.33, 0.66];
-const BOW_REACH = 0.062;
+const BOW_REACH = 0.1;
 const BOW_KNOT = 0.16;
 
 /**
@@ -162,7 +162,7 @@ export function ribbonClothAt(along: number, across: number): { shade: number; a
     const wide = BOW_KNOT + (1 - BOW_KNOT) * (s / BOW_REACH);
     if (off > wide) continue;
     // The knot, the outer edge of each wing, and its slanting sides, are dark; a wing is lit on the same side as the ribbon.
-    const edge = s < BOW_REACH * 0.2 || s > BOW_REACH * 0.84 || off > wide - 0.2;
+    const edge = s < BOW_REACH * 0.14 || s > BOW_REACH * 0.88 || off > wide - 0.22;
     return { shade: edge ? 0.4 : across < 0.5 ? 1 : 0.84, a: 1 };
   }
   if (off > BAND) return { shade: 0.42, a: 0 };

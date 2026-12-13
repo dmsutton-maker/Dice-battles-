@@ -895,7 +895,7 @@ export const TUNING = {
     /** How long a ribbon is once it is drawn out, in world units (a die is 0.9 across). */
     ribbonLength: 1.25,
     /** How wide a ribbon's strip is: its bows are this wide, the ribbon between them about a third of it. */
-    ribbonWidth: 0.25,
+    ribbonWidth: 0.2,
     /** How far behind the middle of the die the ribbons are tied, in die halves. */
     ribbonBehind: 1.12,
     /** How far apart the three are tied, in die halves: all but one knot. */
@@ -945,7 +945,7 @@ export const TUNING = {
   circus: {
     particles: 360,
     /** How far a die goes between one piece of the trail and the next, in board units: as thick at any speed. */
-    trailGap: 0.1,
+    trailGap: 0.08,
     /** Pieces a second off a die that tumbles on the spot. */
     trailIdleRate: 14,
     /** The most pieces the trail is given in one frame, however far the die jumped. */

@@ -9,7 +9,7 @@ import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
 import { TUNING } from '../src/game/tuning';
-import { FLYERS, KITE_SPAN, KITE_SWING, KITE_DOWNWIND, MILL, OAK, TRAY_EDGE_X, WIND_X, WIND_Z, kiteAt, meadowSpots } from '../src/arena/kitehillPlace';
+import { FLYERS, KITE_SPAN, KITE_SWING, KITE_DOWNWIND, MILL, OAK, TRAY_EDGE_X, TUFTS, WIND_X, WIND_Z, kiteAt, meadowSpots } from '../src/arena/kitehillPlace';
 import type { KitePose } from '../src/arena/kitehillPlace';
 import { PIT_MODES } from '../src/arena/pitShader';
 import { DIE_FACE_COLORS } from '../src/game/colors';
@@ -313,9 +313,10 @@ suite(`${WHAT.name} · the wind, the meadow and the burrow`, () => {
 
   test('the long grass and the daisies grow only where nothing stands', () => {
     const { innerWidth, innerDepth, wallThickness } = TUNING.tray;
-    const spots = meadowSpots(260, 7, 0.08);
-    assert(spots.length >= 200, `only ${spots.length} tufts found room`);
-    assertEqual(JSON.stringify(meadowSpots(260, 7, 0.08)), JSON.stringify(spots), 'the same meadow every time');
+    const spots = meadowSpots(TUFTS, 7, 0.08);
+    assert(TUFTS <= 160, `${TUFTS} tufts: every one is a matrix rewritten twenty times a second, and they crowd the strips`);
+    assert(spots.length >= 120, `only ${spots.length} tufts found room`);
+    assertEqual(JSON.stringify(meadowSpots(TUFTS, 7, 0.08)), JSON.stringify(spots), 'the same meadow every time');
     for (const s of spots) {
       assert(
         Math.abs(s.x) > innerWidth / 2 + wallThickness || Math.abs(s.z) > innerDepth / 2 + wallThickness,

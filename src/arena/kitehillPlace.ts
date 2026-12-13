@@ -140,12 +140,12 @@ const KEEP: readonly Keep[] = [
   { x: MILL.x, z: MILL.z, r: 0.75 },
   { x: OAK.x, z: OAK.z, r: 0.5 },
   { x: -3.05, z: 4.75, r: 0.2 },
-  { x: -3.32, z: 1.9, r: 0.62 },
+  { x: -3.32, z: 2.45, r: 0.5 },
   { x: -3.05, z: -0.9, r: 0.32 },
   { x: -3.06, z: -3.4, r: 0.36 },
   { x: 3.05, z: 4.75, r: 0.2 },
-  { x: 3.06, z: 1.7, r: 0.36 },
-  { x: 3.32, z: -0.9, r: 0.62 },
+  { x: 3.32, z: 2.35, r: 0.5 },
+  { x: 3.06, z: -0.9, r: 0.36 },
   { x: 3.06, z: -3.5, r: 0.36 },
   { x: -0.9, z: -8.9, r: 0.42 },
   { x: 0.9, z: -8.85, r: 0.65 },
@@ -163,6 +163,12 @@ function clear(x: number, z: number, margin: number): boolean {
   }
   return true;
 }
+
+/**
+ * How many tufts of long grass stand round the board. There were 260, which crowded the strips the kites and
+ * children have to be read in and cost 260 matrices a tick; 150 still ripples (reviewed 13 Dec 2026).
+ */
+export const TUFTS = 150;
 
 export interface Spot {
   x: number;
