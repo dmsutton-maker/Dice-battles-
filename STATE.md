@@ -288,6 +288,17 @@ CHANGELOG, update the calendar paragraph in AGENTS.md, full suite and both
 exports, OTA. Wind & Wings is next: Kite Hill and Kite dice in build;
 Butterfly House and Butterfly dice were finished before the pause.
 
+**Wind & Wings (13 Dec):** Kite Hill, Kite dice (shell sky blue, not the
+plan's white: David's call), Butterfly dice, Butterfly House built,
+reviewed, fixed; on branch `wind-wings` (scratchpad `wind-wt`, commit
+`95c2c73`), which is `shield-scale` plus Season 5 for `2027-04`; tsc
+clean, suite 2065 passed 0 failed there. NOT published; waiting on David.
+Shipping `wind-wings` ships Shield & Scale with it. Bamboo & Blossom
+(Bamboo dice, Lotus dice, Panda Grove done; Lotus Pond in review) and Big
+Top & Boardwalk (Circus dice in review, Carousel dice in build, Big Top
+and Seaside Fair not started) remain; one of them has no month before
+June's Sun & Moon, which is David's call.
+
 WARNING learned the hard way: the dev branch records the season branch
 with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
 and silently drops every unfinished item from the working tree. To level
