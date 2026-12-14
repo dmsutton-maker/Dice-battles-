@@ -126,9 +126,9 @@ Checked against the rest of the economy:
 - The free daily chest holds 45.5 coins on average: about nine days of
   chests for a Wooden Box.
 - Weekly cups pay 350 to 2,000 coins: the easiest cup is about a Wooden
-  Box, the hardest a Golden one.
+  Box, the hardest a Golden one and a Wooden one besides.
 - Coin packs for money are 500, 3,000 and 7,000 coins: 1, 7 and 17
-  Wooden Boxes, or 3 Golden Boxes from the biggest.
+  Wooden Boxes, or 4 Golden Boxes from the biggest.
 - Winning something already owned on a cup or a pass pays its coin
   price, so those payouts rose with the prices (`prizes.ts`). A test
   that had Treasure Beach's old price in it was updated.
@@ -140,34 +140,34 @@ Checked against the rest of the economy:
 ## The three boxes
 
 Each box holds exactly one prize. Chances are whole tenths of a percent
-and add up to 100.0%. In every box a rarer item is less likely than a
-commoner one, with one exception made on purpose: the Golden Box's
-Common row is 12%, so the dearest box is not mostly Commons (its Rare,
-Epic and Legendary still go down in that order). A dearer box is better
-for Epic and Legendary both per box and per coin.
+and add up to 100.0%. In every box, with no exception, a rarer item is
+less likely than a commoner one, and a dearer box is better for Epic and
+Legendary both per box and per coin.
 
-The Golden Box was retuned the day it was built. As 26 / 25 / 21 / 12 it
-held about 1,520 coins' worth for 2,000, the worst deal of the three.
+The Golden Box cost 2,000 as first built and was the worst deal of the
+three (about 1,520 coins' worth for 2,000). Its price came down to 1,500
+the same day, with its coin prizes scaled to match; the order of its
+rows was kept.
 
 | | Wooden Box | Silver Box | Golden Box |
 | --- | --- | --- | --- |
-| **Price** | 400 | 1,000 | 2,000 |
-| Common dice or battlefield | 30% | 33% | 12% |
-| Rare | 7.5% | 24% | 26% |
-| Epic | 2% | 9% | 25% |
-| Legendary | 0.5% | 2.5% | 21% |
+| **Price** | 400 | 1,000 | 1,500 |
+| Common dice or battlefield | 30% | 33% | 25% |
+| Rare | 7.5% | 24% | 24% |
+| Epic | 2% | 9% | 21% |
+| Legendary | 0.5% | 2.5% | 14% |
 | *Any dice or battlefield* | *40%* | *68.5%* | *84%* |
-| Coins | 100: 28% | 250: 14% | 600: 5% |
-| | 200: 17% | 500: 7% | 1,200: 2.5% |
-| | 400: 6% | 1,000: 3% | 2,500: 2% |
-| | 1,000: 1% | 2,500: 0.5% | 6,000: 0.5% |
+| Coins | 100: 28% | 250: 14% | 450: 5% |
+| | 200: 17% | 500: 7% | 900: 2.5% |
+| | 400: 6% | 1,000: 3% | 2,000: 2% |
+| | 1,000: 1% | 2,500: 0.5% | 4,500: 0.5% |
 | Trophies | 5: 6% | 10: 5% | 15: 4% |
 | | 10: 2% | 20: 2% | 30: 2% |
 | **Owning every item of a rarity pays instead** | | | |
-| Common | 250 | 400 | 600 |
-| Rare | 500 | 600 | 1,000 |
-| Epic | 1,000 | 1,000 | 1,200 |
-| Legendary | 2,000 | 2,000 | 2,000 |
+| Common | 250 | 400 | 450 |
+| Rare | 500 | 600 | 750 |
+| Epic | 1,000 | 1,000 | 1,000 |
+| Legendary | 2,000 | 2,000 | 1,500 |
 
 Within a rarity, every die and battlefield the player does not own yet
 is equally likely. `tests/mysteryBox.test.ts` opens each box 200,000
@@ -178,16 +178,17 @@ list shown.
 ### The coin economy of a box
 
 - **Coins back, on average:** Wooden 96 of 400 owning nothing and 239
-  (60%) owning everything; Silver 113 and 529 (53%); Golden 140 and
-  1,192 (60%). A test holds every box under 70% in all sixteen
+  (60%) owning everything; Silver 113 and 529 (53%); Golden 108 and
+  820 (55%). A test holds every box under 70% in all sixteen
   combinations of rarities owned in full. Nobody makes coins by opening
   boxes.
 - **Worth of what is inside**, at the new prices, for a player who owns
   nothing: a Wooden Box holds about 480 coins' worth for 400, a Silver
-  about 970 for 1,000, a Golden about 1,790 for 2,000 (120%, 97%, 90%).
+  about 970 for 1,000, a Golden about 1,530 for 1,500 (120%, 97%, 102%).
   The Wooden Box is the good deal for Commons; the dearer two are what
-  Epic and Legendary cost. A test holds every box to at least 89%.
-- **Collecting all 43 coin items from boxes alone** costs about 71,000
+  Epic and Legendary cost. A test holds every box to at least 96%, and
+  the Golden to no worse than the Silver.
+- **Collecting all 43 coin items from boxes alone** costs about 72,000
   coins playing sensibly (Wooden, then Silver, then Golden), against
   61,550 buying each one in Today's Six and 41,600 before today. Boxes
   are quicker for a new cupboard and dearer for the last few items; the
@@ -195,7 +196,7 @@ list shown.
 - **Trophies:** 5 to 30, set amounts. The biggest, 30, is under half an
   average Hard win (70) and about one Medium win (35). A Golden Box
   holds 1.2 trophies on average, so the biggest coin pack sold (7,000
-  coins) is about four trophies. The ladder runs to 8,000. Box trophies
+  coins) is about six trophies. The ladder runs to 8,000. Box trophies
   are earned trophies (`awardTrophies`): they do not mark a save the
   way a typed-in number does, and a rung they carry a player over opens
   with its usual popup.
@@ -270,7 +271,7 @@ Left out, as the cupboard and its count already do:
 
 "What's inside" has three groups: **DICE OR A BATTLEFIELD** (one line a
 rarity, rarest first, with "3 of 4 left to find" or "You own all 4: pays
-2,000 coins" under it), **COINS** and **TROPHIES** (two to a line). All
+1,500 coins" under it), **COINS** and **TROPHIES** (two to a line). All
 ten chances are on screen at once on an iPhone SE; as ten full lines the
 last three were below the edge of the list, and iOS hides the scroll
 bar. Under them: "You never get dice or a battlefield you already own.
@@ -293,10 +294,6 @@ tell apart.
 
 Left as they are, for David:
 
-- **The Golden Box was retuned** (above) on the review's advice. It
-  still holds a little less per coin than the Silver Box (90% against
-  97%): with Rare, Epic and Legendary kept in order and the price at
-  2,000, about 91% is the most it can hold.
 - **Money can buy a little rank.** Coins are sold; boxes hold trophies.
   It is about one trophy a dollar (a Hard win is 70), so it buys no
   place worth having, but it is not nothing. Taking trophies out of the

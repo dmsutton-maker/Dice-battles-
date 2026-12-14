@@ -440,21 +440,35 @@ suite('boxes review · what a box is worth to a new player', () => {
     return RARITIES.reduce((sum, r) => sum + (box.items[r].chance / CHANCE_TOTAL) * mean(r), 0) + averageCoinsBack(box, { owned: [] });
   };
 
-  test('no box holds much less than it costs, and the Golden Box is no longer the one that disappoints', () => {
-    // Before the retune of 14 Dec 2026 the Golden Box held about 1,520
-    // coins' worth for 2,000 (76%), a Common one time in four.
+  test('no box holds much less than it costs, and the Golden Box is as good a deal as the Silver', () => {
+    // As first built the Golden Box held about 1,520 coins' worth for
+    // 2,000 (76%). Its price is 1,500 now; the order of its rows did
+    // not change.
     for (const box of BOXES) {
       note(`${box.name}: about ${Math.round(worth(box)).toLocaleString('en-US')} coins' worth for ${box.price.toLocaleString('en-US')} (${((worth(box) / box.price) * 100).toFixed(0)}%)`);
-      assert(worth(box) >= box.price * 0.89, `${box.name} holds ${worth(box).toFixed(0)} coins' worth for ${box.price}`);
+      assert(worth(box) >= box.price * 0.96, `${box.name} holds ${worth(box).toFixed(0)} coins' worth for ${box.price}`);
     }
-    const golden = BOXES[2];
-    assert(golden.price === 2000, 'the Golden Box changed price');
-    assert(golden.items.common.chance <= 130, 'the Golden Box is mostly Commons again');
-    assert(
-      golden.items.rare.chance > golden.items.epic.chance && golden.items.epic.chance > golden.items.legendary.chance,
-      'Rare, Epic, Legendary are out of order in the Golden Box',
-    );
-    assert(golden.items.legendary.chance >= BOXES[1].items.legendary.chance * 4, "Legendary is not clearly better than the Silver Box's");
+    const [wooden, silver, golden] = BOXES;
+    assert(worth(golden) / golden.price >= worth(silver) / silver.price, 'the Golden Box is a worse deal than the Silver Box');
+    assertEqual([wooden.price, silver.price, golden.price].join(' / '), '400 / 1000 / 1500', 'the three prices');
+    assert(golden.items.legendary.chance >= silver.items.legendary.chance * 4, "Legendary is not clearly better than the Silver Box's");
+  });
+
+  test('in every box, with no exception, each rarity is less likely than the one below it', () => {
+    for (const box of BOXES) {
+      for (let i = 1; i < RARITIES.length; i++) {
+        assert(box.items[RARITIES[i]].chance < box.items[RARITIES[i - 1]].chance, `${box.name}: ${RARITIES[i]} is not rarer than ${RARITIES[i - 1]}`);
+      }
+    }
+  });
+
+  test('a coin prize bigger than the box cost is rare: under 3 boxes in 100', () => {
+    for (const box of BOXES) {
+      const over = box.coins.filter((c) => c.amount > box.price).reduce((sum, c) => sum + c.chance, 0) / 10;
+      note(`${box.name}: ${over}% of boxes hold more coins than they cost`);
+      assert(over <= 3, `${box.name}: ${over}% of boxes pay more coins than they cost`);
+      for (const r of RARITIES) assert(box.items[r].instead <= box.price * 5, `${box.name}: ${r} pays ${box.items[r].instead} instead`);
+    }
   });
 });
 

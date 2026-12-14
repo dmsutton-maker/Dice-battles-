@@ -37,11 +37,10 @@ import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
  *     (`instead` below), and the list says so.
  *   - IN EVERY BOX A RARER ITEM IS LESS LIKELY than a commoner one:
  *     Common, Rare, Epic, Legendary, each row smaller than the last.
- *     The one exception is the Golden Box's Common row, cut to 12% so
- *     the dearest box is not mostly Commons (see its entry below).
+ *     No exception, in any box: a test holds it.
  *   - A DEARER BOX HAS BETTER ODDS of the rarer items, both for each box
  *     and for each coin spent: Legendary is 1 box in 200 from the Wooden
- *     Box, 1 in 40 from the Silver, about 1 in 5 from the Golden.
+ *     Box, 1 in 40 from the Silver, about 1 in 7 from the Golden.
  *   - NOT A COIN MACHINE. The coins a box pays back are on average well
  *     under what it costs, in every state of the cupboard, including
  *     owning everything (at most 60%; a test holds it under 70%).
@@ -126,33 +125,31 @@ export const BOXES: readonly BoxDef[] = [
     id: 'golden',
     name: 'Golden Box',
     blurb: 'The best chance of Epic and Legendary.',
-    price: 2000,
     /*
-      RETUNED 14 Dec 2026, the day it was built. As 26 / 25 / 21 / 12 it
-      was the worst deal of the three: about 1,520 coins' worth of dice
-      and battlefields for 2,000, with one box in four a Common worth
-      725. The dearest box should not be the one that disappoints. So
-      Common is 12% here and the rest went up the table, and a new
-      player's Golden Box holds about 1,790 coins' worth.
-
-      This is the ONE row in the three boxes where a commoner thing is
-      less likely than a rarer one, on purpose: nobody saves 2,000 coins
-      for a Common. Rare, Epic, Legendary still go down in that order.
-      What Epic and Legendary pay once owned in full came down a little
-      (1,400 to 1,200, 2,200 to 2,000) so that a full cupboard still gets
-      under 60% of the price back.
+      1,500, NOT 2,000, since the day it was built (14 Dec 2026). At
+      2,000 with 26 / 25 / 21 / 12 it was the worst deal of the three:
+      about 1,520 coins' worth of dice and battlefields for 2,000, where
+      a Silver Box holds 970 for 1,000. The first fix tried was cutting
+      Common to 12%, which made a Common rarer than a Legendary here, and
+      David's words were "the higher rarities should be more rare in the
+      mystery boxes". So the order stays, in every box with no
+      exception, and the PRICE came down instead: about 1,530 coins'
+      worth for 1,500. Its coin prizes and what a rarity owned in full
+      pays came down with it, so a full cupboard still gets back well
+      under 60% of the price.
     */
+    price: 1500,
     items: {
-      common: { chance: 120, instead: 600 },
-      rare: { chance: 260, instead: 1000 },
-      epic: { chance: 250, instead: 1200 },
-      legendary: { chance: 210, instead: 2000 },
+      common: { chance: 250, instead: 450 },
+      rare: { chance: 240, instead: 750 },
+      epic: { chance: 210, instead: 1000 },
+      legendary: { chance: 140, instead: 1500 },
     },
     coins: [
-      { amount: 600, chance: 50 },
-      { amount: 1200, chance: 25 },
-      { amount: 2500, chance: 20 },
-      { amount: 6000, chance: 5 },
+      { amount: 450, chance: 50 },
+      { amount: 900, chance: 25 },
+      { amount: 2000, chance: 20 },
+      { amount: 4500, chance: 5 },
     ],
     trophies: [
       { amount: 15, chance: 40 },

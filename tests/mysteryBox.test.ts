@@ -107,16 +107,11 @@ suite('mystery boxes · the table', () => {
     }
   });
 
-  test('in every box a rarer item is less likely than a commoner one (but for the Golden Box\'s Common)', () => {
+  test('in every box a rarer item is less likely than a commoner one', () => {
+    // No exception, in any box. David: "the higher rarities should be
+    // more rare in the mystery boxes".
     for (const box of BOXES) {
       for (let i = 1; i < RARITIES.length; i++) {
-        // The one exception, retuned 14 Dec 2026: the Golden Box's Common
-        // is 12%, so the dearest box is not mostly Commons. Its Rare,
-        // Epic and Legendary still go down in that order.
-        if (box.id === 'golden' && i === 1) {
-          assertEqual(box.items.common.chance, 120, 'the Golden Box\'s Common share');
-          continue;
-        }
         assert(
           box.items[RARITIES[i]].chance < box.items[RARITIES[i - 1]].chance,
           `${box.name}: ${RARITIES[i]} is not rarer than ${RARITIES[i - 1]}`,
