@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.202.0 — 2026-12-15 · requested by David
+
+David: "Add a way in the inventory and index to sort by rarity, when you
+obtained them(just say obtained), or anything else like that. And make
+sure you can do ascending or descending". JS only, runtime 4.0.0. No
+news post.
+
+### Added
+- **Sorting in the Inventory**, on Mine and on the Index: Rarity,
+  Obtained, Name, Price, each either way (an arrow button, with the
+  direction in words underneath: "Rarest first", "Newest first", "A to
+  Z", "Highest first"). Each tab remembers its choice on the phone.
+  Defaults: Mine by Obtained, newest first; Index by Rarity, most common
+  first (its old order). `src/game/inventorySort.ts`.
+- Obtained follows the order things entered the wallet (the save format
+  is unchanged); free starters, trophy-ladder items and real-money items
+  have no recorded order and count as oldest. Unpriced items come after
+  priced ones under Price.
+
 ## v1.201.0 — 2026-12-15 · requested by David
 
 David, asked about the battlefield prices the overnight round forced:
