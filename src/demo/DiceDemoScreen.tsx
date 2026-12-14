@@ -1206,7 +1206,9 @@ export function DiceDemoScreen() {
     const shelfIds = shelfPaintOrder(
       homeDiceIds(trophiesNow),
       [
-        ...STORE_SKINS.slice(0, SHELF_FIRST_SCREEN),
+        // The Shop's first screen is today's six since 14 Dec 2026, not
+        // the nine cheapest dice of a shelf that is gone.
+        ...todaysSix().filter((item) => item.kind === 'dice').map((item) => skinById(item.id)),
         ...inventoryDice(trophiesNow).slice(0, SHELF_FIRST_SCREEN),
       ].map((skin) => skin.id),
     );

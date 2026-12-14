@@ -73,10 +73,10 @@ suite('shop · opening a box', () => {
   test('the chances can be read before buying, and they are the real table', () => {
     const sheet = flow.slice(flow.indexOf("if (stage === 'sheet' || stage === 'odds')"), flow.indexOf("if (stage === 'reel' && prize)"));
     assert(/setStage\('odds'\)/.test(sheet) && /What's inside/.test(sheet), 'the sheet has no way to "What\'s inside"');
-    assert(/boxOdds\(box, \{ owned \}\)\.map/.test(sheet), 'the list is not drawn from the box\'s own table');
+    assert(/<OddsList rows=\{boxOdds\(box, \{ owned \}\)\} \/>/.test(sheet), 'the list is not drawn from the box\'s own table');
     assert(sheet.indexOf("What's inside") < sheet.indexOf('onPress={confirm}'), '"What\'s inside" comes after Confirm');
     assert(/percentLabel\(row\.percent\)/.test(flow), 'a row does not print its chance');
-    assert(/You own all \$\{row\.total\}, so this pays/.test(flow), 'a rarity owned in full does not say what it pays instead');
+    assert(/You own all \$\{row\.total\}: pays \$\{row\.instead\.toLocaleString\('en-US'\)\} coins instead/.test(flow), 'a rarity owned in full does not say what it pays instead');
     assert(/You never get a die or battlefield you already own/.test(flow), 'the list does not say owned items never come up');
   });
 
@@ -88,7 +88,14 @@ suite('shop · opening a box', () => {
     assert(opened < confirm.indexOf("setStage('reel')") && opened < confirm.indexOf('Animated.timing'), 'the strip starts before the prize is saved');
     assert(/if \(!result\.ok\) return;/.test(confirm), 'a box that could not be paid for still plays');
     assert(/onOpened\(result\);/.test(confirm), 'the screen is not told to look at the wallet');
-    assert(/useMemo\(\(\) => \(prize \? reelStrip\(box, prize\) : \[\]\)/.test(flow), 'the strip is not built around a prize that already exists');
+    assert(/\(prize \? reelStrip\(box, prize, \{ owned: ownedAtOpen\.current \}\) : \[\]\)/.test(flow), 'the strip is not built around a prize that already exists');
+    // The filler is drawn for the cupboard as it stood BEFORE the box was
+    // opened, read from the wallet itself in the same breath as the buy.
+    assert(
+      confirm.indexOf('ownedAtOpen.current = [...getWallet().owned]') > 0 &&
+        confirm.indexOf('ownedAtOpen.current = [...getWallet().owned]') < opened,
+      'the strip is not filled for the cupboard the box was bought with',
+    );
   });
 
   test('the slide is one native-driven transform, with no state changing under it', () => {
@@ -116,7 +123,7 @@ suite('shop · opening a box', () => {
 
   test('the prize can be put on from the result, and nothing asks for another go', () => {
     assert(/Use this one/.test(flow) && /onUse\(prize as/.test(flow), 'a die or battlefield cannot be put on from the result');
-    const result = flow.slice(flow.indexOf('if (!prize) return null;'), flow.indexOf('function OddsLine'));
+    const result = flow.slice(flow.indexOf('if (!prize) return null;'), flow.indexOf('function OddsList'));
     assert(!/confirm|openBox|again/i.test(result), 'the result offers another box');
   });
 

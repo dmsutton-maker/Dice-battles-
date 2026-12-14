@@ -127,6 +127,29 @@ export function InventoryScreen({
   if (index) shownIndex.current = index;
   const everything = view === 'index' ? shownIndex.current : null;
   /*
+    THE INDEX IS BUILT A FEW CARDS AT A TIME. It is about a hundred
+    cards, and building seventy in one go is what made the old Shop take
+    "about a second" to open (David, 10 Sep 2026; see StoreScreen). So a
+    tap on Index draws the first screenful at once and the rest follow,
+    a row or two a frame, below where anybody is looking yet. The cards
+    already up are not drawn again as the list grows (sameEntry below).
+
+    Coming BACK to an Index that was scrolled (a preview closes and this
+    page is mounted again) builds it whole, because the page has to be
+    as long as it was for the scroll to be put back where it was left.
+  */
+  const [built, setBuilt] = useState(() =>
+    recallScroll('inventory-index') > 0 ? Number.MAX_SAFE_INTEGER : INDEX_FIRST,
+  );
+  const indexSize = everything ? everything.total : 0;
+  useEffect(() => {
+    if (hidden || built >= indexSize) return;
+    const id = requestAnimationFrame(() => setBuilt((n) => n + INDEX_STEP));
+    return () => cancelAnimationFrame(id);
+  }, [hidden, built, indexSize]);
+  const builtDice = everything ? everything.dice.slice(0, built) : [];
+  const builtArenas = everything ? everything.arenas.slice(0, Math.max(0, built - everything.dice.length)) : [];
+  /*
     One opener for every card, the same function on every draw, so a card
     whose die, tag and width have not changed is not drawn again.
 
@@ -195,16 +218,20 @@ export function InventoryScreen({
             </Text>
             <Text style={styles.sectionTitle}>DICE</Text>
             <View style={styles.grid}>
-              {everything.dice.map((entry) => (
+              {builtDice.map((entry) => (
                 <IndexCard key={entry.id} entry={entry} width={cardWidth} onOpen={open} />
               ))}
             </View>
-            <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-            <View style={styles.grid}>
-              {everything.arenas.map((entry) => (
-                <IndexCard key={entry.id} entry={entry} width={cardWidth} onOpen={open} />
-              ))}
-            </View>
+            {built >= everything.dice.length && (
+              <>
+                <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
+                <View style={styles.grid}>
+                  {builtArenas.map((entry) => (
+                    <IndexCard key={entry.id} entry={entry} width={cardWidth} onOpen={open} />
+                  ))}
+                </View>
+              </>
+            )}
           </>
         )}
         {view === 'mine' && (
@@ -323,6 +350,30 @@ const ArenaCard = memo(function ArenaCard({
  * dimmed by opacity alone (no filter, nothing painted per card), with a
  * line saying where it comes from. Both open the same preview.
  */
+/** How many Index cards are drawn at once, and how many more each frame. */
+const INDEX_FIRST = 12;
+const INDEX_STEP = 15;
+
+/**
+ * Whether an Index card would look the same: the list is worked out
+ * afresh on every draw, so its entries are new objects each time, and a
+ * card compared by the object alone would be drawn again every time.
+ */
+function sameEntry(
+  a: { entry: IndexEntry; width: number; onOpen: unknown },
+  b: { entry: IndexEntry; width: number; onOpen: unknown },
+): boolean {
+  return (
+    a.width === b.width &&
+    a.onOpen === b.onOpen &&
+    a.entry.kind === b.entry.kind &&
+    a.entry.id === b.entry.id &&
+    a.entry.owned === b.entry.owned &&
+    a.entry.how === b.entry.how &&
+    a.entry.rarity === b.entry.rarity
+  );
+}
+
 const IndexCard = memo(function IndexCard({
   entry,
   width,
@@ -364,7 +415,7 @@ const IndexCard = memo(function IndexCard({
       {!entry.owned && <Text style={styles.howTag}>{entry.how}</Text>}
     </Pressable>
   );
-});
+}, sameEntry);
 
 const styles = StyleSheet.create({
   // Out of sight AND out of layout — see the `hidden` prop.
@@ -413,7 +464,10 @@ const styles = StyleSheet.create({
   // Not owned: sunk into the table like a price that cannot be paid yet
   // (StoreScreen), and the picture dimmed.
   cardMissing: { backgroundColor: '#c3cbe0', borderColor: 'rgba(29,26,46,0.28)' },
-  pictureMissing: { opacity: 0.38 },
+  // Dimmed, not washed out: at 0.38 a pale die (Bubbles, Frost, Golf
+  // Ball) was nearly the card's own gray and two plain ones could not
+  // be told apart. A little over half keeps every picture its own.
+  pictureMissing: { opacity: 0.56 },
   nameMissing: { color: THEME.inkSoft },
   indexName: { marginTop: 8 },
   swatchFlush: { marginBottom: 0 },

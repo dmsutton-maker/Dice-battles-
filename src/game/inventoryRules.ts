@@ -173,7 +173,13 @@ export function obtainableArenaCount(trophies: number, now: number = Date.now())
  *
  *   - A season still to come is NOT here, shown or counted, until its
  *     month (hiddenFutureItem above; David has asked for that more than
- *     once).
+ *     once). STRICTER THAN THE CUPBOARD'S COUNT in one case: a season
+ *     that ran once and is coming round again (Fire & Ice, October 2026
+ *     and then January 2027) is hidden here from everybody who did not
+ *     earn its items the first time. The first version listed Fire, Ice,
+ *     Snowy Hollow and Volcano Rim, grayed, as "Season 2 pass" all
+ *     through December, to every player: a season that had not started,
+ *     shown by name and picture. Whoever earned one still sees it, owned.
  *   - A retired die is here only for whoever can use one, which is
  *     admin mode: nobody else can get it, so it is not held up as
  *     something missing.
@@ -216,6 +222,7 @@ export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex
   for (const skin of INVENTORY_SKIN_ORDER) {
     if (hiddenFutureItem('dice', skin.id, now)) continue;
     const owned = isSkinUnlocked(skin.id, trophies);
+    if (!owned && isFutureSeasonItem('dice', skin.id, now)) continue;
     if (skin.retired && !owned) continue;
     const how = owned
       ? ''
@@ -235,6 +242,7 @@ export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex
   for (const id of ARENA_ORDER) {
     if (hiddenFutureItem('arena', id, now)) continue;
     const owned = isArenaUnlocked(id, trophies);
+    if (!owned && isFutureSeasonItem('arena', id, now)) continue;
     if (hiddenOnly(id) && !owned) continue;
     const place = passInfo('arena', id, now);
     const tier = TIERS.find((t) => t.id === ARENA_UNLOCKS[id]);

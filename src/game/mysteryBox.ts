@@ -336,26 +336,31 @@ export const REEL_STOP = 29;
  * The cards of the sliding strip, with the prize at REEL_STOP.
  *
  * The prize is decided BEFORE this is built and is only placed here. The
- * other cards are filler, and they are drawn by opening the same box
- * again and again with its real odds (for a player who owns nothing, so
- * items show), never arranged: a Legendary slides past about as often as
- * the box really holds one, and nothing is put beside the stopping place
- * to look like a near miss. The only touch is that a card is not shown
- * twice in a row, so the strip can be seen to move.
+ * other cards are filler, and every one of them is an honest, separate
+ * opening of the same box: its real chances, for THIS player's cupboard
+ * as it stood when the box was bought (`cupboard`). So a card that
+ * slides past is always something the box could really have held: never
+ * a die already owned, and coins where a rarity owned in full pays
+ * coins. A Legendary goes by exactly as often as the box holds one.
+ *
+ * NOTHING IS ARRANGED, not even to stop a card showing twice in a row.
+ * An earlier version drew a card again when it matched its neighbor or
+ * the prize; measured over 40,000 strips, that put an Epic or Legendary
+ * beside the pointer 30% more often than the Wooden Box's list says
+ * (3.7% against 2.8%), because the prize is usually a common thing and
+ * drawing "not that" again leans rare. That is a near miss made by
+ * arithmetic rather than on purpose, and it is still one. The cards have
+ * frames and gaps; the strip can be seen to move without it.
  */
-export function reelStrip(box: BoxDef, prize: BoxPrize, rng: () => number = Math.random): BoxPrize[] {
-  const same = (a: BoxPrize, b: BoxPrize | undefined) => b !== undefined && prizeName(a) === prizeName(b);
+export function reelStrip(
+  box: BoxDef,
+  prize: BoxPrize,
+  cupboard: Cupboard = { owned: [] },
+  rng: () => number = Math.random,
+): BoxPrize[] {
   const strip: BoxPrize[] = [];
   for (let i = 0; i < REEL_LENGTH; i++) {
-    if (i === REEL_STOP) {
-      strip.push(prize);
-      continue;
-    }
-    let card = rollBox(box, { owned: [] }, rng);
-    for (let tries = 0; tries < 4 && (same(card, strip[i - 1]) || (i === REEL_STOP - 1 && same(card, prize))); tries++) {
-      card = rollBox(box, { owned: [] }, rng);
-    }
-    strip.push(card);
+    strip.push(i === REEL_STOP ? prize : rollBox(box, cupboard, rng));
   }
   return strip;
 }

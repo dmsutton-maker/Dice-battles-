@@ -35,6 +35,7 @@ import {
   reelStrip,
 } from '../game/mysteryBox';
 import { CoinItem, RARITY_INFO } from '../game/rarity';
+import { getWallet } from '../game/currency';
 import { BoxArt } from '../ui/BoxArt';
 import { Card } from '../ui/Card';
 import { TrophyIcon } from '../ui/Icon';
@@ -69,7 +70,8 @@ import { RarityTag } from './RarityTag';
  *
  * NOT A SLOT MACHINE. One strip, sliding once and stopping. No lights,
  * no spinning wheels, no sound of its own, nothing staged to look like a
- * near miss (the filler cards are honest draws, see reelStrip), and no
+ * near miss (the filler cards are honest openings of the same box for the
+ * same cupboard, and none is ever drawn again; see reelStrip), and no
  * "again!" button on the result. A tap skips it.
  */
 
@@ -265,7 +267,15 @@ export function MysteryBoxFlow({
     moved by ONE native-driven transform: no state changes while it
     slides, so the JavaScript thread is idle for the whole of it.
   */
-  const strip = useMemo(() => (prize ? reelStrip(box, prize) : []), [box, prize]);
+  // The cupboard as it stood when the box was bought: the filler cards
+  // are openings of the same box for that cupboard, so nothing slides
+  // past that the box could not have held (reelStrip).
+  const ownedAtOpen = useRef<readonly string[]>(owned);
+  const strip = useMemo(
+    () => (prize ? reelStrip(box, prize, { owned: ownedAtOpen.current }) : []),
+    [box, prize],
+  );
+  const oddsList = useRef<ScrollView>(null);
   const slide = useRef(new Animated.Value(startAt?.progress ?? 0)).current;
   const landed = useRef(new Animated.Value(startAt?.stage === 'result' ? 1 : 0)).current;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -300,6 +310,7 @@ export function MysteryBoxFlow({
   const confirm = () => {
     // One box a Confirm: a second tap in the same instant buys nothing.
     if (bought.current) return;
+    ownedAtOpen.current = [...getWallet().owned];
     // Paid for, decided and saved, all before anything moves.
     const result = openBox(box);
     if (!result.ok) return;
@@ -358,6 +369,7 @@ export function MysteryBoxFlow({
                 onPress={() => {
                   playClick();
                   setStage('odds');
+                  timers.current.push(setTimeout(() => oddsList.current?.flashScrollIndicators?.(), 350));
                 }}
               >
                 <Text style={styles.insideText} maxFontSizeMultiplier={1.3}>
@@ -400,20 +412,25 @@ export function MysteryBoxFlow({
                 What's inside
               </Text>
               <Text style={styles.oddsNote} maxFontSizeMultiplier={1.3}>
-                {box.name}. Each box holds one of these. You never get a die or battlefield you already own.
+                {box.name}. Every box holds one of these.
               </Text>
               <ScrollView
-                style={{ maxHeight: Math.max(200, windowH - 330) }}
+                ref={oddsList}
+                // Tall enough for all ten lines on an iPhone SE, and on a
+                // 4-inch phone for everything but the small print.
+                style={{ maxHeight: Math.max(200, windowH - 216) }}
                 contentContainerStyle={styles.oddsList}
-                // Shown: on a small phone the list is longer than its
-                // window, and every chance has to be findable.
+                // With big text the list is longer than its window, and
+                // every chance has to be findable: the bar is shown, and
+                // flashed when the list opens (iOS hides it otherwise).
                 showsVerticalScrollIndicator
+                persistentScrollbar
               >
-                {boxOdds(box, { owned }).map((row) => (
-                  <OddsLine key={`${row.kind}-${row.kind === 'item' ? row.rarity : row.amount}`} row={row} />
-                ))}
+                <OddsList rows={boxOdds(box, { owned })} />
                 <Text style={styles.oddsFoot} maxFontSizeMultiplier={1.3}>
-                  The chances add up to 100%. Within a rarity, each one you do not own yet is equally likely.
+                  You never get a die or battlefield you already own. Within a rarity, each one you do not own yet
+                  is equally likely. The chances add up to 100%. The Index in your Inventory shows every die and
+                  battlefield.
                 </Text>
               </ScrollView>
               <Pressable
@@ -538,45 +555,102 @@ export function MysteryBoxFlow({
   );
 }
 
-/** One line of "What's inside": what it is, and its chance. */
-function OddsLine({ row }: { row: OddsRow }) {
-  if (row.kind === 'item') {
-    return (
-      <View style={styles.oddsRow}>
-        <View style={styles.oddsWhat}>
-          <View style={styles.oddsTagRow}>
-            <RarityTag rarity={row.rarity} />
-            <Text style={styles.oddsName} maxFontSizeMultiplier={1.3}>
-              die or battlefield
+/**
+ * "What's inside": every kind of prize and its chance, in three groups.
+ *
+ * A die or battlefield of each rarity is a full line, because it has
+ * something to say under it (how many are left, or what it pays once
+ * they are all owned). Coins and trophies are short, so they sit two to
+ * a line under their own heading. That is what lets all ten chances be
+ * seen at once on an iPhone SE: as ten full lines, the last three were
+ * below the edge of the list with nothing to say they were there.
+ */
+function OddsList({ rows }: { rows: OddsRow[] }) {
+  const items = rows.filter((row) => row.kind === 'item');
+  const coins = rows.filter((row) => row.kind === 'coins');
+  const trophies = rows.filter((row) => row.kind === 'trophies');
+  return (
+    <>
+      <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
+        A DIE OR BATTLEFIELD
+      </Text>
+      {items.map((row) =>
+        row.kind !== 'item' ? null : (
+          <View
+            key={row.rarity}
+            style={styles.oddsRow}
+            accessible
+            accessibilityLabel={`${RARITY_INFO[row.rarity].name} die or battlefield: ${percentLabel(row.percent)}. ${oddsSub(row)}.`}
+          >
+            <View style={styles.oddsWhat}>
+              <View style={styles.oddsTagRow}>
+                <RarityTag rarity={row.rarity} />
+              </View>
+              <Text style={styles.oddsSub} maxFontSizeMultiplier={1.3}>
+                {oddsSub(row)}
+              </Text>
+            </View>
+            <Text style={styles.oddsChance} maxFontSizeMultiplier={1.3}>
+              {percentLabel(row.percent)}
             </Text>
           </View>
-          <Text style={styles.oddsSub} maxFontSizeMultiplier={1.3}>
-            {row.instead === null
-              ? `${row.left} of ${row.total} left to find`
-              : `You own all ${row.total}, so this pays ${row.instead.toLocaleString('en-US')} coins`}
-          </Text>
-        </View>
-        <Text style={styles.oddsChance} maxFontSizeMultiplier={1.3}>
-          {percentLabel(row.percent)}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.oddsRow}>
-      <View style={[styles.oddsWhat, styles.oddsTagRow]}>
-        {row.kind === 'coins' ? <GoldCoin size={18} /> : <TrophyIcon size={18} />}
-        <Text style={styles.oddsName} maxFontSizeMultiplier={1.3}>
-          {row.kind === 'coins'
-            ? `${row.amount.toLocaleString('en-US')} coins`
-            : `${row.amount} trophies`}
-        </Text>
-      </View>
-      <Text style={styles.oddsChance} maxFontSizeMultiplier={1.3}>
-        {percentLabel(row.percent)}
+        ),
+      )}
+      <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
+        COINS
       </Text>
-    </View>
+      <View style={styles.oddsPairs}>
+        {coins.map((row) =>
+          row.kind !== 'coins' ? null : (
+            <View
+              key={row.amount}
+              style={styles.oddsChip}
+              accessible
+              accessibilityLabel={`${row.amount} coins: ${percentLabel(row.percent)}.`}
+            >
+              <GoldCoin size={16} />
+              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+                {row.amount.toLocaleString('en-US')}
+              </Text>
+              <Text style={styles.oddsChipChance} maxFontSizeMultiplier={1.3}>
+                {percentLabel(row.percent)}
+              </Text>
+            </View>
+          ),
+        )}
+      </View>
+      <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
+        TROPHIES
+      </Text>
+      <View style={styles.oddsPairs}>
+        {trophies.map((row) =>
+          row.kind !== 'trophies' ? null : (
+            <View
+              key={row.amount}
+              style={styles.oddsChip}
+              accessible
+              accessibilityLabel={`${row.amount} trophies: ${percentLabel(row.percent)}.`}
+            >
+              <TrophyIcon size={16} />
+              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+                {row.amount}
+              </Text>
+              <Text style={styles.oddsChipChance} maxFontSizeMultiplier={1.3}>
+                {percentLabel(row.percent)}
+              </Text>
+            </View>
+          ),
+        )}
+      </View>
+    </>
   );
+}
+
+/** The line under a rarity: how many are left, or what it pays instead. */
+function oddsSub(row: Extract<OddsRow, { kind: 'item' }>): string {
+  return row.instead === null
+    ? `${row.left} of ${row.total} left to find`
+    : `You own all ${row.total}: pays ${row.instead.toLocaleString('en-US')} coins instead`;
 }
 
 /** One card of the sliding strip. Never changes once drawn. */
@@ -708,40 +782,67 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
     textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 8,
+    marginTop: 4,
+    marginBottom: 4,
   },
   oddsList: { alignSelf: 'stretch', paddingBottom: 2 },
+  // The heading of a group: what the lines under it are. Coins and
+  // trophies are told apart by this word as well as by their picture.
+  oddsHead: {
+    color: THEME.inkSoft,
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+    marginTop: 6,
+    marginBottom: 3,
+    marginLeft: 4,
+  },
   oddsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'stretch',
-    minHeight: 38,
-    paddingVertical: 6,
+    paddingTop: 2,
+    paddingBottom: 5,
     paddingHorizontal: 10,
     marginBottom: 4,
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.tile,
   },
   oddsWhat: { flex: 1 },
-  oddsTagRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  oddsName: { color: THEME.ink, fontSize: 13.5, fontWeight: '800', flexShrink: 1 },
-  oddsSub: { color: THEME.inkSoft, fontSize: 11.5, fontWeight: '700', marginTop: 2 },
+  // The tag brings its own 4 of space above it (RarityTag), which is
+  // why the line's own padding is smaller at the top.
+  oddsTagRow: { flexDirection: 'row', alignItems: 'center' },
+  oddsSub: { color: THEME.inkSoft, fontSize: 11.5, lineHeight: 15, fontWeight: '700', marginTop: 3 },
   oddsChance: {
     color: THEME.ink,
     fontSize: 16,
     fontWeight: '900',
-    minWidth: 58,
+    minWidth: 54,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
+  oddsPairs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
+  oddsChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    // Two to a line, whatever the width.
+    width: '49%',
+    minHeight: 32,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    gap: 5,
+    borderRadius: SHAPE.radiusSm,
+    backgroundColor: THEME.tile,
+  },
+  oddsAmount: { color: THEME.ink, fontSize: 13.5, fontWeight: '800', flex: 1 },
+  oddsChipChance: { color: THEME.ink, fontSize: 14.5, fontWeight: '900', fontVariant: ['tabular-nums'] },
   oddsFoot: {
     color: THEME.inkSoft,
     fontSize: 11.5,
     lineHeight: 16,
     fontWeight: '700',
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 8,
   },
   oddsBack: { marginTop: 10 },
 

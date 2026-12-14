@@ -333,11 +333,10 @@ suite('mystery boxes · the sliding strip', () => {
   test('the prize sits at the stopping place, and the rest is what the box really holds', () => {
     const prize: BoxPrize = { kind: 'dice', id: 'galaxy', name: 'Galaxy', key: 'galaxy', rarity: 'legendary' };
     for (const box of BOXES) {
-      const strip = reelStrip(box, prize, seeded(3));
+      const strip = reelStrip(box, prize, { owned: [] }, seeded(3));
       assertEqual(strip.length, REEL_LENGTH, 'how long the strip is');
       assert(strip[REEL_STOP] === prize, 'the strip does not stop on the prize');
       assert(REEL_STOP < REEL_LENGTH - 3, 'there are no cards past the stopping place, so its right side is empty');
-      assert(prizeName(strip[REEL_STOP - 1]) !== prizeName(prize), 'the card before the prize is the prize again');
     }
   });
 
@@ -348,7 +347,7 @@ suite('mystery boxes · the sliding strip', () => {
     let legendary = 0;
     let cards = 0;
     for (let i = 0; i < 3000; i++) {
-      const strip = reelStrip(box, prize, rng);
+      const strip = reelStrip(box, prize, { owned: [] }, rng);
       strip.forEach((card, at) => {
         if (at === REEL_STOP) return;
         cards++;
