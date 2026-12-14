@@ -281,9 +281,14 @@ into it first.
   phone: the animations, the glow on Android, the three new sounds.
   STILL OWED before any store submission: David answers Yes to "random
   items for purchase" on Apple's age-rating form and Google Play's
-  content rating. Open for David: the coin packs were sized against the
-  old prices (comment in `src/game/products.ts` is stale); Treasure
-  Beach, Candy Meadow and Glow Glade rose less than the rest.
+  content rating. Open for David: Treasure Beach, Candy Meadow and Glow
+  Glade rose less than the rest.
+- **v1.199.0 shipped** (update group
+  `a33bbd64-3059-413d-b8e1-97c0941c99e8`): coin packs give more for the
+  same money (650 / 4,000 / 9,500; starter pack 2,000), David's ask
+  after the prices rose. If a product description in App Store Connect
+  or Google Play states a coin amount, it must be changed there by hand;
+  that cannot be read from this repo.
 
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
