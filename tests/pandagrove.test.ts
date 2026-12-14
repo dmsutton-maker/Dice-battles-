@@ -46,7 +46,7 @@ const WHAT = {
   mound: 'bambooLeaves',
   pit: 'brook',
   water: true,
-  words: { pit: 'stream', mound: 'leaf pile', sink: 'Splash! A die fell in the stream!' },
+  words: { pit: 'stream', mound: 'leaf pile', sink: 'Splash! A dice fell in the stream!' },
   blurb: 'Pandas munching bamboo in the mist.',
   lifeFile: 'src/arena/pandaLife.tsx',
   lifeComponent: 'PandaLife',

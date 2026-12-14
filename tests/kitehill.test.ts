@@ -35,7 +35,7 @@ const WHAT = {
   pit: 'rabbitHole',
   /** True when the pit is real water (WATER_PITS + `water: true` on the theme). */
   water: false,
-  words: { pit: 'rabbit hole', mound: 'molehill', sink: 'Whoops! A die fell down a rabbit hole!' },
+  words: { pit: 'rabbit hole', mound: 'molehill', sink: 'Whoops! A dice fell down a rabbit hole!' },
   blurb: 'Kites swooping over a windy hill.',
   /** The life file, and the component boardKits.tsx mounts from it. */
   lifeFile: 'src/arena/kiteLife.tsx',

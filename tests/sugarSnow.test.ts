@@ -365,8 +365,8 @@ suite('sugar & snow · Gingerbread Village and Twinkle Market', () => {
     assertEqual(ARENA_THEMES.gingerbread.structure, 'icedBiscuit', 'the Gingerbread Village is not built of biscuit');
     assertEqual(ARENA_THEMES.twinklemarket.structure, 'stringLights', 'the Twinkle Market has no string lights');
     assert(ARENA_THEMES.twinklemarket.look.pit.water === true, 'the skating pond is not water');
-    assertEqual(ARENA_THEMES.gingerbread.look.words.sink, 'Splash! A die fell in the cocoa pond!', "the cocoa pond's message");
-    assertEqual(ARENA_THEMES.twinklemarket.look.words.sink, 'Whoosh! A die slid into the skating pond!', "the skating pond's message");
+    assertEqual(ARENA_THEMES.gingerbread.look.words.sink, 'Splash! A dice fell in the cocoa pond!', "the cocoa pond's message");
+    assertEqual(ARENA_THEMES.twinklemarket.look.words.sink, 'Whoosh! A dice slid into the skating pond!', "the skating pond's message");
   });
 
   test('the strips beside the walls stay clear for the life', () => {

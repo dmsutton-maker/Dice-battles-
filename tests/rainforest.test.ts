@@ -50,7 +50,7 @@ const WHAT = {
   pit: 'plungePool',
   /** The plunge pool is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'plunge pool', mound: 'mossy log', sink: 'Splash! A die went over the waterfall!' },
+  words: { pit: 'plunge pool', mound: 'mossy log', sink: 'Splash! A dice went over the waterfall!' },
   blurb: 'Rain, a waterfall and hopping frogs.',
   lifeFile: 'src/arena/rainforestLife.tsx',
   boardFile: 'src/arena/rainforestBoard.tsx',

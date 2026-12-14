@@ -66,3 +66,50 @@ suite('launch fixes · the Shop', () => {
     assert(money > dice && money > fields, 'the real-money shelf is above the coin shelves again');
   });
 });
+
+suite('wording · the game says dice, never die', () => {
+  test('no message a player reads uses the word "die"', () => {
+    // David, 14 Dec 2026: "change die to say dice because die sounds too
+    // much like die as in death. i would rather it not say die anywhere
+    // in the game". Code and comments may; words on screen may not.
+    const { ARENA_THEMES } = require('../src/arena/themeData');
+    const { OBSTACLE_LOOKS } = require('../src/arena/obstacleLooks');
+    const { ITEM_BLURBS } = require('../src/game/itemBlurbs');
+    const said: string[] = [];
+    const walk = (v: unknown, at: string) => {
+      if (typeof v === 'string') {
+        if (/\bdie\b/i.test(v) && /\s/.test(v)) said.push(`${at}: ${v}`);
+      } else if (v && typeof v === 'object') {
+        for (const [k, x] of Object.entries(v as Record<string, unknown>)) walk(x, `${at}.${k}`);
+      }
+    };
+    walk(ARENA_THEMES, 'themes');
+    walk(OBSTACLE_LOOKS, 'obstacles');
+    walk(ITEM_BLURBS, 'blurbs');
+    walk(require('../src/game/quests'), 'quests');
+    walk(require('../src/game/rewardInfo'), 'rewardInfo');
+    assertEqual(said.join(' | '), '', 'a sentence still says "die"');
+    // And the screens: text between tags, and quoted sentences.
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const bad: string[] = [];
+    for (const dir of ['src/demo', 'src/ui']) {
+      for (const f of fs.readdirSync(path.join(root, dir))) {
+        if (!/\.tsx?$/.test(f)) continue;
+        const lines = fs.readFileSync(path.join(root, dir, f), 'utf8').split('\n');
+        let inComment = false;
+        lines.forEach((line: string, i: number) => {
+          const t = line.trim();
+          if (t.startsWith('/*') || t.startsWith('{/*')) inComment = !t.includes('*/');
+          else if (inComment) { if (t.includes('*/')) inComment = false; return; }
+          if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('{/*')) return;
+          const shown = [...line.matchAll(/>([^<>{}]+)</g)].map((m) => m[1])
+            .concat([...line.matchAll(/['"`]([^'"`]*\s[^'"`]*)['"`]/g)].map((m) => m[1]));
+          if (shown.some((x) => /\bdie\b/i.test(x))) bad.push(`${dir}/${f}:${i + 1}`);
+        });
+      }
+    }
+    assertEqual(bad.join(', '), '', 'a screen still says "die"');
+  });
+});
+

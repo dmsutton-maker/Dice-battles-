@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.197.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "change die to say dice because die sounds too much
+like die as in death. i would rather it not say die anywhere in the
+game". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The game never says "die".** Every message for dice falling in a pit
+  ("Splash! A dice fell in the pond!", 44 of them) and one quest hint now
+  say "dice". Code and comments still use the word; words on screen may
+  not, and `tests/launchFixes.test.ts` holds that for the messages,
+  blurbs, quests, reward text and the screens.
+
 ## v1.196.0 — 2026-12-14 · requested by David
 
 David, 13 Dec 2026: "Build the seasons in the order that they are in and

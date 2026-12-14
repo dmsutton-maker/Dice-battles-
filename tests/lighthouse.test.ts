@@ -41,7 +41,7 @@ const WHAT = {
   pit: 'rockPool',
   /** The rock pool is real sea water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'rock pool', mound: 'rope pile', sink: 'Splash! A die washed into the rock pool!' },
+  words: { pit: 'rock pool', mound: 'rope pile', sink: 'Splash! A dice washed into the rock pool!' },
   blurb: 'A stormy cliff with a sweeping light.',
   lifeFile: 'src/arena/lighthouseLife.tsx',
   lifeComponent: 'LighthouseLife',
