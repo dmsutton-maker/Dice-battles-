@@ -337,6 +337,11 @@ into it first.
   `f1bd234c-a2e1-405a-8117-e8c61dadd456`, 15 Dec): Inventory and Index
   sorting (Rarity, Obtained, Name, Price, either way), David's ask.
   tsc, full suite 2920/0, both exports.
+- **v1.203.0 shipped** (update group
+  `1ad740ec-aa75-45c5-b0e2-3993ed2d3fef`): Lotus dice petals no longer lie
+  on the pit's water (a real flaw the pit test caught about 1 run in 80;
+  6,000 repeats clean after). Note: the Butterfly side-by-side test was
+  seeded on 14 Dec for the same kind of rare failure.
 - **Store state, 15 Dec (from Claude in Chrome, David's browser):**
   App Store Connect: all four coin purchases have new descriptions saved
   as "Prepare for Submission", not sent; Review Notes still give the old
