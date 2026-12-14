@@ -4152,9 +4152,10 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     lumps(kit, 1423, [stone, '#b9b2a4', '#827c72', '#a79d88'], 8, [0.13, 0.19], 0.085);
     // The rod, along the right-hand bank outside the stones: a long taper, a cork grip, a reel.
     const x = H + 0.3;
-    const rod = new THREE.CylinderGeometry(0.006, 0.016, 1.5, 6);
+    // Cane colored and as thick as a finger: at 0.006 to 0.016 in olive it did not show from the game's camera.
+    const rod = new THREE.CylinderGeometry(0.012, 0.026, 1.5, 6);
     rod.rotateX(Math.PI / 2);
-    kit.mesh(rod, kit.std('#5a6a3c', { rough: 0.5 }), [x, 0.125, -0.12], { rot: [0.012, 0.05, 0] });
+    kit.mesh(rod, kit.std('#d2b06a', { rough: 0.5 }), [x, 0.125, -0.12], { rot: [0.012, 0.05, 0] });
     const grip = new THREE.CylinderGeometry(0.024, 0.024, 0.26, 8);
     grip.rotateX(Math.PI / 2);
     kit.mesh(grip, kit.std('#c9a87a', { rough: 0.95 }), [x + 0.04, 0.125, 0.72], { rot: [0, 0.05, 0] });

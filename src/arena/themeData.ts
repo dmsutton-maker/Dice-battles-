@@ -2355,11 +2355,11 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     sky: { sun: { color: '#fff4c8', size: 1.6 }, stars: false, body: null },
     props: [
       // The left: flowers out beyond the windmill, and a tub and a bench beyond the hole's cup.
-      { kind: 'flowerTub', x: -3.72, z: -6.5, scale: 1.0, color: '#f2cc5c' },
+      { kind: 'flowerTub', x: -3.98, z: -5.95, scale: 0.95, color: '#f2cc5c' },
       { kind: 'flowerTub', x: -3.36, z: 3.25, scale: 0.85, color: '#e8806a' },
       { kind: 'parkBench', x: -3.36, z: 4.2, scale: 0.9 },
       // The right: flowers out beyond the lighthouse, and a bench and a tub beyond the hole's cup.
-      { kind: 'flowerTub', x: 3.72, z: -6.5, scale: 1.0, color: '#fbf8ee' },
+      { kind: 'flowerTub', x: 3.98, z: -5.95, scale: 0.95, color: '#fbf8ee' },
       { kind: 'parkBench', x: 3.36, z: 2.75, scale: 0.9 },
       { kind: 'flowerTub', x: 3.3, z: 4.0, scale: 0.9, color: '#b79ad6' },
       // Beyond the kiosk: the castle hole on the left and the pond with its fountain on the right, flags between.

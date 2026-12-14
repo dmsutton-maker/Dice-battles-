@@ -1461,6 +1461,11 @@ def g_campsite(d, c):
     pine = (36, 80, 60)
     pine_light = (54, 108, 80)
     bark = (85, 58, 40)
+    # The far hills across the lake, in the blue of the dusk: the base
+    # scene paints them in the theme's needle brown, which read as two
+    # more tents standing in the sky.
+    d.polygon([(30, 210), (110, 110), (190, 210)], fill=(104, 104, 160))
+    d.polygon([(150, 210), (250, 90), (348, 210)], fill=(92, 92, 148))
     # The last of the sunset low in the sky, and the lake under it.
     d.ellipse([-80, 120, 428, 300], fill=(240, 170, 140))
     d.ellipse([-40, 150, 388, 290], fill=(250, 200, 160))
@@ -1552,7 +1557,7 @@ def g_minigolf(d, c):
     d.ellipse([254, 286, 326, 314], fill=cream)
     d.ellipse([262, 290, 318, 310], fill=ink)
     d.rectangle([286, 176, 293, 302], fill=white)
-    d.polygon([(293, 178), (342, 196), (293, 216)], fill=coral)
+    d.polygon([(293, 178), (334, 196), (293, 214)], fill=coral)
     # The ball, on the left, and the dots of its putting line toward the hole.
     d.ellipse([34, 300, 100, 322], fill=felt_dark)
     d.ellipse([36, 262, 92, 318], fill=white)

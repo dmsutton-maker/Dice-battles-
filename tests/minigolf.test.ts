@@ -403,10 +403,22 @@ suite(`${WHAT.name} · the course`, () => {
       const reachZ = Math.abs(z) - inZ;
       assert(reachX > -0.012 || reachZ > -0.012, `a piece of the kerb at (${x.toFixed(2)}, ${z.toFixed(2)}) is inside the tray`);
       assert(Math.abs(x) < outX + 0.5 && Math.abs(z) < outZ + 0.5, 'a piece of the kerb is out on the paving');
-      // Nothing on an inner face stands more than a centimetre proud of the wall the dice bounce off.
-      part.g.computeBoundingBox();
       part.g.dispose();
     }
+    // Vertex by vertex: nothing on an inner face stands more than a centimetre proud of the wall the dice
+    // bounce off, and nothing on the wall top (a coping stone, a flag blown inward) hangs over the tray.
+    const whole = fuse(kerbParts());
+    const pos = whole.getAttribute('position');
+    let proud = 0;
+    for (let i = 0; i < pos.count; i++) {
+      // The paint on the tops of the two near corner posts is as big as the posts, which are the game's
+      // own and a finger wider than the wall (ThemedArena.tsx, NearCornerPost).
+      if (pos.getY(i) > TUNING.tray.wallHeight + 0.24 && pos.getZ(i) > inZ - 0.09 && Math.abs(pos.getX(i)) > inX - 0.09) continue;
+      const over = Math.min(inX - Math.abs(pos.getX(i)), inZ - Math.abs(pos.getZ(i)));
+      proud = Math.max(proud, over);
+    }
+    whole.dispose();
+    assert(proud <= 0.0105, `a piece of the kerb reaches ${proud.toFixed(3)} in over the tray`);
     assertEqual(seen.left, seen.right, 'the two long walls are not built alike');
     assert(seen.far > 60 && seen.near > 40, 'an end wall has no kerb');
     assert(FLAG_HUES.length >= 4, 'the flags are all one color');

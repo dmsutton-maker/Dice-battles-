@@ -1400,7 +1400,9 @@ suite('arenas · the floor is not cut in half', () => {
       // Treehouse (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: honey boards laid ring inside ring and mitred at the corners, a forest-green band with a rope along its inner edge, the club's acorn in a double ring in the middle and an oak leaf toward each end; the oak's crown outside, leaves in three layers.
       plankRailing: [3596695702, 672053712],
       // Campsite (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a dark plaid blanket, forest green crossed with navy, a thin cream and a thin gold thread through it, a stitched hem, a fringe at each end and a round navy patch in the middle with a cream pine tree; outside, moss with drifts of brown needles.
-      logFence: [2269486595, 1840645527],
+      logFence: [2269486595, 884332030],
+      // Mini Golf (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep-green felt, a kerb of cream brick round it, a thin inlaid line, a panel of big diamonds in a second green with a line of stitching through each, a rubber tee mat at the near end and a worn dotted putting line curving to a target ring; crazy paving outside.
+      brickKerb: [2799365895, 2101447243],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

@@ -3565,7 +3565,9 @@ function campBlanket(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
     const fine = noise(x / 2 + 5, y / 2 + 3, SIZE / 2);
     const grain = hash(Math.floor(x * 1.5) + 7, Math.floor(y * 1.5) + 13);
     // Moss, and where the needles have drifted under the pines a carpet of them, warm and brown.
-    const carpet = smoothstep(0.5, 0.66, broad * 0.5 + drift * 0.5) * 0.8;
+    // Soft edged and never the whole way to brown: at a harder edge and full strength the carpet read as
+    // patches of mud from the game's camera (review, 14 Dec 2026).
+    const carpet = smoothstep(0.44, 0.8, broad * 0.5 + drift * 0.5) * 0.55;
     let c = mix(p.a, p.b, carpet);
     // Cushions of paler moss in the green, eight units or so across, soft edged.
     const CELL = 16;
@@ -3835,13 +3837,17 @@ function puttingFelt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
     const crisp = smoothstep(0.0, 0.45, e);
     if (odd) c = mix(c, second, inPanel * (0.5 + 0.5 * crisp));
     else c = mix(c, second, inPanel * 0.5 * (1 - crisp));
-    // The stitching: a dashed line through the middle of every diamond, both ways.
-    const along = (fa + fb) * SCALE;
-    const dash = smoothstep(0.0, 0.08, ((along * 0.5) % 1)) * smoothstep(0.62, 0.54, ((along * 0.5) % 1));
-    const stitchA = smoothstep(0.42, 0.18, Math.abs(fa - 0.5) * SCALE);
-    const stitchB = smoothstep(0.42, 0.18, Math.abs(fb - 0.5) * SCALE);
-    const stitch = Math.max(stitchA, stitchB) * dash * inPanel * smoothstep(1.2, 2.2, -panel);
-    c = mix(c, PAINT, stitch * 0.34);
+    // The stitching: a dashed line through the middle of every diamond, both ways. The dashes are counted
+    // out from where the two lines cross, so every crossing is the same clean gap.
+    const DASH = 2.9;
+    const da = (Math.abs(fb - 0.5) * SCALE) / DASH;
+    const db = (Math.abs(fa - 0.5) * SCALE) / DASH;
+    const dashA = smoothstep(0.3, 0.38, da - Math.floor(da)) * smoothstep(0.92, 0.84, da - Math.floor(da));
+    const dashB = smoothstep(0.3, 0.38, db - Math.floor(db)) * smoothstep(0.92, 0.84, db - Math.floor(db));
+    const stitchA = smoothstep(0.55, 0.25, Math.abs(fa - 0.5) * SCALE) * dashA;
+    const stitchB = smoothstep(0.55, 0.25, Math.abs(fb - 0.5) * SCALE) * dashB;
+    const stitch = Math.max(stitchA, stitchB) * inPanel * smoothstep(1.2, 2.2, -panel);
+    c = mix(c, PAINT, stitch * 0.3);
     // The inlaid line.
     const line = smoothstep(0.75, 0.4, Math.abs(panel));
     c = mix(c, PAINT, line * 0.62);
@@ -3866,13 +3872,13 @@ function puttingFelt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
   // The putting line: dots, curving out to the right and back to the target.
   const FROM = TEE_Y + 10;
   const TARGET_Y = 68;
-  const STEP = 5.5;
+  const STEP = 6.2;
   const k = Math.round((dy - FROM) / STEP);
   const dotY = FROM + k * STEP;
   if (dotY >= FROM - 0.1 && dotY <= TARGET_Y - 8) {
     const dotX = 12 * Math.sin((Math.PI * (dotY - FROM)) / (TARGET_Y - FROM));
-    const dot = smoothstep(1.0, 0.62, Math.hypot(dx - dotX, dy - dotY));
-    c = mix(c, PAINT, dot * 0.6);
+    const dot = smoothstep(1.45, 0.95, Math.hypot(dx - dotX, dy - dotY));
+    c = mix(c, PAINT, dot * 0.56);
     h += dot * 0.015;
   }
 

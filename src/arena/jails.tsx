@@ -2915,7 +2915,7 @@ const DESIGNS: Record<JailKind, Design> = {
     counter under it with scorecards, a pot of pencils and a bell, a
     rack of putters at one end of the deck with their grips up, a wire
     basket of balls at the other, and a round sign hung from a bracket
-    (a golf ball on a tee: no lettering) that swings a little. The
+    (a flag in a hole: no lettering) that swings a little. The
     figures stand on the deck in front of the hatch.
   */
   clubKiosk: {
@@ -2968,7 +2968,7 @@ const DESIGNS: Record<JailKind, Design> = {
         const x = (i - (stripes - 1) / 2) * (2.16 / stripes);
         const mat = i % 2 ? 'white' : 'roof';
         k.box(mat, [2.16 / stripes, 0.02, 0.4], [x, 1.0, -0.6], [0.5, 0, 0]);
-        k.cyl(mat, 0.118, 0.118, 0.02, 10, [x, 0.905, -0.43], [PI / 2 + 0.5, 0, 0]);
+        k.cyl(mat, 0.118, 0.118, 0.016, 12, [x, 0.9, -0.425], [PI / 2, 0, 0]);
       }
       // The roof: coral shingles in three courses, a cream ridge, a teal fascia under its edge, a ball for a finial.
       k.box('trim', [4.86, 0.07, 0.05], [0, 1.03, -0.77]);
@@ -3003,13 +3003,13 @@ const DESIGNS: Record<JailKind, Design> = {
       k.box('trim', [0.04, 0.04, 0.5], [2.3, 1.02, -0.52]);
       // The sign, which swings: hung from the bracket, measured from where it hangs.
       k.in('sign', [2.3, 1.0, -0.36]);
-      for (const x of [-0.08, 0.08]) k.cyl('steel', 0.006, 0.006, 0.1, 4, [x, -0.05, 0]);
+      for (const x of [-0.08, 0.08]) k.cyl('white', 0.007, 0.007, 0.1, 4, [x, -0.05, 0]);
       k.cyl('trim', 0.17, 0.17, 0.03, 18, [0, -0.26, 0], [PI / 2, 0, 0]);
-      k.cyl('board', 0.14, 0.14, 0.034, 18, [0, -0.26, 0], [PI / 2, 0, 0]);
-      // A golf ball on a tee, on both faces of it.
+      // A flag in a hole, on both faces of it: a pole, a pennant, a little ring for the cup.
       for (const f of [-1, 1]) {
-        k.ball('white', 0.06, [0, -0.225, f * 0.02], [1, 1, 0.3], 12);
-        k.cone('roof', 0.035, 0.09, 8, [0, -0.325, f * 0.02], [PI, 0, 0], [1, 1, 0.3]);
+        k.box('white', [0.022, 0.2, 0.012], [-0.045, -0.25, f * 0.02]);
+        k.cone('white', 0.07, 0.14, 3, [0.03, -0.2, f * 0.02], [0, 0, -PI / 2], [1, 1, 0.12]);
+        k.box('white', [0.12, 0.02, 0.012], [-0.03, -0.36, f * 0.02]);
       }
       k.in('base');
     },
