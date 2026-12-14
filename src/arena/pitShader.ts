@@ -53,6 +53,8 @@ export const PIT_MODES = {
   pothole: 20,
   // Mini Golf's cup, coin shop, 14 Dec 2026.
   golfCup: 21,
+  // The Bakery's mixing bowl, coin shop, 14 Dec 2026. (22 is spoken for.)
+  batter: 23,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -349,11 +351,34 @@ const FRAGMENT = `
     // cream line along the top of it.
     vec3 col = uA * (0.78 - 0.3 * d) * (0.92 + 0.16 * noise(vec2(u * 30.0, y * 60.0)));
     return mix(col, uC * 0.92, smoothstep(0.3, 0.12, d));
+  #elif MODE == 23
+    // The side of the cut in the counter round the mixing bowl: the
+    // wood's end grain, darker going down.
+    return uB * (0.8 - 0.4 * d) * (0.9 + 0.2 * noise(vec2(u * 14.0, y * 50.0)));
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
   #endif
   }
+
+  #if MODE == 23
+  // The batter's own surface, as a height: a thick swirl wound slowly
+  // into the middle, folded in ridges, heaped a little where the whisk
+  // last let it fall.
+  float batterHeight(vec2 q, float t) {
+    float r = length(q);
+    float a = atan(q.y, q.x);
+    float w = fbm(q * 1.7 + vec2(t * 0.02, -t * 0.015));
+    float s = sin(a * 2.0 + r * 10.5 - t * 0.4 + w * 2.6);
+    float fold = smoothstep(-0.55, 0.95, s);
+    // The ribbon: where it was last poured, lying on top in a loose loop until it sinks in.
+    vec2 rq = q - vec2(0.1, -0.06);
+    float ra = atan(rq.y, rq.x);
+    float rr = length(rq) - (0.2 + 0.05 * sin(ra * 3.0 + t * 0.25));
+    float ribbon = smoothstep(0.055, 0.0, abs(rr)) * smoothstep(-2.6, -1.2, ra) * (0.6 + 0.4 * sin(t * 0.2));
+    return fold * 0.55 + 0.3 * smoothstep(0.8, 0.0, r) + w * 0.18 + ribbon * 0.4;
+  }
+  #endif
 
   // ---- What is at the bottom ---------------------------------------
   vec3 bottomColor(vec2 q, vec3 rd, float dy, float t) {
@@ -677,6 +702,74 @@ const FRAGMENT = `
       }
     }
     return col;
+  #elif MODE == 23
+    // The mixing bowl. The square is the counter itself, cut away
+    // round a big steel bowl and dusted with the flour that missed
+    // it; the bowl has a rolled rim that catches the light and
+    // brushed steel sides going down to the batter, and the batter is
+    // thick: a slow swirl with real folds in it, lit from the side the
+    // sun is on, glossy on the ridges and deeper gold in the troughs.
+    const float RB = 0.96;
+    const float RIM = 0.095;
+    const float RL = 0.72;
+    float r = length(q);
+    float a = atan(q.y, q.x);
+    // The counter: end-grain blocks, a hair of dark between.
+    vec2 bq = q * 3.5 + vec2(0.5 * floor(q.y * 3.5), 0.0);
+    vec2 bf = fract(bq);
+    float tone = hash(floor(bq));
+    vec3 col = uB * (0.78 + 0.3 * tone) * (0.94 + 0.1 * noise(q * 40.0));
+    col *= 1.0 - 0.3 * smoothstep(0.05, 0.0, min(min(bf.x, 1.0 - bf.x), min(bf.y, 1.0 - bf.y)));
+    // Flour on it, thick against the bowl and thinning away.
+    float dust = smoothstep(RB + 0.2, RB + 0.02, r) * smoothstep(0.35, 0.7, fbm(q * 6.0 + 3.0)) * (0.5 + 0.5 * hash(floor(q * 90.0)));
+    col = mix(col, srgb(vec3(0.95, 0.92, 0.85)), dust * 0.55);
+    // The bowl's shadow on the counter, on the side away from the light.
+    col *= 1.0 - 0.3 * smoothstep(RB + 0.12, RB, r) * (0.5 - 0.5 * dot(q / max(r, 1e-4), normalize(vec2(0.55, 0.83))));
+    if (r < RB) {
+      // Which way this bit of the bowl faces, against the light: steel shows it as bands.
+      float sun = dot(q / max(r, 1e-4), normalize(vec2(0.55, 0.83)));
+      if (r > RB - RIM) {
+        // The rolled rim: a bright line along its crown, brighter still toward the light.
+        float k = (r - (RB - RIM)) / RIM;
+        float crown = 1.0 - abs(k - 0.5) * 2.0;
+        col = uC * (0.42 + 0.5 * sqrt(max(crown, 0.0)) + 0.16 * sun);
+        col += vec3(0.6) * smoothstep(0.55, 1.0, crown) * (pow(max(sun, 0.0), 6.0) + 0.35 * pow(max(-sun, 0.0), 10.0));
+      } else if (r > RL) {
+        // The side of the bowl, going down: brushed, the light sliding round it, the batter mirrored dimly low down.
+        float k = (r - RL) / (RB - RIM - RL);
+        float band = 0.5 + 0.5 * cos(a * 2.0 - 1.1);
+        col = uC * (0.22 + 0.3 * band + 0.34 * k - 0.14 * sun);
+        col *= 0.95 + 0.08 * noise(vec2(a * 60.0, r * 6.0));
+        col = mix(col, uA * 0.7, (1.0 - k) * 0.35);
+        // A smear of batter up the side where the whisk went round.
+        float smear = smoothstep(0.35, 0.75, fbm(vec2(a * 2.6, 1.7))) * smoothstep(0.75, 0.0, k);
+        col = mix(col, uA * 0.92, smear * 0.85);
+      } else {
+        const float E = 0.03;
+        float h0 = batterHeight(q, t);
+        float hx = batterHeight(q + vec2(E, 0.0), t) - h0;
+        float hz = batterHeight(q + vec2(0.0, E), t) - h0;
+        vec3 n = normalize(vec3(-hx * 5.5, E * 10.0, -hz * 5.5));
+        vec3 l = normalize(vec3(0.42, 0.75, 0.52));
+        float diff = dot(n, l);
+        // Deeper and more golden in the troughs, pale cream on the ridges.
+        vec3 deep = uA * vec3(0.74, 0.58, 0.34);
+        col = mix(deep, uA, smoothstep(0.25, 1.0, h0));
+        col *= 0.56 + 0.58 * smoothstep(0.1, 0.95, diff);
+        // The gloss: it is wet. A soft highlight on whatever faces the light and the camera.
+        vec3 hv = normalize(l - rd);
+        col += vec3(1.0, 0.97, 0.9) * pow(max(dot(n, hv), 0.0), 26.0) * 0.5;
+        // Bubbles: a few, small, each a pale ring.
+        vec2 uq = q * 4.2;
+        vec2 uc = floor(uq);
+        float ud = length(fract(uq) - 0.5 - 0.3 * (hash2(uc) - 0.5));
+        float bubble = step(0.72, hash(uc + 4.7)) * smoothstep(0.02, 0.0, abs(ud - 0.06 - 0.03 * hash(uc)));
+        col = mix(col, uA * 1.12, bubble * 0.5);
+        // The bowl's own shade over the batter along the side the light comes from.
+        col *= 0.7 + 0.3 * smoothstep(RL, RL - 0.22, r + 0.1 * sun);
+      }
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -739,6 +832,7 @@ const DEPTHS: Record<PitMode, number> = {
   treeHatch: 1.5,
   pothole: 0.6,
   golfCup: 0.13,
+  batter: 0.14,
 };
 
 /**

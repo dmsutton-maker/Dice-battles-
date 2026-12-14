@@ -85,4 +85,6 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   treehouse: require('../../assets/arenas/treehouse.png'),
   campsite: require('../../assets/arenas/campsite.png'),
   minigolf: require('../../assets/arenas/minigolf.png'),
+  bakery: require('../../assets/arenas/bakery.png'),
+  aquarium: require('../../assets/arenas/aquarium.png'),
 };

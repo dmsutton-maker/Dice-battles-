@@ -60,6 +60,9 @@ export type JailKind =
   | 'clubCubby'     // treehouse: the club's cubby, a back wall of mismatched painted planks under a shingled eave, a round window, the club's acorn badge on a board, a plank door at one end swinging on its hinges, jam-jar lanterns
   | 'camperVan'     // campsite: the family's camper van parked along the back, teal below and cream above, lit windows, a roof that pops up and down, a striped awning rolled out, firewood and a lantern at the ends
   | 'clubKiosk'     // mini golf: the clubhouse kiosk, a weatherboard back wall under a shingled roof with a striped awning over the scorecard hatch, shutters folded back, putters in a rack at one end and a basket of balls at the other, a round sign swinging on its bracket
+  | 'viewingTank'   // aquarium: the big viewing window, a tank the width of the pen behind steel mullions with sand, coral and sea grass along its bed and a friendly octopus bobbing in it, a diver's helmet on a plinth at one end and a treasure chest at the other
+  | 'breadBasket'   // bakery: a big wicker bread basket, a gingham cloth in the bottom of it, a woven back with a plaited rim, the handle arching over, baguettes stood against the weave, a brass bell hung from the handle and swinging
+  | 'ticketOffice'  // train station: the ticket office, a cream weatherboard front with two ticket windows under a striped canopy on iron columns, a clock in its gable whose hand goes round
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -109,4 +112,7 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   treehouse: 'clubCubby',
   campsite: 'camperVan',
   minigolf: 'clubKiosk',
+  aquarium: 'viewingTank',
+  bakery: 'breadBasket',
+  trainstation: 'ticketOffice',
 };

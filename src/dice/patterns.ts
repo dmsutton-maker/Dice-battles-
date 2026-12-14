@@ -21,6 +21,11 @@ import { makePopcornPainter } from './paintPopcorn';
 import { makeSushiPainter, sushiCard } from './paintSushi';
 import { makePatchworkPainter, patchworkCard } from './paintPatchwork';
 import { makeTreasureMapPainter } from './paintTreasureMap';
+import { flamingoCard, makeFlamingoPainter } from './paintFlamingo';
+import { koalaCard, makeKoalaPainter } from './paintKoala';
+import { foxCard, makeFoxPainter } from './paintFox';
+import { owlCard, makeOwlPainter } from './paintOwl';
+import { penguinCard, makePenguinPainter } from './paintPenguin';
 export type { Rgb } from './goldfish';
 
 /**
@@ -128,6 +133,11 @@ export type PatternId =
   | 'sushi'
   | 'patchwork'
   | 'treasuremap'
+  | 'flamingo'
+  | 'koala'
+  | 'fox'
+  | 'owl'
+  | 'penguin'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -977,6 +987,11 @@ export type ColorPatternId =
   | 'sushi'
   | 'patchwork'
   | 'treasuremap'
+  | 'flamingo'
+  | 'koala'
+  | 'fox'
+  | 'owl'
+  | 'penguin'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3502,6 +3517,11 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   sushi: makeSushiPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   patchwork: makePatchworkPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   treasuremap: makeTreasureMapPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  flamingo: makeFlamingoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  koala: makeKoalaPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  fox: makeFoxPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  owl: makeOwlPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  penguin: makePenguinPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4601,6 +4621,12 @@ export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sample
   // The popcorn box and the sushi the right way up: the heap of popcorn, and the salmon, at the top of the card.
   popcorn: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
   sushi: (shell) => sushiCard((sx, sy) => shell(sx, SIZE - 1 - sy)),
+  // The five animals of the second shop round (14 Dec 2026): each card has the animal itself in its middle.
+  flamingo: flamingoCard,
+  koala: koalaCard,
+  fox: foxCard,
+  owl: owlCard,
+  penguin: penguinCard,
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };

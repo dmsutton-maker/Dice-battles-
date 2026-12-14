@@ -3019,6 +3019,220 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.14 * Math.sin(t * 1.3);
     },
   },
+  /*
+    The Aquarium (coin shop, 14 Dec 2026): the big viewing window. The
+    prisoners stand in front of it the way visitors do. Along the back
+    of the pen runs one long tank behind steel posts and two mullions,
+    lit from above: pale water over deep, shafts of light slanting
+    through it, a bed of sand with heads of coral and tall sea grass,
+    and a lamp hood along the top. A friendly octopus bobs in the
+    middle pane, peach, two big eyes and a smile, its arms curling;
+    it drifts a little from side to side and tips as it goes. At the
+    left end of the deck a diver's helmet of brass stands on a plinth,
+    and at the right end a treasure chest, open, the tank ornament
+    nobody could fit in the tank.
+  */
+  viewingTank: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      steel: { color: p.bars, rough: 0.4, metal: 0.3 },
+      water: { color: '#55c6dc', unlit: true },
+      deep: { color: '#17708f', unlit: true },
+      sand: { color: '#dccb9c', rough: 0.9 },
+      coral: { color: '#e79c9c', rough: 0.8 },
+      kelp: { color: '#49a87c', rough: 0.8 },
+      brass: { color: '#c8a862', rough: 0.4, metal: 0.4 },
+      wood: { color: '#8a5c3e', rough: 0.85 },
+      octo: { color: '#f4ab90', unlit: true },
+      white: { color: '#fbfdff', unlit: true },
+      ink: { color: '#22344a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The edge of the deck: a steel threshold along the front.
+      k.box('steel', [PLATFORM_W - 0.1, 0.012, 0.05], [0, 0.006, 0.9]);
+
+      // The tank: deep water below, lit water above, and shafts of the light slanting down into the deep.
+      k.box('deep', [4.56, 0.52, 0.06], [0, 0.4, -0.87]);
+      k.box('water', [4.56, 0.5, 0.06], [0, 0.89, -0.87]);
+      for (const x of [-2.02, -1.0, -0.2, 0.75, 1.72]) k.box('water', [0.15, 0.56, 0.004], [x, 0.4, -0.838], [0, 0, 0.42]);
+      // Where the lit water meets the deep is no ruled line: the dark is rocks far off at the back of the tank, humped,
+      // no two alike. And a few fish, far off in the light, in silhouette.
+      for (const [x, w, h] of [[-2.0, 0.6, 0.2], [-1.4, 0.74, 0.34], [-0.7, 0.56, 0.16], [-0.1, 0.8, 0.26], [0.62, 0.6, 0.38], [1.25, 0.7, 0.2], [1.9, 0.66, 0.3]] as const) {
+        k.ball('deep', 0.5, [x, 0.655, -0.834], [w, h, 0.008], 12);
+      }
+      for (const [x, y, way] of [[-1.92, 1.0, 1], [-1.6, 1.06, 1], [-1.2, 0.96, 1], [1.2, 0.95, -1], [1.72, 1.06, -1], [2.0, 0.99, -1]] as const) {
+        k.ball('deep', 0.5, [x, y, -0.838], [0.15, 0.06, 0.006], 8);
+        k.box('deep', [0.05, 0.05, 0.003], [x - way * 0.085, y, -0.838], [0, 0, PI / 4]);
+      }
+      // Its plinth, its posts and mullions, the rail over the glass and the lamp hood on top.
+      k.box('steel', [4.8, 0.14, 0.16], [0, 0.07, -0.86]);
+      for (const x of [-2.34, 2.34]) k.box('steel', [0.12, 1.2, 0.16], [x, 0.6, -0.86]);
+      for (const x of [-1.44, 1.44]) k.box('steel', [0.07, 1.0, 0.03], [x, 0.64, -0.826]);
+      k.box('steel', [4.8, 0.08, 0.16], [0, 1.16, -0.86]);
+      k.box('steel', [4.9, 0.035, 0.3], [0, 1.215, -0.8]);
+      for (const x of span(-2.1, 2.1, 7)) k.box('water', [0.22, 0.012, 0.1], [x, 1.196, -0.72]);
+      // The bed: sand heaped along it, coral heads, sea grass.
+      k.box('sand', [4.56, 0.09, 0.03], [0, 0.185, -0.83]);
+      for (const [x, w] of [[-1.9, 0.5], [-0.75, 0.7], [0.5, 0.6], [1.75, 0.55]] as const) k.ball('sand', 0.5, [x, 0.2, -0.826], [w, 0.16, 0.03], 10);
+      for (const [x, r] of [[-2.08, 0.13], [-1.2, 0.1], [-0.95, 0.07], [0.95, 0.12], [2.0, 0.1], [1.2, 0.065]] as const) k.ball('coral', r, [x, 0.24 + r * 0.6, -0.822], [1, 1, 0.22], 10);
+      for (const [x, n] of [[-1.72, 3], [-0.5, 2], [0.62, 3], [1.62, 2], [2.18, 2]] as const) {
+        for (let i = 0; i < n; i++) {
+          const h = 0.3 + jit(x * 10 + i) * 0.34;
+          k.box('kelp', [0.045, h, 0.006], [x + (i - (n - 1) / 2) * 0.07, 0.22 + h / 2, -0.823], [0, 0, (jit(x * 20 + i) - 0.5) * 0.36]);
+        }
+      }
+
+      // The diver's helmet, at the left end of the deck: a brass globe on its collar, a round window in front, one on top and one each side.
+      k.cyl('steel', 0.17, 0.19, 0.08, 14, [-2.3, 0.04, 0.36]);
+      k.cyl('brass', 0.2, 0.215, 0.07, 16, [-2.3, 0.115, 0.36]);
+      k.ball('brass', 0.19, [-2.3, 0.3, 0.36], undefined, 14);
+      k.cyl('deep', 0.085, 0.085, 0.03, 14, [-2.3, 0.31, 0.535], [PI / 2 - 0.25, 0, 0]);
+      k.ring('brass', 0.09, 0.018, [-2.3, 0.312, 0.545], [-0.25, 0, 0], PI * 2, 14);
+      k.cyl('deep', 0.062, 0.062, 0.02, 12, [-2.3, 0.485, 0.36]);
+      k.ring('brass', 0.066, 0.014, [-2.3, 0.492, 0.36], [PI / 2, 0, 0], PI * 2, 12);
+      for (const s of [-1, 1]) k.cyl('deep', 0.05, 0.05, 0.02, 10, [-2.3 + s * 0.178, 0.33, 0.36], [0, 0, PI / 2]);
+      for (let i = 0; i < 8; i++) k.ball('brass', 0.018, [-2.3 + Math.cos((i / 8) * PI * 2) * 0.208, 0.155, 0.36 + Math.sin((i / 8) * PI * 2) * 0.208]);
+
+      // The treasure chest, at the right end: banded in brass, its lid thrown back, heaped with gold.
+      k.box('wood', [0.36, 0.2, 0.26], [2.28, 0.1, 0.4]);
+      for (const x of [-0.12, 0.12]) k.box('brass', [0.035, 0.21, 0.27], [2.28 + x, 0.1, 0.4]);
+      k.box('wood', [0.36, 0.26, 0.06], [2.28, 0.31, 0.25], [-0.35, 0, 0]);
+      for (const x of [-0.12, 0.12]) k.box('brass', [0.035, 0.27, 0.07], [2.28 + x, 0.31, 0.25], [-0.35, 0, 0]);
+      for (let i = 0; i < 7; i++) k.ball('brass', 0.045, [2.28 + (jit(i) - 0.5) * 0.24, 0.205 + jit(i + 9) * 0.03, 0.4 + (jit(i + 4) - 0.5) * 0.14], [1, 0.45, 1], 8);
+      k.box('brass', [0.06, 0.06, 0.02], [2.28, 0.13, 0.535]);
+
+      // The octopus, which bobs: measured from the middle of its head. Flat against the glass, like everything in the tank.
+      k.in('octo', [0, 0.78, -0.812]);
+      k.ball('octo', 0.25, [0, 0.07, 0], [1, 1.08, 0.14], 14);
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          k.tube('octo', [
+            [s * (0.06 + j * 0.06), -0.1, 0],
+            [s * (0.2 + j * 0.1), -0.27 - j * 0.015, 0],
+            [s * (0.33 + j * 0.12), -0.3 + j * 0.07, 0],
+            [s * (0.39 + j * 0.12), -0.19 + j * 0.09, 0],
+            [s * (0.34 + j * 0.12), -0.12 + j * 0.1, 0],
+          ], 0.036 - j * 0.004, 14);
+        }
+        k.ball('white', 0.062, [s * 0.095, 0.11, 0.03], [1, 1.1, 0.3], 10);
+        k.ball('ink', 0.03, [s * 0.095, 0.1, 0.05], [1, 1.1, 0.3], 8);
+      }
+      k.ring('ink', 0.05, 0.01, [0, 0.03, 0.04], [0, 0, PI], PI, 8);
+      k.in('base');
+    },
+    tick(t, live) {
+      const o = live.layers.octo;
+      if (!o) return;
+      // Slow: up and down, a little side to side, tipping as it goes.
+      o.position.x = 0.4 * Math.sin(t * 0.21);
+      o.position.y = 0.78 + 0.06 * Math.sin(t * 0.9);
+      o.rotation.z = 0.12 * Math.sin(t * 0.6 + 0.8);
+    },
+  },
+  /*
+    The Bakery, coin shop (14 Dec 2026): the big wicker bread basket.
+    The pen is the basket itself, seen from the front: a gingham cloth
+    laid in the bottom of it for the figures to stand on, a woven back
+    with a fat plaited rim, low woven sides, the basket's handle
+    arching over the back, baguettes stood up against the weave and
+    round loaves lying at their feet, a napkin folded over the rim, and
+    the shop's little brass bell hung from the handle, swinging.
+  */
+  breadBasket: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wicker: { color: p.bars, rough: 0.9 },
+      weave: { color: '#a87c44', rough: 0.9 },
+      check: { color: '#ecc3b8', rough: 0.95 },
+      cross: { color: '#d07c70', rough: 0.95 },
+      crust: { color: '#c98a48', rough: 0.8 },
+      bloom: { color: '#f0d9a6', rough: 0.85 },
+      brass: { color: '#c9a24e', rough: 0.35, metal: 0.5 },
+    }),
+    build(k) {
+      platform(k);
+      const lay = (mat: string, w: number, d: number, x: number, y: number, z: number) => k.put(mat, new THREE.PlaneGeometry(w, d), [x, y, z], [-PI / 2, 0, 0]);
+      // The gingham: pale bands one way, pale bands the other, and a deeper square wherever two cross.
+      const CELL = 0.2;
+      const nx = 24;
+      const nz = 8;
+      const x0 = -(nx * CELL) / 2;
+      const z0 = -0.78;
+      for (let j = 0; j < nz; j++) lay('check', nx * CELL, CELL / 2, 0, 0.004, z0 + (j + 0.25) * CELL);
+      for (let i = 0; i < nx; i++) {
+        lay('check', CELL / 2, nz * CELL, x0 + (i + 0.25) * CELL, 0.005, z0 + (nz * CELL) / 2);
+        for (let j = 0; j < nz; j++) lay('cross', CELL / 2, CELL / 2, x0 + (i + 0.25) * CELL, 0.007, z0 + (j + 0.25) * CELL);
+      }
+
+      // The back of the basket: wicker, the weave going over and under, a fat plaited rim along its top.
+      k.box('wicker', [4.78, 0.62, 0.09], [0, 0.31, -0.87]);
+      const cols = 30;
+      for (let row = 0; row < 5; row++) {
+        for (let i = 0; i < cols; i++) {
+          if ((row + i) % 2) continue;
+          k.put('weave', new THREE.PlaneGeometry(4.78 / cols - 0.012, 0.106), [-2.39 + ((i + 0.5) * 4.78) / cols, 0.07 + row * 0.12, -0.822]);
+        }
+      }
+      k.cyl('weave', 0.062, 0.062, 4.9, 8, [0, 0.64, -0.87], [0, 0, PI / 2]);
+      span(-2.3, 2.3, 24).forEach((x) => k.box('wicker', [0.05, 0.136, 0.136], [x, 0.64, -0.87], [PI / 4, 0, 0.5]));
+      // The sides: lower, their own rim; and a low roll of wicker along the front.
+      for (const s of [-1, 1]) {
+        k.box('wicker', [0.09, 0.34, 1.56], [s * 2.41, 0.17, -0.06]);
+        k.cyl('weave', 0.05, 0.05, 1.6, 8, [s * 2.41, 0.36, -0.06], [PI / 2, 0, 0]);
+        span(-0.76, 0.64, 8).forEach((z) => k.box('wicker', [0.108, 0.108, 0.045], [s * 2.41, 0.36, z], [0.5, 0, PI / 4]));
+        for (let row = 0; row < 3; row++) {
+          for (let i = 0; i < 8; i++) {
+            if ((row + i) % 2) continue;
+            k.put('weave', new THREE.PlaneGeometry(1.56 / 8 - 0.012, 0.09), [s * (2.41 - 0.047), 0.06 + row * 0.105, -0.84 + ((i + 0.5) * 1.56) / 8], [0, -s * PI / 2, 0]);
+          }
+        }
+      }
+      k.cyl('weave', 0.04, 0.04, 4.9, 8, [0, 0.04, 0.93], [0, 0, PI / 2]);
+      // The handle, arching over the back, bound with cane where it is held.
+      k.tube('weave', [[-2.4, 0.6, -0.9], [-2.0, 0.96, -0.95], [-1.1, 1.19, -1.0], [0, 1.26, -1.0], [1.1, 1.19, -1.0], [2.0, 0.96, -0.95], [2.4, 0.6, -0.9]], 0.055, 28);
+      span(-0.5, 0.5, 9).forEach((x) => k.ring('wicker', 0.062, 0.014, [x, 1.26 - x * x * 0.07, -1.0], [0, PI / 2, 0], PI * 2, 8));
+
+      // Baguettes stood up against the weave, leaning each its own way, slashed across.
+      [-2.02, -1.5, -0.74, 0.74, 1.46, 2.0].forEach((x, i) => {
+        const lean = (jit(i + 71) - 0.5) * 0.24;
+        const tall = 0.74 + jit(i + 91) * 0.16;
+        k.cyl('crust', 0.062, 0.07, tall, 8, [x, tall / 2 + 0.01, -0.68], [0.2, 0, lean]);
+        k.ball('crust', 0.062, [x - Math.sin(lean) * tall * 0.5, tall + 0.005, -0.61]);
+        for (let j = 0; j < 4; j++) {
+          const up = 0.2 + j * ((tall - 0.3) / 3.4);
+          k.box('bloom', [0.11, 0.022, 0.02], [x - Math.sin(lean) * (up - tall / 2), up, -0.635 + (up - tall / 2) * 0.2], [0.2, 0, lean + 0.5]);
+        }
+      });
+      // Round loaves lying at their feet, a cross cut in each.
+      [-1.76, -0.36, 1.1].forEach((x, i) => {
+        k.ball('crust', 0.17, [x, 0.09, -0.56], [1, 0.62, 1], 12);
+        k.box('bloom', [0.2, 0.02, 0.03], [x, 0.193, -0.56], [0, 0.5 + i, 0]);
+        k.box('bloom', [0.03, 0.02, 0.2], [x, 0.193, -0.56], [0, 0.5 + i, 0]);
+      });
+      // A napkin folded over the rim in the middle, the same gingham.
+      k.box('check', [0.66, 0.3, 0.014], [0, 0.5, -0.812]);
+      k.box('check', [0.66, 0.02, 0.2], [0, 0.712, -0.87]);
+      for (const y of [0.4, 0.5, 0.6]) k.box('cross', [0.66, 0.04, 0.016], [0, y, -0.811]);
+      for (const x of [-0.24, -0.08, 0.08, 0.24]) k.box('cross', [0.05, 0.3, 0.017], [x, 0.5, -0.81]);
+
+      // The bell, which swings: hung from the top of the handle, measured from where it hangs.
+      k.in('bell', [0, 1.21, -1.0]);
+      k.cyl('weave', 0.008, 0.008, 0.1, 5, [0, -0.05, 0]);
+      k.cyl('brass', 0.03, 0.1, 0.12, 12, [0, -0.16, 0]);
+      k.ball('brass', 0.034, [0, -0.1, 0], undefined, 10);
+      k.ring('brass', 0.1, 0.014, [0, -0.222, 0], [PI / 2, 0, 0], PI * 2, 14);
+      k.ball('weave', 0.026, [0, -0.25, 0]);
+      k.box('cross', [0.14, 0.03, 0.02], [0, -0.03, 0.01], [0, 0, 0.35]);
+      k.box('cross', [0.14, 0.03, 0.02], [0, -0.03, 0.01], [0, 0, -0.35]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.bell;
+      // A slow swing from side to side: about five seconds there and back, never a jump.
+      if (l) l.rotation.z = 0.2 * Math.sin(t * 1.2);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

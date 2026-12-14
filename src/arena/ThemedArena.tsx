@@ -42,6 +42,9 @@ import { ConeCluster, FlagPole, Grandstand, PitBoard, StrawBales, TireHeap, Winn
 import { AcornBasket, BirdHouse, BirdNest, BirdTable, RopeBridge, TireSwing } from './treehouseBoard';
 import { CampChairs, CampCooler, CampJetty, CampLantern, LogStack, OwlStump, PackPile, PicnicTable, TallPine } from './campsiteBoard';
 import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } from './minigolfBoard';
+import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquariumBoard';
+import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
+import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1040,6 +1043,28 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'golfCastle': return <GolfCastle />;
       case 'fountainPond': return <FountainPond seed={p.x * 13 + p.z * 7} />;
       case 'scoreFlag': return <ScoreFlag color={p.color} seed={p.x * 13 + p.z * 7} />;
+      // The Aquarium (coin shop, 14 Dec 2026).
+      case 'hallBench': return <HallBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
+      case 'ropePosts': return <RopePosts seed={p.x * 13 + p.z * 7} across={p.z < -8} />;
+      case 'fishSign': return <FishSign color={p.color} picture={Math.round(Math.abs(p.z) * 10)} seed={p.x * 13 + p.z * 7} />;
+      case 'bubbleTube': return <BubbleTube seed={p.x * 13 + p.z * 7} />;
+      // The Bakery (coin shop, 14 Dec 2026).
+      case 'flourSacks': return <FlourSacks seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
+      case 'kneadTable': return <KneadTable />;
+      case 'coolingRack': return <CoolingRack seed={p.x * 13 + p.z * 7} />;
+      case 'catStool': return <CatStool />;
+      case 'loafChalkboard': return <LoafChalkboard />;
+      case 'jarShelf': return <JarShelf seed={p.x * 13 + p.z * 7} />;
+      case 'counterBell': return <CounterBell seed={p.x * 13 + p.z * 7} />;
+      case 'baguetteBasket': return <BaguetteBasket seed={p.x * 13 + p.z * 7} />;
+      case 'rollingPins': return <RollingPins seed={p.x * 13 + p.z * 7} />;
+      // The Train Station (coin shop, 14 Dec 2026).
+      case 'stationBench': return <StationBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
+      case 'luggageCart': return <LuggageCart seed={p.x * 13 + p.z * 7} />;
+      case 'railPlanter': return <RailPlanter seed={p.x * 13 + p.z * 7} />;
+      case 'milkChurns': return <MilkChurns seed={p.x * 13 + p.z * 7} />;
+      case 'goodsWagon': return <GoodsWagon seed={p.x * 13 + p.z * 7} />;
+      case 'crossingSign': return <CrossingSign seed={p.x * 13 + p.z * 7} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1425,6 +1450,15 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'brickKerb':
       // Mini Golf: a pail of golf balls seen from above, a ring of painted tin heaped with balls.
       return <BallPail theme={theme} />;
+    case 'tankGlass':
+      // The Aquarium: a fish bowl seen from above, a round rim of glass with one fish going round in it.
+      return <FishBowl theme={theme} />;
+    case 'glassCase':
+      // The Bakery: a bread board with a cut loaf on one post and a plate of cookies on the other, both seen from above.
+      return <BakeryShelter theme={theme} />;
+    case 'paintedIron':
+      // The Train Station: a pocket watch on one post and a conductor's cap on the other, both seen from above.
+      return <StationShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1684,6 +1718,12 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'logFence':
     // Coin shop (14 Dec 2026): Mini Golf.
     case 'brickKerb':
+    // Coin shop (14 Dec 2026): the Aquarium.
+    case 'tankGlass':
+    // Coin shop (14 Dec 2026): the Bakery.
+    case 'glassCase':
+    // Coin shop (14 Dec 2026): the Train Station.
+    case 'paintedIron':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1747,6 +1787,9 @@ function ThemedCorners({
       case 'plankRailing':
       case 'logFence':
       case 'brickKerb':
+      case 'tankGlass':
+      case 'glassCase':
+      case 'paintedIron':
       default:
         return <StoreCorner theme={theme} />;
     }

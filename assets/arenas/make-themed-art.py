@@ -49,6 +49,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'treehouse',
        'campsite',
        'minigolf',
+       'aquarium',
+       'bakery',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1568,6 +1570,144 @@ def g_minigolf(d, c):
         d.ellipse([x - 5, 312 - i * 2 - 4, x + 5, 312 - i * 2 + 4], fill=(150, 196, 160))
 
 
+def g_aquarium(d, c):
+    # The Aquarium, coin shop: one big arched tank window glowing in a
+    # dark hall, a sea turtle swimming across it, two yellow fish, a
+    # jellyfish, coral and sea grass on the sand along the bottom, and
+    # the hall's teal tiles in front with the tank's light lying on them.
+    steel = (176, 190, 200)
+    steel_dark = (112, 130, 144)
+    slate = (44, 62, 76)
+    # The window's frame, arched.
+    d.ellipse([26, 14, 322, 190], fill=steel)
+    d.rectangle([26, 102, 322, 262], fill=steel)
+    # The water: pale at the top where the lamps are, deep at the bottom.
+    bands = ((122, 220, 234), (96, 204, 224), (70, 184, 210), (48, 160, 192), (34, 136, 172))
+    d.ellipse([40, 28, 308, 190], fill=bands[0])
+    for i, col in enumerate(bands):
+        d.rectangle([40, 102 + i * 30, 308, 252], fill=col)
+    # Shafts of light, slanting.
+    for x in (112, 170, 246):
+        d.polygon([(x, 44), (x + 26, 44), (x - 30, 240), (x - 50, 240)], fill=(132, 224, 236))
+    d.rectangle([40, 196, 308, 252], fill=bands[4])
+    # The bed: sand, coral heads, a sea fan and grass.
+    d.polygon([(40, 252), (40, 232), (90, 224), (150, 234), (210, 226), (262, 234), (308, 226), (308, 252)], fill=(224, 208, 164))
+    for x, h in ((104, 70), (118, 92), (132, 62), (236, 80), (250, 56)):
+        d.line([(x, 236), (x + 6, 236 - h)], fill=(58, 160, 112), width=8)
+    d.ellipse([52, 198, 98, 244], fill=(230, 156, 156))
+    d.ellipse([62, 204, 84, 222], fill=(244, 196, 196))
+    d.pieslice([254, 176, 322, 244], 180, 360, fill=(184, 164, 218))
+    d.rectangle([284, 210, 292, 240], fill=(150, 130, 190))
+    d.ellipse([176, 214, 212, 246], fill=(222, 180, 106))
+    # The turtle: flippers, shell, plates, head.
+    skin = (178, 212, 132)
+    d.polygon([(196, 110), (236, 62), (252, 70), (220, 126)], fill=skin)
+    d.polygon([(190, 160), (226, 204), (242, 194), (216, 148)], fill=skin)
+    d.polygon([(132, 112), (108, 84), (98, 96), (122, 126)], fill=skin)
+    d.polygon([(128, 160), (104, 186), (96, 174), (120, 148)], fill=skin)
+    d.ellipse([222, 116, 266, 156], fill=skin)
+    d.ellipse([248, 124, 258, 134], fill=(34, 50, 60))
+    d.ellipse([106, 92, 232, 180], fill=(72, 104, 62))
+    d.ellipse([116, 100, 222, 172], fill=(111, 143, 78))
+    for x, y in ((148, 136), (176, 136), (204, 136), (162, 112), (190, 112), (162, 160), (190, 160)):
+        d.regular_polygon((x, y, 12), 6, fill=(166, 194, 114))
+    # Two fish and a jellyfish.
+    for x, y, s in ((70, 84, 1.0), (268, 60, 0.8)):
+        d.ellipse([x - 22 * s, y - 12 * s, x + 22 * s, y + 12 * s], fill=(248, 226, 136))
+        d.polygon([(x - 18 * s, y), (x - 36 * s, y - 13 * s), (x - 36 * s, y + 13 * s)], fill=(248, 226, 136))
+        d.ellipse([x + 9 * s, y - 6 * s, x + 15 * s, y], fill=(34, 50, 60))
+    d.pieslice([56, 128, 100, 172], 180, 360, fill=(255, 190, 222))
+    for x in (64, 78, 92):
+        d.line([(x, 150), (x - 3, 178)], fill=(255, 190, 222), width=4)
+    for x, y, r in ((286, 120, 6), (294, 98, 5), (282, 146, 4), (52, 60, 5)):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=(232, 252, 255), width=3)
+    # The plinth under the glass, and a mullion's worth of steel along the foot.
+    d.rectangle([18, 250, 330, 276], fill=slate)
+    d.rectangle([18, 250, 330, 256], fill=steel_dark)
+    # The floor in front: teal tiles, the tank's light on them.
+    d.polygon([(0, 348), (348, 348), (348, 300), (330, 276), (18, 276), (0, 300)], fill=(34, 98, 114))
+    d.ellipse([60, 268, 288, 318], fill=(52, 136, 154))
+    for y in (296, 322):
+        d.line([(0, y), (348, y)], fill=(22, 68, 86), width=3)
+    for x0, x1 in ((58, 30), (116, 102), (174, 174), (232, 246), (290, 318)):
+        d.line([(x0, 276), (x1, 348)], fill=(22, 68, 86), width=3)
+
+
+def g_bakery(d, c):
+    # The Bakery, coin shop: the brick oven, the whole of it in the
+    # picture, its arched mouth lit from inside with a loaf in it,
+    # standing on the shop's checkered floor against a warm wall, with
+    # a basket of baguettes on one side and a big round loaf, scored
+    # with an ear of wheat, on the other.
+    brick = (181, 105, 76)
+    brick_dark = (150, 84, 60)
+    brick_light = (204, 132, 100)
+    stone = (236, 224, 198)
+    stone_dark = (208, 194, 166)
+    glow = (255, 206, 120)
+    glow_hot = (255, 236, 176)
+    ink = (62, 40, 30)
+    crust = (201, 138, 72)
+    crust_dark = (146, 88, 42)
+    bloom = (244, 222, 170)
+    wicker = (188, 146, 88)
+    wicker_dark = (150, 110, 60)
+    # Indoors: the wall behind, a rail of the cases' teal along it, and the checkered floor.
+    d.rectangle([0, 0, 348, 204], fill=(244, 226, 198))
+    d.rectangle([0, 150, 348, 204], fill=(232, 210, 178))
+    d.rectangle([0, 146, 348, 154], fill=(79, 127, 120))
+    for row in range(3):
+        for col in range(7):
+            x0 = col * 58 - (29 if row % 2 else 0)
+            y0 = 204 + row * 48
+            d.rectangle([x0, y0, x0 + 58, y0 + 48], fill=c['meadow'] if (row + col) % 2 else c['hill'])
+    # The chimney, behind.
+    d.rectangle([206, 20, 254, 96], fill=brick_dark)
+    d.rectangle([198, 12, 262, 30], fill=stone_dark)
+    # The oven: a dome of brick on a stone hearth, the courses going round it.
+    d.pieslice([52, 40, 296, 300], 180, 360, fill=brick)
+    d.rectangle([52, 170, 296, 262], fill=brick)
+    for i, r in enumerate((104, 84)):
+        d.arc([174 - r - 16, 170 - r - 24, 174 + r + 16, 170 + r + 24], 186, 354, fill=brick_dark, width=5)
+    for x, y in ((92, 150), (120, 96), (174, 70), (228, 96), (256, 150), (84, 214), (264, 214), (146, 54), (206, 60)):
+        d.rectangle([x - 15, y - 7, x + 15, y + 7], fill=brick_light)
+    d.rectangle([34, 258, 314, 286], fill=stone)
+    d.rectangle([34, 280, 314, 288], fill=stone_dark)
+    # The mouth: an arch of pale stones, the dark of the oven, the light inside it, and a loaf against the light.
+    d.pieslice([98, 112, 250, 272], 180, 360, fill=stone)
+    d.rectangle([98, 190, 250, 258], fill=stone)
+    d.pieslice([116, 132, 232, 256], 180, 360, fill=ink)
+    d.rectangle([116, 192, 232, 258], fill=ink)
+    d.pieslice([126, 144, 222, 252], 180, 360, fill=glow)
+    d.rectangle([126, 196, 222, 258], fill=glow)
+    d.ellipse([146, 176, 202, 236], fill=glow_hot)
+    d.pieslice([138, 214, 210, 290], 180, 360, fill=crust_dark)
+    d.rectangle([138, 250, 210, 258], fill=crust_dark)
+    for a, b in (((98, 190), (116, 190)), ((232, 190), (250, 190)), ((112, 150), (128, 160)), ((220, 160), (236, 150)), ((150, 118), (156, 136)), ((192, 136), (198, 118))):
+        d.line([a, b], fill=stone_dark, width=4)
+    # The basket of baguettes, on the left.
+    for x0, x1, top in ((38, 20, 196), (58, 54, 178), (78, 92, 190)):
+        d.line([(x0, 300), (x1, top)], fill=crust, width=20)
+        d.ellipse([x1 - 10, top - 10, x1 + 10, top + 10], fill=crust)
+        for k in range(3):
+            ty = top + 24 + k * 26
+            tx = x1 + (x0 - x1) * (ty - top) / (300 - top)
+            d.line([(tx - 7, ty + 4), (tx + 7, ty - 4)], fill=bloom, width=5)
+    d.polygon([(14, 282), (104, 282), (94, 340), (24, 340)], fill=wicker)
+    d.rectangle([10, 274, 108, 290], fill=wicker_dark)
+    for y in (304, 322):
+        d.line([(20, y), (98, y)], fill=wicker_dark, width=4)
+    # The loaf, on the right: round, on a board, an ear of wheat cut in it.
+    d.rectangle([232, 326, 344, 340], fill=(168, 122, 76))
+    d.ellipse([240, 262, 336, 336], fill=crust)
+    d.pieslice([240, 262, 336, 336], 200, 340, fill=(214, 156, 88))
+    d.line([(288, 276), (288, 322)], fill=bloom, width=6)
+    for k in range(3):
+        y = 284 + k * 13
+        d.line([(288, y + 8), (270, y - 4)], fill=bloom, width=6)
+        d.line([(288, y + 8), (306, y - 4)], fill=bloom, width=6)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1590,6 +1730,8 @@ GLYPHS = {
     'treehouse': g_treehouse,
     'campsite': g_campsite,
     'minigolf': g_minigolf,
+    'aquarium': g_aquarium,
+    'bakery': g_bakery,
 }
 
 for tid in IDS:

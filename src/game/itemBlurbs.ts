@@ -96,6 +96,11 @@ export const DIE_BLURBS: Record<string, string> = {
   sushi: 'Rice, seaweed, salmon and roe.',
   patchwork: 'A cozy quilt stitched from fabric scraps.',
   treasuremap: 'An old map. X marks the spot.',
+  flamingo: 'Pretty in pink, standing on one leg.',
+  koala: 'Gray and sleepy, up a gum tree.',
+  fox: 'A rust red coat and a white-tipped tail.',
+  owl: 'Big amber eyes, wide awake at dusk.',
+  penguin: 'Dressed for dinner, down on the ice.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -141,6 +146,9 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   treehouse: 'A clubhouse hideout high in the leaves.',
   campsite: 'A cozy lakeside camp under the first stars.',
   minigolf: 'Putt past a windmill and a hungry frog.',
+  bakery: 'Fresh loaves, a warm oven and a sleepy cat.',
+  trainstation: 'A little steam train circles the platform.',
+  aquarium: 'Glowing tanks, a sea turtle and jellyfish.',
 };
 
 export function dieBlurb(id: string): string {

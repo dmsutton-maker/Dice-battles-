@@ -17,6 +17,9 @@ import { SpeedwayCorner, TireBarrier } from './speedwayBoard';
 import { PlankRailing, TreehouseCorner } from './treehouseBoard';
 import { CampBackdrop, CampCorner, LogFence } from './campsiteBoard';
 import { BrickKerb, MinigolfCorner } from './minigolfBoard';
+import { AquariumCorner, TankWalls } from './aquariumBoard';
+import { BakeryCorner, GlassCases } from './bakeryBoard';
+import { IronFence, StationCorner } from './trainstationBoard';
 import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
@@ -3013,6 +3016,9 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'plankRailing': return <PlankRailing />;
     case 'logFence': return <LogFence />;
     case 'brickKerb': return <BrickKerb />;
+    case 'tankGlass': return <TankWalls />;
+    case 'glassCase': return <GlassCases />;
+    case 'paintedIron': return <IronFence />;
     case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
@@ -3047,6 +3053,9 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'plankRailing': return <TreehouseCorner theme={theme} />;
     case 'logFence': return <CampCorner theme={theme} />;
     case 'brickKerb': return <MinigolfCorner theme={theme} />;
+    case 'tankGlass': return <AquariumCorner theme={theme} />;
+    case 'glassCase': return <BakeryCorner theme={theme} />;
+    case 'paintedIron': return <StationCorner theme={theme} />;
     case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }

@@ -71,6 +71,12 @@ export type MoundKind =
   | 'fireRing'
   // Coin shop (14 Dec 2026): Mini Golf's giant golf ball, white and dimpled all over, sat in the cup of a coral tee.
   | 'golfBall'
+  // Coin shop (14 Dec 2026): the Aquarium's giant clam, shut, its two ribbed shells meeting in a wavy line with a ribbon of turquoise showing between them.
+  | 'clamShell'
+  // Coin shop (14 Dec 2026): the Bakery's giant round loaf, a dome of crust scored with an ear of wheat, sat in the linen it proved in.
+  | 'domedLoaf'
+  // Coin shop (14 Dec 2026): the Train Station's stack of travel trunks and suitcases, strapped and brass cornered, a hat box on the top of it.
+  | 'trunkStack'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -116,6 +122,12 @@ export type PitKind =
   | 'fishingHole'
   // Coin shop (14 Dec 2026): Mini Golf's cup, the hole itself made oversized: a round white cup sunk in a dished square of felt, a ball at the bottom, its flag stood beside it.
   | 'golfCup'
+  // Coin shop (14 Dec 2026): the Aquarium's touch pool, real water in a rim of smooth stones, starfish lying on it and a ray gliding under.
+  | 'touchPool'
+  // Coin shop (14 Dec 2026): the Bakery's mixing bowl, a big steel bowl sunk in the counter with a thick swirl of batter in it, the whisk laid down beside it.
+  | 'mixingBowl'
+  // Coin shop (14 Dec 2026): the Train Station's track bed, a length of the line sunk in the platform with its ballast, sleepers and two rails.
+  | 'trackBed'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

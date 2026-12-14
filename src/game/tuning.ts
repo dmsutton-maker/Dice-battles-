@@ -1041,6 +1041,33 @@ export const TUNING = {
     sinkBulbs: 6,
   },
   /**
+   * The Penguin dice (dicePenguin.ts), a coin-shop dice of 14 Dec 2026:
+   * a light frost. A little snow off a tumbling dice with a glint in it
+   * now and then, a small puff and a few chips of ice where one lands,
+   * nothing at rest. Kept small: it is a shop dice. Looks only.
+   */
+  penguin: {
+    particles: 220,
+    /** Flakes of snow a second off a tumbling dice. */
+    snowRate: 26,
+    /** Glints a second among them. */
+    glintRate: 7,
+    /** How far out from the dice's center the snow is born, in dice halves. */
+    reach: 1.35,
+    /** Flakes in the puff where a dice lands. */
+    puffCount: 26,
+    /** Chips of ice thrown out low where a dice lands. */
+    chipCount: 14,
+    /**
+     * How many times the Snow Globe's flake a flake and a chip are. White
+     * snow on the castle's pale flagstones was close to nothing at phone
+     * size, so these are few and big rather than many and fine.
+     */
+    snowSize: 1.5,
+    /** Glints off the ice when a dice goes under. */
+    farewell: 6,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

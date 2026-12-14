@@ -63,7 +63,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -731,6 +731,20 @@ export const DICE_SKINS: DiceSkin[] = [
     pass: true,
     effect: 'carousel',
   },
+  // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
+  // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its
+  // neighbors, with shopPaintKitC.ts): the animal in the corners of every
+  // side, what it lives among in the others. The Fox is a rust, browner
+  // and duller than the Orange face (32 from Red, its nearest), in a dark
+  // collar; the Flamingo's pink is 45 from Red. tests/shopDiceC.test.ts.
+  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
+  { id: 'flamingo', name: 'Flamingo', body: '#f58aa6', pattern: 'flamingo', price: 700 },
+  { id: 'koala', name: 'Koala', body: '#7b818c', pattern: 'koala', price: 1150 },
+  { id: 'fox', name: 'Fox', body: '#a8552c', pattern: 'fox', price: 1350 },
+  { id: 'owl', name: 'Owl', body: '#1f2a4d', pattern: 'owl', price: 1750 },
+  // The Penguin alone does something: a light frost as it rolls and lands (dicePenguin.ts).
+  { id: 'penguin', name: 'Penguin', body: '#17181d', pattern: 'penguin', price: 2100, effect: 'penguin' },
+
   /*
     WON, NEVER BOUGHT.
 

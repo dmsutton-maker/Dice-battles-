@@ -2357,6 +2357,129 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     });
     kit.scatter(shaded, kit.std('#ffffff', { painted: true, rough: 0.6 }), dimples);
   },
+  /*
+    The Bakery's bump (coin shop, 14 Dec 2026): a giant round loaf.
+    A dome of crust, darker where the oven caught it and floury over
+    the top, scored before it went in with an ear of wheat (a cut down
+    the middle and four pairs of slashes leaning out from it), every
+    cut opened pale in the baking with a dark lip of crust standing up
+    along one side of it. It sits in the linen it proved in, a ring of
+    cream cloth round its foot. From overhead: a brown round with a
+    pale ear of wheat on it.
+  */
+  domedLoaf: (kit, look) => {
+    const LINEN = 0.085;
+    // The cuts: where each is, which way it runs, how long. The stalk down the middle, then the grains.
+    const cuts: { x: number; z: number; turn: number; half: number }[] = [{ x: 0, z: 0.08, turn: Math.PI / 2, half: 0.42 }];
+    for (let k = 0; k < 4; k++) {
+      // The tip of the ear is toward the far end of the board: each grain leans out and away from the player.
+      for (const s of [-1, 1]) cuts.push({ x: s * 0.23, z: -0.36 + k * 0.21, turn: -s * 0.95, half: 0.15 });
+    }
+    // How far a point is inside a cut: 1 in the middle of it, 0 outside.
+    const inCut = (x: number, z: number) => {
+      let best = 0;
+      for (const cut of cuts) {
+        const dx = x - cut.x;
+        const dz = z - cut.z;
+        const along = dx * Math.cos(cut.turn) + dz * Math.sin(cut.turn);
+        const across = -dx * Math.sin(cut.turn) + dz * Math.cos(cut.turn);
+        const width = 0.052 * Math.sqrt(Math.max(0, 1 - (along / cut.half) ** 2));
+        if (width > 0) best = Math.max(best, 1 - Math.min(1, Math.abs(across) / width));
+      }
+      return best;
+    };
+    const crust = paintFaces(domeGeometry(88, 26, 0, 0.985), (c) => {
+      const y = c.y + C;
+      if (y < LINEN) return mixed('#efe6d2', '#cfc3a8', y > LINEN - 0.025 ? 0.7 : (Math.sin(Math.atan2(c.z, c.x) * 40) > 0.6 ? 0.35 : 0));
+      const cut = inCut(c.x, c.z);
+      if (cut > 0.02) return mixed('#a8713a', '#f3dfae', smooth(0.0, 0.45, cut));
+      // The crust: golden at the shoulder, darker toward the top where the oven caught it, flour dusted over the top.
+      const s = Math.sin(c.x * 91.7 + c.z * 47.3) * 43758.5453;
+      const grain = s - Math.floor(s);
+      const baked = mixed(look.color, '#7d4722', smooth(0.1, 0.42, y) * 0.8 + grain * 0.12);
+      const flour = smooth(0.26, 0.46, y) * (0.3 + 0.5 * (Math.sin(c.x * 23.1) * Math.sin(c.z * 19.7) > -0.2 ? 1 : 0)) * (0.5 + grain * 0.5);
+      return baked.lerp(col('#ecdcbc'), flour * 0.5);
+    });
+    kit.mesh(crust, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // The ear along each cut: a lip of dark crust that lifted as the loaf opened, on the side away from the middle.
+    const lips: Item[] = cuts.map((cut, i) => {
+      let nx = -Math.sin(cut.turn);
+      let nz = Math.cos(cut.turn);
+      if (i > 0 && nx * cut.x < 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      const px = cut.x + nx * 0.056;
+      const pz = cut.z + nz * 0.056;
+      const { p, n } = onDome(Math.hypot(px, pz), Math.atan2(pz, px));
+      return { position: p, up: n, spin: -cut.turn, scale: new THREE.Vector3(cut.half * 0.92, 0.016, 0.02), color: i % 2 ? '#7d4520' : '#8a4e24' };
+    });
+    kit.scatter(new THREE.SphereGeometry(1, 10, 6), kit.std('#ffffff', { rough: 0.7 }), lips);
+  },
+  /*
+    The Aquarium's bump (coin shop, 14 Dec 2026): a giant clam, shut.
+    Seen from above, which is how a giant clam is always photographed:
+    two thick shells meeting along the top in a deep wavy line, a
+    ribbon of turquoise showing between them, and fat ribs running
+    down each shell from the peaks of that line, a rib on one shell
+    facing a furrow on the other so that they lock like fingers. The
+    ribs and the furrows are real relief (the dome is pressed in, never
+    out, so nothing leaves the sphere the dice bounce off), with rings
+    of growth across them and a skirt of sand and green round the foot.
+  */
+  clamShell: (kit, look) => {
+    const WAVES = 12.5;
+    // Where the two shells meet, as z for a given x: a wave that flattens out toward the two ends.
+    const seamAt = (x: number) => 0.1 * Math.cos(WAVES * x) * smooth(0.9, 0.55, Math.abs(x));
+    const W = 120;
+    const HSEG = 34;
+    const geo = domeGeometry(W, HSEG);
+    const pos = geo.getAttribute('position');
+    const v = new THREE.Vector3();
+    // What each vertex is, kept for the painting: how far from the seam, and how high a rib it is on.
+    const gap = new Float32Array(pos.count);
+    const ribs = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const s = v.z - seamAt(v.x);
+      const rib = 0.5 + 0.5 * Math.cos(WAVES * v.x) * (s < 0 ? -1 : 1);
+      const open = smooth(0.0, 0.07, Math.abs(s));
+      gap[i] = s;
+      ribs[i] = rib;
+      // Pressed in: least on a rib, most in a furrow, and deepest of all in the line between the shells.
+      v.multiplyScalar(0.925 + 0.072 * rib * (0.3 + 0.7 * open) - (1 - open) * 0.028);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    // A sphere is sewn up one side: give the two edges of the seam the same normals, or it shows as a line.
+    const nor = geo.getAttribute('normal');
+    for (let j = 0; j <= HSEG; j++) {
+      const a = j * (W + 1);
+      const b = a + W;
+      const nx = nor.getX(a) + nor.getX(b);
+      const ny = nor.getY(a) + nor.getY(b);
+      const nz = nor.getZ(a) + nor.getZ(b);
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nor.setXYZ(a, nx / len, ny / len, nz / len);
+      nor.setXYZ(b, nx / len, ny / len, nz / len);
+    }
+    let n = 0;
+    const shell = paintVertices(geo, (c) => {
+      const i = n++;
+      const s = Math.abs(gap[i]);
+      const y = c.y + C;
+      // The mantle between the shells: turquoise, spotted with a deeper blue.
+      if (s < 0.034) return mixed('#35bcc4', '#1f6fa4', 0.5 + 0.5 * Math.sin(c.x * 58));
+      // The lips: thick, pale and smooth.
+      if (s < 0.082) return mixed('#fffaf0', look.color, smooth(0.034, 0.082, s));
+      const growth = 0.5 + 0.5 * Math.sin(s * 46 + Math.sin(c.x * 9) * 0.8);
+      const furrow = 1 - ribs[i];
+      const base = mixed(look.color, '#ad9a78', furrow * 0.7 + growth * 0.18);
+      // Sand and a little green where it sits on the floor.
+      return base.lerp(col('#9db49c'), smooth(0.16, 0.02, y) * 0.55);
+    });
+    kit.mesh(shell, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2480,6 +2603,8 @@ export const WATER_PITS: readonly PitKind[] = [
   'pierGap',
   // Coin shop (14 Dec 2026): the Campsite's fishing hole.
   'fishingHole',
+  // Coin shop (14 Dec 2026): the Aquarium's touch pool.
+  'touchPool',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -2518,6 +2643,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   ladderHatch: { mode: 'treeHatch', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // Mini Golf's cup: the felt of the dish, the dark at the bottom of the cup, the white of the cup itself.
   golfCup: { mode: 'golfCup', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Bakery's mixing bowl: the batter, the walnut of the counter it is sunk in, the steel of the bowl.
+  mixingBowl: { mode: 'batter', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -4220,6 +4347,116 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       { position: new THREE.Vector3(0.38, 0.07, H + 0.2), color: '#a9d6d8' },
     ];
     kit.scatter(new THREE.SphereGeometry(0.07, 12, 9), kit.std('#ffffff', { rough: 0.35 }), balls);
+  },
+  /*
+    The Bakery's pit (coin shop, 14 Dec 2026): the mixing bowl, sunk in
+    the counter. What fills the hole is drawn in pitShader.ts
+    ('batter'): the counter cut away round a big steel bowl with a
+    rolled rim, and in the bowl a thick batter in a slow swirl, folded
+    in ridges that catch the light. What lies round it here: a thin
+    brass trim along the edge of the cut, the whisk laid down beside
+    it with batter still on its wires, an egg and the two halves of
+    the shell of another, and a little flour that missed the bowl.
+  */
+  mixingBowl: (kit, look) => {
+    const brass = kit.std('#c9a24e', { rough: 0.38, metal: 0.5 });
+    frame(kit, 0.045, 0.028, brass);
+    const steel = kit.std(look.edge, { rough: 0.3, metal: 0.55 });
+    // The whisk, laid along the left-hand edge: a wooden handle with a steel collar, six wires bowed out from it.
+    const wx = -(H + 0.27);
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.46, 10), kit.std('#b98652', { rough: 0.7 }), [wx, 0.04, 0.5], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.07, 10), steel, [wx, 0.04, 0.25], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.036, 8, 6), kit.std('#8f6238', { rough: 0.7 }), [wx, 0.04, 0.735]);
+    for (let i = 0; i < 3; i++) {
+      const loop = new THREE.TorusGeometry(0.29, 0.009, 5, 22);
+      loop.rotateX(Math.PI / 2);
+      kit.mesh(loop, steel, [wx, 0.11, -0.04], { rot: [0, 0, (i / 3) * Math.PI], scale: [0.36, 1, 1] });
+    }
+    // Batter on the wires, where it was lifted out.
+    kit.mesh(new THREE.SphereGeometry(0.06, 8, 6), kit.std(look.surface, { rough: 0.35 }), [wx, 0.1, -0.26], { scale: [1, 0.9, 1.5] });
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std(look.surface, { rough: 0.35 }), [wx + 0.04, 0.012, -0.4], { scale: [1.2, 0.25, 1] });
+    // An egg, and the shell of the one before it, beyond the far edge.
+    const shell = kit.std('#e6c9a2', { rough: 0.6, side: THREE.DoubleSide });
+    kit.mesh(new THREE.SphereGeometry(0.07, 12, 9), shell, [0.42, 0.07, -(H + 0.24)], { scale: [1, 1, 1.3], rot: [0, 0.5, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.068, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, [0.1, 0.066, -(H + 0.2)], { rot: [0.5, 0, 0.3] });
+    kit.mesh(new THREE.SphereGeometry(0.068, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, [-0.08, 0.062, -(H + 0.31)], { rot: [-0.4, 0, -0.5] });
+    // Flour that missed: a low white drift at the near right corner.
+    const flour = kit.std('#f6f0e2', { rough: 1 });
+    kit.mesh(new THREE.SphereGeometry(0.2, 10, 6), flour, [H + 0.26, 0.0, H - 0.2], { scale: [0.8, 0.12, 1.3] });
+    kit.mesh(new THREE.SphereGeometry(0.11, 8, 5), flour, [H + 0.2, 0.0, H + 0.14], { scale: [1.2, 0.12, 0.8] });
+  },
+  /*
+    The Aquarium's pit (coin shop, 14 Dec 2026): the touch pool, an
+    open tank let into the floor. Real water (WATER_PITS) inside a
+    thin coping of pale tile, smooth round stones laid along the
+    outside of the coping. A ray glides just under the surface, pale
+    with a spotted back and a whip of a tail; one starfish lies in the
+    water and another has been set down on a stone; there are two
+    shells on the rim and a tuft of sea grass in a corner.
+  */
+  touchPool: (kit, look) => {
+    const tile = look.border?.color ?? '#b9b4a6';
+    frame(kit, 0.06, 0.04, kit.std('#dfe6e6', { rough: 0.45 }));
+    // The stones: smooth, each set back by its own size so none hangs over the water. Fewer along the near side.
+    const rand = rng(977);
+    const hues = [tile, '#c4c0b2', '#8f9899', '#b3a88e', '#7c8a90', '#a2a8a4'];
+    const stones: Item[] = [];
+    for (let side = 0; side < 4; side++) {
+      const count = side === 2 ? 5 : 7;
+      for (let i = 0; i < count; i++) {
+        const s = 0.085 + rand() * 0.075;
+        const along = -H - 0.1 + ((i + 0.5 + (rand() - 0.5) * 0.4) / count) * (MOAT.size + 0.2);
+        const o = H + 0.07 + s + rand() * 0.05;
+        const p = [new THREE.Vector3(along, 0, -o), new THREE.Vector3(o, 0, along), new THREE.Vector3(-along, 0, o), new THREE.Vector3(-o, 0, -along)][side];
+        stones.push({ position: p.setY(s * 0.3), spin: rand() * 6, scale: new THREE.Vector3(s, s * 0.52, s * (0.75 + rand() * 0.3)), color: hues[Math.floor(rand() * hues.length)] });
+      }
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 12, 8), kit.std('#ffffff', { rough: 0.55 }), stones);
+    const float = { float: true } as const;
+    // The ray, under the surface: its nose toward the far left corner.
+    const wings = new THREE.Shape();
+    wings.moveTo(0, 0.4);
+    wings.quadraticCurveTo(0.2, 0.34, 0.42, -0.04);
+    wings.quadraticCurveTo(0.18, -0.16, 0.035, -0.26);
+    wings.lineTo(0.012, -0.72);
+    wings.lineTo(-0.012, -0.72);
+    wings.lineTo(-0.035, -0.26);
+    wings.quadraticCurveTo(-0.18, -0.16, -0.42, -0.04);
+    wings.quadraticCurveTo(-0.2, 0.34, 0, 0.4);
+    const ray = new THREE.ShapeGeometry(wings, 10);
+    ray.rotateX(-Math.PI / 2);
+    kit.mesh(
+      paintVertices(ray, (c) => mixed('#3d5c72', '#6c8c9e', smooth(0.08, 0.4, Math.hypot(c.x, c.z + 0.05)))),
+      kit.std('#ffffff', { painted: true, rough: 0.5, opacity: 0.92, side: THREE.DoubleSide }),
+      [0.22, 0.04, 0.1],
+      { rot: [0, 0.7, 0], flags: float },
+    );
+    // Its two eyes, pale, close together behind the nose: the only marks on it.
+    const eyes = [-0.07, 0.07].map((x) => ({
+      position: new THREE.Vector3(0.22 + x * Math.cos(0.7) - 0.2 * Math.sin(0.7), 0.046, 0.1 - x * Math.sin(0.7) - 0.2 * Math.cos(0.7)),
+      color: '#e6eef0',
+    }));
+    const dot = new THREE.CircleGeometry(0.026, 10);
+    dot.rotateX(-Math.PI / 2);
+    kit.scatter(dot, kit.std('#ffffff', { rough: 0.6 }), eyes, float);
+    // The starfish: fat arms, a low dome. One on the water, one set down on a stone at the near right corner.
+    const star = new THREE.ExtrudeGeometry(starShape(5, 0.19, 0.085), { depth: 0.012, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.014, bevelSegments: 2 });
+    star.rotateX(-Math.PI / 2);
+    kit.mesh(star, kit.std('#e59c8c', { rough: 0.75 }), [-0.5, 0.05, -0.42], { rot: [0, 0.5, 0], flags: float });
+    const star2 = new THREE.ExtrudeGeometry(starShape(5, 0.15, 0.07), { depth: 0.012, bevelEnabled: true, bevelSize: 0.016, bevelThickness: 0.012, bevelSegments: 2 });
+    star2.rotateX(-Math.PI / 2);
+    kit.mesh(star2, kit.std('#f0dcae', { rough: 0.75 }), [H + 0.3, 0.11, H + 0.16], { rot: [0.1, 1.1, 0.05] });
+    // Two shells on the far rim: a fan and a spiral, pale.
+    kit.mesh(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), kit.std('#f6e6da', { rough: 0.5 }), [-H - 0.34, 0.04, -H + 0.28], { scale: [1, 0.55, 1.25], rot: [0, 0.6, 0] });
+    kit.mesh(new THREE.ConeGeometry(0.05, 0.16, 8), kit.std('#f3ead6', { rough: 0.5 }), [-0.25, 0.07, -H - 0.36], { rot: [Math.PI / 2, 0, 1.2] });
+    // Sea grass in the near left corner of the water: a few blades lying on it.
+    const blades = [0, 1, 2, 3].map((i) => ({
+      position: new THREE.Vector3(-0.72 + i * 0.035, 0.045, 0.68 - i * 0.03),
+      spin: 0.5 + i * 0.42,
+      scale: new THREE.Vector3(0.25 + (i % 2) * 0.08, 1, 0.36),
+      color: i % 2 ? '#58b888' : '#3f9a72',
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.6, side: THREE.DoubleSide }), blades, float);
   },
 };
 

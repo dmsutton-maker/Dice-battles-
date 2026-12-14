@@ -26,6 +26,9 @@ import { SpeedwayLife } from './speedwayLife';
 import { TreehouseLife } from './treehouseLife';
 import { CampsiteLife } from './campsiteLife';
 import { MinigolfLife } from './minigolfLife';
+import { AquariumLife } from './aquariumLife';
+import { BakeryLife } from './bakeryLife';
+import { TrainstationLife } from './trainstationLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1615,6 +1618,12 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'logFence' && <CampsiteLife />}
       {/* Coin shop (14 Dec 2026): two golfers putting on the holes beside Mini Golf's board, a ball through a log and a ball through a frog whose mouth opens, a fountain. */}
       {theme.structure === 'brickKerb' && <MinigolfLife />}
+      {/* Coin shop (14 Dec 2026): schools of fish lapping the Aquarium's tanks, a ray, a sea turtle crossing the far glass, bubbles, and a child who walks along a tank and stops to point. */}
+      {theme.structure === 'tankGlass' && <AquariumLife />}
+      {/* Coin shop (14 Dec 2026): the Bakery's baker kneading at a floured table, steam off the loaves on the cooling rack, a cat asleep on a stool whose tail flicks, smoke from the oven's chimney. */}
+      {theme.structure === 'glassCase' && <BakeryLife />}
+      {/* Coin shop (14 Dec 2026): the Train Station's little steam train going round the line outside the walls and stopping at the platform, its steam, the crossing gate that comes down for it, the station master with his flag. */}
+      {theme.structure === 'paintedIron' && <TrainstationLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

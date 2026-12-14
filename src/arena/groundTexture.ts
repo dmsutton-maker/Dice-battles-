@@ -3920,7 +3920,500 @@ function puttingFelt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, t
   return c;
 }
 
+/**
+ * The Aquarium's floor (coin shop, built 14 Dec 2026): the visitors'
+ * floor of a walk-through aquarium hall, seen from above with the
+ * lights low. Square tiles of deep teal stone, seven across and
+ * fifteen down, close in tone, each a hair proud of a dark joint; a
+ * border of darker stone round them inside a thin inlaid line of pale
+ * steel; over all of it the rippled light the tanks throw, a soft net
+ * of pale lines, and a paler spill of the same light along the foot
+ * of every wall, where the glass is. In the middle a round inlay: a
+ * compass whose points are steel and whose ring is eight fish
+ * swimming nose to tail, the four at the compass's own points bigger.
+ *
+ * Dark, rich and even: the whole field is within a few steps of one
+ * teal, far duller and greener than the Blue face and a long way from
+ * the dice's ivory. The net of light is thin and low and never white.
+ * It also glows a little (EXTRAS), which is what makes it light and
+ * not paint.
+ *
+ * Outside the tray: the hall's carpet. Dark blue, woven with a quiet
+ * pattern of bubbles, a big ring and a small one by turns.
+ */
+function aquariumTile(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Wraps every 128 units: the lattice is 32, and the drift is noise at the tile's own period.
+    const drift = fbm(x, y, SIZE);
+    const weave = hash(Math.floor(x * 1.5) + 3, Math.floor(y * 1.5) + 9);
+    let c = mix(p.a, p.b, 0.25 + smoothstep(0.3, 0.7, drift) * 0.5);
+    c = shade(c, 0.975 + weave * 0.05);
+    const CELL = 32;
+    const cx = (((x % CELL) + CELL) % CELL) - CELL / 2;
+    const cy = (((y % CELL) + CELL) % CELL) - CELL / 2;
+    const ox = ((((x + CELL / 2) % CELL) + CELL) % CELL) - CELL / 2;
+    const oy = ((((y + CELL / 2) % CELL) + CELL) % CELL) - CELL / 2;
+    const big = smoothstep(1.9, 0.5, Math.abs(Math.hypot(cx, cy) - 8.5));
+    const small = smoothstep(1.7, 0.5, Math.abs(Math.hypot(ox, oy) - 4.5));
+    const glint = smoothstep(1.6, 0.6, Math.hypot(cx - 4.5, cy + 4.5)) + smoothstep(1.3, 0.5, Math.hypot(ox - 2.4, oy + 2.4));
+    c = mix(c, p.accent, Math.max(big, small) * 0.12 + glint * 0.1);
+    SIDE.h = 0.5 + Math.max(big, small) * 0.03 + (weave - 0.5) * 0.02;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The floor's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 2);
+  // Inlaid steel, worn: a pale blue-grey, never white.
+  const INLAY = mix(p.a, p.accent, 0.7);
+  const LIGHT: Rgb = [96, 208, 222];
+
+  const nap = noise(x * 1.3 + 5, y * 1.3 + 9, 512);
+  const fine = hash(Math.floor(x * 2) + 5, Math.floor(y * 2) + 13);
+  let c: Rgb;
+  let h = 0.5;
+
+  // The field of tiles, inside the border.
+  const BORDER = 5.75;
+  const TILE = 11.5;
+  const field = Math.max(Math.abs(dx) - (HX - BORDER), Math.abs(dy) - (HY - BORDER));
+  const r = Math.hypot(dx, dy);
+  const ROUND = 29.5;
+  if (field < 0 && r > ROUND) {
+    const tx = (dx + HX - BORDER) / TILE;
+    const ty = (dy + HY - BORDER) / TILE;
+    const ix = Math.floor(tx);
+    const iy = Math.floor(ty);
+    const fx = tx - ix;
+    const fy = ty - iy;
+    const tone = hash(ix + 11, iy + 47);
+    const odd = (ix + iy) & 1;
+    c = mix(p.a, p.b, 0.14 + odd * 0.24 + tone * 0.2);
+    c = shade(c, 0.972 + nap * 0.045 + fine * 0.014);
+    // The joint, and the tile's eased edge: the side toward the light catches it, the other is in shade.
+    const e = Math.min(fx, 1 - fx, fy, 1 - fy) * TILE;
+    const lip = (d: number) => smoothstep(1.35, 0.7, d * TILE) * smoothstep(0.25, 0.6, d * TILE);
+    c = mix(c, lift(c, 0.5), Math.max(lip(1 - fx), lip(fy)) * 0.12);
+    c = mix(c, shade(c, 0.6), Math.max(lip(fx), lip(1 - fy)) * 0.16);
+    c = mix(c, shade(p.b, 0.6), smoothstep(0.55, 0.2, e) * 0.9);
+    h = 0.5 + 0.06 * smoothstep(0.2, 1.1, e) + (nap - 0.5) * 0.015;
+  } else {
+    // The border, and the round slab the compass is let into: one darker stone, honed.
+    c = shade(mix(p.a, p.b, 0.82), 0.965 + nap * 0.05 + fine * 0.014);
+    h = 0.53 + (nap - 0.5) * 0.015;
+  }
+  // The inlaid line between the border and the tiles.
+  if (r > ROUND) {
+    const line = smoothstep(0.75, 0.35, Math.abs(field));
+    c = mix(c, INLAY, line * 0.6);
+    h += line * 0.02;
+  }
+
+  // The compass.
+  if (r < ROUND + 2) {
+    // Its edge: a joint where the tiles are cut round it, then a steel ring.
+    c = mix(c, shade(p.b, 0.6), smoothstep(0.5, 0.15, Math.abs(r - ROUND)) * 0.9);
+    let inlay = smoothstep(0.7, 0.3, Math.abs(r - (ROUND - 2.2)));
+    inlay = Math.max(inlay, smoothstep(0.5, 0.2, Math.abs(r - 14.6)));
+    // The ring of fish: eight, nose to tail, swimming the way the sun goes.
+    const ang = Math.atan2(dy, dx);
+    const sector = Math.round(ang / (Math.PI / 4));
+    const a0 = sector * (Math.PI / 4);
+    const radial = dx * Math.cos(a0) + dy * Math.sin(a0);
+    const along = -dx * Math.sin(a0) + dy * Math.cos(a0);
+    const major = (((sector % 2) + 2) % 2) === 0;
+    const A = major ? 4.9 : 3.9;
+    const B = major ? 2.5 : 1.95;
+    // Bent a little to the ring it swims on.
+    const v = radial - 20.9 + (along * along) / 44;
+    const body = (Math.hypot(along / A, v / B) - 1) * B;
+    const tailU = -along - A * 0.78;
+    const tail = Math.max(Math.abs(v) - tailU * 0.95, tailU - A * 0.72, -tailU);
+    let fish = Math.max(smoothstep(0.3, -0.3, body), smoothstep(0.3, -0.3, tail));
+    // An eye, and the line of a gill.
+    fish *= 1 - smoothstep(0.75, 0.4, Math.hypot(along - A * 0.52, v + B * 0.22)) * 0.9;
+    fish *= 1 - smoothstep(0.35, 0.12, Math.abs(Math.hypot(along + A * 0.5, v) - A * 0.72)) * (along > 0 && body < 0 ? 0.7 : 0);
+    inlay = Math.max(inlay, fish);
+    // The compass rose: four long points and four short ones between, each split light and dark down its middle.
+    let rose = 0;
+    let dark = 0;
+    if (r < 14) {
+      const px = Math.abs(dx);
+      const py = Math.abs(dy);
+      const qx = Math.abs(dx + dy) * 0.7071;
+      const qy = Math.abs(dx - dy) * 0.7071;
+      const long1 = smoothstep(0.3, -0.3, Math.min(py - 2.5 * (1 - px / 12.6), px - 2.5 * (1 - py / 12.6)));
+      const short1 = smoothstep(0.3, -0.3, Math.min(qy - 1.9 * (1 - qx / 8.2), qx - 1.9 * (1 - qy / 8.2)));
+      rose = Math.max(long1, short1 * (1 - long1));
+      // The shaded half of each point: the side away from the light.
+      dark = long1 > 0.5 ? (dx * dy > 0 ? 1 : 0) : (dx + dy) * (dx - dy) > 0 ? 1 : 0;
+    }
+    c = mix(c, INLAY, inlay * 0.62);
+    c = mix(c, mix(INLAY, p.b, dark * 0.45), rose * 0.8);
+    c = mix(c, lift(INLAY, 0.2), smoothstep(1.9, 1.5, r) * 0.9);
+    h += Math.max(inlay, rose) * 0.02;
+  }
+
+  // The light the tanks throw: a net of thin pale lines, and a spill of it along the foot of the walls.
+  const n1 = noise(x * 0.085 + 3.1, y * 0.085 + 7.7, 512);
+  const n2 = noise(x * 0.13 + 21.4, y * 0.13 + 4.2, 512);
+  const r1 = 1 - Math.abs(n1 * 2 - 1);
+  const r2 = 1 - Math.abs(n2 * 2 - 1);
+  const net = Math.max(Math.pow(r1, 9), Math.pow(r2, 11) * 0.75);
+  const near = smoothstep(-34, -3, inner);
+  const spill = smoothstep(-15, -0.5, inner);
+  const lightOn = net * (0.55 + 0.45 * near);
+  c = mix(c, LIGHT, lightOn * 0.2 + spill * spill * 0.2);
+  glowAt(lightOn * 0.2 + spill * spill * 0.14, LIGHT);
+
+  // Under the walls themselves: the dark steel they stand on.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.b, 0.6), under);
+  h = h * (1 - under) + 0.5 * under;
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Bakery's floor (coin shop, built 14 Dec 2026): the baker's work
+ * counter, seen from above. A butcher block of dark walnut laid end
+ * grain up: small square blocks in straight rows, faintly chequered,
+ * each its own close shade with the rings of its own piece of tree in it and a hair of a
+ * glue line round it, so the top is rich and even from across the room
+ * and made of something from close to. A juice groove is routed round
+ * it a hand in from the edge. Let into the middle is a round pastry
+ * board of dark slate in a ring of brass, a wheat ear etched on it, and
+ * flour has drifted against the foot of the walls: a low dusting, a
+ * step paler than the wood and no more, so a dice lying in it is as
+ * plain as one lying in the middle.
+ *
+ * It is not the Treehouse's deck (long honey boards laid ring inside
+ * ring), the Gingerbread Village's iced biscuit or the Candy Meadow's
+ * sweets: it is darker than all three, square where they are long or
+ * round, and the only floor with a stone let into it.
+ *
+ * Outside the tray: the shop's floor, checkered tiles in cream and a
+ * muted sage, a line of grout between.
+ */
+function butcherBlock(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Tiles 16 units square: eight each way across the tile that repeats.
+    const CELL = 16;
+    const N = SIZE / CELL;
+    const tx = Math.floor(x / CELL);
+    const ty = Math.floor(y / CELL);
+    const wx = ((tx % N) + N) % N;
+    const wy = ((ty % N) + N) % N;
+    const odd = (wx + wy) % 2 === 1;
+    const tone = hash(wx * 7 + 3, wy * 13 + 5);
+    const fleck = noise(x * 1.9 + 3, y * 1.9 + 8, SIZE * 1.9);
+    const cloud = noise(x * 0.23 + 4, y * 0.23 + 1, SIZE * 0.23);
+    // Close tones: it is a floor to stand things on. The fleck is the glaze, the cloud is years of mopping.
+    let c = shade(odd ? p.b : p.a, 0.955 + tone * 0.05 + fleck * 0.03 + cloud * 0.03);
+    const edge = gridEdge(x, y, CELL);
+    const grout = smoothstep(1.5, 0.45, edge);
+    c = mix(c, shade(p.accent, 0.96 + fleck * 0.06), grout * 0.8);
+    SIDE.h = 0.5 + 0.06 * smoothstep(0.4, 1.7, edge) + (fleck - 0.5) * 0.015;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The counter's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 2);
+
+  // The blocks: sixteen across and thirty-two down, square, in straight rows. Every other one was turned a
+  // quarter before it was glued, the way a block is made, so the top is very faintly chequered: that, and
+  // the rings, are what make it a butcher block and not a brick floor.
+  const B = (HX * 2) / 16;
+  const row = Math.floor((dy + HY) / B);
+  const u = (dx + HX) / B;
+  const col = Math.floor(u);
+  const fx = u - col;
+  const fy = (dy + HY) / B - row;
+  const id1 = hash(col * 3 + 11, row * 7 + 5);
+  const id2 = hash(col * 5 + 29, row * 3 + 17);
+  const id3 = hash(col + 71, row + 43);
+  // The rings: every block was cut from somewhere else in the plank, so the heart they curve about is
+  // off to one side of it, a different side each time.
+  const cx = (id2 - 0.5) * 3.4;
+  const cy = (id3 - 0.5) * 3.4;
+  const rr = Math.hypot(fx - 0.5 - cx, fy - 0.5 - cy);
+  const ring = 0.5 + 0.5 * Math.sin(rr * (9 + id1 * 5) * Math.PI);
+  const pore = hash(Math.floor(x * 2.5) + 7, Math.floor(y * 2.5) + 3);
+  const turned = (((row + col) % 2) + 2) % 2;
+  let c = mix(p.b, p.a, 0.12 + id1 * 0.56 + turned * 0.27);
+  c = shade(c, 0.915 + ring * 0.14 + pore * 0.03);
+  // The glue line: a hair of dark round every block.
+  const seam = Math.min(fx, 1 - fx, fy, 1 - fy) * B;
+  const line = smoothstep(0.34, 0.1, seam);
+  c = mix(c, shade(p.b, 0.7), line * 0.4);
+  let h = 0.5 + (ring - 0.5) * 0.012 - line * 0.02;
+
+  // Flour, drifted against the foot of the walls: thickest in the corners, broken up, never a sheet.
+  const FLOUR: Rgb = [240, 233, 220];
+  if (inner > -13) {
+    const drift = fbm(x * 2.6 + 31, y * 2.6 + 7, 4096);
+    // Where along the walls it has gathered: in drifts with clean wood between, and always in the corners.
+    const where = noise(x * 0.085 + 3, y * 0.085 + 11, 4096);
+    const corner = smoothstep(18, 5, Math.min(HX - Math.abs(dx), 60)) * smoothstep(18, 5, Math.min(HY - Math.abs(dy), 60));
+    const heap = Math.max(smoothstep(0.42, 0.6, where), corner);
+    // Sifted, not spilled: a soft fine cloud of it, never a sheet.
+    const speck = noise(x * 1.1 + 41, y * 1.1 + 17, 4096);
+    // Most of it lies in the margin outside the groove, against the walls; a few thin wisps reach a hand further in.
+    const margin = smoothstep(-6.4, -3.4, inner) * heap;
+    const wisp = smoothstep(-13, -7, inner) * smoothstep(0.5, 0.8, drift) * 0.45 * heap;
+    const dust = Math.max(margin * (0.55 + 0.45 * smoothstep(0.25, 0.6, drift)), wisp) * (0.75 + speck * 0.25);
+    // It lies in the glue lines a little more than on the blocks.
+    c = mix(c, FLOUR, dust * 0.47 + dust * line * 0.08);
+    h += dust * 0.012;
+  }
+
+  // The juice groove: routed round the counter a hand in from its edge.
+  const groove = smoothstep(0.95, 0.4, Math.abs(inner + 5.2));
+  c = mix(c, shade(p.b, 0.5), groove * 0.72);
+  // Its far lip catches the light.
+  c = mix(c, lift(p.a, 0.16), smoothstep(0.5, 0.15, Math.abs(inner + 6.35)) * 0.3);
+  h -= groove * 0.06;
+
+  // The pastry board: a round of slate let into the middle, a ring of brass round it.
+  const R = 25;
+  const r = Math.hypot(dx, dy);
+  if (r < R + 3) {
+    const cleft = fbm(x * 1.6 + 13, y * 1.6 + 41, 4096);
+    const grit = hash(Math.floor(x * 3) + 19, Math.floor(y * 3) + 23);
+    // Slate: a blue grey, a slow cloud in it and the finest grit, darker in long soft clefts.
+    let slate: Rgb = [70 + cleft * 12 + grit * 4, 79 + cleft * 12 + grit * 4, 90 + cleft * 13 + grit * 4];
+    const vein = smoothstep(0.045, 0.0, Math.abs(noise(x * 0.09 + 3, y * 0.21 + 5, 4096) - 0.5));
+    slate = mix(slate, shade(slate, 0.84), vein * 0.5);
+    const ETCH: Rgb = [176, 178, 172];
+    // A thin etched line inside the brass.
+    let etch = smoothstep(0.5, 0.2, Math.abs(r - (R - 3.6))) * 0.5;
+    // The wheat ear: a stalk up the middle, six pairs of grains leaning out from it and one at the tip,
+    // a whisker from each of the top ones. Its tip is toward the far end of the board.
+    const K = 1.22;
+    const wx = dx / K;
+    const wy = (dy - 1) / K;
+    const stalk = smoothstep(0.5, 0.22, Math.abs(wx - 0.9 * Math.sin(wy * 0.11))) * smoothstep(-17.5, -16, wy) * smoothstep(9.5, 8, wy);
+    etch = Math.max(etch, stalk * 0.8);
+    let grain = 0;
+    for (let k = 0; k < 6; k++) {
+      const gy = -6.5 + k * 3.3;
+      const reachOut = 2.9 - k * 0.1;
+      for (const s of [-1, 1]) {
+        // Each grain is an ellipse, leaning out and up.
+        const ex = wx - s * reachOut;
+        const ey = wy - gy - 1.2;
+        const along = ex * s * 0.5 + ey * 0.866;
+        const across = ex * s * 0.866 - ey * 0.5;
+        grain = Math.max(grain, smoothstep(1.12, 0.82, Math.hypot(along / 2.5, across / 1.25)));
+        if (k >= 3) {
+          // The whisker: a hair from the grain's tip, on out and up.
+          const wa = along - 2.4;
+          grain = Math.max(grain, smoothstep(0.3, 0.1, Math.abs(across)) * smoothstep(0, 0.4, wa) * smoothstep(4.6, 3.4, wa) * 0.6);
+        }
+      }
+    }
+    grain = Math.max(grain, smoothstep(1.12, 0.82, Math.hypot(wx / 1.25, (wy - 15.4) / 2.6)));
+    etch = Math.max(etch, grain * 0.85);
+    slate = mix(slate, ETCH, etch * 0.7);
+    const on = smoothstep(R + 0.2, R - 0.2, r);
+    c = mix(c, slate, on);
+    h = h * (1 - on) + (0.47 + (cleft - 0.5) * 0.03 - etch * 0.02) * on;
+    // The brass: a narrow ring, rubbed dull, a brighter line along the side the light comes from.
+    const band = smoothstep(1.05, 0.7, Math.abs(r - R));
+    const lit = 0.5 + 0.5 * ((dx * LIGHT_X + dy * LIGHT_Y) / (r + 1e-6));
+    const BRASS: Rgb = [168 + lit * 34, 132 + lit * 30, 70 + lit * 22];
+    c = mix(c, BRASS, band * 0.92);
+    h += band * 0.05;
+    // The wood is a shade darker right against the ring, where the board was let in.
+    c = mix(c, shade(c, 0.8), smoothstep(R + 2.6, R + 1.0, r) * (1 - smoothstep(R + 0.4, R - 0.1, r)) * 0.5);
+  }
+
+  // Under the walls themselves, and the walls' shadow along their foot.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.b, 0.62), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.8), smoothstep(-2.6, 0, inner) * (1 - under) * 0.36);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Train Station's floor (coin shop, built 14 Dec 2026): the
+ * station's platform, seen from above. Slate blue paving bricks laid
+ * in a herringbone, each its own close shade with a hair of a joint
+ * round it, so the platform is rich and even from across the room and
+ * made of something from close to. Just inside the edge runs the band
+ * a platform has to tell your feet where the edge is: dull gold, set
+ * with rows of round studs, a pale stone kerb between it and the wall.
+ * Let into the middle is a round of darker slate in a ring of brass
+ * with a little steam engine on it in brass, seen from the side, the
+ * way a railway company puts its engine on everything it owns. No
+ * lettering and no numerals.
+ *
+ * It is not the Speedway's tarmac (darker, greyer, one tone and painted
+ * with white lines) or the Aquarium's tiles (square, teal, lit from the
+ * tanks): it is the only floor laid in a herringbone.
+ *
+ * Outside the tray: the grass of the verge, mown, with clover in it.
+ */
+function platformBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Grass: two close greens in soft patches, the mower's lines very faint across it, clover and a fine blade grain.
+    const patch = fbm(x * 0.07 + 3, y * 0.07 + 9, SIZE * 0.07);
+    const blade = noise(x * 2.3 + 1, y * 2.3 + 5, SIZE * 2.3);
+    const swath = 0.5 + 0.5 * Math.sin((y / 32) * Math.PI * 2);
+    let c = mix(p.b, p.a, 0.2 + patch * 0.6);
+    c = shade(c, 0.95 + blade * 0.07 + swath * 0.03);
+    const clover = smoothstep(0.71, 0.8, noise(x * 0.37 + 11, y * 0.37 + 2, SIZE * 0.37));
+    c = mix(c, p.accent, clover * 0.3);
+    SIDE.h = 0.5 + (blade - 0.5) * 0.04;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The platform's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+
+  // The herringbone: bricks two squares long, laid by turns along and across, each pair a step on from the last.
+  const CELL = 3.8;
+  const gx = (dx + 200) / CELL;
+  const gy = (dy + 200) / CELL;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  const d = (((ix + iy) % 4) + 4) % 4;
+  // Which brick this square is half of: where the brick starts, and whether it lies along or across.
+  const along = d < 2;
+  const bx = along ? (d === 0 ? ix : ix - 1) : ix;
+  const by = along ? iy : d === 2 ? iy : iy - 1;
+  const fx = (gx - bx) / (along ? 2 : 1);
+  const fy = (gy - by) / (along ? 1 : 2);
+  const id1 = hash(bx * 7 + 3, by * 13 + (along ? 5 : 91));
+  const id2 = hash(bx * 5 + 31, by * 3 + (along ? 17 : 47));
+  // How far from the brick's own edge, in painter units.
+  const ex = Math.min(fx, 1 - fx) * CELL * (along ? 2 : 1);
+  const ey = Math.min(fy, 1 - fy) * CELL * (along ? 1 : 2);
+  const seam = Math.min(ex, ey);
+  const grain = noise(x * 1.7 + 5, y * 1.7 + 9, 4096);
+  const fleck = hash(Math.floor(x * 2.2) + 3, Math.floor(y * 2.2) + 7);
+  // Close shades of the one slate blue: a brick is never far from its neighbor, and the two ways of laying are one tone.
+  let c = mix(p.b, p.a, 0.18 + id1 * 0.64);
+  c = shade(c, 0.95 + grain * 0.08 + fleck * 0.025);
+  // One brick in seven was fired a little greyer.
+  c = mix(c, [96, 104, 120], smoothstep(0.86, 0.9, id2) * 0.3);
+  // The joint: a hair of dark round every brick, and the brick's lit edge beside it.
+  const joint = smoothstep(0.55, 0.16, seam);
+  c = mix(c, shade(p.b, 0.62), joint * 0.62);
+  const lit = (along ? (fy > 0.5 ? 1 : 0) : 0) + (!along ? (fx > 0.5 ? 1 : 0) : 0);
+  c = mix(c, lift(p.a, 0.2), smoothstep(1.3, 0.6, seam) * (1 - joint) * 0.1 * (lit ? 1 : 0.3));
+  let h = 0.5 + 0.05 * smoothstep(0.15, 0.9, seam) + (grain - 0.5) * 0.012;
+
+  // The engine in the middle: a round of darker slate in a ring of brass, a steam engine on it in brass.
+  const R = 24;
+  const r = Math.hypot(dx, dy);
+  if (r < R + 3) {
+    const cloud = fbm(x * 1.4 + 13, y * 1.4 + 41, 4096);
+    let slate: Rgb = shade(p.b, 0.6 + cloud * 0.12);
+    // A second, fine ring inside the first.
+    let brass = smoothstep(0.42, 0.18, Math.abs(r - (R - 2.6))) * 0.8;
+    // The engine, seen from the side, its chimney toward the right and its wheels toward the player.
+    const ux = dx / 1.02;
+    const uy = (dy + 1.5) / 1.02;
+    const boxAt = (x0: number, y0: number, x1: number, y1: number) => smoothstep(0.22, -0.22, Math.max(x0 - ux, ux - x1, y0 - uy, uy - y1));
+    const discAt = (cx: number, cy: number, rad: number) => smoothstep(0.22, -0.22, Math.hypot(ux - cx, uy - cy) - rad);
+    let eng = 0;
+    // The boiler and the smokebox.
+    eng = Math.max(eng, boxAt(-8, -1.4, 9.2, 4.6));
+    eng = Math.max(eng, boxAt(9.2, -1.9, 11.6, 5.1));
+    // The cab and its roof.
+    eng = Math.max(eng, boxAt(-14, -1.4, -8, 8.2));
+    eng = Math.max(eng, boxAt(-15.2, 8.2, -6.8, 9.6));
+    // The chimney and its cap; the dome.
+    eng = Math.max(eng, boxAt(6.6, 4.6, 9.2, 9.4));
+    eng = Math.max(eng, boxAt(5.7, 9.4, 10.1, 10.8));
+    eng = Math.max(eng, discAt(0.6, 4.6, 2.5) * smoothstep(4.2, 4.8, uy + 0.5));
+    // The running board, and the cowcatcher in front.
+    eng = Math.max(eng, boxAt(-14.6, -3.0, 13.2, -1.4));
+    eng = Math.max(eng, smoothstep(0.22, -0.22, Math.max(11.6 - ux, ux - (11.6 + (-3.0 - uy) * 0.62 + 0.6), uy + 3.0, -8.6 - uy)));
+    // The wheels: two big, one small, each with its hub left dark.
+    for (const [wx, wy, wr] of [[-9.6, -5.3, 3.3], [-1.6, -5.3, 3.3], [6.6, -6.2, 2.4]] as const) {
+      const wheel = discAt(wx, wy, wr) * (1 - discAt(wx, wy, wr * 0.34));
+      // The slate shows in a ring between the wheel and the running board, so each wheel is its own round.
+      eng = eng * (1 - discAt(wx, wy, wr + 0.6)) + wheel;
+    }
+    // The cab's window, cut out.
+    eng *= 1 - boxAt(-12.7, 3.3, -9.6, 6.4);
+    // The rail it stands on, and three puffs of steam going back over it.
+    eng = Math.max(eng, boxAt(-17.5, -9.9, 17.5, -9.0));
+    eng = Math.max(eng, discAt(6.4, 13.4, 1.5), discAt(2.6, 15.3, 2.0), discAt(-2.4, 16.4, 2.5));
+    brass = Math.max(brass, eng);
+    const sheen = 0.5 + 0.5 * noise(x * 0.5 + 3, y * 0.5 + 8, 4096);
+    const BRASS: Rgb = [184 + sheen * 22, 150 + sheen * 20, 84 + sheen * 14];
+    slate = mix(slate, BRASS, brass * 0.94);
+    const on = smoothstep(R + 0.2, R - 0.2, r);
+    c = mix(c, slate, on);
+    h = h * (1 - on) + (0.5 + brass * 0.04 + (cloud - 0.5) * 0.02) * on;
+    // The brass ring: rubbed dull, brighter along the side the light comes from.
+    const ring = smoothstep(1.0, 0.65, Math.abs(r - R));
+    const sun = 0.5 + 0.5 * ((dx * LIGHT_X + dy * LIGHT_Y) / (r + 1e-6));
+    c = mix(c, [170 + sun * 36, 136 + sun * 32, 74 + sun * 22], ring * 0.94);
+    h += ring * 0.05;
+    // The bricks are a shade darker right against the ring, where they were cut to it.
+    c = mix(c, shade(c, 0.8), smoothstep(R + 2.4, R + 1.0, r) * (1 - smoothstep(R + 0.4, R - 0.1, r)) * 0.45);
+  }
+
+  // The edge: a kerb of pale stone against the wall, then the band of studs, dull gold.
+  if (inner > -8.2) {
+    const GOLD: Rgb = [178, 148, 86];
+    const bandIn = smoothstep(-7.9, -7.5, inner) * smoothstep(-3.5, -3.9, inner);
+    // The studs: rows of round ones, lit on the side the light comes from, a shadow on the other.
+    const sx = (dx + 200) / 1.42;
+    const sy = (dy + 200) / 1.42;
+    const cxs = sx - Math.floor(sx) - 0.5;
+    const cys = sy - Math.floor(sy) - 0.5;
+    const stud = smoothstep(0.34, 0.24, Math.hypot(cxs, cys));
+    const side = (cxs * LIGHT_X + cys * LIGHT_Y) * 2.2;
+    let gold: Rgb = shade(GOLD, 0.9 + grain * 0.08);
+    gold = mix(gold, shade(GOLD, 1.12 + side * 0.35), stud);
+    c = mix(c, gold, bandIn);
+    h = h * (1 - bandIn) + (0.5 + stud * 0.07) * bandIn;
+    // A dark line either side of the band, where it is let into the bricks.
+    c = mix(c, shade(p.b, 0.6), Math.max(smoothstep(0.35, 0.1, Math.abs(inner + 7.7)), smoothstep(0.35, 0.1, Math.abs(inner + 3.7))) * 0.7);
+    // The kerb: long pale stones, a joint every so often.
+    const kerb = smoothstep(-3.5, -3.2, inner);
+    const run = Math.abs(dx) > Math.abs(dy) * (HX / HY) ? dy : dx;
+    const kj = smoothstep(0.3, 0.1, Math.abs(((run + 300) % 11.5) - 5.75));
+    let stone: Rgb = shade(p.accent, 0.86 + grain * 0.07);
+    stone = mix(stone, shade(p.accent, 0.6), kj * 0.6);
+    c = mix(c, stone, kerb);
+    h = h * (1 - kerb) + (0.52 - kj * 0.04) * kerb;
+  }
+
+  // Under the walls themselves, and the walls' shadow along their foot.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.b, 0.62), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.8), smoothstep(-2.4, 0, inner) * (1 - under) * 0.34);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Coin shop (14 Dec 2026): the Train Station.
+  paintedIron: platformBrick,
+  // Coin shop (14 Dec 2026): the Bakery.
+  glassCase: butcherBlock,
+  // Coin shop (14 Dec 2026): the Aquarium.
+  tankGlass: aquariumTile,
   // Coin shop (14 Dec 2026): Mini Golf.
   brickKerb: puttingFelt,
   // Coin shop (14 Dec 2026): the Campsite.
@@ -5078,6 +5571,12 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Coin shop (14 Dec 2026): the Train Station's bricks stand a hair proud of their joints, the band at the platform's edge is studded and the engine in the middle is brass let in; nothing glows.
+  paintedIron: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Bakery's counter has a glue line round every block, a groove routed round it and a brass ring let into it; the tiles outside have grout between; nothing glows.
+  glassCase: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Aquarium's tiles stand a hair proud of their joints, and the rippled light the tanks throw on them is light: it glows.
+  tankGlass: { bump: true, glow: true },
   // Coin shop (14 Dec 2026): Mini Golf's brick kerb stands proud of the felt with a joint between every brick; the paving outside is stones with joints between; nothing glows.
   brickKerb: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Campsite's blanket has a stitched hem, a fringe and a patch sewn on; the stones outside stand up off the moss; nothing glows.

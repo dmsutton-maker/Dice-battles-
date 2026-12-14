@@ -1403,6 +1403,10 @@ suite('arenas · the floor is not cut in half', () => {
       logFence: [2269486595, 884332030],
       // Mini Golf (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep-green felt, a kerb of cream brick round it, a thin inlaid line, a panel of big diamonds in a second green with a line of stitching through each, a rubber tee mat at the near end and a worn dotted putting line curving to a target ring; crazy paving outside.
       brickKerb: [2799365895, 2101447243],
+      // Bakery (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a butcher block of dark walnut laid end grain up in square blocks, faintly chequered, a juice groove routed round it, a round slate pastry board in a brass ring with an ear of wheat etched on it, flour drifted in the corners; cream and sage checkered tiles outside.
+      glassCase: [2465987170, 2595539231],
+      // Aquarium (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep teal tiles seven across and fifteen down inside a border of darker stone and a thin steel line, a soft net of the tanks' light over them and a paler spill of it along the walls, and a compass in the middle whose ring is eight fish; dark blue carpet woven with bubbles outside.
+      tankGlass: [807865753, 752719748],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

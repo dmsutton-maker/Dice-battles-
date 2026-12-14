@@ -93,6 +93,9 @@ export type PropKind =
   | 'tireSwing' | 'birdNest' | 'birdHouse' | 'ropeBridge' | 'acornBasket' // treehouse (coin shop, 14 Dec 2026)
   | 'tallPine' | 'picnicTable' | 'campCooler' | 'logStack' | 'owlStump' | 'campChairs' | 'packPile' | 'campJetty' // campsite (coin shop, 14 Dec 2026)
   | 'flowerTub' | 'parkBench' | 'golfCastle' | 'fountainPond' | 'scoreFlag' // mini golf (coin shop, 14 Dec 2026)
+  | 'hallBench' | 'ropePosts' | 'fishSign' | 'bubbleTube' // aquarium (coin shop, 14 Dec 2026)
+  | 'flourSacks' | 'kneadTable' | 'coolingRack' | 'catStool' | 'loafChalkboard' | 'jarShelf' | 'counterBell' | 'baguetteBasket' | 'rollingPins' // bakery (coin shop, 14 Dec 2026)
+  | 'stationBench' | 'luggageCart' | 'railPlanter' | 'milkChurns' | 'goodsWagon' | 'crossingSign' // train station (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -174,6 +177,9 @@ export type ArenaStructure =
   | 'plankRailing' // treehouse: a railing of mismatched painted planks, a board cap along its top, a rope hand rail on posts, sprigs of oak leaves poking through, a lookout hut on one far corner and a crow's nest on the other
   | 'logFence' // campsite: a fence of split logs, two rails laid along its top and lashed to a post at every joint, a camp lantern lit on every other post, a ridge tent on one far corner and a dome tent on the other, both glowing from inside
   | 'brickKerb' // mini golf: a kerb of terracotta brick laid in courses, a cream bumper board along its foot, cream coping stones along its top with a soldier course of bricks outside them and a little plain flag on every third stone, a toy windmill on one far corner and a striped lighthouse on the other
+  | 'tankGlass' // aquarium: four long fish tanks, a lit glass front to each under a brushed steel rail, steel mullions between the panes, and an open top of moving water between two rails with fish in it
+  | 'glassCase' // bakery: a row of glass display cases, trays of bread and pastries under the glass of their tops and on the shelves behind their glass fronts, a painted kick board with a brass strip, a brass hand rail on posts along the top, a brick oven on one far corner and a tiered cake stand on the other
+  | 'paintedIron' // train station: the platform's edge, cream stone coping with a low fence of green iron pickets along it, lamp posts with two lit globes each, troughs of flowers between them, and green ironwork crossed on the cream faces
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -245,6 +251,9 @@ export type ThemedArenaId =
   | 'treehouse'
   | 'campsite'
   | 'minigolf'
+  | 'aquarium'
+  | 'bakery'
+  | 'trainstation'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2379,6 +2388,207 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ),
     lighting: DAY,
   },
+  aquarium: {
+    /*
+      The Aquarium, a coin-shop battlefield (built 14 Dec 2026; David:
+      more battlefields for the shop). The walk-through hall of a
+      family-day-out aquarium, lights low so the tanks glow. The board
+      is the visitors' floor: deep teal tiles with the rippled light
+      the tanks throw lying over them, a paler spill of it along the
+      foot of every wall, and in the middle a round inlay, a compass
+      whose ring is eight fish swimming nose to tail.
+
+      The walls ARE the tanks. Each has a lit glass front (sand, coral,
+      sea grass and far-off fish behind it, a brushed steel rail above
+      and mullions between the panes) and an open top, where the camera
+      looks straight down into moving water between two rails and
+      schools of fish lap slowly round (aquariumBoard.tsx,
+      aquariumLife.tsx). A ray glides along the far tank, a sea turtle
+      crosses its glass and bubbles go up it. On one far corner stands
+      a tall cylinder of moon jellies, glowing, and on the other a
+      round porthole tank with two fish going round in it. The jail is
+      the big viewing window with a friendly octopus behind it; the
+      bump is a giant clam, shut, and the pit is the touch pool: real
+      water in a rim of smooth stones, starfish on it and a ray under.
+
+      Outside is the hall: dark carpet, the tanks' blue light lying along it,
+      benches, rope barriers, bubble lamps and round signs in planters,
+      each a picture (a fish, a starfish, a jellyfish) and never a word.
+      A child walks along the right-hand tank and stops to point
+      (aquariumPlace.ts says where everything is).
+
+      No lettering and no numbers anywhere.
+    */
+    structure: 'tankGlass',
+    meadow: '#2a3c5c', hill: '#22324e', mountain: '#5677a2', cloud: null,
+    floor: { a: '#1f5c6c', b: '#164254' },
+    wall: { color: '#23505f', cap: '#aebcc6' },
+    tower: { body: '#28505f', roof: '#c2a468' },
+    jail: { platform: '#35566a', bars: '#aebcc6' },
+    retreat: { padA: '#d6e6ea', padB: '#bfd4da', post: '#8496a2', canopy: '#63d8ea', pool: '#2f9fb4' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a bubble lamp out beyond the jellyfish, then a sign, a bench and the rope.
+      { kind: 'bubbleTube', x: -3.98, z: -5.95, scale: 1.0 },
+      { kind: 'fishSign', x: -3.42, z: -3.1, scale: 0.95, color: '#d58c7c' },
+      { kind: 'hallBench', x: -3.42, z: -0.5, scale: 0.95 },
+      { kind: 'ropePosts', x: -3.4, z: 2.6, scale: 0.9 },
+      // The right: a bubble lamp out beyond the porthole; the child walks the far half of this strip, so the sign, the bench and the rope are nearer the player.
+      { kind: 'bubbleTube', x: 3.98, z: -5.95, scale: 1.0 },
+      { kind: 'fishSign', x: 3.42, z: 0.9, scale: 0.95, color: '#2f8fb0' },
+      { kind: 'hallBench', x: 3.42, z: 2.4, scale: 0.95 },
+      { kind: 'ropePosts', x: 3.4, z: 4.0, scale: 0.9 },
+      // Beyond the big window: the way in. A bubble lamp, the ticket rope either side of a sign, a bench.
+      { kind: 'bubbleTube', x: -3.3, z: -8.3, scale: 1.0 },
+      { kind: 'ropePosts', x: -1.5, z: -8.9, scale: 1.0 },
+      { kind: 'fishSign', x: 0.0, z: -8.9, scale: 1.1, color: '#8a7cc4' },
+      { kind: 'ropePosts', x: 1.5, z: -8.9, scale: 1.0 },
+      { kind: 'hallBench', x: 3.3, z: -8.3, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'clamShell', color: '#e8dfca', roughness: 0.62, metalness: 0 },
+      { kind: 'touchPool', water: true, depths: '#0b2e40', surface: '#35a8be', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
+        edge: '#e6fbff', border: { kind: 'stone', color: '#b9b4a6' } },
+      'touch pool', 'giant clam', 'Splash! A dice fell in the touch pool!',
+    ),
+    // Indoors with the lights low: the light is the tanks' own, cool and from all round, with a white lamp over the floor so the dice are plainly lit.
+    lighting: {
+      hemisphere: { sky: '#c4ecf4', ground: '#2a5670', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.3, color: '#eaf8ff' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#86d4e4' },
+    },
+  },
+  bakery: {
+    /*
+      The Bakery, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). A cozy corner bakery seen from
+      above, and the board is the baker's work counter: a butcher
+      block of dark walnut laid end grain up, a juice groove routed
+      round it, a round pastry board of slate let into the middle in a
+      ring of brass with an ear of wheat etched on it, and a low
+      dusting of flour drifted against the foot of the walls. The
+      walls are glass display cases, trays of bread and pastries under
+      the glass of their tops and on the shelves behind their fronts,
+      a brass hand rail along them. A brick oven stands on one far
+      corner, its mouth glowing and breathing, and a tiered cake stand
+      on the other. The jail is a big wicker bread basket lined with
+      gingham; the bump is a giant round loaf scored with an ear of
+      wheat and the pit is a steel mixing bowl sunk in the counter, a
+      thick swirl of batter in it.
+
+      Outside the walls is the shop floor, checkered tiles in cream
+      and sage. The baker kneads at a floured table in one strip
+      (bakeryLife.tsx); in the other, steam curls off the loaves on a
+      cooling rack and a cat is asleep on a stool, its tail flicking.
+      Flour sacks, rolling pins, a basket of baguettes, shelves of
+      jars, the counter with its bell and a chalkboard stand about
+      (bakeryPlace.ts says where everything is).
+
+      No lettering and no numbers anywhere: the chalkboard has loaves
+      drawn on it in chalk and nothing else.
+    */
+    structure: 'glassCase',
+    meadow: '#e3d9c3', hill: '#a9b9b0', mountain: '#a59e8e', cloud: null,
+    floor: { a: '#684a38', b: '#49322a' },
+    wall: { color: '#4f7f78', cap: '#f3ead6' },
+    tower: { body: '#b5694c', roof: '#fbf8f0' },
+    jail: { platform: '#f1e6d0', bars: '#c49a5e' },
+    // The round basin by the pads is a table top of bread-board wood: there is no water in a bakery.
+    retreat: { padA: '#f6f0de', padB: '#e9e0c8', post: '#6b4a34', canopy: '#c9a24e', pool: '#c79a64' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: flour sacks beyond the baker, the kneading table, rolling pins, a basket of baguettes, more sacks.
+      { kind: 'flourSacks', x: -3.36, z: -4.6, scale: 0.9 },
+      { kind: 'kneadTable', x: -3.32, z: -2.02, scale: 1.0 },
+      { kind: 'rollingPins', x: -3.34, z: -0.2, scale: 0.9 },
+      { kind: 'baguetteBasket', x: -3.34, z: 1.5, scale: 0.9 },
+      { kind: 'flourSacks', x: -3.32, z: 3.1, scale: 0.72 },
+      // The right: a basket of baguettes, the cooling rack, flour sacks, the cat's stool, the chalkboard.
+      { kind: 'baguetteBasket', x: 3.36, z: -4.55, scale: 0.9 },
+      { kind: 'coolingRack', x: 3.32, z: -2.55, scale: 1.0 },
+      { kind: 'flourSacks', x: 3.34, z: -0.75, scale: 0.8 },
+      { kind: 'catStool', x: 3.24, z: 1.15, scale: 1.0 },
+      { kind: 'loafChalkboard', x: 3.28, z: 3.2, scale: 0.9 },
+      // Beyond the basket: shelves of jars either side of the counter with its bell, sacks and loaves in the corners.
+      { kind: 'flourSacks', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'jarShelf', x: -1.75, z: -8.9, scale: 1.0 },
+      { kind: 'counterBell', x: 0.0, z: -8.95, scale: 1.0 },
+      { kind: 'jarShelf', x: 1.75, z: -8.9, scale: 1.0 },
+      { kind: 'baguetteBasket', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'domedLoaf', color: '#ad6e36', roughness: 0.82, metalness: 0 },
+      { kind: 'mixingBowl', depths: '#5f4433', surface: '#f2dea6', surfaceOpacity: 1, surfaceRoughness: 0.4,
+        edge: '#cfd5da', border: { kind: 'stone', color: '#c9a24e' } },
+      'mixing bowl', 'giant loaf', 'Plop! A dice fell in the batter!',
+    ),
+    // A shop on a bright morning: warm light through the window, the shade a little warm too.
+    lighting: {
+      hemisphere: { sky: '#fff3e0', ground: '#7a6a5c', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.35, color: '#fff0d6' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#ffe2c0' },
+    },
+  },
+  trainstation: {
+    /*
+      The Train Station, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). A small-town railway station out of
+      a toy box, seen from above, and the board is its platform: slate
+      blue bricks laid in a herringbone, a dull gold band of studs just
+      inside the edge the way a platform has one, and a round let into
+      the middle with a little steam engine on it in brass. The walls
+      are the platform's edge: cream stone coping, a green iron fence
+      along it, lamp posts with two lit globes each and troughs of
+      flowers between. A signal box stands on one far corner, its
+      semaphore arm out over the line, and a water tower on the other.
+      The jail is the ticket office under its striped canopy; the bump
+      is a stack of travel trunks with a hat box on top and the pit is
+      a length of the track bed, sunk, with its sleepers and rails.
+
+      Outside the walls a single line runs all the way round on
+      sleepers and ballast, and a little steam train goes round it
+      (trainstationLife.tsx): it slows into the station in front of the
+      player, stands there and pulls out again. A road crosses the line
+      on the left, and its gate comes down when the train is coming. A
+      bench, a luggage cart, tubs of flowers, milk churns and a goods
+      wagon on a siding stand on the grass (trainstationPlace.ts says
+      where everything is).
+
+      No lettering and no numbers anywhere: the clock and the watch
+      have plain ticks, the crossing sign is a blank cross.
+    */
+    structure: 'paintedIron',
+    meadow: '#6fa860', hill: '#5f9a56', mountain: '#8dba78', cloud: '#ffffff',
+    floor: { a: '#566d92', b: '#3f5274' },
+    wall: { color: '#efe6cf', cap: '#e3d8bd' },
+    tower: { body: '#a8644c', roof: '#3f7a62' },
+    jail: { platform: '#d9ceb4', bars: '#3f7a62' },
+    retreat: { padA: '#f3ecd8', padB: '#e2d8be', post: '#2f5f4c', canopy: '#c9a24e', pool: '#4f9ab8' },
+    sky: { sun: '#fff3c4', stars: false, body: null },
+    props: [
+      // The left: a tub of flowers, the sign at the crossing (the road comes in between them), milk churns.
+      { kind: 'railPlanter', x: -3.84, z: -2.7, scale: 0.9 },
+      { kind: 'crossingSign', x: -3.76, z: -4.28, scale: 1.0 },
+      { kind: 'milkChurns', x: -3.88, z: -5.6, scale: 0.9 },
+      // The right: a bench that faces the line, the porter's cart, a tub of flowers.
+      { kind: 'stationBench', x: 3.84, z: -2.85, scale: 0.95 },
+      { kind: 'luggageCart', x: 3.86, z: -4.35, scale: 0.9 },
+      { kind: 'railPlanter', x: 3.9, z: -5.8, scale: 0.9 },
+      // Beyond the ticket office: a goods wagon on a siding, flowers, a bench, and churns and a cart in the corners.
+      { kind: 'milkChurns', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'goodsWagon', x: -1.75, z: -8.85, scale: 1.0 },
+      { kind: 'railPlanter', x: 0.15, z: -8.85, scale: 1.0 },
+      { kind: 'stationBench', x: 1.8, z: -8.9, scale: 1.0 },
+      { kind: 'luggageCart', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'trunkStack', color: '#a8744a', roughness: 0.75, metalness: 0 },
+      { kind: 'trackBed', depths: '#4a4f5c', surface: '#a59a88', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#b9bfc7', border: { kind: 'stone', color: '#e3d8bd' } },
+      'track bed', 'luggage stack', 'Clunk! A dice fell onto the tracks!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -2482,4 +2692,10 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   campsite: { name: 'Campsite', short: 'Camp', skyColor: '#7f7fb8', price: 2550 },
   // Bought in the Store with coins (built 14 Dec 2026): a cheerful crazy-golf course.
   minigolf: { name: 'Mini Golf', short: 'Golf', skyColor: '#a6daf2', price: 1925 },
+  // Bought in the Store with coins (built 14 Dec 2026): the walk-through hall of an aquarium, its walls the tanks.
+  aquarium: { name: 'Aquarium', short: 'Aquarium', skyColor: '#1d5f7c', price: 2400 },
+  // Bought in the Store with coins (built 14 Dec 2026): a corner bakery, the board its work counter.
+  bakery: { name: 'Bakery', short: 'Bakery', skyColor: '#f0dcc0', price: 1800 },
+  // Bought in the Store with coins (built 14 Dec 2026): a small-town railway station, the board its platform.
+  trainstation: { name: 'Train Station', short: 'Station', skyColor: '#a8d8f0', price: 2800 },
 };
