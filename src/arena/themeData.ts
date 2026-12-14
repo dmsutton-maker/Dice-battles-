@@ -2351,7 +2351,9 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     wall: { color: '#b96f52', cap: '#f3ecd8' },
     tower: { body: '#fbf8ee', roof: '#e8806a' },
     jail: { platform: '#c9b594', bars: '#3f8f8a' },
-    retreat: { padA: '#f6f0de', padB: '#e9e0c8', post: '#8a5a40', canopy: '#e8806a', pool: '#4f9fc0' },
+    // The round basin by the pads is a practice green, felt in the wall's cream coping: a flat blue disc
+    // there was the one piece of still, flat water on the board (review, 14 Dec 2026).
+    retreat: { padA: '#f6f0de', padB: '#e9e0c8', post: '#8a5a40', canopy: '#e8806a', pool: '#2f8058' },
     sky: { sun: { color: '#fff4c8', size: 1.6 }, stars: false, body: null },
     props: [
       // The left: flowers out beyond the windmill, and a tub and a bench beyond the hole's cup.

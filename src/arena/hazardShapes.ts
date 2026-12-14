@@ -4212,10 +4212,12 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.3, 8), kit.std('#4aa3b0', { rough: 0.8 }), [px, 0.02, 0.5], { rot: [Math.PI / 2, 0, 0] });
     kit.mesh(new THREE.BoxGeometry(0.17, 0.045, 0.055), kit.std('#2f3430', { rough: 0.5 }), [px + 0.06, 0.023, -0.52]);
     // Three balls that stopped short of the hole, outside the collar.
+    // Whites and a pale teal: these lie on the floor the dice land on, so none is near a face color
+    // (they were butter and lilac, close to the Yellow and Purple faces, until the review of 14 Dec 2026).
     const balls = [
-      { position: new THREE.Vector3(H + 0.2, 0.07, 0.34), color: '#f2cc5c' },
+      { position: new THREE.Vector3(H + 0.2, 0.07, 0.34), color: '#f6f2e6' },
       { position: new THREE.Vector3(H + 0.27, 0.07, -0.42), color: '#fbf8ee' },
-      { position: new THREE.Vector3(0.38, 0.07, H + 0.2), color: '#b79ad6' },
+      { position: new THREE.Vector3(0.38, 0.07, H + 0.2), color: '#a9d6d8' },
     ];
     kit.scatter(new THREE.SphereGeometry(0.07, 12, 9), kit.std('#ffffff', { rough: 0.35 }), balls);
   },
