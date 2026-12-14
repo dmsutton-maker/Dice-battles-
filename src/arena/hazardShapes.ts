@@ -2609,7 +2609,9 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     out, so nothing leaves the sphere the dice bounce off.
   */
   giantBowlingBall: (kit, look) => {
-    const CUP = 0.085;
+    /** How many rings the dome is laid in from its top to the floor, and how many of them, counted up from the floor, are the cup. */
+    const RINGS_OF_BALL = 32;
+    const CUP_RINGS = 4;
     const holes = [
       { x: -0.125, z: -0.07, r: 0.074 },
       { x: 0.125, z: -0.07, r: 0.074 },
@@ -2629,21 +2631,24 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       }
       return { best, lit };
     };
-    const geo = domeGeometry(112, 32, 0, 0.99);
+    const geo = domeGeometry(112, RINGS_OF_BALL, 0, 0.99);
     // The holes are real: the dome is pressed in where they are.
     const pos = geo.getAttribute('position');
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       const { best } = holeAt(v.x, v.z);
-      if (best < 1) pos.setY(i, v.y - 0.05 * smooth(1, 0.72, best));
+      if (best < 1.1) pos.setY(i, v.y - 0.032 * smooth(1.1, 0.55, best));
     }
+    // The dome is laid in rings from its top to the floor. The cup and the line are whole rings of it, counted
+    // from the foot: a color that changed part of the way up a ring would saw-tooth, every other triangle.
+    const RINGS = RINGS_OF_BALL;
     const painted = paintFaces(geo, (c) => {
       const y = c.y + C;
-      const around = Math.atan2(c.z, c.x);
-      // The cup: pale, a seam in it every so often; then the dark line where the ball goes down into it.
-      if (y < CUP) return mixed('#d6cfbf', '#a9a294', Math.abs(Math.sin(around * 12)) > 0.985 ? 0.8 : y > CUP - 0.022 ? 0.45 : 0);
-      if (y < CUP + 0.035) return col('#14343a');
+      const ring = Math.floor(Math.acos(Math.min(1, c.y / Math.hypot(c.x, c.y, c.z))) / ((THETA_FLOOR + 0.03) / RINGS));
+      // The cup: pale, a shade deeper along its top edge; then the dark line where the ball goes down into it.
+      if (ring >= RINGS - CUP_RINGS) return col(ring === RINGS - CUP_RINGS ? '#b5ae9e' : '#d6cfbf');
+      if (ring === RINGS - CUP_RINGS - 1) return col('#14343a');
       const { best, lit } = holeAt(c.x, c.z);
       if (best < 0.8) return col('#10161c');
       if (best < 1.16) return mixed('#17474e', '#9fd6d0', smooth(-0.4, 0.9, lit));
@@ -2660,6 +2665,106 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       return shade;
     });
     kit.mesh(painted, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+  },
+  /*
+    The Arcade's bump (coin shop, 14 Dec 2026): a giant arcade push
+    button. A glossy dome of one color, aqua, the cap you press, with
+    a paler dish in the top of it and the light lying on it; under it
+    a collar of steel and a dark ring let into the carpet, so that it
+    has a dark foot all the way round. From overhead: a shiny aqua
+    round in a steel ring in a black one.
+  */
+  pushButton: (kit, look) => {
+    const SEG = 26;
+    const cap = paintFaces(domeGeometry(84, SEG, 0, 0.985), (c) => {
+      const r = Math.hypot(c.x, c.z);
+      // By the dome's own rings of faces, never by distance: a line drawn by distance comes out as a row of teeth.
+      const ring = Math.floor(Math.asin(Math.min(1, r / (FIT_R * 0.985))) / ((THETA_FLOOR + 0.03) / SEG));
+      if (ring >= 23) return col('#14161a');
+      if (ring >= 21) return mixed('#23272f', '#2c313b', ring === 21 ? 1 : 0);
+      if (ring === 20) return col('#c3cad2');
+      if (ring === 19) return col('#7d8894');
+      if (ring === 18) return mixed(look.color, '#0c2a30', 0.6);
+      // The cap: its own color, a shade deeper toward its edge, a paler dish in the top with a line round it.
+      let out = mixed(look.color, '#1f8fa0', smooth(4, 17, ring) * 0.55);
+      if (ring === 7) out = mixed(look.color, '#1f8fa0', 0.75);
+      else if (ring < 7) out = mixed(look.color, '#9fe6ee', 0.26);
+      // The light lying on it, on the side the lamp is: one soft patch, never a hard dot.
+      const glint = smooth(0.24, 0.04, Math.hypot(c.x - 0.22, c.z - 0.26));
+      return out.lerp(col('#f2fcff'), glint * 0.3);
+    });
+    kit.mesh(cap, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+  },
+  /*
+    The Hedge Maze's bump (coin shop, 14 Dec 2026): the sundial. A
+    round plinth of stone in two steps, each laid in blocks with a
+    joint between and a line of shade under its edge, lichen on it here
+    and there; on its top a round bronze dial with twelve plain ticks,
+    the four quarters longer, a line round inside them; a bronze
+    gnomon standing in the middle of the dial, and its shadow lying
+    across the ticks. Round its foot a dark line where the stone goes
+    into the paving. From overhead: rings of pale stone round a bronze
+    disc with ticks and a pointer. No numerals.
+  */
+  sundial: (kit, look) => {
+    const SEG = 26;
+    const AROUND = 84;
+    // Where the gnomon's shadow falls: away from the lamp, which is toward +x and the player.
+    const SHADE = { x: -0.5, z: -0.866 };
+    const dome = paintFaces(domeGeometry(AROUND, SEG, 0, 0.985), (c) => {
+      const r = Math.hypot(c.x, c.z);
+      const s = Math.sin(c.x * 71.3 + c.z * 39.7) * 43758.5453;
+      const grain = s - Math.floor(s);
+      // By the dome's own rings and wedges of faces, never by distance: a line drawn by distance comes out as a row of teeth.
+      const ring = Math.floor(Math.asin(Math.min(1, r / (FIT_R * 0.985))) / ((THETA_FLOOR + 0.03) / SEG));
+      const wedge = Math.floor(((Math.atan2(c.z, c.x) + Math.PI) / (Math.PI * 2)) * AROUND) % AROUND;
+      // The foot: a dark line right round where the stone meets the paving.
+      if (ring >= 24) return mixed('#3a2b20', '#463528', grain);
+      if (ring >= 12) {
+        // The two steps of the plinth. The upper one's edge is lit, and there is a line of shade under it.
+        const upper = ring <= 17;
+        if (ring === 18) return mixed('#6a5f4a', '#5e5440', grain);
+        if (ring === 23) return mixed('#7d735c', '#72684f', grain);
+        const blocks = upper ? 12 : 14;
+        const joint = (wedge + (upper ? 3 : 0)) % (AROUND / blocks) === 0;
+        if (joint) return mixed('#7d735c', '#6a5f4a', grain);
+        let stone = mixed(look.color, upper ? '#c9bea2' : '#a3977c', (upper ? 0.35 : 0.55) + grain * 0.2);
+        if (ring === 12 || ring === 19) stone = stone.lerp(col('#d8cdb2'), 0.55);
+        // Lichen, here and there.
+        const patch = Math.sin(c.x * 9.1 + 1.3) * Math.sin(c.z * 8.3 + 0.4);
+        if (patch > 0.72 && grain > 0.3) stone = stone.lerp(col('#93a06e'), 0.5);
+        return stone;
+      }
+      // The dial: bronze, a darker rim, twelve ticks with the four quarters longer, a line round inside them.
+      if (ring === 11) return col('#6b5630');
+      let bronze = mixed('#b08e4e', '#9c7c40', grain * 0.6);
+      if (ring === 10) bronze = col('#c8a660');
+      const tick = wedge % (AROUND / 12) === 0;
+      const quarter = wedge % (AROUND / 4) === 0;
+      if (tick && ring >= (quarter ? 5 : 7) && ring <= 9) bronze = col('#4f3f22');
+      if (ring === 4) bronze = col('#7d6436');
+      if (ring <= 1) bronze = col('#7d6436');
+      // The gnomon's shadow: a long dark wedge from the middle out across the ticks.
+      const along = c.x * SHADE.x + c.z * SHADE.z;
+      const across = Math.abs(c.x * SHADE.z - c.z * SHADE.x);
+      if (along > 0.03 && along < 0.4 && across < 0.012 + along * 0.11) bronze = bronze.lerp(col('#3f321c'), 0.62);
+      return bronze;
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // The gnomon: a thick fin of bronze, low toward the far end and rising toward the player, its sloping edge bright; and a boss at its foot.
+    const fin = new THREE.Shape();
+    fin.moveTo(-0.17, 0);
+    fin.lineTo(0.13, 0);
+    fin.lineTo(0.13, 0.2);
+    fin.lineTo(-0.17, 0);
+    const blade = new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: false });
+    blade.translate(0, 0, -0.025);
+    blade.rotateY(-Math.PI / 2);
+    const gnomon = fuse([
+      { g: paintFaces(blade, (_c, n) => (n.y > 0.3 ? col('#dcbc72') : Math.abs(n.x) > 0.5 ? col('#8a6f3a') : col('#6b5630'))) },
+      { g: new THREE.CylinderGeometry(0.075, 0.085, 0.022, 14), p: [0, 0.008, 0], c: '#7d6436' },
+    ]);
+    kit.mesh(gnomon, kit.std('#ffffff', { painted: true, rough: 0.45, metal: 0.35 }), [0, MOUND_TOP - 0.012, 0], { flags: { crown: true } });
   },
 };
 
@@ -2786,6 +2891,8 @@ export const WATER_PITS: readonly PitKind[] = [
   'fishingHole',
   // Coin shop (14 Dec 2026): the Aquarium's touch pool.
   'touchPool',
+  // Coin shop (14 Dec 2026): the Hedge Maze's wishing well.
+  'wishingWell',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -2832,6 +2939,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   miniBowl: { mode: 'miniBowl', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Bowling Alley's ball return: the ball waiting in it, the dark rubber the shaft is lined with, the chrome of its rails.
   ballReturn: { mode: 'ballReturn', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Arcade's token chute: the brushed steel of the hopper, the dark of the slot, the gold of the tokens.
+  tokenChute: { mode: 'tokenChute', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -4745,8 +4854,8 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     waiting on the rollers, a real round one that leans as the camera
     does. What lies round it here: a thin chrome trim along the edge of
     the cut, the low teal hood of the return beyond the far edge with a
-    star on it, two house balls sat in a little chrome cradle beside
-    it, and a folded towel.
+    star on it, and two house balls sat in a little chrome cradle
+    beside it.
   */
   ballReturn: (kit, look) => {
     const chrome = kit.std(look.edge, { rough: 0.28, metal: 0.6 });
@@ -4774,7 +4883,7 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const bx = H + 0.25;
     for (const s of [-1, 1]) kit.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.62, 6), chrome, [bx + s * 0.07, 0.035, 0.1], { rot: [Math.PI / 2, 0, 0] });
     const balls = [
-      { position: new THREE.Vector3(bx, 0.155, -0.06), color: '#b5524e' },
+      { position: new THREE.Vector3(bx, 0.155, -0.06), color: '#b8923a' },
       { position: new THREE.Vector3(bx, 0.155, 0.26), color: '#6a4a8c' },
     ];
     kit.scatter(new THREE.SphereGeometry(0.135, 16, 11), kit.std('#ffffff', { rough: 0.25 }), balls);
@@ -4786,11 +4895,140 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       }
     }
     kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#16161c', { rough: 0.8 }), dots);
-    // A towel, folded, by the near left corner: coral with a pale stripe.
-    const tx = -(H + 0.27);
-    kit.mesh(new THREE.BoxGeometry(0.3, 0.03, 0.42), kit.std('#c96a5a', { rough: 0.95 }), [tx, 0.015, H - 0.3], { rot: [0, 0.12, 0] });
-    kit.mesh(new THREE.BoxGeometry(0.305, 0.032, 0.05), cream, [tx + 0.012, 0.016, H - 0.2], { rot: [0, 0.12, 0] });
-    kit.mesh(new THREE.BoxGeometry(0.28, 0.024, 0.2), kit.std('#b85f50', { rough: 0.95 }), [tx - 0.01, 0.042, H - 0.36], { rot: [0, 0.2, 0] });
+  },
+  /*
+    The Arcade's pit (coin shop, 14 Dec 2026): the token chute, the
+    hopper the machines' takings are tipped into. What fills the hole
+    is drawn in pitShader.ts ('tokenChute'): four sides of brushed
+    steel sloping in to a dark slot along the bottom, a token on its
+    edge going down the slot, tokens and a ticket lying on the slopes
+    and one token sliding down. What lies round it here: a steel lip
+    along the edge of the cut, tokens that missed, two of them
+    stacked, and a strip of three tickets somebody dropped.
+  */
+  tokenChute: (kit, look) => {
+    const steel = kit.std(look.border?.color ?? '#b9c0c8', { rough: 0.32, metal: 0.6 });
+    frame(kit, 0.06, 0.034, steel);
+    // A rivet at each corner of the lip and one in the middle of each side.
+    const rivets: Item[] = [];
+    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      rivets.push({ position: new THREE.Vector3(x * (H + 0.03), 0.036, z * (H + 0.03)), scale: new THREE.Vector3(0.016, 0.008, 0.016) });
+    }
+    kit.scatter(new THREE.SphereGeometry(1, 8, 5), kit.std('#e0e5ea', { rough: 0.3, metal: 0.6 }), rivets);
+    // Tokens that missed the hopper: gold rounds lying on the carpet outside the lip, two of them one on the other.
+    const rand = rng(2727);
+    const golds = [look.edge, '#c99a30', '#e2b84c'];
+    const spots: [number, number, number][] = [
+      [-(H + 0.2), -0.55, 0], [-(H + 0.34), -0.3, 0], [-(H + 0.17), 0.62, 0], [H + 0.21, -0.7, 0], [H + 0.19, 0.28, 0],
+      [H + 0.2, 0.3, 1], [-0.62, -(H + 0.2), 0], [0.2, -(H + 0.3), 0], [0.74, H + 0.2, 0], [-0.3, H + 0.19, 0], [H + 0.36, 0.72, 0],
+    ];
+    const tokens: Item[] = spots.map(([x, z, up]) => ({
+      position: new THREE.Vector3(x + (up ? 0.012 : 0), 0.008 + up * 0.016, z + (up ? -0.01 : 0)),
+      spin: rand() * 6,
+      scale: new THREE.Vector3(0.062, 0.016, 0.062),
+      color: golds[Math.floor(rand() * golds.length)],
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.35, metal: 0.45 }), tokens);
+    // The diamond struck in each: a darker square turned a quarter, a hair above the gold.
+    const marks: Item[] = tokens.map((it) => ({ position: it.position.clone().setY(it.position.y + 0.0085), spin: 0.8, scale: new THREE.Vector3(0.05, 0.002, 0.05) }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#a87a22', { rough: 0.5, metal: 0.3 }), marks);
+    // A strip of three tickets beyond the far edge, the last one curled up off the carpet.
+    const paper = kit.std('#e3bf78', { rough: 0.85, side: THREE.DoubleSide });
+    const ink = kit.std('#a8763a', { rough: 0.85 });
+    const tz = -(H + 0.24);
+    for (let i = 0; i < 3; i++) {
+      const x = -0.42 + i * 0.165;
+      const lift = i === 2 ? 0.3 : 0;
+      kit.mesh(new THREE.BoxGeometry(0.155, 0.004, 0.1), paper, [x + (i === 2 ? -0.004 : 0), 0.006 + (i === 2 ? 0.022 : 0), tz + i * 0.012], { rot: [0, 0.07, lift] });
+      if (i < 2) kit.mesh(new THREE.BoxGeometry(0.04, 0.002, 0.04), ink, [x, 0.0095, tz + i * 0.012], { rot: [0, 0.07 + Math.PI / 4, 0] });
+    }
+  },
+  /*
+    The Hedge Maze's pit (coin shop, 14 Dec 2026): the wishing well,
+    sunk in the paving. Real water (WATER_PITS) inside two courses of
+    cut stone, the upper course laid over the joints of the lower and
+    moss in the joints; lily pads lying on the water; a frog sitting on
+    the rim, looking in; the well's wooden bucket stood on one corner,
+    its rope coiled beside it; and the coins of everybody who has made
+    a wish and missed lying on the stones.
+  */
+  wishingWell: (kit, look) => {
+    const stone = look.border?.color ?? '#b3a688';
+    const rand = rng(2251);
+    const blocks: Item[] = [];
+    const moss: Item[] = [];
+    const courses = [
+      { w: 0.34, h: 0.1, y: 0, count: 5, tint: 0.3 },
+      { w: 0.25, h: 0.08, y: 0.1, count: 4, tint: 0.0 },
+    ];
+    for (const { w, h, y, count, tint } of courses) {
+      // Each side reaches from one corner to the hole's other end, so the four of them go round without a gap.
+      const len = (MOAT.size + w) / count;
+      for (let side = 0; side < 4; side++) {
+        for (let i = 0; i < count; i++) {
+          const along = -H - w + (i + 0.5) * len;
+          const o = H + w / 2;
+          const p = [new THREE.Vector3(along, 0, -o), new THREE.Vector3(o, 0, along), new THREE.Vector3(-along, 0, o), new THREE.Vector3(-o, 0, -along)][side];
+          const hh = h * (0.92 + rand() * 0.16);
+          blocks.push({
+            position: p.clone().setY(y + hh / 2),
+            spin: side % 2 ? Math.PI / 2 : 0,
+            scale: new THREE.Vector3(len - 0.016, hh, w),
+            color: mixed(stone, '#6f6652', tint + rand() * 0.3),
+          });
+          // Moss where two stones of the lower course meet, out on the ledge.
+          if (y === 0 && rand() > 0.45) {
+            const m = [new THREE.Vector3(along + len / 2, 0, -o - 0.06), new THREE.Vector3(o + 0.06, 0, along + len / 2), new THREE.Vector3(-along - len / 2, 0, o + 0.06), new THREE.Vector3(-o - 0.06, 0, -along - len / 2)][side];
+            moss.push({ position: m.setY(h + 0.012), spin: rand() * 6, scale: new THREE.Vector3(0.05 + rand() * 0.04, 0.012, 0.035 + rand() * 0.03), color: rand() > 0.5 ? '#6f8f4e' : '#84a05a' });
+          }
+        }
+      }
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.95 }), blocks);
+    kit.scatter(new THREE.SphereGeometry(1, 7, 4), kit.std('#ffffff', { rough: 1 }), moss);
+    lilyPads(kit, [[-0.42, -0.36], [0.46, 0.4], [0.38, -0.52]]);
+
+    // The frog, on the rim at the right-hand side, looking in at the water: a round olive back, two
+    // big eyes on top of its head, its back legs folded beside it and its front feet on the stone's edge.
+    const top = 0.18;
+    const FROG = '#7c9a4a';
+    const frog = fuse([
+      { g: new THREE.SphereGeometry(0.5, 12, 8), p: [0.02, 0.06, 0], s: [0.2, 0.12, 0.17], c: FROG },
+      { g: new THREE.SphereGeometry(0.5, 10, 7), p: [-0.075, 0.075, 0], s: [0.13, 0.095, 0.15], c: '#88a654' },
+      { g: new THREE.SphereGeometry(0.5, 8, 5), p: [-0.105, 0.05, 0], s: [0.09, 0.04, 0.13], c: '#d9dba6' },
+      ...[-1, 1].flatMap((s) => [
+        { g: new THREE.SphereGeometry(0.034, 8, 6), p: [-0.085, 0.125, s * 0.05] as [number, number, number], c: '#a9c46a' },
+        { g: new THREE.SphereGeometry(0.021, 7, 5), p: [-0.097, 0.137, s * 0.052] as [number, number, number], c: '#f2efd2' },
+        { g: new THREE.SphereGeometry(0.011, 6, 4), p: [-0.107, 0.146, s * 0.054] as [number, number, number], c: '#1f2418' },
+        { g: new THREE.SphereGeometry(0.5, 8, 5), p: [0.075, 0.035, s * 0.095] as [number, number, number], s: [0.15, 0.065, 0.08] as [number, number, number], r: [0, s * 0.5, 0] as [number, number, number], c: '#6c8a40' },
+        { g: new THREE.SphereGeometry(0.5, 6, 4), p: [-0.1, 0.014, s * 0.075] as [number, number, number], s: [0.07, 0.025, 0.05] as [number, number, number], c: '#88a654' },
+        { g: new THREE.SphereGeometry(0.018, 5, 4), p: [0.03, 0.118, s * 0.045] as [number, number, number], c: '#5f7c38' },
+      ]),
+    ]);
+    kit.mesh(frog, kit.std('#ffffff', { painted: true, rough: 0.55 }), [H + 0.2, top, 0.28], { scale: 1.25 });
+
+    // The bucket, on the far left corner: staves, two iron hoops, water in it, a rope handle; and the rope coiled beside it.
+    const bucket = fuse([
+      { g: new THREE.CylinderGeometry(0.115, 0.095, 0.17, 12, 1, true), p: [0, 0.085, 0], c: '#9a7650' },
+      { g: new THREE.CircleGeometry(0.105, 12), p: [0, 0.135, 0], r: [-Math.PI / 2, 0, 0], c: '#8fc4cb' },
+      { g: new THREE.TorusGeometry(0.113, 0.012, 4, 14), p: [0, 0.13, 0], r: [Math.PI / 2, 0, 0], c: '#3f4743' },
+      { g: new THREE.TorusGeometry(0.1, 0.012, 4, 14), p: [0, 0.04, 0], r: [Math.PI / 2, 0, 0], c: '#3f4743' },
+      { g: new THREE.TorusGeometry(0.11, 0.011, 4, 10, Math.PI), p: [0, 0.17, 0], r: [0, 0.6, 0], c: '#c9b184' },
+      { g: new THREE.TorusGeometry(0.075, 0.02, 5, 12), p: [0.27, 0.02, 0.04], r: [Math.PI / 2, 0, 0], c: '#c9b184' },
+      { g: new THREE.TorusGeometry(0.04, 0.019, 5, 10), p: [0.27, 0.05, 0.04], r: [Math.PI / 2, 0, 0], c: '#b89f72' },
+    ]);
+    kit.mesh(bucket, kit.std('#ffffff', { painted: true, rough: 0.8, side: THREE.DoubleSide }), [-H - 0.14, 0.18, -H - 0.14]);
+
+    // The coins: on the stones, wherever a wish fell short.
+    const coins: Item[] = [
+      [0.2, -H - 0.295, 0.1],
+      [-0.5, H + 0.295, 0.1],
+      [0.62, H + 0.12, 0.18],
+      [-H - 0.295, 0.35, 0.1],
+      [H + 0.295, -0.55, 0.1],
+      [-0.1, -H - 0.12, 0.18],
+    ].map(([x, z, y], i) => ({ position: new THREE.Vector3(x, y + 0.012, z), scale: new THREE.Vector3(1, 1, 1), color: i % 3 ? '#d9b24a' : '#c9cdc8' }));
+    kit.scatter(new THREE.CylinderGeometry(0.036, 0.036, 0.01, 10), kit.std('#ffffff', { rough: 0.35, metal: 0.5 }), coins);
   },
 };
 

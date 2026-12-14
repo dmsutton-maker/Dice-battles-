@@ -98,6 +98,8 @@ export type PropKind =
   | 'stationBench' | 'luggageCart' | 'railPlanter' | 'milkChurns' | 'goodsWagon' | 'crossingSign' // train station (coin shop, 14 Dec 2026)
   | 'miniRamp' | 'grindLedge' | 'skateBench' | 'drinkFountain' | 'bikeRack' | 'parkTree' | 'coneRow' | 'boombox' // skate park (coin shop, 14 Dec 2026)
   | 'ballRack' | 'laneSeats' | 'snackTable' | 'prizeShelf' | 'jukebox' // bowling alley (coin shop, 14 Dec 2026)
+  | 'airHockey' | 'arcadeStools' | 'changeMachine' | 'ticketMachine' | 'playCabinet' | 'pinballTable' | 'snackCounter' // arcade (coin shop, 14 Dec 2026)
+  | 'gateArch' | 'gardenBench' | 'wheelbarrow' | 'stoneUrn' | 'topiaryTub' | 'roseTub' | 'birdBath' // hedge maze (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -184,6 +186,8 @@ export type ArenaStructure =
   | 'paintedIron' // train station: the platform's edge, cream stone coping with a low fence of green iron pickets along it, lamp posts with two lit globes each, troughs of flowers between them, and green ironwork crossed on the cream faces
   | 'quarterPipe' // skate park: quarter pipes, a deck of pale concrete along the top of each with a steel coping on the inside edge and a painted tube rail on the outside, boards and helmets left lying on the decks, and the curve inside painted with stars, rings and zigzags
   | 'laneWood' // bowling alley: bowling lanes, the two long walls each a lane of maple and pine boards with a gutter each side, arrows, a foul line and ten pins at the far end, the near wall a rack of house balls either side of a hood, the far wall a score desk with screens of shapes, a pinsetter on one far corner and a star sign in glowing tube on the other
+  | 'cabinetRow' // arcade: rows of game cabinets, each seen from above as a dark deck with a stick and buttons, a lit screen leaned back and a lit marquee with lamps along its top, a pinball table lying among them here and there and a lane that balls are rolled up into rings in the middle of each long wall, coin doors and painted shapes on the fronts that face the board
+  | 'boxHedge' // hedge maze: clipped box hedges, rounded along the top with the lighter new growth showing, a stone plinth along the foot of the faces that look onto the board and roses climbing them, one piece of topiary on every stretch of the top, a topiary peacock on one far corner and an urn fountain on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -260,6 +264,8 @@ export type ThemedArenaId =
   | 'trainstation'
   | 'skatepark'
   | 'bowlingalley'
+  | 'arcade'
+  | 'hedgemaze'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2676,9 +2682,9 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     /*
       The Bowling Alley, a coin-shop battlefield (built 14 Dec 2026,
       the second round of shop items). A retro family bowling alley
-      seen from above, and the board is its approach floor: a deep plum
+      seen from above, and the board is its approach floor: a deep wine
       carpet set all over with small boomerangs, stars and squiggles in
-      muted teal, mustard and coral, and a round of polished lane wood
+      muted teal, mustard and rose, and a round of polished lane wood
       let into the middle with a pin and a ball inlaid in it. The walls
       are lanes: the two long ones run from an approach by the player
       down maple and pine boards, a gutter each side, to ten pins by
@@ -2705,42 +2711,196 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     */
     structure: 'laneWood',
     meadow: '#1f5257', hill: '#1a444a', mountain: '#b8963e', cloud: null,
-    floor: { a: '#5b3569', b: '#40254f' },
-    wall: { color: '#a87a48', cap: '#cfa468' },
+    // Wine, not plum (review, 14 Dec 2026): the Skate Park's concrete and the Crystal Cavern are the plum floors.
+    floor: { a: '#662a40', b: '#47192c' },
+    wall: { color: '#a87a48', cap: '#c2965c' },
     tower: { body: '#2c7f82', roof: '#e6dcc4' },
-    jail: { platform: '#4a3358', bars: '#6b452e' },
+    jail: { platform: '#522438', bars: '#6b452e' },
     // The round basin by the pads is a table top: there is no water in a bowling alley.
     retreat: { padA: '#e3d9c0', padB: '#d0c4a8', post: '#8a9098', canopy: '#c29a3c', pool: '#2c7f82' },
     sky: { sun: null, stars: false, body: null },
     props: [
-      // The left: house balls out beyond the lane; nearer the player, behind the kid, seats and the snack table.
-      { kind: 'ballRack', x: -3.86, z: -6.0, scale: 0.7 },
-      { kind: 'ballRack', x: -3.83, z: -2.9, scale: 0.62 },
+      // The left: house balls out beyond the lane's hood; nearer the player, behind the kid, seats and the snack table.
+      { kind: 'ballRack', x: -3.78, z: -6.0, scale: 0.66 },
       { kind: 'laneSeats', x: -3.27, z: 3.25, scale: 0.92 },
       { kind: 'snackTable', x: -3.27, z: 4.15, scale: 0.58 },
       // The right: the same, the table and the seats changed about.
-      { kind: 'ballRack', x: 3.86, z: -6.0, scale: 0.7 },
-      { kind: 'ballRack', x: 3.83, z: -2.9, scale: 0.62 },
+      { kind: 'ballRack', x: 3.78, z: -6.0, scale: 0.66 },
       { kind: 'snackTable', x: 3.27, z: 3.3, scale: 0.58 },
       { kind: 'laneSeats', x: 3.27, z: 4.2, scale: 0.92 },
       // Beyond the shoe counter: the prize shelf, a snack table, the jukebox, and seats and house balls in the corners.
-      { kind: 'laneSeats', x: -3.9, z: -9.1, scale: 1.0 },
+      { kind: 'laneSeats', x: -3.72, z: -9.1, scale: 0.95 },
       { kind: 'prizeShelf', x: -1.8, z: -8.9, scale: 1.0 },
       { kind: 'snackTable', x: 0.05, z: -8.85, scale: 0.95 },
       { kind: 'jukebox', x: 1.75, z: -8.85, scale: 1.05 },
-      { kind: 'ballRack', x: 3.9, z: -9.1, scale: 0.95 },
+      { kind: 'ballRack', x: 3.68, z: -9.1, scale: 0.85 },
     ],
     look: look(
       { kind: 'giantBowlingBall', color: '#2c8a8c', roughness: 0.22, metalness: 0.1 },
-      { kind: 'ballReturn', depths: '#2a2230', surface: '#b5524e', surfaceOpacity: 1, surfaceRoughness: 0.3,
+      { kind: 'ballReturn', depths: '#453a52', surface: '#b06050', surfaceOpacity: 1, surfaceRoughness: 0.3,
         edge: '#c3c9d2', border: { kind: 'stone', color: '#b4bbc4' } },
       'ball return', 'giant bowling ball', 'Rumble! A dice rolled down the ball return!',
     ),
-    // Indoors with the house lights low and the colored ones on: a white lamp over the floor so the dice are plainly lit, the shade a soft lilac.
+    // Indoors with the house lights low and the colored ones on: a white lamp over the floor so the dice are plainly lit, the shade a soft rose.
     lighting: {
-      hemisphere: { sky: '#f4ecf6', ground: '#4f3f60', intensity: 1.0 },
+      hemisphere: { sky: '#f6eef0', ground: '#5a3f4a', intensity: 1.0 },
       key: { position: [4, 12, 6], intensity: 2.3, color: '#fff4e6' },
-      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfb2e6' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#e6c0cc' },
+    },
+  },
+  arcade: {
+    /*
+      The Arcade, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). A friendly retro game arcade seen
+      from above, and the board is the carpet in the middle of it: a
+      charcoal carpet drawn all over in thin lines of aqua, amber and
+      pink (zigzags, triangles, dashes, half rings), a row of little
+      floor lamps let into it round the edge, and in the middle a round
+      plate of dark metal with a ring of lamps round it and a stick
+      with its eight arrows inlaid in it. The walls are rows of game
+      cabinets, each seen from above as a deck of buttons, a lit
+      screen and a lit marquee with lamps along it, a pinball table
+      lying among them here and there and a lane that balls are rolled
+      up into rings in the middle of each long wall; the games on the
+      screens move a step at a time and a wave of light runs along the
+      lamps. A claw
+      machine full of soft toys stands on one far corner, its claw
+      going out and down and back, and a gumball machine on the other.
+      The jail is the prize counter, soft toys along its shelves and a
+      roll of tickets turning; the bump is a giant push button and the
+      pit is the token chute, a steel hopper sloping to a slot.
+
+      Outside the walls are the aisles, an ink blue carpet with wavy
+      ribbons in it and a line let into it to follow round the whole
+      arcade. In one aisle a kid plays air hockey, the puck sliding
+      about the table, and a strip of tickets feeds out of the ticket
+      machine; in the other a kid stands at a cabinet tapping its
+      buttons and popcorn hops in the kettle at the snack counter
+      (arcadeLife.tsx). Stools, change machines, pinball tables and
+      more cabinets stand about (arcadePlace.ts says where everything
+      is).
+
+      Every machine is made up: nothing depicts or resembles a game,
+      a character or a maker that exists. No lettering and no numbers
+      anywhere: screens, marquees and tickets show shapes only.
+    */
+    structure: 'cabinetRow',
+    meadow: '#282c4a', hill: '#1e223c', mountain: '#c9963f', cloud: null,
+    floor: { a: '#36423d', b: '#252e2b' },
+    wall: { color: '#2c313b', cap: '#4a525e' },
+    tower: { body: '#6a3556', roof: '#20242b' },
+    jail: { platform: '#2f4a54', bars: '#b05582' },
+    // The round basin by the pads is a round rug: there is no water in an arcade.
+    retreat: { padA: '#a4acba', padB: '#9099a8', post: '#3b414c', canopy: '#e58fbe', pool: '#2a5a60' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a change machine beyond the air hockey, the air hockey (a kid plays at its near end), stools, a pinball table, the ticket machine, stools.
+      { kind: 'changeMachine', x: -3.3, z: -4.7, scale: 0.9 },
+      { kind: 'airHockey', x: -3.3, z: -2.75, scale: 1.0 },
+      { kind: 'arcadeStools', x: -3.3, z: -0.85, scale: 0.9 },
+      { kind: 'pinballTable', x: -3.3, z: 0.5, scale: 0.9 },
+      { kind: 'ticketMachine', x: -3.24, z: 1.85, scale: 1.0 },
+      { kind: 'arcadeStools', x: -3.3, z: 3.4, scale: 0.72 },
+      // The right: stools, the cabinet somebody is playing, a pinball table, the snack counter, a change machine.
+      { kind: 'arcadeStools', x: 3.3, z: -4.7, scale: 0.85 },
+      { kind: 'playCabinet', x: 3.3, z: -3.05, scale: 1.0 },
+      { kind: 'pinballTable', x: 3.3, z: -0.75, scale: 0.9 },
+      { kind: 'snackCounter', x: 3.24, z: 1.45, scale: 1.0 },
+      { kind: 'changeMachine', x: 3.2, z: 3.3, scale: 0.72 },
+      // Beyond the prize counter: a cabinet either side of a pinball table lying across, stools in one corner and a change machine in the other.
+      { kind: 'arcadeStools', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'playCabinet', x: -1.75, z: -8.9, scale: 1.0 },
+      { kind: 'pinballTable', x: 0.0, z: -8.95, scale: 1.0 },
+      { kind: 'playCabinet', x: 1.75, z: -8.9, scale: 1.0 },
+      { kind: 'changeMachine', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'pushButton', color: '#35b4c6', roughness: 0.22, metalness: 0 },
+      { kind: 'tokenChute', depths: '#14161a', surface: '#7f8a98', surfaceOpacity: 1, surfaceRoughness: 0.35,
+        edge: '#d9aa3c', border: { kind: 'stone', color: '#b9c0c8' } },
+      'token chute', 'giant button', 'Clink! A dice dropped down the token chute!',
+    ),
+    // Indoors with the house lights low: a white lamp over the floor so the dice are plainly lit, the shade a soft pink off the machines.
+    lighting: {
+      hemisphere: { sky: '#ece8ff', ground: '#3c3a56', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.35, color: '#fff3e4' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#e6a6d2' },
+    },
+  },
+  hedgemaze: {
+    /*
+      The Hedge Maze, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). The heart of a formal garden's
+      hedge maze on a golden afternoon, seen from above, and the board
+      is the paved court at its center: small setts of terracotta laid
+      in rings, one in seven fired ochre, a walking labyrinth drawn on
+      them in lines of paler setts, and in the very middle a mosaic
+      compass sun of sixteen rays. The walls are clipped box hedges,
+      rounded along the top with the lighter new growth showing there,
+      a stone plinth along the foot of the faces that look onto the
+      court and roses climbing them in cream and blush; on every
+      stretch of the top stands one piece of topiary: a ball, a
+      spiral, a cone, a tiered tree, an urn or a mound of roses. A
+      topiary peacock stands on one far corner, its tail fanned, and a
+      stone urn fountain on the other, its water spilling into a basin.
+      The jail is the garden gazebo, a screen of cream lattice under a
+      copper dome with a basket of flowers hung in it; the bump is a
+      sundial on a round stone plinth and the pit is the wishing well,
+      a frog on its rim and the coins that missed lying on its stones.
+
+      Outside the walls is more maze: gravel paths between clipped
+      hedges, in every direction. The strip each side of the board is
+      one corridor of it. In the left-hand one two children walk
+      toward each other from its two ends and both come up against the
+      same hedge across the path, a dead end; they wave to each other
+      over it and go back the way they came. In the right-hand one the
+      gardener clips a ball of box in a tub, the wheelbarrow standing
+      by. A rabbit comes out from under the near hedge, hops along the
+      gravel across the front and goes back in, and butterflies keep
+      to the roses (hedgemazeLife.tsx). A gate arch grown over with
+      roses, benches, stone urns, tubs of roses and a bird bath stand
+      about (hedgemazePlace.ts says where everything is).
+
+      No lettering and no numbers anywhere: the sundial has plain
+      ticks.
+    */
+    structure: 'boxHedge',
+    meadow: '#bda982', hill: '#a48f68', mountain: '#e4ada2', cloud: '#ffffff',
+    floor: { a: '#a65d3a', b: '#7f442b' },
+    wall: { color: '#2e5c38', cap: '#b3a688' },
+    tower: { body: '#2e5c38', roof: '#b3a688' },
+    jail: { platform: '#bdb094', bars: '#e6dcc6' },
+    // The round basin by the pads is a lily pond in a ring of stone: its water moves, as the well's does.
+    retreat: { padA: '#efe7d6', padB: '#ddd2bc', post: '#3b4843', canopy: '#e4ada2', pool: '#6fb3ba' },
+    sky: { sun: { color: '#ffe2a8', size: 1.7 }, stars: false, body: null },
+    props: [
+      // The left-hand corridor is the children's: a stone urn beyond the far end of their walk, and by the player's end a bird bath and a tub of roses.
+      { kind: 'stoneUrn', x: -3.2, z: -5.6, scale: 0.9 },
+      { kind: 'birdBath', x: -3.18, z: 3.25, scale: 0.9 },
+      { kind: 'roseTub', x: -3.16, z: 4.45, scale: 0.85 },
+      // The right-hand one is the gardener's: the tub of box being clipped, the wheelbarrow, a bench, a tub of roses.
+      { kind: 'topiaryTub', x: 3.26, z: -3.3, scale: 1.0 },
+      { kind: 'wheelbarrow', x: 3.28, z: -1.2, scale: 0.9 },
+      { kind: 'gardenBench', x: 3.26, z: 1.0, scale: 0.82 },
+      { kind: 'roseTub', x: 3.2, z: 3.3, scale: 0.85 },
+      // Beyond the gazebo: the gate arch before the gap in the hedge, a bench and an urn either side, a tub in each far corner.
+      { kind: 'topiaryTub', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'gardenBench', x: -1.75, z: -8.85, scale: 1.0 },
+      { kind: 'gateArch', x: 0.0, z: -8.9, scale: 1.0 },
+      { kind: 'stoneUrn', x: 1.75, z: -8.85, scale: 1.0 },
+      { kind: 'roseTub', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'sundial', color: '#b8ab8e', roughness: 0.9, metalness: 0 },
+      { kind: 'wishingWell', water: true, depths: '#1d4a52', surface: '#4f9aa2', surfaceOpacity: 0.92, surfaceRoughness: 0.1,
+        edge: '#e6f4f2', border: { kind: 'stone', color: '#b3a688' } },
+      'wishing well', 'sundial', 'Splash! A dice fell in the wishing well!',
+    ),
+    // A golden afternoon: a warm low key, a soft cool sky in the shade.
+    lighting: {
+      hemisphere: { sky: '#fff3dc', ground: '#7a7a5c', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#ffe8c0' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#dde8f2' },
     },
   },
 };
@@ -2855,5 +3015,9 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Bought in the Store with coins (built 14 Dec 2026): a sunny neighborhood skate park, the board the floor of its bowl.
   skatepark: { name: 'Skate Park', short: 'Skate', skyColor: '#9fd4f2', price: 2000 },
   // Bought in the Store with coins (built 14 Dec 2026): a retro family bowling alley, the board its approach floor.
-  bowlingalley: { name: 'Bowling Alley', short: 'Bowling', skyColor: '#4a2a5c', price: 3200 },
+  bowlingalley: { name: 'Bowling Alley', short: 'Bowling', skyColor: '#4a2236', price: 3200 },
+  // Bought in the Store with coins (built 14 Dec 2026): a retro game arcade, the board the carpet in the middle of it.
+  arcade: { name: 'Arcade', short: 'Arcade', skyColor: '#2b2550', price: 3700 },
+  // Bought in the Store with coins (built 14 Dec 2026): the heart of a hedge maze, the board the paved court at its center.
+  hedgemaze: { name: 'Hedge Maze', short: 'Maze', skyColor: '#f2d9a6', price: 2250 },
 };

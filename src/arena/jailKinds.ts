@@ -65,6 +65,8 @@ export type JailKind =
   | 'ticketOffice'  // train station: the ticket office, a cream weatherboard front with two ticket windows under a striped canopy on iron columns, a clock in its gable whose hand goes round
   | 'skateHut'      // skate park: the skate hut, a seafoam weatherboard kiosk with its steel shutter rolled half up over the counter, a rack of boards one side and a shelf of helmets the other, a giant skateboard for a sign on its roof and a wheel turning on a post
   | 'shoeCounter'   // bowling alley: the shoe counter, a wall of cubbyholes with a pair of two-tone shoes in most of them, more pairs on the shelf above, a low counter at each end, a chrome foot rail, and a mirror ball turning over the middle
+  | 'prizeCounter'  // arcade: the prize counter, two shelves of soft toys stepped one behind the other, lamps along the top that swell and fade by turns, a low counter at each end with a cup of tokens on one and the big roll of tickets turning on the other
+  | 'gardenGazebo'  // hedge maze: the garden gazebo, a screen of cream lattice before a clipped hedge with roses climbing it, a copper dome behind the middle of it, low lattice rails down the ends and a basket of flowers hung in it that swings
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -119,4 +121,6 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   trainstation: 'ticketOffice',
   skatepark: 'skateHut',
   bowlingalley: 'shoeCounter',
+  arcade: 'prizeCounter',
+  hedgemaze: 'gardenGazebo',
 };

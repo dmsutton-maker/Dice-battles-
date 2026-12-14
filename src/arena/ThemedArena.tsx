@@ -45,8 +45,10 @@ import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } f
 import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquariumBoard';
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
+import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
 import { BikeRack, Boombox, ConeRow, DrinkFountain, GrindLedge, MiniRamp, ParkTree, SkateBench, SkateShelter } from './skateparkBoard';
+import { BirdBath, GardenBench, GateArch, HedgeShelter, RoseTub, StoneUrn, TopiaryTub, Wheelbarrow } from './hedgemazeBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1066,6 +1068,14 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'snackTable': return <SnackTable seed={p.x * 13 + p.z * 7} />;
       case 'prizeShelf': return <PrizeShelf seed={p.x * 13 + p.z * 7} />;
       case 'jukebox': return <Jukebox />;
+      // The Arcade (coin shop, 14 Dec 2026).
+      case 'airHockey': return <AirHockey />;
+      case 'arcadeStools': return <ArcadeStools seed={p.x * 13 + p.z * 7} />;
+      case 'changeMachine': return <ChangeMachine seed={p.x * 13 + p.z * 7} />;
+      case 'ticketMachine': return <TicketMachine seed={p.x * 13 + p.z * 7} />;
+      case 'playCabinet': return <PlayCabinet seed={p.x * 13 + p.z * 7} played={p.z > -8} />;
+      case 'pinballTable': return <PinballTable seed={p.x * 13 + p.z * 7} across={p.z < -8} />;
+      case 'snackCounter': return <SnackCounter seed={p.x * 13 + p.z * 7} />;
       // The Train Station (coin shop, 14 Dec 2026).
       case 'stationBench': return <StationBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
       case 'luggageCart': return <LuggageCart seed={p.x * 13 + p.z * 7} />;
@@ -1082,6 +1092,14 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'parkTree': return <ParkTree seed={p.x * 13 + p.z * 7} />;
       case 'coneRow': return <ConeRow seed={p.x * 13 + p.z * 7} />;
       case 'boombox': return <Boombox />;
+      // The Hedge Maze (coin shop, 14 Dec 2026).
+      case 'gateArch': return <GateArch />;
+      case 'gardenBench': return <GardenBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
+      case 'wheelbarrow': return <Wheelbarrow />;
+      case 'stoneUrn': return <StoneUrn seed={p.x * 13 + p.z * 7} />;
+      case 'topiaryTub': return <TopiaryTub seed={p.x * 13 + p.z * 7} />;
+      case 'roseTub': return <RoseTub seed={p.x * 13 + p.z * 7} />;
+      case 'birdBath': return <BirdBath />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1482,6 +1500,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'laneWood':
       // The Bowling Alley: a pair of two-tone shoes on one post and a house ball in a ring on the other, both seen from above.
       return <BowlingShelter theme={theme} />;
+    case 'cabinetRow':
+      // The Arcade: a stick and three buttons on a round plate on one post and a cup of tokens on the other, both seen from above.
+      return <ArcadeShelter theme={theme} />;
+    case 'boxHedge':
+      // The Hedge Maze: the gardener's sun hat on one post and a trug of cut roses on the other, both seen from above.
+      return <HedgeShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1751,6 +1775,10 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'quarterPipe':
     // Coin shop (14 Dec 2026): the Bowling Alley.
     case 'laneWood':
+    // Coin shop (14 Dec 2026): the Arcade.
+    case 'cabinetRow':
+    // Coin shop (14 Dec 2026): the Hedge Maze.
+    case 'boxHedge':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1819,6 +1847,8 @@ function ThemedCorners({
       case 'paintedIron':
       case 'quarterPipe':
       case 'laneWood':
+      case 'cabinetRow':
+      case 'boxHedge':
       default:
         return <StoreCorner theme={theme} />;
     }

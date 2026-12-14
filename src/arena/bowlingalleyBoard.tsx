@@ -45,9 +45,10 @@ const OUT_Z = halfD + wallThickness;
 const WH = wallHeight;
 const PI = Math.PI;
 
-export const MAPLE = '#cfa468';
-export const MAPLE_DEEP = '#b98a52';
-export const PINE = '#c9973f';
+// A step darker and warmer than new maple (review, 14 Dec 2026): the lanes are the biggest thing on screen after the carpet, and must not be the palest.
+export const MAPLE = '#b98b52';
+export const MAPLE_DEEP = '#aa7a44';
+export const PINE = '#b07e3c';
 export const WALNUT = '#6b452e';
 export const GUTTER = '#3a3140';
 export const TEAL = '#2c7f82';
@@ -59,10 +60,10 @@ export const MUSTARD = '#c29a3c';
 export const PLUM = '#6a4a8c';
 /** A pin's white, toned down a step so that ten of them are not the brightest thing on screen, and the band round its neck. */
 export const PIN_WHITE = '#e9e3d3';
-export const PIN_BAND = '#b5524e';
+export const PIN_BAND = '#b06050';
 const INK = '#1c1820';
 /** The house balls: muted, none a face color. */
-export const BALLS = ['#2c7f82', '#b5524e', '#b8923a', '#6a4a8c', '#3f6a9a', '#5f8a4a', '#8a8f98', '#a84a70'] as const;
+export const BALLS = ['#2c7f82', '#b06050', '#b8923a', '#6a4a8c', '#3f6a9a', '#5f8a4a', '#8a8f98', '#a84a70'] as const;
 /** The plastic seats. */
 export const SEATS = [CORAL, TEAL, MUSTARD] as const;
 
@@ -319,6 +320,12 @@ export const RACK_BALLS = { each: 4, r: 0.168, pitch: 0.43, first: 0.56 } as con
 /** The score screens along the far wall: how many, how far each is leaned back from upright. */
 export const SCREENS = 4;
 export const SCREEN_LEAN = 0.92;
+/** The house ball left on each wall-top lane's approach. */
+export const APPROACH_BALL_R = 0.135;
+/** Where it lies: how far past the foul line, and how far out from the middle of the lane. */
+export const APPROACH_BALL_AT = { s: 1.18, o: 0.02 } as const;
+/** The pins painted on the far wall: how tall, where their feet are, and how much narrower than a real pin they are drawn. */
+export const MURAL_PIN = { tall: 1.0, foot: 0.33, narrow: 0.6 } as const;
 /** How far above the wall's own top the lane's boards lie. */
 const LANE_Y = 0.066;
 
@@ -346,7 +353,7 @@ function wallLaneParts(run: Run): Part[] {
   lengths.forEach(([a, b, wood], k) => {
     for (let i = 0; i < WALL_BOARDS; i++) {
       const o = (i + 0.5) * bw - WALL_LANE_WIDE / 2;
-      parts.push({ g: lid(b - a, bw - 0.004), p: on(run, (a + b) / 2, o, WH + LANE_Y), r: [0, yaw, 0], c: tone(wood, run.id * 50 + k * 13 + i * 1.7, 0.075) });
+      parts.push({ g: lid(b - a, bw - 0.004), p: on(run, (a + b) / 2, o, WH + LANE_Y), r: [0, yaw, 0], c: tone(wood, k * 13 + i * 1.7, 0.075) });
     }
   });
   // The foul line, and the splice where the woods meet.
@@ -360,6 +367,22 @@ function wallLaneParts(run: Run): Part[] {
   for (const s of [W.foul + 0.55, W.foul + 1.15]) {
     for (let k = -2; k <= 2; k++) parts.push(disc(0.013, WALNUT, on(run, s, k * (WALL_LANE_WIDE / 5.4), WH + LANE_Y + 0.002), 6));
   }
+  // The range finders: four short dark bars further down the boards, where a bowler looks to see the ball's line.
+  for (const k of [-3, -1.5, 1.5, 3]) {
+    parts.push({ g: lid(0.2 + (Math.abs(k) > 2 ? 0 : 0.1), 0.016), p: on(run, W.pine + 1.25 + (Math.abs(k) > 2 ? 0.35 : 0), k * (WALL_LANE_WIDE / 7.6), WH + LANE_Y + 0.002), r: [0, yaw, 0], c: WALNUT });
+  }
+  // Left on the approach by whoever bowled last: a house ball in a rubber ring, and a pair of rented shoes.
+  // The same things in the same places on both lanes, so that the two long walls are each other's mirror image;
+  // only their colors differ.
+  const first = run.id === 0;
+  const ballAt = on(run, W.foul + APPROACH_BALL_AT.s, APPROACH_BALL_AT.o, WH + LANE_Y);
+  parts.push({ g: hoop(0.085, 0.022, 14, 5), p: [ballAt[0], ballAt[1] + 0.02, ballAt[2]], c: '#3f3546' });
+  parts.push(moved(ballParts(APPROACH_BALL_R, BALLS[first ? 6 : 2], 11, 14, 10, 0.4, PI * 0.55), [ballAt[0], ballAt[1] + APPROACH_BALL_R + 0.012, ballAt[2]]));
+  const shoesAt = on(run, W.foul + 0.48, 0, WH + LANE_Y + 0.002);
+  // (`out` is which way is outward on this wall: the pair is set down the same way round on both, mirrored.)
+  const out = run.nx;
+  parts.push(moved(shoeParts(first ? TEAL : MUSTARD, CREAM, 0.25), [shoesAt[0] - out * 0.07, shoesAt[1], shoesAt[2]], out * -0.25));
+  parts.push(moved(shoeParts(first ? TEAL : MUSTARD, CREAM, 0.25), [shoesAt[0] + out * 0.07, shoesAt[1], shoesAt[2] + 0.04], out * 0.1));
   // The pit behind the deck, dark, and the ten pins: the head pin toward the player.
   parts.push({ g: lid(W.deck - W.pit, T - 0.03), p: on(run, (W.deck + W.pit) / 2, 0, WH + 0.032), r: [0, yaw, 0], c: INK });
   for (let row = 0; row < 4; row++) {
@@ -482,33 +505,35 @@ export function wallParts(): Part[] {
     const proud = (d: number) => -(T / 2 + d);
     const flatOn: V3 = [0, yaw, 0];
     // Everything here is one flat face, set where the front of a thin board would be.
-    parts.push({ g: card(L, WH - 0.02), p: on(run, mid, proud(0.004), WH / 2), r: flatOn, c: '#b58a55' });
-    parts.push({ g: card(L, 0.24), p: on(run, mid, proud(0.0085), 0.13), r: flatOn, c: WALNUT });
-    parts.push({ g: card(L, 0.02), p: on(run, mid, proud(0.009), 0.255), r: flatOn, c: CHROME });
+    parts.push({ g: card(L, WH - 0.02), p: on(run, mid, proud(0.002), WH / 2), r: flatOn, c: '#b58a55' });
+    parts.push({ g: card(L, 0.24), p: on(run, mid, proud(0.0045), 0.13), r: flatOn, c: WALNUT });
+    parts.push({ g: card(L, 0.02), p: on(run, mid, proud(0.007), 0.255), r: flatOn, c: CHROME });
     if (run.long) {
       // Boards of maple standing on end, a band of teal along the top with a cream line under it and a star in every bay.
       const bays = 11;
       for (let k = 1; k < bays * 3; k++) {
-        parts.push({ g: card(0.012, WH - 0.52), p: on(run, from + (k / (bays * 3)) * L, proud(0.008), 0.27 + (WH - 0.52) / 2), r: flatOn, c: '#9a7244' });
+        parts.push({ g: card(0.012, WH - 0.52), p: on(run, from + (k / (bays * 3)) * L, proud(0.0045), 0.27 + (WH - 0.52) / 2), r: flatOn, c: '#9a7244' });
       }
-      parts.push({ g: card(L, 0.23), p: on(run, mid, proud(0.0085), WH - 0.125), r: flatOn, c: TEAL });
-      parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.009), WH - 0.25), r: flatOn, c: CREAM });
+      parts.push({ g: card(L, 0.23), p: on(run, mid, proud(0.0045), WH - 0.125), r: flatOn, c: TEAL });
+      parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.007), WH - 0.25), r: flatOn, c: CREAM });
       for (let k = 0; k < bays; k++) {
         const s = from + ((k + 0.5) / bays) * L;
         const g = k % 2 ? coin(0.055, 4) : starShape(4, 0.075, 0.028);
-        parts.push({ g, p: on(run, s, proud(0.0095), WH - 0.125), r: flatOn, c: k % 2 ? '#d98a78' : '#d9b660' });
+        parts.push({ g, p: on(run, s, proud(0.0075), WH - 0.125), r: flatOn, c: k % 2 ? '#d98a78' : '#d9b660' });
       }
     } else {
       // The far wall: a mural on teal, five pins standing in a row and a star between each and the next.
-      parts.push({ g: card(L, WH - 0.36), p: on(run, mid, proud(0.0085), 0.3 + (WH - 0.36) / 2), r: flatOn, c: TEAL });
-      for (const y of [0.34, WH - 0.1]) parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.009), y), r: flatOn, c: CREAM });
+      parts.push({ g: card(L, WH - 0.36), p: on(run, mid, proud(0.0045), 0.3 + (WH - 0.36) / 2), r: flatOn, c: TEAL });
+      for (const y of [0.34, WH - 0.1]) parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.007), y), r: flatOn, c: CREAM });
       for (let k = 0; k < 5; k++) {
         const s = ((k + 0.5) / 5) * L;
-        const [x, , z] = on(run, s, proud(0.0088), 0);
-        parts.push({ g: pinShape(0.74), p: [x, 0.45, z], c: PIN_WHITE });
-        parts.push({ g: card(0.125, 0.045), p: [x, 0.45 + 0.74 * 0.645, z + 0.0008], c: PIN_BAND });
-        parts.push({ g: card(0.12, 0.03), p: [x, 0.45 + 0.74 * 0.735, z + 0.0008], c: PIN_BAND });
-        if (k < 4) parts.push({ g: starShape(4, 0.16, 0.055), p: [x + L / 10, 0.86 + (k % 2 ? 0.14 : -0.1), z], c: '#d9b660' });
+        const [x, , z] = on(run, s, proud(0.007), 0);
+        // Tall and narrow: the camera looks down this wall from above, which squashes whatever is painted on it.
+        parts.push({ g: pinShape(MURAL_PIN.tall), p: [x, MURAL_PIN.foot, z], s: [MURAL_PIN.narrow, 1, 1], c: PIN_WHITE });
+        for (const [at, deep] of [[0.63, 0.036], [0.715, 0.036]]) {
+          parts.push({ g: card(0.19 * MURAL_PIN.tall * MURAL_PIN.narrow, deep * MURAL_PIN.tall), p: [x, MURAL_PIN.foot + MURAL_PIN.tall * at, z + 0.0025], c: PIN_BAND });
+        }
+        if (k < 4) parts.push({ g: starShape(4, 0.2, 0.065), p: [x + L / 10, 0.84 + (k % 2 ? 0.16 : -0.12), z], s: [0.6, 1.5, 1], c: '#d9b660' });
       }
     }
   }
@@ -516,31 +541,32 @@ export function wallParts(): Part[] {
   // the camera: a paper cup of soda with its straw on one, a slice of pizza on a paper plate on the other.
   const top = WH + 0.25;
   const cup = (dx: number, y: number, dz: number): V3 => [-CX + dx, top + y, CZ + dz];
-  parts.push(disc(0.26, '#d9d0bc', cup(0, 0.004, 0), 18));
+  parts.push(disc(0.26, '#c9bfa8', cup(0, 0.004, 0), 18));
   parts.push({ g: cyl(0.13, 0.1, 0.22, 14), p: cup(0, 0.115, 0), c: '#c96a5a' });
   parts.push({ g: cyl(0.132, 0.132, 0.04, 14), p: cup(0, 0.13, 0), c: CREAM });
-  parts.push({ g: cyl(0.138, 0.138, 0.025, 14), p: cup(0, 0.235, 0), c: '#efe8d8' });
+  parts.push({ g: cyl(0.138, 0.138, 0.025, 14), p: cup(0, 0.235, 0), c: '#ddd4c0' });
   parts.push(rod(cup(0.03, 0.22, 0.02), cup(0.12, 0.42, -0.06), 0.014, TEAL, 0.014, 5));
   const plate = (dx: number, y: number, dz: number): V3 => [CX + dx, top + y, CZ + dz];
-  parts.push(disc(0.28, '#efe8d8', plate(0, 0.004, 0), 18));
-  parts.push({ g: flatRing(0.2, 0.22, 18), p: plate(0, 0.007, 0), c: '#d6cdb8' });
+  parts.push(disc(0.28, '#d3c9b3', plate(0, 0.004, 0), 18));
+  parts.push({ g: flatRing(0.2, 0.22, 18), p: plate(0, 0.007, 0), c: '#bdb39d' });
   parts.push(moved(sliceParts(0.4), plate(0.02, 0.008, 0.03), 0.5));
   return parts;
 }
 
-/** A slice of pizza lying on the origin, its point toward -z: crust along the back, cheese, three rounds of pepperoni. */
+/** A slice of pizza lying on the origin, its point toward +z and its crust away: crust along the back, cheese, three rounds of pepperoni. */
 function sliceParts(long: number): Part[] {
   const wedge = (r: number, c: string, y: number): Part => {
+    // A wedge of a round, turned to lie flat: its point is where the round's middle was, its edge toward -z.
     const g = new THREE.CircleGeometry(r, 5, PI / 2 - 0.38, 0.76);
     g.rotateX(-PI / 2);
-    return { g, p: [0, y, -long / 2], c };
+    return { g, p: [0, y, long / 2], c };
   };
   return [
     wedge(long, '#c98a48', 0.004),
     wedge(long * 0.9, '#e3b65a', 0.008),
-    disc(long * 0.085, '#a8483e', [0, 0.012, long * 0.02], 8),
-    disc(long * 0.075, '#a8483e', [-long * 0.14, 0.012, long * 0.26], 8),
-    disc(long * 0.075, '#a8483e', [long * 0.13, 0.012, long * 0.22], 8),
+    disc(long * 0.085, '#a8483e', [0, 0.012, long * 0.14], 8),
+    disc(long * 0.075, '#a8483e', [-long * 0.13, 0.012, -long * 0.2], 8),
+    disc(long * 0.075, '#a8483e', [long * 0.12, 0.012, -long * 0.14], 8),
   ];
 }
 
@@ -554,10 +580,12 @@ export function shineParts(): Part[] {
   for (const run of RUNS) {
     if (run.long) {
       for (let i = 0; i < 3; i++) {
-        const a = WALL_LANE.pine + 0.3 + i * 1.45 + jit(run.id * 9 + i, 1) * 0.4;
-        const len = 0.9 + jit(run.id * 9 + i, 2) * 0.5;
-        parts.push({ g: lid(0.05 + (i % 2) * 0.03, len), p: on(run, a + len / 2, (i - 1) * 0.085, WH + LANE_Y + 0.004), c: '#3a3a3a' });
+        const a = WALL_LANE.pine + 0.3 + i * 1.45 + jit(i, 1) * 0.4;
+        const len = 0.9 + jit(i, 2) * 0.5;
+        parts.push({ g: lid(0.035 + (i % 2) * 0.02, len), p: on(run, a + len / 2, (i - 1) * 0.085, WH + LANE_Y + 0.004), c: '#262420' });
       }
+      const [bx, by, bz] = on(run, WALL_LANE.foul + APPROACH_BALL_AT.s, APPROACH_BALL_AT.o, WH + LANE_Y);
+      parts.push(...glintParts(APPROACH_BALL_R, [bx, by + APPROACH_BALL_R + 0.012, bz]));
     } else if (run.id === 3) {
       const mid = run.len / 2;
       for (const e of [-1, 1]) {
@@ -1029,7 +1057,7 @@ export function snackTableParts(seed: number): Part[] {
   const parts: Part[] = [
     { g: cyl(0.2, 0.24, 0.03, 14), p: [0, 0.015, 0], c: '#8a9098' },
     { g: cyl(0.045, 0.045, H - 0.04, 8), p: [0, H / 2, 0], c: CHROME },
-    { g: cyl(R, R, 0.035, 26), p: [0, H - 0.0175, 0], c: '#d9cdb4' },
+    { g: cyl(R, R, 0.035, 26), p: [0, H - 0.0175, 0], c: '#cbbfa6' },
     { g: hoop(R, 0.016, 26, 5), p: [0, H - 0.014, 0], c: CHROME },
   ];
   // The pizza: its tray, the crust, the cheese, rounds of pepperoni; one slice is gone from it.
@@ -1053,7 +1081,7 @@ export function snackTableParts(seed: number): Part[] {
     parts.push(disc(0.03, '#a8483e', [px + Math.cos(a) * d, H + 0.022, pz - Math.sin(a) * d], 7));
   }
   // The slice, on a paper plate at the edge of the table.
-  parts.push(disc(0.12, '#efe8d8', [0.24, H + 0.004, 0.17], 14));
+  parts.push(disc(0.12, '#e3dbc8', [0.24, H + 0.004, 0.17], 14));
   parts.push(moved(sliceParts(0.2), [0.25, H + 0.008, 0.19], 0.9));
   parts.push(moved(cupParts(CORAL, seed + 1), [0.23, H, -0.2]));
   parts.push(moved(cupParts(TEAL, seed + 2), [-0.2, H, 0.27]));

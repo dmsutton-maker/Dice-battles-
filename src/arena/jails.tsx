@@ -3512,7 +3512,7 @@ const DESIGNS: Record<JailKind, Design> = {
       coral: { color: '#c96a5a', rough: 0.6 },
       mustard: { color: '#c29a3c', rough: 0.6 },
       chrome: { color: '#b4bbc4', rough: 0.3, metal: 0.6 },
-      mirror: { color: '#dfe6ee', rough: 0.12, metal: 0.85 },
+      mirror: { color: '#e9eef4', rough: 0.22, metal: 0.25 },
     }),
     build(k) {
       platform(k);
@@ -3584,6 +3584,205 @@ const DESIGNS: Record<JailKind, Design> = {
     tick(t, live) {
       const b = live.layers.ball;
       if (b) b.rotation.y = t * 0.35;
+    },
+  },
+  /*
+    The Arcade, coin shop (14 Dec 2026): the prize counter.
+    The pen is the counter where tickets are swapped for prizes, seen
+    from the front and above: a back wall with two shelves stepped one
+    above and behind the other, so that from overhead both rows show,
+    and soft toys sitting along them, round things with ears in pink
+    and mint, with a few prize boxes and rings between; a row of lamps
+    along the top of the wall that swell and fade by turns; a low
+    counter at each end, a cup of tokens on one, and on the other the
+    big roll the tickets come off, turning slowly, a strip of them
+    hanging down from it. No lettering anywhere.
+  */
+  prizeCounter: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      back: { color: '#2c3152', rough: 0.85 },
+      shelf: { color: p.bars, rough: 0.6 },
+      plushA: { color: '#f0a8c6', rough: 0.95 },
+      plushB: { color: '#8fd3cc', rough: 0.95 },
+      cream: { color: '#ece6d6', rough: 0.9 },
+      ticket: { color: '#e3bf78', rough: 0.8 },
+      bulbA: { color: '#ffe9b0', unlit: true },
+      bulbB: { color: '#ffe9b0', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall, a kick board along its foot, and the two shelves, the upper one behind and above the lower.
+      k.box('back', [4.78, 1.12, 0.1], [0, 0.56, -0.88]);
+      k.box('shelf', [4.78, 0.06, 0.12], [0, 1.15, -0.87]);
+      k.box('back', [4.6, 0.42, 0.3], [0, 0.21, -0.66]);
+      k.box('shelf', [4.66, 0.045, 0.34], [0, 0.44, -0.65]);
+      k.box('back', [4.6, 0.3, 0.16], [0, 0.63, -0.76]);
+      k.box('shelf', [4.66, 0.045, 0.2], [0, 0.8, -0.75]);
+      // A stripe of shapes along the front of the lower shelf's cupboard: diamonds, never letters.
+      span(-2.1, 2.1, 11).forEach((x, i) => k.box(i % 2 ? 'ticket' : 'cream', [0.12, 0.12, 0.01], [x, 0.2, -0.508], [0, 0, PI / 4]));
+      // A soft toy: a round body, a round head, two ears, two eyes on top, a pale muzzle.
+      const plush = (mat: string, x: number, y: number, z: number, s: number, lean: number) => {
+        k.ball(mat, 0.5, [x, y + 0.36 * s, z], [s, s * 0.82, s * 0.9], 7);
+        k.ball(mat, 0.5, [x + lean * 0.04, y + 0.86 * s, z + 0.04 * s], [s * 0.8, s * 0.7, s * 0.78], 7);
+        k.ball('cream', 0.5, [x + lean * 0.04, y + 0.84 * s, z + 0.37 * s], [s * 0.36, s * 0.26, s * 0.3], 5);
+        for (const e of [-1, 1]) {
+          k.ball(mat, 0.5, [x + lean * 0.04 + e * 0.32 * s, y + 1.14 * s, z], [s * 0.3, s * 0.3, s * 0.16], 5);
+          k.box('back', [0.07 * s, 0.03 * s, 0.07 * s], [x + lean * 0.04 + e * 0.16 * s, y + 1.2 * s, z + 0.24 * s], [0.5, 0, 0]);
+        }
+      };
+      // The lower shelf: seven toys and what is between them.
+      span(-2.0, 2.0, 7).forEach((x, i) => plush(i % 2 ? 'plushB' : 'plushA', x + (jit(i + 3) - 0.5) * 0.1, 0.462, -0.64, 0.25 + jit(i + 11) * 0.04, jit(i + 5) - 0.5));
+      span(-1.667, 1.667, 6).forEach((x, i) => {
+        if (i % 2) k.box(i % 4 === 1 ? 'ticket' : 'cream', [0.15, 0.15, 0.15], [x, 0.54, -0.62], [0, 0.4 + i, 0]);
+        else k.ring(i % 4 ? 'ticket' : 'cream', 0.07, 0.024, [x, 0.49, -0.6], [PI / 2, 0, 0], PI * 2, 10);
+      });
+      // The upper shelf: eight smaller ones.
+      span(-2.1, 2.1, 8).forEach((x, i) => plush(i % 2 ? 'plushA' : 'plushB', x + (jit(i + 23) - 0.5) * 0.08, 0.822, -0.76, 0.2 + jit(i + 31) * 0.03, jit(i + 37) - 0.5));
+      // The lamps along the top of the wall: every other one is its own set, so the two can swell and fade by turns.
+      span(-2.25, 2.25, 16).forEach((x, i) => k.ball(i % 2 ? 'bulbB' : 'bulbA', 0.045, [x, 1.2, -0.84], undefined, 6));
+
+      // A low counter at each end: a dark cupboard under a top of the trim.
+      for (const s of [-1, 1]) {
+        k.box('back', [0.22, 0.4, 1.3], [s * 2.36, 0.2, -0.05]);
+        k.box('shelf', [0.26, 0.04, 1.36], [s * 2.36, 0.42, -0.05]);
+      }
+      // On the left one, a cup of tokens and three that got out.
+      k.cyl('cream', 0.085, 0.07, 0.14, 10, [-2.36, 0.51, -0.2]);
+      k.cyl('ticket', 0.075, 0.075, 0.02, 10, [-2.36, 0.585, -0.2]);
+      [[-2.36, 0.25, 0.1], [-2.33, 0.38, -0.6], [-2.4, 0.05, 0.9]].forEach(([x, z, r]) => k.cyl('ticket', 0.05, 0.05, 0.012, 9, [x, 0.447, z], [0, r, 0]));
+      // On the right one, the stand of the ticket roll, and the strip hanging from it down to the floor.
+      for (const s of [-1, 1]) k.box('back', [0.03, 0.22, 0.06], [2.36 + s * 0.085, 0.55, -0.1]);
+      k.box('ticket', [0.11, 0.004, 0.3], [2.36, 0.62, 0.1], [0.5, 0, 0]);
+      k.box('ticket', [0.11, 0.3, 0.004], [2.36, 0.4, 0.635], [0.06, 0, 0]);
+      span(0.3, 0.52, 3).forEach((y) => k.box('back', [0.04, 0.04, 0.006], [2.36, y, 0.646], [0, 0, PI / 4]));
+
+      // The roll, which turns: measured from its axle.
+      k.in('roll', [2.36, 0.62, -0.1]);
+      k.cyl('ticket', 0.15, 0.15, 0.11, 14, [0, 0, 0], [0, 0, PI / 2]);
+      k.cyl('back', 0.04, 0.04, 0.13, 8, [0, 0, 0], [0, 0, PI / 2]);
+      // Marks round it, so that its turning can be seen: the edge of every ticket wound on it.
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * PI * 2;
+        k.box('back', [0.112, 0.012, 0.022], [0, Math.cos(a) * 0.15, Math.sin(a) * 0.15], [a, 0, 0]);
+      }
+      k.in('base');
+    },
+    tick(t, live) {
+      const roll = live.layers.roll;
+      // The roll pays out slowly: a turn in about half a minute.
+      if (roll) roll.rotation.x = t * 0.2;
+      // The two sets of lamps swell and fade by turns, never off and never a flash.
+      const a = 0.62 + 0.38 * Math.sin(t * 1.5);
+      const b = 0.62 - 0.38 * Math.sin(t * 1.5);
+      const bulbA = live.mats.bulbA as THREE.MeshBasicMaterial | undefined;
+      const bulbB = live.mats.bulbB as THREE.MeshBasicMaterial | undefined;
+      if (bulbA) bulbA.color.setRGB(a, a * 0.84, a * 0.44);
+      if (bulbB) bulbB.color.setRGB(b, b * 0.84, b * 0.44);
+    },
+  },
+  /*
+    The Hedge Maze, coin shop (14 Dec 2026): the garden gazebo.
+    The pen is the floor of a lattice summer house at the heart of the
+    maze, seen from the front and above: a clipped hedge along the back
+    with a screen of cream lattice standing before it between seven
+    posts, a ball on every post, roses in cream and blush climbing the
+    lattice; behind the middle of it the gazebo's dome, verdigris
+    copper with cream ribs and a ball on top; a low lattice rail down
+    each end, a stone urn of roses at each front corner, and a basket of
+    flowers hung from the dome's eave that swings a little.
+  */
+  gardenGazebo: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      lattice: { color: p.bars, rough: 0.7, twoSided: true },
+      hedge: { color: '#2e5c38', rough: 0.95 },
+      leaf: { color: '#548c49', rough: 0.95 },
+      roof: { color: '#7ea69a', rough: 0.5, metal: 0.25 },
+      blush: { color: '#e4ada2', rough: 0.8 },
+      stone: { color: '#9d9178', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      const lay = (mat: string, w: number, d: number, x: number, y: number, z: number) => k.put(mat, new THREE.PlaneGeometry(w, d), [x, y, z], [-PI / 2, 0, 0]);
+      const face = (mat: string, w: number, hgt: number, x: number, y: number, z: number, roll = 0) => k.put(mat, new THREE.PlaneGeometry(w, hgt), [x, y, z], [0, 0, roll]);
+      // The floor: a line of darker stone round the edge of it, and flags marked across.
+      lay('stone', PLATFORM_W - 0.1, 0.06, 0, 0.004, 0.88);
+      for (const x of span(-2.0, 2.0, 6)) lay('stone', 0.03, 1.5, x + 0.36, 0.004, 0.08);
+
+      // The hedge along the back, rounded along its top.
+      k.box('hedge', [4.78, 0.7, 0.16], [0, 0.35, -0.9]);
+      k.cyl('leaf', 0.08, 0.08, 4.78, 6, [0, 0.7, -0.9], [0, 0, PI / 2]);
+      // The screen: seven posts, a rail top and bottom, and the lattice between, every lath one flat face.
+      const SCREEN_Z = -0.79;
+      const TOP = 0.86;
+      for (const x of span(-2.3, 2.3, 7)) {
+        k.box('lattice', [0.07, TOP + 0.04, 0.07], [x, (TOP + 0.04) / 2, SCREEN_Z]);
+        k.ball('lattice', 0.055, [x, TOP + 0.09, SCREEN_Z]);
+      }
+      k.box('lattice', [4.66, 0.05, 0.05], [0, TOP, SCREEN_Z]);
+      k.box('lattice', [4.66, 0.05, 0.05], [0, 0.12, SCREEN_Z]);
+      const LATH = (TOP - 0.12) * Math.SQRT2;
+      for (let i = 0; i < 25; i++) {
+        const x = -2.3 + i * (4.6 / 24);
+        for (const roll of [-PI / 4, PI / 4]) face('lattice', 0.026, LATH, x, (TOP + 0.12) / 2, SCREEN_Z + (roll > 0 ? 0.03 : 0.032), roll);
+      }
+      // The rose on the lattice: leaves, then roses in blush and in the cream of the woodwork's own paint.
+      for (let i = 0; i < 30; i++) {
+        const x = -2.2 + jit(i + 3) * 4.4;
+        const y = 0.22 + jit(i + 57) * 0.6;
+        if (i % 3 === 0) k.ball('leaf', 0.07, [x, y, SCREEN_Z + 0.05], [1.3, 0.9, 0.5], 6);
+        else k.put(i % 3 === 1 ? 'blush' : 'lattice', new THREE.CircleGeometry(0.058, 7), [x, y, SCREEN_Z + 0.07]);
+        if (i % 3 === 1) k.put('roof', new THREE.CircleGeometry(0.02, 5), [x, y, SCREEN_Z + 0.074]);
+      }
+
+      // The gazebo's dome, behind the middle of the screen: copper gone green, cream ribs over it, an eave and a ball on top.
+      const DOME: V3 = [0, 0.94, -1.0];
+      const DR = 0.6;
+      k.put('roof', new THREE.SphereGeometry(DR, 16, 6, 0, PI * 2, 0, PI / 2), DOME, ZERO, [1, 0.5, 1]);
+      for (let i = 0; i < 4; i++) k.put('lattice', new THREE.TorusGeometry(DR + 0.004, 0.016, 4, 12, PI), DOME, [0, (i / 4) * PI, 0], [1, 0.5, 1]);
+      k.put('lattice', new THREE.TorusGeometry(DR + 0.01, 0.03, 5, 18), DOME, [PI / 2, 0, 0]);
+      k.cyl('lattice', 0.02, 0.03, 0.08, 6, [0, DOME[1] + DR * 0.5 + 0.04, DOME[2]]);
+      k.ball('lattice', 0.05, [0, DOME[1] + DR * 0.5 + 0.11, DOME[2]]);
+      // Its two front columns, each side of the screen's middle bay.
+      for (const s of [-1, 1]) k.cyl('lattice', 0.035, 0.04, DOME[1], 8, [s * 0.52, DOME[1] / 2, -0.7]);
+
+      // A low lattice rail down each end, on three posts.
+      for (const s of [-1, 1]) {
+        const x = s * 2.36;
+        for (const z of [-0.45, 0.1, 0.66]) {
+          k.box('lattice', [0.06, 0.4, 0.06], [x, 0.2, z]);
+          k.ball('lattice', 0.04, [x, 0.43, z]);
+        }
+        k.box('lattice', [0.04, 0.04, 1.6], [x, 0.36, -0.06]);
+        k.box('lattice', [0.04, 0.04, 1.6], [x, 0.08, -0.06]);
+        for (let i = 0; i < 6; i++) {
+          for (const roll of [-PI / 4, PI / 4]) k.put('lattice', new THREE.PlaneGeometry(0.024, 0.38), [x + s * 0.004 * (roll > 0 ? 1 : 2), 0.22, -0.72 + i * 0.26], [roll, PI / 2, 0]);
+        }
+        // The urn of roses at the front corner.
+        k.cyl('stone', 0.1, 0.12, 0.05, 8, [s * 2.2, 0.025, 0.82]);
+        k.cyl('stone', 0.13, 0.06, 0.2, 10, [s * 2.2, 0.15, 0.82]);
+        k.ball('leaf', 0.12, [s * 2.2, 0.27, 0.82], [1, 0.6, 1], 6);
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.7 + s;
+          k.ball(i % 2 ? 'blush' : 'lattice', 0.045, [s * 2.2 + Math.cos(a) * 0.07, 0.33, 0.82 + Math.sin(a) * 0.07], [1, 0.7, 1], 6);
+        }
+      }
+
+      // The basket hung from the dome's eave: it swings.
+      k.in('basket', [0, 0.92, -0.42]);
+      k.cyl('lattice', 0.008, 0.008, 0.2, 4, [0, -0.1, 0]);
+      k.put('stone', new THREE.SphereGeometry(0.12, 10, 5, 0, PI * 2, PI / 2, PI / 2), [0, -0.2, 0]);
+      k.ball('leaf', 0.115, [0, -0.19, 0], [1, 0.55, 1], 6);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26;
+        k.ball(i % 2 ? 'lattice' : 'blush', 0.042, [Math.cos(a) * 0.07, -0.13, Math.sin(a) * 0.07], [1, 0.75, 1], 6);
+      }
+      k.in('base');
+    },
+    tick(t, live) {
+      const basket = live.layers.basket;
+      if (basket) basket.rotation.z = 0.09 * Math.sin(t * 1.25);
     },
   },
 };

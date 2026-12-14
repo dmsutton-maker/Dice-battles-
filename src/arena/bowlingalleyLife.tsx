@@ -61,7 +61,7 @@ export function kidParts(k: number): Part[] {
   const parts: Part[] = [];
   for (const s of [-1, 1]) {
     parts.push({ g: box(0.055, 0.032, 0.11), p: [s * 0.045, 0.016, -0.012], c: '#efe6d2' });
-    parts.push({ g: ball(0.5, 6, 4), p: [s * 0.045, 0.022, -0.055], s: [0.056, 0.04, 0.05], c: '#b5524e' });
+    parts.push({ g: ball(0.5, 6, 4), p: [s * 0.045, 0.022, -0.055], s: [0.056, 0.04, 0.05], c: '#b06050' });
     parts.push(rod([s * 0.045, 0.03, 0], [s * 0.04, 0.2, 0.005], 0.03, JEANS, 0.034, 7));
   }
   parts.push({ g: cyl(0.075, 0.085, 0.17, 10), p: [0, 0.27, 0.005], c: shirt });

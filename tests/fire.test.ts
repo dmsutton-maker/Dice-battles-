@@ -86,6 +86,10 @@ suite('fire dice · the skin', () => {
       'penguin:penguin',
       // The Ice Cream, a coin-shop dice (14 Dec 2026): sprinkles.
       'icecream:icecream',
+      // The Fireworks, the New Year's holiday dice (14 Dec 2026): a burst of sparks where it lands.
+      'fireworks:fireworks',
+      // The Rocket, a coin-shop dice (14 Dec 2026): sparks and exhaust.
+      'rocket:rocket',
       // Season dice with effects go ABOVE this comment, one line per season.
     ];
     const moving = DICE_SKINS.filter((s) => s.effect !== undefined).map((s) => `${s.id}:${s.effect}`);
@@ -247,8 +251,10 @@ suite('fire dice · it never hides the roll', () => {
       './carouselGlow',
       './dicePenguin',
       './diceIceCream',
+      './diceFireworks',
+      './diceRocket',
     ]);
-    for (const file of ['diceFire', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

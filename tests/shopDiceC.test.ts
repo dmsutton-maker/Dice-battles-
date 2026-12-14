@@ -5,7 +5,8 @@ import { PRISONER_COLORS } from '../src/game/colors';
 import { LADDER_SKINS, PASS_SKINS, skinById, STORE_SKINS } from '../src/game/diceSkins';
 import { BLURB_MAX, DIE_BLURBS } from '../src/game/itemBlurbs';
 import { TUNING } from '../src/game/tuning';
-import { DicePenguin } from '../src/dice/dicePenguin';
+import { LEAN_FORE as CIRCUS_FORE, LEAN_SIDE as CIRCUS_SIDE } from '../src/dice/diceCircus';
+import { DicePenguin, LEAN_FORE, LEAN_SIDE } from '../src/dice/dicePenguin';
 import type { DieEffect, DieSample } from '../src/dice/dieEffect';
 import { Kind, ParticlePool } from '../src/dice/particles';
 import { cardSquare, dieFacePixels, FACE_FRAMES, PatternId, shellSampler, STICKER_FRACTION } from '../src/dice/patterns';
@@ -685,6 +686,51 @@ suite('shop dice C · the Penguin\'s frost', () => {
     // And a dice at rest sheds nothing at all: two seconds later the air is empty.
     run(fx, dice, 2, 1.5);
     assertEqual(live(fx.pool).length, 0, 'a dice at rest is still shedding');
+    fx.dispose();
+  });
+
+  test('snow off the other dice never hangs between the camera and the roll of a dice that has stopped', () => {
+    /*
+      The first dice is at rest, showing its roll. The second flies low
+      over it, shedding snow and glints, which hang where they are
+      left: for most of a second they would lie across the face that is
+      the roll. Whatever is in the camera's line to that face is gone
+      in five frames (ParticlePool.clearOver, as the Big Top and the
+      Ice Cream do it), and the rest are left alone.
+    */
+    const inTheLine = (points: [number, number, number][]) => points.filter(([x, y, z]) => {
+      const over = y - HALF_DIE * 2;
+      if (over <= 0) return false;
+      const across = Math.max(0, Math.abs(x) - over * LEAN_SIDE);
+      const along = z > 0 ? Math.max(0, z - over * LEAN_FORE) : -z;
+      return Math.hypot(across, along) < HALF_DIE;
+    }).length;
+    const fx = new DicePenguin(2);
+    const dice = [die(0, 0), die(-1.6, 0.1, true)];
+    dice[1].y = 1.6;
+    dice[1].vx = 4;
+    fx.thrown();
+    let passed = 0;
+    let most = 0;
+    for (let t = 0; t < 0.8; t += FRAME) {
+      dice[1].x += dice[1].vx * FRAME;
+      fx.update(FRAME, t, dice, 1000);
+      passed = Math.max(passed, inTheLine(live(fx.pool)));
+      most = Math.max(most, live(fx.pool).length);
+    }
+    assert(passed > 0, 'the test no longer sheds snow over the dice at rest: it proves nothing');
+    assert(most > 8, 'the dice in the air sheds nothing');
+    // The flying dice is past and far away: five frames on, the line to the roll is clear, and snow elsewhere is still falling.
+    const far = live(fx.pool).filter(([x]) => x > 1).length;
+    dice[1].moving = false;
+    dice[1].y = HALF_DIE;
+    run(fx, dice, TUNING.penguin.clearSeconds + 2 * FRAME, 0.8);
+    assertEqual(inTheLine(live(fx.pool)), 0, 'snow from the other dice is lying across the roll');
+    assert(far > 0, 'the test leaves no snow anywhere else to compare');
+    assert(TUNING.penguin.clearSeconds <= 5 * FRAME, 'the roll is hidden for more than five frames');
+    // The same lean the Big Top keeps clear of, which diceCircus.test.ts holds against the butterflies' and the camera.
+    assertEqual(LEAN_FORE, CIRCUS_FORE, 'the lean toward the camera is not the Big Top\'s');
+    assertEqual(LEAN_SIDE, CIRCUS_SIDE, 'the lean to the sides is not the Big Top\'s');
     fx.dispose();
   });
 

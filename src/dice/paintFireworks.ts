@@ -11,13 +11,24 @@ import { midSeats, spokes } from './shopPaintKitF';
  *
  * MIDNIGHT, AND THE SKY IS GOING OFF. The shell is a midnight indigo.
  * In every corner of every side a firework has just burst, whole and
- * flat on that side: in two corners a big gold one, long rays with a
- * silver spark at the end of each and short silver rays between; in
- * the other two a teal one (rings of sparks on thin rays) and a
- * magenta-pink one (six fat rays, each ending in a pale spark).
- * Between the bursts, along each edge, lies a paper streamer, and a
- * few flecks of confetti are caught in the air. No numerals, no
- * lettering: nothing on it names a year.
+ * flat on that side: in two corners a big gold one, in the other two
+ * a teal one and a magenta-pink one. Between the bursts, along each
+ * edge, lies a paper streamer, and a few flecks of confetti are
+ * caught in the air. No numerals, no lettering: nothing on it names
+ * a year.
+ *
+ * A FIREWORK, NOT A SNOWFLAKE. The first build drew each burst as
+ * straight spokes of one length joined at the middle, and eight of
+ * those in gold are a snowflake (the review of 14 Dec 2026). A burst
+ * here is what a shell does in the sky: a small white-hot middle with
+ * dark round it, then sparks flying out, each a thin trail that
+ * thickens to a bright head at its far end, long ones and short ones
+ * by turns, and all of them starting to FALL, so every trail bends
+ * the same way (toward the sticker) and bends more the further out it
+ * is. The gold one is a chrysanthemum of ten (never six or eight
+ * straight arms: that is the snowflake); the teal one seven round
+ * sparks on thin trails with seven small ones between; the pink one
+ * a palm, seven fat fronds that droop the most.
  *
  * NOT STARRY, GALAXY, MIDNIGHT OR MOON. Those are dark blue with small
  * pale things on them. This is dark with four COLORS on it, each burst
@@ -54,52 +65,64 @@ const RING_LIT = rgb('#ffe9a8');
 const RING_SHADE = rgb('#8a5a14');
 
 /** How far in from the middle of its side, along both axes, the middle of a burst sits. */
-export const FIREWORKS_SEAT = 22.3;
-/** How far a burst reaches from its middle, in texels: the gold one, the teal one and the pink one. */
-export const FIREWORKS_REACH: readonly [number, number, number] = [8.5, 8.3, 8.4];
+export const FIREWORKS_SEAT = 22.7;
+/** How far a burst reaches from its middle, in texels, whichever way: the gold one, the teal one and the pink one. */
+export const FIREWORKS_REACH: readonly [number, number, number] = [9.3, 8.9, 10];
+/** How far a spark has fallen, in texels, for each texel squared it has flown out: the gold one, the teal one and the pink one. */
+export const FIREWORKS_FALL: readonly [number, number, number] = [0.007, 0.006, 0.02];
+/** How far toward the corner of the dice a burst's middle is from its seat, so that the fallen sparks keep clear of the ring. */
+export const FIREWORKS_UP: readonly [number, number, number] = [0.9, 0.6, 1.7];
 /** How far out from the middle of its side a streamer lies, and half its length. */
 export const FIREWORKS_STREAMER: readonly [number, number] = [28.3, 6.4];
 
 /** What of a burst covers a point: its edge in texels (negative inside), how hot it is there (0 its color, 1 white), and which of its two paints. */
 export interface BurstHit { edge: number; hot: number; second: boolean }
 
+const MISS: BurstHit = { edge: 9, hot: 0, second: false };
+
 /**
- * A burst in its own frame, about its middle. `kind` 0 is the gold
- * chrysanthemum, 1 the teal rings, 2 the pink one. Exported so the
+ * A burst in its own frame, about its seat. `kind` 0 is the gold
+ * chrysanthemum, 1 the teal ring, 2 the pink palm. Exported so the
  * shelf card draws the same burst, bigger, and the test can measure it.
  */
 export function fireworkAt(lx: number, ly: number, kind: number, scale = 1): BurstHit {
   const x = lx / scale;
-  const y = ly / scale;
+  const yy = ly / scale - FIREWORKS_UP[kind];
+  const far = Math.hypot(x, yy);
+  if (far > FIREWORKS_REACH[kind] + 1.5) return MISS;
+  // Every spark is falling (toward -y), further the further out it has flown. Undo the fall, and the trails are straight spokes.
+  const y = yy + FIREWORKS_FALL[kind] * far * far;
   const r = Math.hypot(x, y);
-  let edge = r - 1.7;
-  let hot = 1 - smoothstep(0.6, 2.4, r) * 0.5;
+  // The white-hot middle, small, with dark between it and the sparks.
+  let edge = r - 1.35;
+  let hot = 1 - smoothstep(0.5, 1.6, r) * 0.35;
   let second = false;
   const take = (e: number, h: number, s: boolean) => { if (e < edge) { edge = e; hot = h; second = s; } };
   if (kind === 0) {
-    // Eight long gold rays, a silver spark at the end of each, and eight short silver rays between them.
-    const long = spokes(x, y, 8, 2.2, 6.5);
-    take(long.d - 0.85, smoothstep(6.5, 2.5, long.along) * 0.55, false);
-    const tip = spokes(x, y, 8, 7.2, 7.2);
-    take(tip.d - 1.3, 0.2, true);
-    const short = spokes(x, y, 8, 2.2, 4.6, Math.PI / 8);
-    take(short.d - 0.6, 0.1, true);
+    // Five long gold trails and five shorter ones between them, each thin where it left the middle and thick at its head.
+    // Five, never six or eight: six straight arms are a snowflake.
+    const long = spokes(x, y, 5, 2.8, 7.0, Math.PI / 2);
+    take(long.d - (0.5 + (long.along - 2.8) * 0.1), smoothstep(3.5, 7.0, long.along) * 0.3, false);
+    const head = spokes(x, y, 5, 7.2, 7.2, Math.PI / 2);
+    take(head.d - 1.3, 0.6, false);
+    const short = spokes(x, y, 5, 2.8, 4.7, Math.PI / 2 + Math.PI / 5);
+    take(short.d - (0.5 + (short.along - 2.8) * 0.1), 0.1, false);
+    const tip = spokes(x, y, 5, 5.2, 5.2, Math.PI / 2 + Math.PI / 5);
+    take(tip.d - 1.05, 0.2, true);
   } else if (kind === 1) {
-    // Ten thin rays, a ring of ten sparks on their ends, and a ring of five nearer in.
-    const ray = spokes(x, y, 10, 1.5, 5.6);
-    take(ray.d - 0.5, smoothstep(5.6, 1.5, ray.along) * 0.5, false);
-    const outer = spokes(x, y, 10, 6.9, 6.9);
-    take(outer.d - 1.4, 0.15, false);
-    const inner = spokes(x, y, 5, 3.6, 3.6, Math.PI / 5);
-    take(inner.d - 1.15, 0.75, true);
+    // Seven round sparks, each on the end of a thin trail, and seven small pale ones flying out between them.
+    const outer = spokes(x, y, 7, 6.6, 6.6, Math.PI / 2);
+    take(outer.d - 1.35, 0.1, false);
+    const tail = spokes(x, y, 7, 2.8, 6.0, Math.PI / 2);
+    take(tail.d - 0.5, 0.4, false);
+    const inner = spokes(x, y, 7, 4.4, 4.4, Math.PI / 2 + Math.PI / 7);
+    take(inner.d - 0.8, 0.5, true);
   } else {
-    // Six fat rays that narrow as they go, each ending in a pale spark, and six small sparks between them.
-    const ray = spokes(x, y, 6, 1.8, 5.6, Math.PI / 6);
-    take(ray.d - (1.35 - ray.along * 0.1), smoothstep(5.6, 1.8, ray.along) * 0.4, false);
-    const tip = spokes(x, y, 6, 6.9, 6.9, Math.PI / 6);
-    take(tip.d - 1.5, 0.1, true);
-    const dot = spokes(x, y, 6, 4.9, 4.9);
-    take(dot.d - 0.8, 0.5, true);
+    // Seven fat fronds that widen as they go, each ending in a pale head.
+    const frond = spokes(x, y, 7, 3.0, 6.2, Math.PI / 2);
+    take(frond.d - (0.55 + (frond.along - 3.0) * 0.22), smoothstep(6.2, 3.0, frond.along) * 0.25, false);
+    const head = spokes(x, y, 7, 6.7, 6.7, Math.PI / 2);
+    take(head.d - 1.3, 0.2, true);
   }
   return { edge: edge * scale, hot, second };
 }
@@ -108,10 +131,11 @@ const PAINTS: readonly (readonly [Rgb, Rgb, Rgb])[] = [[GOLD, SILVER, GOLD_GLOW]
 
 /** A burst laid over what is there: the sky lit round it, then its rays and sparks. */
 function drawBurst(px: Rgb, lx: number, ly: number, kind: number, scale: number): Rgb {
-  const r = Math.hypot(lx, ly) / scale;
+  const r = Math.hypot(lx, ly - FIREWORKS_UP[kind] * scale) / scale;
   if (r > 13) return px;
   const [first, second, glow] = PAINTS[kind];
   let out = mix(px, glow, smoothstep(12.5, 2, r) * 0.8);
+  if (r > FIREWORKS_REACH[kind] + 1.5) return out;
   const part = fireworkAt(lx, ly, kind, scale);
   if (part.edge > 0.6) return out;
   const paint = mix(part.second ? second : first, HOT, part.hot);

@@ -20,6 +20,8 @@ import { DiceCircus } from './diceCircus';
 import { DiceCarousel } from './diceCarousel';
 import { DicePenguin } from './dicePenguin';
 import { DiceIceCream } from './diceIceCream';
+import { DiceFireworks } from './diceFireworks';
+import { DiceRocket } from './diceRocket';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -88,6 +90,8 @@ export type DieEffectId =
   | 'carousel'
   | 'penguin'
   | 'icecream'
+  | 'fireworks'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -128,5 +132,8 @@ export function createDieEffect(
   if (id === 'penguin') return new DicePenguin(dice);
   // The Ice Cream, a coin-shop dice (14 Dec 2026): sprinkles.
   if (id === 'icecream') return new DiceIceCream(dice);
+  if (id === 'fireworks') return new DiceFireworks(dice);
+  // The Rocket, a coin-shop dice (14 Dec 2026): sparks and exhaust.
+  if (id === 'rocket') return new DiceRocket(dice);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

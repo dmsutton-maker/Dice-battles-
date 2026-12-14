@@ -81,6 +81,10 @@ export type MoundKind =
   | 'pumpBump'
   // Coin shop (14 Dec 2026): the Bowling Alley's giant bowling ball, polished teal with a paler swirl through it, its three holes in the top, sat in a pale ring.
   | 'giantBowlingBall'
+  // Coin shop (14 Dec 2026): the Arcade's giant push button, a glossy aqua cap in a steel collar in a dark ring.
+  | 'pushButton'
+  // Coin shop (14 Dec 2026): the Hedge Maze's sundial, a round stone plinth in two steps with a bronze dial on it, plain ticks round the dial and a gnomon standing in the middle.
+  | 'sundial'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -136,6 +140,10 @@ export type PitKind =
   | 'miniBowl'
   // Coin shop (14 Dec 2026): the Bowling Alley's ball return, the mouth of the chute under the floor, rollers between two rails and a ball waiting on them.
   | 'ballReturn'
+  // Coin shop (14 Dec 2026): the Arcade's token chute, a square hopper of brushed steel sloping in to a slot, tokens and a ticket lying on its sides and tokens that missed lying round its lip.
+  | 'tokenChute'
+  // Coin shop (14 Dec 2026): the Hedge Maze's wishing well, real water in two courses of cut stone, lily pads on it, a frog on the rim, the bucket on one corner and coins lying on the stones.
+  | 'wishingWell'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

@@ -29,8 +29,10 @@ import { MinigolfLife } from './minigolfLife';
 import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
+import { ArcadeLife } from './arcadeLife';
 import { TrainstationLife } from './trainstationLife';
 import { SkateparkLife } from './skateparkLife';
+import { HedgemazeLife } from './hedgemazeLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1628,8 +1630,12 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'paintedIron' && <TrainstationLife />}
       {/* Coin shop (14 Dec 2026): the Skate Park's kids, one rolling the mini ramp, one sliding the rail of the grind ledge, one waiting on the vert deck, one on a scooter along the front path, the dog that watches the scooter, and the notes over the boombox. */}
       {theme.structure === 'quarterPipe' && <SkateparkLife />}
+      {/* Coin shop (14 Dec 2026): the Hedge Maze's hedges outside the walls, two children who walk its left-hand corridor from each end and meet at a dead end, the gardener clipping a ball of box, a rabbit that hops out of the near hedge and back, and butterflies over the roses. */}
+      {theme.structure === 'boxHedge' && <HedgemazeLife />}
       {/* Coin shop (14 Dec 2026): the Bowling Alley's two outer lanes, a kid bowling in each, the pins going over and being swept and set again, the ball coming back up the ball return, and lamps chasing along the walls. */}
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
+      {/* Coin shop (14 Dec 2026): the Arcade's two kids, one at the air hockey with the puck sliding about the table and one at a cabinet tapping its buttons, the strip of tickets feeding out of the ticket machine and the popcorn hopping in its kettle. */}
+      {theme.structure === 'cabinetRow' && <ArcadeLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

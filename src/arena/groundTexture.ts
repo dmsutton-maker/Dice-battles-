@@ -4647,8 +4647,8 @@ function pouredConcrete(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
 /**
  * The Bowling Alley's floor (coin shop, built 14 Dec 2026): the
  * approach floor of a retro family bowling alley, seen from above. A
- * deep plum carpet of the kind every alley had, a fine pile in it, set
- * all over with small shapes in muted teal, mustard and coral: a
+ * deep wine carpet of the kind every alley had, a fine pile in it, set
+ * all over with small shapes in muted teal, mustard and rose: a
  * boomerang, a four-pointed star, a little triangle, a ring with a dot
  * in it, a squiggle, one to a square of an even grid and each turned
  * its own way, with pale flecks of confetti between. The pattern is
@@ -4661,8 +4661,10 @@ function pouredConcrete(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
  *
  * It is not the Toy Blocks' play mat (pale, plain, stitched) or any
  * of the blue grey floors (the Speedway's tarmac, the Train Station's
- * brick, the Skate Park's concrete): it is the only plum floor and the
- * only one with a pattern scattered on it.
+ * brick, the Skate Park's concrete): it is the only wine floor (it was
+ * plum until the review of 14 Dec 2026, which found it too like the
+ * Skate Park's plum gray at a glance) and the only one with solid
+ * shapes scattered on it.
  *
  * Outside the tray: the alley's own carpet, a deep teal, quieter, a
  * small mustard diamond and a small dark cross turn about on a grid.
@@ -4687,14 +4689,14 @@ function cosmicCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, 
       // A diamond, in outline.
       const d = Math.abs(fx) + Math.abs(fy);
       const line = smoothstep(0.55, 0.25, Math.abs(d - 3.1));
-      c = mix(c, shade(p.accent, 0.9 + pile * 0.12), line * 0.62);
+      c = mix(c, shade(p.accent, 0.9 + pile * 0.12), line * 0.4);
       h -= line * 0.012;
     } else {
       // A little cross, darker than the carpet.
       const arm = Math.min(Math.abs(fx), Math.abs(fy));
       const reach = Math.max(Math.abs(fx), Math.abs(fy));
       const cross = smoothstep(0.55, 0.25, arm) * smoothstep(2.3, 1.9, reach);
-      c = mix(c, shade(p.b, 0.66), cross * 0.6);
+      c = mix(c, shade(p.b, 0.66), cross * 0.45);
       h -= cross * 0.012;
     }
     SIDE.h = h;
@@ -4717,7 +4719,8 @@ function cosmicCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, 
 
   const TEAL: Rgb = [58, 138, 136];
   const MUSTARD: Rgb = [186, 150, 66];
-  const CORAL: Rgb = [196, 108, 94];
+  // A dusty rose, paler than a coral: on a wine carpet a coral is too near the Red face.
+  const CORAL: Rgb = [210, 142, 128];
   const R = 26;
   const r = Math.hypot(dx, dy);
   // How much of the pattern there is here: all of it out on the carpet, none in the bound edge or under the wood.
@@ -4796,7 +4799,7 @@ function cosmicCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, 
     const piece = Math.floor(along);
     const pid = hash(board * 3 + 5, piece * 7 + 1);
     const grain = noise(x * 2.6 + board * 7.1, y * 0.2 + 3, 4096);
-    let wood = shade(p.accent, 0.9 + pid * 0.14 + grain * 0.07);
+    let wood = shade(p.accent, 0.87 + pid * 0.14 + grain * 0.07);
     const joint = Math.max(smoothstep(0.1, 0.03, Math.min(bx, 1 - bx)), smoothstep(0.012, 0.004, Math.min(along - piece, 1 - (along - piece))));
     wood = mix(wood, shade(p.accent, 0.62), joint * 0.6);
     // Polished: the lamps lie on it in one long soft band.
@@ -4871,7 +4874,462 @@ function cosmicCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, 
   return c;
 }
 
+/**
+ * The Arcade's floor (coin shop, built 14 Dec 2026): the carpet in the
+ * middle of a retro game arcade, seen from above. A charcoal carpet
+ * with a little green in it, a fine pile, and drawn all over it in
+ * thin lines, as if in light, the small shapes an arcade carpet has:
+ * a zigzag, a triangle in outline, three dashes, half a ring, each
+ * turned its own way, in a muted aqua, amber and pink, the rows set
+ * half a step along from one another like bricks so that no line of
+ * them runs straight up the board. The pattern is the same weight
+ * everywhere: dark and even from across the room. A row of little
+ * floor lamps is let into it all the way round the edge. In the
+ * middle is a round plate of dark metal with a ring of floor lamps
+ * round it and, inlaid in it, a stick seen from above (a ball on a
+ * round foot) with eight arrows pointing out from it, one for each
+ * way a stick goes. No lettering and no numerals.
+ *
+ * It is not the Bowling Alley's carpet (plum, with solid shapes one to
+ * a square) or any of the blue grey floors: it is the darkest floor in
+ * the game, the only one drawn in line, and the only one with lamps
+ * let into it.
+ *
+ * Outside the tray: the aisles' carpet, a deep ink blue, with wavy
+ * ribbons running the length of it in dim aqua and pink and a small
+ * amber diamond between them.
+ */
+function arcadeCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const AQUA: Rgb = [70, 168, 160];
+  const AMBER: Rgb = [206, 156, 70];
+  const PINK: Rgb = [198, 92, 146];
+  if (!tray) {
+    // Ribbons 16 units apart, eight across the tile that repeats; each waves twice in the tile's length.
+    const CELL = 16;
+    const N = SIZE / CELL;
+    const pile = noise(x * 2.1 + 5, y * 2.1 + 9, SIZE * 2.1);
+    const cloud = noise(x * 0.25 + 3, y * 0.25 + 1, SIZE * 0.25);
+    const twill = 0.5 + 0.5 * Math.sin((x - y) * (Math.PI / 2));
+    let c = mix(p.b, p.a, 0.25 + pile * 0.45 + twill * 0.1);
+    c = shade(c, 0.96 + cloud * 0.07);
+    let h = 0.5 + (pile - 0.5) * 0.03;
+    // The nearest ribbon: the one in this column, or the one in the next if that has waved over this way.
+    let best = 99;
+    let which = 0;
+    const tx = Math.floor(x / CELL);
+    for (let k = -1; k <= 1; k++) {
+      const col = (((tx + k) % N) + N) % N;
+      const mid = (tx + k + 0.5) * CELL + 3.4 * Math.sin((y * Math.PI * 4) / SIZE + col * 2.4);
+      const d = Math.abs(x - mid);
+      if (d < best) {
+        best = d;
+        which = col;
+      }
+    }
+    const hue = which % 2 ? PINK : AQUA;
+    const line = smoothstep(0.95, 0.4, best);
+    c = mix(c, shade(hue, 0.8 + pile * 0.2), line * 0.24);
+    c = mix(c, hue, smoothstep(3.2, 0.6, best) * (1 - line) * 0.04);
+    h -= line * 0.012;
+    // A diamond between the ribbons, every 16 units along, the rows half a step apart.
+    const gx = Math.round(x / CELL);
+    const wx = ((gx % N) + N) % N;
+    const fy = y + (wx % 2) * (CELL / 2);
+    const dia = Math.abs(x - gx * CELL) + Math.abs(fy - Math.floor(fy / CELL) * CELL - CELL / 2);
+    const dot = smoothstep(1.5, 0.9, dia);
+    c = mix(c, shade(p.accent, 0.9 + pile * 0.14), dot * 0.34);
+    SIDE.h = h - dot * 0.01;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The carpet's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 2);
+
+  // The pile: a fine grain and the tufts of it. Close tones: it is a floor to roll dice on.
+  const pile = noise(x * 2.3 + 11, y * 2.3 + 3, 4096);
+  const tuft = hash(Math.floor(x * 2) + 5, Math.floor(y * 2) + 13);
+  const cloud = noise(x * 0.07 + 2, y * 0.07 + 6, 4096);
+  let c = mix(p.b, p.a, 0.2 + pile * 0.44 + tuft * 0.12 + cloud * 0.12);
+  let h = 0.5 + (pile - 0.5) * 0.035 + (tuft - 0.5) * 0.01;
+
+  const R = 25;
+  const r = Math.hypot(dx, dy);
+  // How much of the pattern there is here: all of it out on the carpet, none along the edge or under the plate.
+  const field = smoothstep(-7.4, -8.6, inner) * smoothstep(R + 1.4, R + 3.0, r);
+
+  if (field > 0) {
+    // The shapes: one to a place, nine places across and eighteen rows down, every other row set half a place
+    // along. Each is turned its own way and set a little off the middle of its place.
+    const G = (HX * 2) / 9;
+    const row = Math.floor((dy + HY) / G);
+    const sx = dx + HX + (((row % 2) + 2) % 2) * (G / 2);
+    const col = Math.floor(sx / G);
+    const k1 = hash(col * 7 + 3, row * 13 + 5);
+    const k2 = hash(col * 3 + 41, row * 5 + 23);
+    const k3 = hash(col + 67, row + 29);
+    const mx = (col + 0.5 + (k1 - 0.5) * 0.24) * G;
+    const my = (row + 0.5 + (k2 - 0.5) * 0.24) * G - HY;
+    const turn = k3 * Math.PI * 2;
+    const ca = Math.cos(turn);
+    const sa = Math.sin(turn);
+    const u = (sx - mx) * ca + (dy - my) * sa;
+    const v = -(sx - mx) * sa + (dy - my) * ca;
+    const kind = (((col * 3 + row * 2) % 4) + 4) % 4;
+    // How far from the middle of the line this point is.
+    let d: number;
+    if (kind === 0) {
+      // A zigzag of three teeth.
+      const f = u / 2.3 + 0.25;
+      const saw = Math.abs(f - Math.floor(f) - 0.5) * 4 - 1;
+      d = Math.max(Math.abs(v - saw * 1.15) * 0.75, Math.abs(u) - 3.5);
+    } else if (kind === 1) {
+      // A triangle, in outline.
+      d = Math.abs(Math.max(Math.abs(u) * 0.866 + v * 0.5, -v) - 1.85);
+    } else if (kind === 2) {
+      // Three dashes side by side, the middle one longer.
+      const lane = Math.max(-1, Math.min(1, Math.round(v / 1.75)));
+      d = Math.max(Math.abs(v - lane * 1.75), Math.abs(u) - (lane === 0 ? 3.2 : 2.0));
+    } else {
+      // Half a ring.
+      d = Math.max(Math.abs(Math.hypot(u, v) - 2.5), -v - 0.2);
+    }
+    const hue = [AQUA, AMBER, PINK][(((col + row * 2) % 3) + 3) % 3];
+    const line = smoothstep(0.62, 0.3, d) * field;
+    // Drawn in light: the line itself, and a faint bloom of its color on the pile round it.
+    c = mix(c, hue, smoothstep(2.0, 0.5, d) * (1 - line) * field * 0.1);
+    c = mix(c, shade(hue, 0.88 + pile * 0.16), line * 0.82);
+    h -= line * 0.012;
+    glowAt(line * 0.2, hue);
+  }
+
+  // The edge: a plain band, and little floor lamps let into it all the way round, a hand apart, in three colors turn about.
+  const band = smoothstep(-7.4, -6.6, inner);
+  c = mix(c, shade(p.b, 0.86 + pile * 0.14), band * 0.6);
+  c = mix(c, shade(p.accent, 0.9), smoothstep(0.34, 0.14, Math.abs(inner + 7.0)) * 0.7);
+  if (inner > -5.6 && inner < -2.4) {
+    const S = 4.6;
+    // Along whichever side of the board this point is nearest.
+    const alongX = HY - Math.abs(dy) < HX - Math.abs(dx);
+    const along = alongX ? dx : dy;
+    const n = Math.round(along / S);
+    const reach = alongX ? HX : HY;
+    if (Math.abs(n * S) < reach - 3.4) {
+      const dl = Math.hypot(along - n * S, inner + 4.0);
+      const hue = [AMBER, PINK, AQUA][(((n + (alongX ? 1 : 0)) % 3) + 3) % 3];
+      const lamp = smoothstep(0.95, 0.6, dl);
+      c = mix(c, shade(p.b, 0.55), smoothstep(1.5, 1.1, dl) * (1 - lamp) * 0.8);
+      c = mix(c, lift(hue, 0.25 * smoothstep(0.7, 0.1, Math.hypot(along - n * S - 0.25, inner + 4.25))), lamp);
+      h += lamp * 0.03;
+      glowAt(lamp * 0.45, hue);
+    }
+  }
+
+  // The plate in the middle.
+  if (r < R + 2) {
+    const grit = hash(Math.floor(x * 3) + 19, Math.floor(y * 3) + 23);
+    const ang = Math.atan2(dy, dx);
+    // Brushed round and round: fine rings in it.
+    const brush = noise(r * 3.1 + 7, ang * 5 + 3, 4096);
+    let plate: Rgb = [50 + brush * 12 + grit * 4, 62 + brush * 12 + grit * 4, 68 + brush * 13 + grit * 4];
+    let hp = 0.5;
+    const lit = 0.5 + 0.5 * ((dx * LIGHT_X + dy * LIGHT_Y) / (r + 1e-6));
+    const STEEL: Rgb = [128 + lit * 50, 138 + lit * 50, 148 + lit * 50];
+
+    // The eight arrows: the four up, down and across are amber and longer, the four between are aqua.
+    const SECT = Math.PI / 4;
+    const idx = Math.round(ang / SECT);
+    const a8 = ang - idx * SECT;
+    const ax = r * Math.cos(a8);
+    const ay = Math.abs(r * Math.sin(a8));
+    const main = (((idx % 2) + 2) % 2) === 0;
+    const tip = main ? 16.6 : 14.6;
+    const neck = tip - (main ? 4.6 : 3.8);
+    const head = ax > neck && ax < tip ? ((tip - ax) / (tip - neck)) * (main ? 3.1 : 2.5) - ay : -1;
+    const shaft = ax > 8.6 && ax <= neck + 0.2 ? (main ? 1.05 : 0.8) - ay : -1;
+    const arrow = Math.max(head, shaft);
+    const on = smoothstep(-0.2, 0.25, arrow);
+    plate = mix(plate, shade(main ? AMBER : AQUA, 0.9 + brush * 0.14), on * 0.94);
+    plate = mix(plate, [26, 32, 36], smoothstep(0.55, 0.2, Math.abs(arrow + 0.2)) * (1 - on) * 0.7);
+    hp += on * 0.02;
+
+    // The stick: a round foot with a steel ring, and the ball on top of it, lit from the light's side.
+    if (r < 7.6) {
+      const foot = smoothstep(7.4, 6.9, r);
+      plate = mix(plate, [24, 28, 32], foot);
+      plate = mix(plate, STEEL, smoothstep(0.5, 0.2, Math.abs(r - 6.5)) * 0.9);
+      // The ball stands off to the light's side of its foot, as a stick leaned over does from above.
+      const bx = dx - 0.8;
+      const by = dy + 0.9;
+      const rb = Math.hypot(bx, by);
+      const BR = 4.1;
+      // Its shadow on the foot.
+      plate = mix(plate, [10, 12, 14], smoothstep(BR + 1.2, BR - 0.6, Math.hypot(bx + 1.1, by - 1.2)) * 0.7);
+      const round = Math.sqrt(Math.max(0, 1 - (rb / BR) * (rb / BR)));
+      let ballC: Rgb = shade(PINK, 0.62 + 0.5 * round);
+      ballC = lift(ballC, 0.55 * smoothstep(1.5, 0.3, Math.hypot(bx - 1.3, by + 1.4)));
+      const onBall = smoothstep(BR + 0.2, BR - 0.2, rb);
+      plate = mix(plate, ballC, onBall);
+      plate = mix(plate, [60, 22, 44], smoothstep(0.45, 0.15, Math.abs(rb - BR)) * 0.7);
+      hp += onBall * 0.05 * round;
+    }
+
+    // The band the lamps are set in, a line of steel along each side of it, and the lamps.
+    const ringBand = smoothstep(18.6, 19.1, r);
+    plate = mix(plate, [26, 31, 34], ringBand);
+    const lines = Math.max(smoothstep(0.5, 0.25, Math.abs(r - 18.9)), smoothstep(0.55, 0.3, Math.abs(r - (R - 0.5))));
+    plate = mix(plate, STEEL, lines * 0.9);
+    hp += lines * 0.035;
+    const LAMPS = 16;
+    const li = Math.round((ang / (Math.PI * 2)) * LAMPS);
+    const la = (li / LAMPS) * Math.PI * 2;
+    const dl = Math.hypot(dx - Math.cos(la) * 21.7, dy - Math.sin(la) * 21.7);
+    const lamp = smoothstep(1.55, 1.2, dl);
+    const WARM: Rgb = [255, 226, 160];
+    plate = mix(plate, [14, 16, 18], smoothstep(2.1, 1.7, dl) * (1 - lamp) * 0.8);
+    plate = mix(plate, lift(shade(WARM, 0.9), 0.5 * smoothstep(1.0, 0.2, Math.hypot(dx - Math.cos(la) * 21.7 - 0.35, dy - Math.sin(la) * 21.7 + 0.35))), lamp);
+    hp += lamp * 0.03;
+
+    const onPlate = smoothstep(R + 0.2, R - 0.2, r);
+    c = mix(c, plate, onPlate);
+    h = h * (1 - onPlate) + hp * onPlate;
+    if (onPlate > 0.5) glowAt(lamp * 0.5, WARM);
+    // The carpet is a shade darker right against the plate, where it is tucked under the steel.
+    c = mix(c, shade(c, 0.74), smoothstep(R + 2.2, R + 0.6, r) * (1 - onPlate) * 0.55);
+  }
+
+  // Under the walls themselves, and the walls' shadow along their foot.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.b, 0.6), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.8), smoothstep(-2.4, 0, inner) * (1 - under) * 0.34);
+  SIDE.h = h;
+  return c;
+}
+
+/** The Hedge Maze's labyrinth: how big the mosaic in the middle is, how wide one course of setts, and how many rings the labyrinth has. */
+const MAZE_PAVING = { medallion: 13, course: 4.4, rings: 7 } as const;
+
+/**
+ * The Hedge Maze's floor (coin shop, built 14 Dec 2026): the paved
+ * court at the heart of the maze, seen from above. Small setts of
+ * terracotta laid in rings about the middle of the court, each its own
+ * close shade with a hair of a joint round it and one in seven fired
+ * ochre; and drawn on them in lines of paler ochre setts a walking
+ * labyrinth: seven rings, each with one gap in it and one bar across
+ * the path, so that there is a way to walk from the opening toward the
+ * player round and round to the middle. In the middle is a mosaic: a
+ * compass sun of sixteen rays, eight long and eight short, gold and
+ * buff on deep brown, each long ray in a light half and a dark half,
+ * a round of verdigris at its heart and a band of small blocks round
+ * it. Beyond the labyrinth the same rings of setts run on, a shade
+ * deeper, to a border of ochre setts laid straight along the foot of
+ * the hedges. No lettering and no numerals.
+ *
+ * It is not the Twinkle Market's brick (straight courses, snow in the
+ * joints) or the Bakery's walnut (square blocks, darker and browner):
+ * it is the only floor laid in rings.
+ *
+ * Outside the tray: the maze's paths, raked gravel the color of
+ * biscuit with the rake's lines in it, leaves from the hedges and
+ * petals from the roses lying about.
+ */
+function labyrinthPaving(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const ux = ((x % SIZE) + SIZE) % SIZE;
+    const uy = ((y % SIZE) + SIZE) % SIZE;
+    // Gravel: soft patches of two close biscuits, a fine speckle of stones, a paler and a darker pebble here and there.
+    // (Every scale divides the 128-unit tile a whole number of times, so the gravel repeats without a seam.)
+    const patch = fbm(ux * 0.5 + 7, uy * 0.5 + 3, SIZE * 0.5);
+    const grit = hash(Math.floor(ux * 2) + 3, Math.floor(uy * 2) + 11);
+    const pebble = hash(Math.floor(ux * 0.75) + 31, Math.floor(uy * 0.75) + 5);
+    let c = mix(p.b, p.a, 0.2 + patch * 0.6);
+    c = shade(c, 0.93 + grit * 0.12);
+    c = mix(c, lift(p.a, 0.3), smoothstep(0.9, 0.96, pebble) * 0.5);
+    c = mix(c, shade(p.b, 0.72), smoothstep(0.1, 0.04, pebble) * 0.5);
+    // The rake: fine lines along each path, swung a little, lit on one side.
+    const rake = Math.sin(((ux + Math.sin((uy / 64) * Math.PI * 2) * 3) / 4) * Math.PI * 2);
+    c = shade(c, 1 + rake * 0.028);
+    let h = 0.5 + (grit - 0.5) * 0.07 + rake * 0.025;
+    // Leaves and petals: one to a 16-unit square at most, in a little under half of them.
+    const cx = Math.floor(ux / 16);
+    const cy = Math.floor(uy / 16);
+    const pick = hash(cx * 7 + 1, cy * 13 + 2);
+    if (pick < 0.46) {
+      const fx = cx * 16 + 3 + hash(cx + 31, cy + 7) * 10;
+      const fy = cy * 16 + 3 + hash(cx + 5, cy + 43) * 10;
+      const turn = hash(cx + 17, cy + 29) * Math.PI;
+      const px = (ux - fx) * Math.cos(turn) + (uy - fy) * Math.sin(turn);
+      const py = -(ux - fx) * Math.sin(turn) + (uy - fy) * Math.cos(turn);
+      const petal = pick < 0.24;
+      const d = Math.hypot(px / (petal ? 1.05 : 1.7), py / (petal ? 0.8 : 0.62));
+      const on = smoothstep(1.0, 0.7, d);
+      const leaf: Rgb = pick < 0.36 ? [86, 128, 76] : [124, 150, 84];
+      c = mix(c, petal ? (pick < 0.12 ? p.accent : [240, 226, 196]) : leaf, on * 0.92);
+      // A dark hair under one side of it, so that it lies ON the gravel.
+      c = mix(c, shade(p.b, 0.7), smoothstep(1.35, 1.0, d) * (1 - on) * 0.35);
+      h += on * 0.04;
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The court's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  const r = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+  const TAU = Math.PI * 2;
+  const grain = noise(x * 1.7 + 5, y * 1.7 + 9, 4096);
+  const OCHRE: Rgb = [190, 142, 72];
+  const GOLD: Rgb = [212, 168, 88];
+  const BUFF: Rgb = [208, 182, 130];
+  const R0 = MAZE_PAVING.medallion;
+  const W = MAZE_PAVING.course;
+  const RINGS = MAZE_PAVING.rings;
+  const RL = R0 + RINGS * W;
+  let c: Rgb;
+  let h: number;
+
+  if (r >= R0) {
+    // The setts: laid in rings, each ring cut into as many as fit, no two rings' joints in line.
+    const q = (r - R0) / W;
+    const ring = Math.floor(q);
+    const fr = q - ring;
+    const rmid = R0 + (ring + 0.5) * W;
+    const n = Math.max(10, Math.round((TAU * rmid) / 5.6));
+    const u = (ang / TAU + 0.5 + hash(ring * 7 + 1, 3)) * n;
+    const iu = Math.floor(u);
+    const fu = u - iu;
+    const cell = ((iu % n) + n) % n;
+    const id1 = hash(cell * 13 + ring * 57 + 3, ring * 31 + 7);
+    const id2 = hash(cell * 5 + ring * 11 + 41, ring * 17 + 23);
+    const seam = Math.min(Math.min(fu, 1 - fu) * ((TAU * r) / n), Math.min(fr, 1 - fr) * W);
+    // Close shades of the one terracotta; one sett in seven fired ochre.
+    c = mix(p.b, p.a, 0.18 + id1 * 0.62);
+    c = mix(c, OCHRE, smoothstep(0.85, 0.88, id2) * 0.5);
+    if (r > RL) c = mix(c, p.b, 0.2);
+    c = shade(c, 0.955 + grain * 0.07);
+    const joint = smoothstep(0.62, 0.2, seam);
+    c = mix(c, shade(p.b, 0.58), joint * 0.62);
+    h = 0.5 + 0.05 * smoothstep(0.15, 1.0, seam) + (grain - 0.5) * 0.012;
+
+    // The labyrinth, in lines of paler setts along the joints between the rings.
+    if (r < RL + 1.4) {
+      const k = Math.round((r - R0) / W);
+      const off = Math.abs(r - (R0 + k * W));
+      const outer = k === RINGS;
+      let line = k >= 1 && k <= RINGS ? smoothstep(outer ? 1.0 : 0.72, outer ? 0.7 : 0.42, off) : 0;
+      if (line > 0) {
+        // One gap in every ring: each a quarter turn on from the last, and the outermost toward the player.
+        const axis = outer ? -Math.PI / 2 : (k % 4) * (Math.PI / 2) + Math.PI / 4;
+        let da = ang - axis;
+        da -= Math.round(da / TAU) * TAU;
+        line *= smoothstep(outer ? 3.2 : 2.5, outer ? 4.0 : 3.3, Math.abs(da) * r);
+      }
+      if (ring >= 1 && ring < RINGS) {
+        // One bar across every path, half a turn round from where it is entered.
+        const axis = ((ring + 2) % 4) * (Math.PI / 2) + Math.PI / 4;
+        let da = ang - axis;
+        da -= Math.round(da / TAU) * TAU;
+        line = Math.max(line, smoothstep(0.72, 0.42, Math.abs(da) * r));
+      }
+      if (line > 0) {
+        // The line is itself small setts: a joint across it every unit and a half.
+        const along = ang * r;
+        const tick = smoothstep(0.3, 0.12, Math.abs((((along / 1.6) % 1) + 1) % 1 - 0.5) * 1.6);
+        let lc = mix(OCHRE, BUFF, 0.3 + id1 * 0.3);
+        lc = shade(lc, 0.95 + grain * 0.07);
+        lc = mix(lc, shade(OCHRE, 0.62), tick * 0.45);
+        c = mix(c, lc, line * 0.9);
+        h = h * (1 - line) + (0.53 - tick * 0.03) * line;
+      }
+    }
+  } else {
+    // The mosaic: small square tesserae, each its own shade, a hair of grout between.
+    const T = 1.55;
+    const tx = (dx + 200) / T;
+    const ty = (dy + 200) / T;
+    const tid = hash(Math.floor(tx) * 3 + 7, Math.floor(ty) * 5 + 11);
+    const grout = smoothstep(0.16, 0.05, Math.min(tx - Math.floor(tx), 1 - (tx - Math.floor(tx)), ty - Math.floor(ty), 1 - (ty - Math.floor(ty))));
+    const field: Rgb = shade(p.b, 0.6 + tid * 0.1);
+    c = field;
+    // A fine gold circle behind the rays.
+    c = mix(c, shade(GOLD, 0.82), smoothstep(0.42, 0.18, Math.abs(r - 9.3)) * 0.8);
+    // The rays: sixteen, long and short by turns, each a spear from the heart outward.
+    const sector = ang / (Math.PI / 8);
+    const kray = Math.round(sector);
+    const long = ((kray % 2) + 2) % 2 === 0;
+    const da = (sector - kray) * (Math.PI / 8);
+    const RIN = 2.9;
+    const reach = long ? 11.2 : 7.4;
+    const half = (long ? 2.15 : 1.5) * (1 - (r - RIN) / (reach - RIN));
+    const ray = r > RIN - 0.2 ? smoothstep(0.24, -0.24, Math.abs(da) * r - half) : 0;
+    if (ray > 0) {
+      // Each ray in a light half and a dark half, the way a compass rose is cut.
+      const light = da * (long ? 1 : -1) > 0;
+      const rc: Rgb = long ? (light ? GOLD : shade(OCHRE, 0.86)) : light ? BUFF : shade(BUFF, 0.78);
+      c = mix(c, shade(rc, 0.93 + tid * 0.1), ray);
+    }
+    // The heart: a round of verdigris in a gold ring, a gold stud in the middle of it.
+    if (r < RIN + 0.3) {
+      const heart = smoothstep(RIN + 0.2, RIN - 0.2, r);
+      let hc: Rgb = r > 2.1 ? shade(GOLD, 0.92 + tid * 0.1) : [72 + tid * 14, 124 + tid * 12, 118 + tid * 12];
+      hc = mix(hc, GOLD, smoothstep(0.95, 0.6, r));
+      c = mix(c, hc, heart);
+    }
+    // The band round it: small blocks, ochre and brown by turns, a gold line either side.
+    if (r > R0 - 1.9) {
+      const band = smoothstep(R0 - 1.75, R0 - 1.45, r);
+      const block = Math.floor((ang / TAU + 0.5) * 40) % 2 === 0;
+      let bc: Rgb = block ? shade(OCHRE, 0.94 + tid * 0.08) : shade(p.b, 0.74 + tid * 0.08);
+      const edge = Math.max(smoothstep(0.32, 0.12, Math.abs(r - (R0 - 1.55))), smoothstep(0.32, 0.12, Math.abs(r - (R0 - 0.2))));
+      bc = mix(bc, GOLD, edge);
+      c = mix(c, bc, band);
+    }
+    c = shade(c, 0.97 + grain * 0.05);
+    c = mix(c, shade(p.b, 0.46), grout * 0.42);
+    h = 0.51 - grout * 0.03 + (grain - 0.5) * 0.008;
+    // The mosaic's edge, where the setts were cut to it.
+    c = mix(c, shade(p.b, 0.5), smoothstep(0.5, 0.15, R0 - r) * 0.7);
+  }
+
+  // The border along the foot of the hedges: two courses of ochre setts laid straight, a dark line inside them.
+  if (inner > -6.6) {
+    const on = smoothstep(-6.2, -5.9, inner);
+    const run = Math.abs(dx) / HX > Math.abs(dy) / HY ? dy : dx;
+    const course = inner > -3.0 ? 1 : 0;
+    const su = (run + 300 + course * 2.6) / 5.2;
+    const sid = hash(Math.floor(su) * 11 + course * 5 + 3, course * 7 + 19 + (Math.abs(dx) / HX > Math.abs(dy) / HY ? 2 : 0));
+    const seamB = Math.min(Math.min(su - Math.floor(su), 1 - (su - Math.floor(su))) * 5.2, Math.abs(inner + 3.0), Math.abs(inner));
+    let bc = mix(shade(OCHRE, 0.8), mix(OCHRE, p.a, 0.35), 0.2 + sid * 0.7);
+    bc = shade(bc, 0.95 + grain * 0.07);
+    bc = mix(bc, shade(p.b, 0.58), smoothstep(0.6, 0.2, seamB) * 0.62);
+    c = mix(c, bc, on);
+    h = h * (1 - on) + (0.5 + 0.05 * smoothstep(0.15, 1.0, seamB)) * on;
+    c = mix(c, shade(p.b, 0.5), smoothstep(0.5, 0.18, Math.abs(inner + 6.1)) * 0.75);
+  }
+
+  // Under the hedges themselves (the stone of their plinth), and the hedges' shadow along their foot.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.accent, 0.7), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.78), smoothstep(-2.6, 0, inner) * (1 - under) * 0.36);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Coin shop (14 Dec 2026): the Hedge Maze.
+  boxHedge: labyrinthPaving,
+  // Coin shop (14 Dec 2026): the Arcade.
+  cabinetRow: arcadeCarpet,
   // Coin shop (14 Dec 2026): the Bowling Alley.
   laneWood: cosmicCarpet,
   // Coin shop (14 Dec 2026): the Skate Park.
@@ -6039,6 +6497,10 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Coin shop (14 Dec 2026): the Hedge Maze's setts stand a hair proud of their joints and the mosaic lies flat among them; the gravel outside is raked; nothing glows.
+  boxHedge: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Arcade's carpet has a pile, its lines are woven a hair lower, its floor lamps stand a hair proud and are lamps, and the lines are drawn as if in light: it glows, faintly.
+  cabinetRow: { bump: true, glow: true },
   // Coin shop (14 Dec 2026): the Bowling Alley's carpet has a pile, its shapes are woven a hair lower, and the round of lane wood has a joint between every board and brass round it; nothing glows.
   laneWood: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Skate Park's floor is sawn into slabs, its paint stands a coat proud and it turns up at the foot of the walls; the slabs of the paths outside have joints between; nothing glows.

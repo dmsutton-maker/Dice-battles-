@@ -1064,6 +1064,8 @@ export const TUNING = {
      * size, so these are few and big rather than many and fine.
      */
     snowSize: 1.5,
+    /** Seconds for snow to be gone from over the top face of a dice that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
     /** Glints off the ice when a dice goes under. */
     farewell: 6,
   },
@@ -1093,6 +1095,63 @@ export const TUNING = {
     /** Seconds for a sprinkle to be gone from over the top face of a dice that has stopped: before the roll is called, five frames on. */
     clearSeconds: 0.07,
     /** Sprinkles that float off when a dice goes under. */
+    farewell: 6,
+  },
+  /**
+   * The Fireworks dice (diceFireworks.ts), the New Year's holiday dice
+   * of 14 Dec 2026: a small burst of gold, silver, pink and teal sparks
+   * thrown out low around its foot where one lands, and nothing in the
+   * air or at rest. Kept smaller than the Ice Cream's. Looks only.
+   */
+  fireworks: {
+    particles: 160,
+    /** Sparks in the burst where a dice lands. */
+    burstCount: 30,
+    /** How fast the burst is thrown outward, and upward, in board units a second: low, never as high as the top of a dice. */
+    burstSpeed: 2.3,
+    burstRise: 1.7,
+    /** What pulls a spark down again. */
+    fall: 4.5,
+    /** How long a spark lasts: it arcs over and is gone. */
+    burstSeconds: 0.75,
+    /** How big a spark is, in board units (a dice is 0.9): big enough to see on a phone. */
+    size: 0.15,
+    /** Seconds for a spark to be gone from over the top face of a dice that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Sparks that float off when a dice goes under. */
+    farewell: 6,
+  },
+  /**
+   * The Rocket dice (diceRocket.ts), a coin-shop dice of 14 Dec 2026:
+   * exhaust. A thin trail of amber sparks and a little smoke behind a
+   * tumbling dice, a puff of exhaust blown out low around its foot where
+   * one lands, nothing at rest. Kept small: it is a shop dice. Looks only.
+   */
+  rocket: {
+    particles: 200,
+    /** Sparks a second off a tumbling dice. */
+    sparkRate: 40,
+    /** Wisps of smoke a second among them. */
+    smokeRate: 12,
+    /** How far out from the dice's center the trail is born, in dice halves. */
+    reach: 1.35,
+    /** How big a spark is, in board units (a dice is 0.9): big enough to see on a phone. */
+    sparkSize: 0.14,
+    /** How big a wisp of the trail grows. */
+    wispSize: 0.26,
+    /** Puffs of exhaust around the foot of a dice where it lands, and how fast they are blown outward. */
+    puffCount: 28,
+    puffSpeed: 1.5,
+    /** How big a puff is when it is born, and how big it grows: lower than a dice is tall. */
+    puffStart: 0.27,
+    puffSize: 0.54,
+    /** Sparks thrown out low where a dice lands, how high they are tossed, and what pulls them down. */
+    sparkCount: 14,
+    sparkRise: 2.0,
+    fall: 6.5,
+    /** Seconds for exhaust to be gone from over the top face of a dice that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Wisps of steam when a dice goes under. */
     farewell: 6,
   },
   /**

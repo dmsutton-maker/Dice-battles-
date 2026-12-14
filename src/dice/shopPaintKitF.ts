@@ -130,7 +130,10 @@ export function midSeats(frames: PaintKit['FACE_FRAMES'], out: number, reach: nu
  * alone at its corner of the dice (soloSeats in shopPaintKitC.ts) and
  * another at the pole (poleSeats): twelve seats, crown to the corner
  * like those. A side then has four different corners: its own lantern,
- * the moon at the pole, and these two.
+ * the moon at the pole, and these two. `kind` 0 is the corner straight
+ * across the side from the lantern, 1 the one across from the moon.
+ * Round a corner of the dice there is then one of each: a lantern, a
+ * kind 0 and a kind 1 (and three moons at each pole).
  */
 export function restSeats(frames: PaintKit['FACE_FRAMES'], at: number, reach: number): Seat[] {
   const seats: Seat[] = [];
@@ -145,7 +148,9 @@ export function restSeats(frames: PaintKit['FACE_FRAMES'], at: number, reach: nu
       const c = [F.n[0] + su * F.u[0] + sv * F.v[0], F.n[1] + su * F.u[1] + sv * F.v[1], F.n[2] + su * F.u[2] + sv * F.v[2]];
       const pole = c[0] === c[1] && c[1] === c[2];
       const own = c[0] === solo[0] && c[1] === solo[1] && c[2] === solo[2];
-      if (!pole && !own) seats.push({ face, u: su * at, v: sv * at, rot: Math.atan2(-su, sv), reach, h: su * sv, kind: seats.length % 2 });
+      // Straight across the side from the lantern: the corner that differs from the lantern's along both of the side's axes.
+      const across = c.filter((n, k) => n !== solo[k]).length === 2;
+      if (!pole && !own) seats.push({ face, u: su * at, v: sv * at, rot: Math.atan2(-su, sv), reach, h: su * sv, kind: across ? 0 : 1 });
     }
   });
   return seats;

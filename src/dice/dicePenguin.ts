@@ -24,13 +24,30 @@ import type { DieEffect, DieSample } from './dieEffect';
  * NEVER OVER THE TOP FACE AT REST. Snow comes off a die only while it
  * is tumbling; the puff and the chips are born low round the foot of a
  * landed die, outside its silhouette, and go outward; and a die at
- * rest sheds nothing. Nothing lies over the face that is the roll.
+ * rest sheds nothing. And a flake shed in the air hangs a moment where
+ * it was left, which may be over the OTHER die, already at rest, or
+ * over its own as it stops: whatever is in the camera's line to the
+ * top of a die that has stopped is gone in five frames (clearOver, as
+ * the Big Top, Raindrop, Dragon and Ice Cream dice do it). So nothing
+ * lies over the face that is the roll.
  *
  * Pure JavaScript and three.js, so it ships over the air.
  */
 
 const T = TUNING.penguin;
 const HALF = TUNING.dieSize / 2;
+/**
+ * The most the battle camera leans, as sideways travel for each unit of
+ * height: toward itself (+z) at the far end of the board, and to either
+ * side at the board's edges. The effect may not read the camera
+ * (tests/fire.test.ts), so these are typed here, the same numbers as in
+ * diceCircus.ts and diceIceCream.ts, and held against them by
+ * tests/shopDiceC.test.ts.
+ */
+export const LEAN_FORE = 0.6;
+export const LEAN_SIDE = 0.2;
+/** Snow keeps this far from the middle of the top of a die at rest: the face, and the width of a flake. */
+const SNOW_BERTH = HALF * 1.25;
 
 interface Frost {
   snowDebt: number;
@@ -94,6 +111,9 @@ export class DicePenguin implements DieEffect {
       const d = dice[i];
       if (!d) continue;
       this.blow(f, d, dt);
+      // Whatever snow is between the camera and the top of a die that has stopped (its own, shed as it came
+      // down, or the other die's, hanging where it flew over) is gone before the roll is read.
+      if (!d.moving) this.pool.clearOver(d.x, d.y + HALF, d.z, SNOW_BERTH, LEAN_FORE, LEAN_SIDE, T.clearSeconds);
       this.puff(i, f, d);
     }
     this.pool.update(dt, time);

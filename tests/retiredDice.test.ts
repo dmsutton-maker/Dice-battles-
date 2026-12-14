@@ -7,6 +7,7 @@ import { getWallet, owns, resetWalletForTests } from '../src/game/currency';
 import { resetProgressForTests, setUnlockAll } from '../src/game/progress';
 import { setsOwned } from '../src/game/achievements';
 import { SEASONS } from '../src/game/seasonPass';
+import { holidayHidden } from '../src/game/holidays';
 
 /**
  * Marc, 4 Nov 2026, after four redesigns of the Baseball dice on a design
@@ -76,7 +77,8 @@ suite('retired dice · the seven ball dice are nobody\'s to get any more', () =>
     );
     assertEqual(
       obtainableDiceCount(NOV),
-      INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !future.has(s.id)).length,
+      // Nor is a holiday dice whose holiday has not come round yet (holidays.ts): it is out of sight until then.
+      INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !future.has(s.id) && !holidayHidden(s, NOV)).length,
       'obtainable count',
     );
     resetProgressForTests();

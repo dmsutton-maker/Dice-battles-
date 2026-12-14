@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -775,6 +775,43 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1500 },
   // The Ice Cream alone does something: sprinkles as it rolls and lands (diceIceCream.ts).
   { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2150, effect: 'icecream' },
+
+  // Six HOLIDAY dice (14 Dec 2026). David: "Make some special event or holiday
+  // themed dice like new years or valentines day". Each is sold for coins on
+  // the Shop's LIMITED TIME shelf while its holiday is on, every year, and at
+  // no other time (`event`: src/game/holidays.ts, docs/holiday-items.md).
+  // Painted dice, each a painter in its own file (src/dice/paintFireworks.ts
+  // and its neighbors, with shopPaintKitF.ts): the holiday's own things lie
+  // whole and flat in the corners of every side. The Lucky Clover's shell is
+  // far darker and bluer than the Green face (53 from it), the Stars' navy
+  // is 60 from Blue, and the Pumpkin's shell is plum, not orange.
+  // tests/shopDiceF.test.ts.
+  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
+  // The Fireworks alone does something: a burst of sparks where it lands (diceFireworks.ts).
+  { id: 'fireworks', name: 'Fireworks', body: '#221a5c', pattern: 'fireworks', price: 1950, event: 'newyear', effect: 'fireworks' },
+  { id: 'sweetheart', name: 'Sweetheart', body: '#f7bccb', pattern: 'sweetheart', price: 1450, event: 'valentine' },
+  { id: 'luckyclover', name: 'Lucky Clover', body: '#0c664a', pattern: 'luckyclover', price: 1200, event: 'stpatrick' },
+  { id: 'easteregg', name: 'Easter Egg', body: '#bfe6a4', pattern: 'easteregg', price: 1300, event: 'easter' },
+  { id: 'stars', name: 'Stars', body: '#16306b', pattern: 'summerstars', price: 1100, event: 'july4' },
+  { id: 'pumpkin', name: 'Pumpkin', body: '#3a1f4f', pattern: 'pumpkin', price: 1250, event: 'halloween' },
+
+  // Five toys for the shelf, the second shop round (14 Dec 2026). Painted
+  // dice, each a painter in its own file (src/dice/paintRubberDuck.ts and
+  // its neighbors, with shopPaintKitE.ts): the toy lies whole and flat in
+  // the corners of every side, with a dark line round it. The Rubber Duck's
+  // water is a pale aqua 62 from the nearest face and its ducks a warm
+  // yellow 27 from the Yellow one, each in a brown line; the Crayon's
+  // crayons are the ones that are NOT the six face colors; the Toy Blocks
+  // are eight maple blocks with no letters or numbers on them; the Robot
+  // has one face to a side, so no corner shows two pairs of eyes.
+  // tests/shopDiceE.test.ts.
+  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
+  { id: 'rubberduck', name: 'Rubber Duck', body: '#7fd6e0', pattern: 'rubberduck', price: 500 },
+  { id: 'crayon', name: 'Crayon', body: '#f7f4ec', pattern: 'crayon', price: 850 },
+  { id: 'toyblocks', name: 'Toy Blocks', body: '#e3c08a', pattern: 'toyblocks', price: 1100 },
+  { id: 'robot', name: 'Robot', body: '#95a0ad', pattern: 'robot', price: 1700 },
+  // The Rocket alone does something: sparks behind it as it rolls and a puff of exhaust where it lands (diceRocket.ts).
+  { id: 'rocket', name: 'Rocket', body: '#0e426b', pattern: 'rocket', price: 2200, effect: 'rocket' },
 
   /*
     WON, NEVER BOUGHT.

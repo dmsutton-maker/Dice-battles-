@@ -61,6 +61,8 @@ export const PIT_MODES = {
   miniBowl: 25,
   // The Bowling Alley's ball return, coin shop, 14 Dec 2026.
   ballReturn: 26,
+  // The Arcade's token chute, coin shop, 14 Dec 2026.
+  tokenChute: 27,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -380,12 +382,20 @@ const FRAGMENT = `
     // floor's own concrete, a hand deep.
     return uB * (0.9 - 0.4 * d) * (0.92 + 0.16 * noise(vec2(u * 16.0, y * 50.0)));
   #elif MODE == 26
-    // The sides of the ball return's shaft: dark ribbed rubber, a strip
-    // of chrome along the top of it.
+    // The sides of the ball return's shaft: ribbed rubber, a strip of
+    // chrome along the top of it. In the far side is the round mouth of
+    // the tunnel the track goes in under, a chrome rim round it.
     float rib = 0.88 + 0.12 * smoothstep(0.3, 0.5, abs(fract(u * 9.0) - 0.5) * 2.0);
-    vec3 col = uB * (1.0 - 0.5 * d) * rib;
+    vec3 col = uB * (1.05 - 0.45 * d) * rib;
     col = mix(col, uC * (0.78 + 0.22 * noise(vec2(u * 20.0, 1.0))), smoothstep(0.1, 0.075, d));
     col *= 1.0 - 0.35 * smoothstep(0.075, 0.1, d) * smoothstep(0.22, 0.1, d);
+    if (n.y > 0.5) {
+      float up = 1.0 - d;
+      float arch = 0.8 * sqrt(max(1.0 - u * u / 0.44, 0.0));
+      float inside = smoothstep(0.02, -0.02, up - arch) * step(abs(u), 0.663);
+      col = mix(col, uC * 0.92, smoothstep(0.13, 0.09, abs(up - arch)) * step(abs(u), 0.72) * step(up, 0.93));
+      col = mix(col, vec3(0.006, 0.005, 0.01), inside);
+    }
     return col;
   #else
     // The lip round a liquid: the bank or the stone it sits in.
@@ -929,9 +939,8 @@ const FRAGMENT = `
   #elif MODE == 26
     // The bottom of the ball return. Dark rubber matting; down the
     // middle two chrome rails with steel rollers between them, each
-    // with a mark that comes round as it turns; at the far end the
-    // round hood of the tunnel the track goes in under, teal with a
-    // cream band, and the dark of its mouth; and a ball waiting on the
+    // with a mark that comes round as it turns, running on into the
+    // dark of the tunnel in the far side; and a ball waiting on the
     // rollers. The ball is followed as a real round one, so that it
     // leans as the camera does: marbled, glossy, its three holes up.
     const float RB = 0.3;
@@ -955,20 +964,8 @@ const FRAGMENT = `
     // The ball's shadow on the rollers, on the side away from the lamp.
     vec2 sh = q - bc.xz - vec2(-0.1, -0.12);
     col *= 1.0 - 0.55 * smoothstep(RB * 1.15, RB * 0.6, length(sh));
-    // The mouth of the tunnel: an arch of dark, a chrome rim round it.
-    float arch = -0.6 + 0.34 * sqrt(max(1.0 - q.x * q.x / 0.4, 0.0));
-    float inMouth = smoothstep(0.02, -0.02, q.y - arch) * step(ax, 0.64);
-    col = mix(col, col * 0.14 + uB * 0.05, inMouth);
-    col = mix(col, uC * 0.95, smoothstep(0.04, 0.018, abs(q.y - arch)) * step(ax, 0.632) * step(-0.6, q.y));
-    // The hood over the tunnel, beyond the mouth: round across, the lamp lying along it.
-    if (q.y < -0.6 && ax < 0.74) {
-      float across = q.x / 0.74;
-      vec3 hood = srgb(vec3(0.17, 0.5, 0.51)) * (0.5 + 0.55 * sqrt(1.0 - across * across));
-      hood += vec3(0.1) * smoothstep(0.22, 0.0, abs(across - 0.3));
-      hood = mix(hood, srgb(vec3(0.9, 0.86, 0.77)) * (0.6 + 0.4 * sqrt(1.0 - across * across)), smoothstep(0.06, 0.045, abs(q.y + 0.8)));
-      hood = mix(hood, uC * 0.9, smoothstep(0.04, 0.02, abs(q.y + 0.62)) * step(0.63, ax));
-      col = hood;
-    }
+    // Dark where the track goes in under the far side, into the tunnel.
+    col *= 0.3 + 0.7 * smoothstep(-1.0, -0.5, q.y);
     // The ball.
     vec3 bp = vec3(q.x, -uDepth, q.y);
     vec3 oc = bp - bc;
@@ -982,7 +979,8 @@ const FRAGMENT = `
       vec3 ballc = mix(uA, uA * 1.45 + 0.06, smoothstep(0.4, 0.85, swirl));
       ballc = mix(ballc, uA * 0.55, smoothstep(-0.6, -0.9, swirl));
       ballc *= 0.3 + 0.8 * max(dot(n, l), 0.0);
-      float hole = max(max(dot(n, normalize(vec3(-0.2, 0.86, 0.42))), dot(n, normalize(vec3(0.2, 0.86, 0.42)))), dot(n, normalize(vec3(0.0, 0.66, 0.75))) + 0.0015);
+      // Its holes are turned a little away from the lamp, so the glint does not lie in them.
+      float hole = max(max(dot(n, normalize(vec3(-0.5, 0.8, 0.22))), dot(n, normalize(vec3(-0.14, 0.92, 0.3)))), dot(n, normalize(vec3(-0.36, 0.7, 0.6))) + 0.0015);
       ballc = mix(ballc, vec3(0.012), smoothstep(0.9835, 0.988, hole));
       ballc += vec3(0.7) * pow(max(dot(reflect(rd, n), l), 0.0), 38.0);
       ballc += vec3(0.08) * pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
@@ -994,11 +992,116 @@ const FRAGMENT = `
   #endif
   }
 
+  #if MODE == 27
+  // The Arcade's token chute: a hopper. Four sides of brushed steel
+  // slope in from the edge of the hole to a dark slot along the bottom;
+  // the two long sides are the shallow ones. Each side is a real plane
+  // the ray is followed to, so the hopper leans as the camera does.
+  // A token on its edge is going down the slot, tokens and a ticket lie
+  // on the slopes, and one token slides down the near side and tips in.
+  // (uA the steel, uB the dark of the slot, uC the gold of the tokens.)
+  vec3 hopperToken(vec3 col, vec3 h, vec3 at, float r, vec3 n, vec3 l) {
+    float d = length(h - at);
+    if (d > r) return col;
+    vec3 gold = uC * (0.5 + 0.62 * max(dot(n, l), 0.0));
+    gold *= 1.0 - 0.3 * smoothstep(0.62, 0.7, d / r) * smoothstep(0.92, 0.84, d / r);
+    vec2 q = (h - at).xz / r;
+    gold *= 1.0 - 0.3 * smoothstep(0.36, 0.3, abs(q.x) + abs(q.y));
+    return mix(col, gold, smoothstep(r, r * 0.93, d));
+  }
+  vec3 hopper(vec2 p, vec3 rd, float t) {
+    const float SX = 0.36;
+    const float SZ = 0.075;
+    float D = uDepth;
+    float kx = D / (uHalf - SX);
+    float kz = D / (uHalf - SZ);
+    float best = -D / min(rd.y, -0.001);
+    float face = 4.0;
+    float den = rd.y - kx * rd.x;
+    float s = -kx * (uHalf - p.x) / den;
+    if (den < 0.0 && s < best) { best = s; face = 0.0; }
+    den = rd.y + kx * rd.x;
+    s = -kx * (uHalf + p.x) / den;
+    if (den < 0.0 && s < best) { best = s; face = 1.0; }
+    den = rd.y - kz * rd.z;
+    s = -kz * (uHalf - p.y) / den;
+    if (den < 0.0 && s < best) { best = s; face = 2.0; }
+    den = rd.y + kz * rd.z;
+    s = -kz * (uHalf + p.y) / den;
+    if (den < 0.0 && s < best) { best = s; face = 3.0; }
+    vec3 h = vec3(p.x, 0.0, p.y) + rd * best;
+    float depth = clamp(-h.y / D, 0.0, 1.0);
+    vec3 l = normalize(vec3(0.42, 0.75, 0.52));
+    if (face > 3.5) {
+      // The slot: dark, a lip of steel round it, and a token on its edge half way down it.
+      float edge = min(SX - abs(h.x), SZ - abs(h.z));
+      vec3 col = mix(uA * 0.55, uB * 0.6, smoothstep(0.0, 0.022, edge));
+      float coin = step(abs(h.x - 0.08), 0.07) * step(abs(h.z + 0.012), 0.016);
+      col = mix(col, uC * 0.85, coin);
+      return col;
+    }
+    vec3 n;
+    float across;
+    if (face < 0.5) { n = normalize(vec3(-kx, 1.0, 0.0)); across = h.z; }
+    else if (face < 1.5) { n = normalize(vec3(kx, 1.0, 0.0)); across = h.z; }
+    else if (face < 2.5) { n = normalize(vec3(0.0, 1.0, -kz)); across = h.x; }
+    else { n = normalize(vec3(0.0, 1.0, kz)); across = h.x; }
+    // Brushed down the slope: fine streaks, long the way the tokens slide.
+    float streak = noise(vec2(across * 70.0 + face * 13.0, depth * 2.6));
+    float coarse = noise(vec2(across * 9.0 + face * 5.0, depth * 1.3 + 4.0));
+    float lit = 0.3 + 0.62 * max(dot(n, l), 0.0);
+    vec3 col = uA * lit * (0.8 + 0.24 * streak + 0.1 * coarse);
+    // The lamp lying along each side in one soft band, broken up by the brushing.
+    float sheen = pow(max(dot(reflect(rd, n), l), 0.0), 9.0);
+    col += vec3(0.2) * sheen * (0.5 + 0.7 * streak);
+    // Darker toward the slot, and a dark line where two sides meet.
+    col *= 1.0 - 0.5 * depth * depth;
+    float a = kx * (uHalf - abs(h.x));
+    float b = kz * (uHalf - abs(h.z));
+    col *= 1.0 - 0.4 * smoothstep(0.03, 0.0, abs(a - b)) * step(a, D + 0.01) * step(b, D + 0.01);
+    // The rolled lip along the top of each side.
+    col = mix(col, uA * (0.62 + 0.5 * max(dot(n, l), 0.0)) + 0.04, smoothstep(0.07, 0.03, depth));
+    // What lies on the slopes. Each thing is on one side, and is a real disc in that side's own plane.
+    if (face > 1.5 && face < 2.5) {
+      // The near long side: two tokens lying, and one sliding down and tipping into the slot.
+      col = hopperToken(col, h, vec3(-0.52, -kz * (uHalf - 0.72), 0.72), 0.085, n, l);
+      col = hopperToken(col, h, vec3(0.6, -kz * (uHalf - 0.5), 0.5), 0.085, n, l);
+      float k = fract(t * 0.09);
+      float z = mix(uHalf - 0.1, SZ + 0.05, k * k);
+      float r = 0.085 * smoothstep(0.0, 0.07, k) * (1.0 - smoothstep(0.9, 1.0, k));
+      col = hopperToken(col, h, vec3(0.1, -kz * (uHalf - z), z), r, n, l);
+    } else if (face > 2.5) {
+      // The far long side: a token, and a ticket lying across the slope.
+      col = hopperToken(col, h, vec3(0.38, -kz * (uHalf - 0.6), -0.6), 0.085, n, l);
+      vec2 tk = vec2(h.x + 0.36, (h.z + 0.52) * sqrt(1.0 + kz * kz));
+      tk = vec2(tk.x * 0.94 - tk.y * 0.34, tk.x * 0.34 + tk.y * 0.94);
+      float on = step(abs(tk.x), 0.13) * step(abs(tk.y), 0.07);
+      vec3 paper = srgb(vec3(0.89, 0.75, 0.47)) * (0.5 + 0.6 * max(dot(n, l), 0.0));
+      paper *= 1.0 - 0.3 * step(abs(tk.x) + abs(tk.y), 0.045);
+      paper *= 1.0 - 0.25 * step(0.105, abs(tk.x));
+      col = mix(col, paper, on);
+    } else if (face < 0.5) {
+      col = hopperToken(col, h, vec3(0.74, -kx * (uHalf - 0.74), 0.3), 0.085, n, l);
+    } else {
+      col = hopperToken(col, h, vec3(-0.66, -kx * (uHalf - 0.66), -0.34), 0.085, n, l);
+    }
+    return col;
+  }
+  #endif
+
   void main() {
     vec2 p = vWorld.xz - vCenter.xz;
     vec3 rd = normalize(vWorld - cameraPosition);
     float dy = max(-rd.y, 0.001);
     float t = uTime;
+
+    #if MODE == 27
+    // The token chute is a hopper, not a shaft with a floor: it is followed to its own four sides.
+    gl_FragColor = vec4(hopper(p, rd, t), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+    #endif
 
     // Where does the ray leave the shaft: through a wall, or the bottom?
     float tb = uDepth / dy;
@@ -1055,6 +1158,7 @@ const DEPTHS: Record<PitMode, number> = {
   trackBed: 0.36,
   miniBowl: 0.05,
   ballReturn: 0.75,
+  tokenChute: 0.5,
 };
 
 /**

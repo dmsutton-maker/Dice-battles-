@@ -54,6 +54,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'trainstation',
        'skatepark',
        'bowlingalley',
+       'arcade',
+       'hedgemaze',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1832,10 +1834,10 @@ def g_skatepark(d, c):
 def g_bowlingalley(d, c):
     # The Bowling Alley, coin shop: one big pin standing on a lane of
     # maple boards with a teal ball beside it, three holes in the ball,
-    # two more pins behind, and on the plum wall a star in glowing tube
+    # two more pins behind, and on the wine wall a star in glowing tube
     # over a band of teal. The alley's teal carpet either side.
-    maple = (214, 174, 116)
-    maple_dark = (184, 140, 84)
+    maple = (204, 160, 100)
+    maple_dark = (172, 126, 72)
     gutter = (58, 49, 64)
     white = (240, 234, 220)
     shade = (206, 198, 182)
@@ -1845,9 +1847,9 @@ def g_bowlingalley(d, c):
     teal_deep = (30, 96, 100)
     ink = (28, 26, 38)
     # Indoors: the wall behind, paler toward the lamps, a band of teal along it with a cream line.
-    d.rectangle([0, 0, 348, 204], fill=(134, 96, 156))
-    d.rectangle([0, 0, 348, 70], fill=(150, 112, 170))
-    d.rectangle([0, 150, 348, 204], fill=(112, 78, 134))
+    d.rectangle([0, 0, 348, 204], fill=(150, 84, 108))
+    d.rectangle([0, 0, 348, 70], fill=(166, 100, 122))
+    d.rectangle([0, 150, 348, 204], fill=(126, 66, 90))
     d.rectangle([0, 140, 348, 154], fill=(44, 127, 130))
     d.rectangle([0, 154, 348, 159], fill=(230, 220, 196))
     # The carpet, a diamond of mustard on it here and there.
@@ -1896,6 +1898,147 @@ def g_bowlingalley(d, c):
     d.ellipse([282, 256, 298, 270], fill=(232, 248, 244))
 
 
+def g_arcade(d, c):
+    # The Arcade, coin shop: one big game cabinet seen from the front,
+    # ink blue with pink trim, its marquee lit with three shapes, its
+    # screen lit with blocks and a dot, a stick and two buttons on its
+    # deck and a coin door below; a gumball machine beside it; a zigzag
+    # and a triangle in glowing tube on the wall; the aisle's ink blue
+    # carpet with its ribbons underfoot. Shapes only: no letters.
+    cab = (62, 84, 140)
+    cab_dark = (40, 56, 100)
+    pink = (238, 150, 196)
+    aqua = (120, 220, 210)
+    amber = (246, 204, 104)
+    ink = (24, 24, 40)
+    # Indoors: the wall behind, paler toward the lamps, a band of lamps along it.
+    d.rectangle([0, 0, 348, 204], fill=(96, 84, 150))
+    d.rectangle([0, 0, 348, 78], fill=(112, 98, 168))
+    d.rectangle([0, 160, 348, 204], fill=(78, 68, 128))
+    for i in range(9):
+        d.ellipse([10 + i * 40, 166, 26 + i * 40, 182], fill=amber if i % 2 else pink)
+    # The carpet: the aisle's own two blues, a ribbon waving along it.
+    d.rectangle([0, 204, 348, 348], fill=c['meadow'])
+    for row in range(3):
+        d.rectangle([0, 204 + row * 48 + 38, 348, 204 + row * 48 + 48], fill=c['hill'])
+    for x0, hue in ((22, (70, 168, 160)), (326, (198, 92, 146))):
+        pts = [(x0 + 10 * math.sin(k * 0.9), 210 + k * 14) for k in range(11)]
+        d.line(pts, fill=hue, width=6, joint='curve')
+    # Signs in glowing tube on the wall: a zigzag, a triangle.
+    d.line([(14, 96), (34, 62), (54, 96), (74, 62), (94, 96)], fill=aqua, width=9, joint='curve')
+    d.line([(300, 36), (334, 92), (266, 92), (300, 36), (334, 92)], fill=(255, 176, 150), width=9, joint='curve')
+    # The gumball machine: a foot, a glass globe of gumballs, a lid.
+    d.polygon([(258, 330), (326, 330), (316, 268), (268, 268)], fill=(190, 96, 140))
+    d.rectangle([280, 286, 304, 310], fill=(214, 222, 230))
+    d.rectangle([250, 326, 334, 340], fill=(62, 68, 80))
+    d.ellipse([246, 176, 338, 268], fill=(206, 232, 240))
+    for x, y, hue in ((270, 232, pink), (292, 240, aqua), (314, 232, amber), (280, 212, amber), (304, 214, (190, 170, 232)), (292, 196, pink), (262, 212, aqua), (322, 210, pink)):
+        d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=hue)
+    d.rectangle([276, 164, 308, 180], fill=(190, 96, 140))
+    d.ellipse([256, 186, 276, 204], fill=(244, 252, 255))
+    # The cabinet: its body, its cheeks in a darker blue, a line of trim down each edge.
+    d.polygon([(70, 340), (70, 56), (86, 30), (224, 30), (240, 56), (240, 340)], fill=cab)
+    d.rectangle([70, 56, 84, 340], fill=cab_dark)
+    d.rectangle([226, 56, 240, 340], fill=cab_dark)
+    d.line([(70, 340), (70, 56), (86, 30), (224, 30), (240, 56), (240, 340)], fill=pink, width=6, joint='curve')
+    # The marquee: lit, three shapes on it.
+    d.rectangle([90, 40, 220, 76], fill=amber)
+    d.polygon([(112, 46), (124, 58), (112, 70), (100, 58)], fill=ink)
+    d.polygon([(155, 46), (169, 70), (141, 70)], fill=ink)
+    d.rectangle([188, 48, 208, 68], fill=ink)
+    # The screen: dark, a frame of blocks, three squares and a dot.
+    d.rectangle([88, 86, 222, 196], fill=ink)
+    d.rectangle([96, 94, 214, 188], fill=(22, 60, 72))
+    for x, y, hue in ((112, 150, pink), (176, 116, aqua), (148, 168, amber)):
+        d.rectangle([x - 11, y - 11, x + 11, y + 11], fill=hue)
+    d.ellipse([174, 146, 198, 170], fill=(255, 232, 150))
+    d.ellipse([154, 128, 168, 142], fill=(190, 176, 110))
+    # The deck: a stick with a ball on it, two buttons.
+    d.polygon([(64, 204), (246, 204), (240, 236), (70, 236)], fill=(44, 48, 60))
+    d.rectangle([108, 180, 116, 214], fill=(196, 204, 214))
+    d.ellipse([96, 164, 128, 196], fill=pink)
+    d.ellipse([160, 206, 186, 226], fill=aqua)
+    d.ellipse([196, 206, 222, 226], fill=amber)
+    # The coin door, two lit slots in it, and the kick plate.
+    d.rectangle([124, 256, 186, 314], fill=cab_dark)
+    d.rectangle([136, 268, 148, 290], fill=amber)
+    d.rectangle([162, 268, 174, 290], fill=amber)
+    d.rectangle([70, 326, 240, 340], fill=ink)
+
+
+def g_hedgemaze(d, c):
+    # The Hedge Maze, coin shop: the way in, seen from the front. A
+    # clipped box hedge right across, rounded along its top and lighter
+    # there, an arch cut through the middle of it with the paved court
+    # showing beyond and a second hedge behind that; a ball of topiary
+    # on a stem standing on the hedge either side of the arch, roses in
+    # cream and blush climbing round the opening, a low stone plinth
+    # along the hedge's foot and the gravel path leading in.
+    sky = (246, 226, 180)
+    deep = (46, 92, 56)
+    box = (59, 112, 64)
+    light = (88, 144, 76)
+    new = (128, 174, 92)
+    stone = (190, 178, 148)
+    stone_dark = (150, 138, 112)
+    terra = (176, 100, 62)
+    terra_dark = (138, 76, 48)
+    ochre = (206, 160, 86)
+    cream = (243, 230, 200)
+    blush = (232, 176, 164)
+    heart = (204, 132, 120)
+    trunk = (112, 84, 58)
+    # The afternoon sky, and a far hedge low across it.
+    d.rectangle([0, 0, 348, 210], fill=sky)
+    d.ellipse([196, 30, 262, 96], fill=(255, 240, 200))
+    d.rounded_rectangle([-20, 130, 368, 230], radius=26, fill=light)
+    # The gravel in front.
+    d.rectangle([0, 286, 348, 348], fill=c['meadow'])
+    # The hedge: its body, the lighter round of its top, new growth along the crown.
+    d.rounded_rectangle([-30, 118, 378, 330], radius=44, fill=box)
+    d.rounded_rectangle([-30, 118, 378, 176], radius=40, fill=light)
+    d.rectangle([-30, 160, 378, 182], fill=box)
+    for x in range(-6, 360, 44):
+        d.ellipse([x, 114, x + 54, 150], fill=new if (x // 44) % 2 == 0 else light)
+    for x, y in ((24, 214), (70, 250), (292, 226), (326, 262), (262, 268), (36, 276)):
+        d.ellipse([x - 13, y - 9, x + 13, y + 9], fill=deep)
+    # The arch through it: the court beyond, its rings of paving, the hedge behind.
+    d.pieslice([112, 138, 236, 262], 180, 360, fill=sky)
+    d.rectangle([112, 200, 236, 300], fill=sky)
+    d.rounded_rectangle([112, 196, 236, 250], radius=16, fill=box)
+    d.rectangle([112, 214, 236, 250], fill=box)
+    d.ellipse([146, 172, 202, 228], fill=light)
+    d.rectangle([168, 222, 180, 250], fill=trunk)
+    d.rectangle([112, 244, 236, 300], fill=terra)
+    d.line([(112, 268), (236, 268)], fill=terra_dark, width=4)
+    d.line([(150, 246), (150, 266)], fill=terra_dark, width=4)
+    d.line([(198, 246), (198, 266)], fill=terra_dark, width=4)
+    d.line([(174, 270), (174, 298)], fill=terra_dark, width=4)
+    # The plinth along the foot of the hedge, either side of the way in, and the path's paving through it.
+    for x0, x1 in ((-10, 112), (236, 358)):
+        d.rectangle([x0, 294, x1, 318], fill=stone)
+        d.rectangle([x0, 314, x1, 320], fill=stone_dark)
+        for x in range(x0 + 34, x1, 40):
+            d.line([(x, 296), (x, 314)], fill=stone_dark, width=3)
+    d.polygon([(112, 300), (236, 300), (262, 348), (86, 348)], fill=terra)
+    d.line([(120, 322), (228, 322)], fill=terra_dark, width=4)
+    d.line([(174, 302), (174, 320)], fill=terra_dark, width=4)
+    d.line([(144, 324), (140, 348)], fill=terra_dark, width=4)
+    d.line([(204, 324), (208, 348)], fill=terra_dark, width=4)
+    # A ball of topiary on the hedge either side of the arch.
+    for x in (56, 292):
+        d.rectangle([x - 6, 92, x + 6, 126], fill=trunk)
+        d.ellipse([x - 40, 22, x + 40, 102], fill=box)
+        d.ellipse([x - 34, 24, x + 26, 80], fill=light)
+        d.ellipse([x - 22, 28, x + 10, 56], fill=new)
+    # Roses round the opening: cream and blush, a heart to each.
+    spots = [(112, 232, 0), (106, 196, 1), (118, 162, 0), (142, 138, 1), (174, 128, 0), (206, 138, 1), (230, 162, 0), (242, 196, 1), (236, 232, 0),
+             (88, 256, 1), (260, 258, 0)]
+    for x, y, k in spots:
+        d.ellipse([x - 15, y - 15, x + 15, y + 15], fill=blush if k else cream)
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=heart if k else ochre)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1923,6 +2066,8 @@ GLYPHS = {
     'trainstation': g_trainstation,
     'skatepark': g_skatepark,
     'bowlingalley': g_bowlingalley,
+    'arcade': g_arcade,
+    'hedgemaze': g_hedgemaze,
 }
 
 for tid in IDS:

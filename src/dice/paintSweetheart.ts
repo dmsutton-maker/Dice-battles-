@@ -1,7 +1,7 @@
 import { cardWith, cover, dot3, fbm, inRoundel, mix, rgb, ringed, SeedField, SIZE, smoothstep } from './shopPaintKit';
 import type { PaintKit, Painter, Rgb } from './shopPaintKit';
-import { huddleSeats, seg } from './shopPaintKitC';
-import { laid, shadowed } from './shopPaintKitD';
+import { seg } from './shopPaintKitC';
+import { laid, leanSeats, shadowed } from './shopPaintKitD';
 import { heart } from './shopPaintKitF';
 
 /**
@@ -11,9 +11,10 @@ import { heart } from './shopPaintKitF';
  * A VALENTINE CARD. The shell is blush-pink paper with a faint dot in
  * it. In two corners of every side is a big heart in deep rose, and in
  * the other two a white one with a rose edge, each whole and flat on
- * its side, its point at the corner of the dice and its two lobes
- * either side of the sticker: a heart is the shape of the room beside
- * a sticker. Every sticker sits on a paper doily, a ring of white lace
+ * its side and tipped over, its point along one edge and its lobes
+ * in the corner, so the four of a side tumble round the sticker like a
+ * pinwheel. (Point to the corner, a heart's two straight sides ran
+ * along the two edges of the dice and it read as a square bracket.) Every sticker sits on a paper doily, a ring of white lace
  * with a scalloped, pierced edge. The shelf card has one heart with an
  * arrow through it.
  *
@@ -46,9 +47,11 @@ const ARROW = rgb('#c9973a');
 const ARROW_DARK = rgb('#8a5a14');
 
 /** How far in from the middle of its side, along both axes, a heart's seat is. */
-export const SWEETHEART_SEAT = 22.6;
-/** A heart: how far its point is below its seat, toward the corner of the dice, and its size (point to notch). */
-export const SWEETHEART_HEART: readonly [number, number] = [10.6, 14.6];
+export const SWEETHEART_SEAT = 22.4;
+/** How far a heart is tipped over from pointing at the corner of the dice, in radians: an eighth of a turn. */
+export const SWEETHEART_LEAN = -Math.PI / 4;
+/** A heart: how far its point is from its seat, back along the edge, and its size (point to notch). */
+export const SWEETHEART_HEART: readonly [number, number] = [7.6, 15];
 /** How many scallops the lace has, and how far outside the sticker's band it reaches at a scallop's crown, in texels. */
 export const SWEETHEART_LACE: readonly [number, number] = [14, 3.6];
 
@@ -77,8 +80,8 @@ function drawHeart(px: Rgb, lx: number, ly: number, scale: number, white: boolea
 
 export function makeSweetheartPainter(kit: PaintKit): Painter {
   const radius = kit.STICKER_FRACTION * SIZE;
-  const rose = new kit.StickerSheet(huddleSeats(kit.FACE_FRAMES, true, SWEETHEART_SEAT, 16));
-  const white = new kit.StickerSheet(huddleSeats(kit.FACE_FRAMES, false, SWEETHEART_SEAT, 16));
+  const rose = new kit.StickerSheet(leanSeats(kit.FACE_FRAMES, true, SWEETHEART_SEAT, SWEETHEART_LEAN, 16));
+  const white = new kit.StickerSheet(leanSeats(kit.FACE_FRAMES, false, SWEETHEART_SEAT, SWEETHEART_LEAN, 16));
   const dots = new SeedField(7, 0.3);
   const ring = { plate: WHITE, band: ROSE, lit: ROSE_LIT, shade: ROSE_DEEP, width: 0.1, shadow: 0 };
   const [scallops, reach] = SWEETHEART_LACE;
@@ -126,7 +129,7 @@ export function sweetheartCard(shell: Painter): Painter {
     const ly = -(y - 0.6) - (SWEETHEART_HEART[0] - SWEETHEART_HEART[1] * 0.55) * scale;
     // The arrow goes in at the lower left and out at the upper right: its tail behind the heart, its head in front.
     const shaft = (ax: number, ay: number, bx: number, by: number) => seg(x, y, ax, ay, bx, by) - 0.95;
-    const tail = Math.min(shaft(-19, 12.5, -9, 6.5), seg(x, y, -19, 12.5, -15.2, 14.6) - 0.8, seg(x, y, -19, 12.5, -18.6, 8.2) - 0.8, seg(x, y, -16, 10.7, -12.4, 12.8) - 0.8, seg(x, y, -16, 10.7, -15.6, 6.6) - 0.8);
+    const tail = Math.min(shaft(-18.5, 12.2, -9, 6.5), seg(x, y, -15.6, 10.5, -17.6, 15.2) - 0.8, seg(x, y, -15.6, 10.5, -20.4, 9) - 0.8);
     px = mix(px, ARROW_DARK, cover(tail - 0.7));
     px = mix(px, ARROW, cover(tail));
     px = drawHeart(px, lx, ly, scale, false);

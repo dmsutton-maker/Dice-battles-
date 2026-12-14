@@ -67,11 +67,11 @@ export const LANE = {
 } as const;
 
 /** How big a ball is, and a pin: its widest, and how tall it stands. */
-export const BALL_R = 0.092;
+export const BALL_R = 0.11;
 export const PIN = { r: 0.042, tall: 0.21 } as const;
 /** The head pin's spot on the deck, and how far apart pins stand across the lane and row from row. */
 export const HEAD_PIN_Z = -3.76;
-export const PIN_PITCH = { across: 0.118, along: 0.106 } as const;
+export const PIN_PITCH = { across: 0.114, along: 0.106 } as const;
 
 /** Where each of the ten pins stands, measured from the middle of the lane: the head pin first, then row by row. */
 export const PIN_SPOTS: readonly (readonly [number, number, number])[] = (() => {
@@ -134,9 +134,9 @@ export function turnAt(t: number, side: number): number {
  */
 export const KID = { width: 0.2, height: 0.5, arm: 0.2, shoulderX: 0.085, shoulderY: 0.33 } as const;
 /** How big the kid is drawn. A strip shows a phone half a unit of floor, so a kid is drawn big for the lane. */
-export const KID_SCALE = 1.7;
+export const KID_SCALE = 2.3;
 /** Where the kid stands on the approach, from the middle of the lane: a step behind the foul line, a little to the inside. */
-export const KID_AT = { dx: -0.07, z: LANE.foul + 0.34 } as const;
+export const KID_AT = { dx: -0.1, z: LANE.foul + 0.44 } as const;
 
 /**
  * How far the bowling arm is swung at `s` seconds into the turn, in
@@ -181,7 +181,7 @@ export function handAt(a: number): [number, number] {
  * middle of the lane it stands, `mouth` where the ball comes up,
  * `end` where it comes to rest, `top` how high the rails carry it.
  */
-export const RETURN = { dx: 0.215, mouth: LANE.foul + 0.2, end: LANE.foul + 1.12, top: 0.2 } as const;
+export const RETURN = { dx: 0.2, mouth: LANE.foul + 0.2, end: LANE.foul + 1.1, top: 0.2 } as const;
 
 /* ── the ball ─────────────────────────────────────────────────────── */
 
@@ -247,7 +247,7 @@ const HAND: [number, number, number] = [0, 0, 0];
 /* ── the pins and the sweep ───────────────────────────────────────── */
 
 /** Where the sweep bar is along the lane at `s`: under the hood, out over the pins, and back again drawing them with it. */
-export const SWEEP = { home: LANE.hood - 0.16, out: HEAD_PIN_Z + 0.26, high: 0.3, low: 0.07 } as const;
+export const SWEEP = { home: LANE.hood - 0.32, out: HEAD_PIN_Z + 0.26, high: 0.3, low: 0.07 } as const;
 export function sweepZ(s: number): number {
   if (s <= WHEN.sweepOut || s >= WHEN.sweepHome) return SWEEP.home;
   if (s < WHEN.sweepDown) return lerp(SWEEP.home, SWEEP.out, ease((s - WHEN.sweepOut) / (WHEN.sweepDown - WHEN.sweepOut)));
@@ -277,7 +277,8 @@ export const TIP_SECONDS = 0.6;
  * Allocates nothing.
  */
 export function pinAt(s: number, i: number, out: [number, number, number, number, number]): typeof out {
-  const [px, pz] = PIN_SPOTS[i];
+  const px = PIN_SPOTS[i][0];
+  const pz = PIN_SPOTS[i][1];
   // Away from the ball, which comes up the middle: outward and back, each its own way.
   const away = Math.atan2(-(0.75 + jit(i, 1) * 0.5), (px === 0 ? jit(i, 2) - 0.5 : Math.sign(px)) * (0.5 + jit(i, 3)));
   const hit = struckAt(i);

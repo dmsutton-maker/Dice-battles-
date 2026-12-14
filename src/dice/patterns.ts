@@ -31,6 +31,17 @@ import { avocadoCard, makeAvocadoPainter } from './paintAvocado';
 import { tacoCard, makeTacoPainter } from './paintTaco';
 import { pancakesCard, makePancakesPainter } from './paintPancakes';
 import { iceCreamCard, makeIceCreamPainter } from './paintIceCream';
+import { fireworksCard, makeFireworksPainter } from './paintFireworks';
+import { sweetheartCard, makeSweetheartPainter } from './paintSweetheart';
+import { luckyCloverCard, makeLuckyCloverPainter } from './paintLuckyClover';
+import { easterEggCard, makeEasterEggPainter } from './paintEasterEgg';
+import { starsCard, makeStarsPainter } from './paintStars';
+import { pumpkinCard, makePumpkinPainter } from './paintPumpkin';
+import { rubberDuckCard, makeRubberDuckPainter } from './paintRubberDuck';
+import { crayonCard, makeCrayonPainter } from './paintCrayon';
+import { toyBlocksCard, makeToyBlocksPainter } from './paintToyBlocks';
+import { robotCard, makeRobotPainter } from './paintRobot';
+import { rocketCard, makeRocketPainter } from './paintRocket';
 export type { Rgb } from './goldfish';
 
 /**
@@ -148,6 +159,17 @@ export type PatternId =
   | 'taco'
   | 'pancakes'
   | 'icecream'
+  | 'fireworks'
+  | 'sweetheart'
+  | 'luckyclover'
+  | 'easteregg'
+  | 'summerstars'
+  | 'pumpkin'
+  | 'rubberduck'
+  | 'crayon'
+  | 'toyblocks'
+  | 'robot'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -1007,6 +1029,17 @@ export type ColorPatternId =
   | 'taco'
   | 'pancakes'
   | 'icecream'
+  | 'fireworks'
+  | 'sweetheart'
+  | 'luckyclover'
+  | 'easteregg'
+  | 'summerstars'
+  | 'pumpkin'
+  | 'rubberduck'
+  | 'crayon'
+  | 'toyblocks'
+  | 'robot'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3542,6 +3575,17 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   taco: makeTacoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   pancakes: makePancakesPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   icecream: makeIceCreamPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  fireworks: makeFireworksPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sweetheart: makeSweetheartPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  luckyclover: makeLuckyCloverPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  easteregg: makeEasterEggPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  summerstars: makeStarsPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pumpkin: makePumpkinPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  rubberduck: makeRubberDuckPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  crayon: makeCrayonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  toyblocks: makeToyBlocksPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  robot: makeRobotPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  rocket: makeRocketPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4653,6 +4697,19 @@ export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sample
   taco: tacoCard,
   pancakes: pancakesCard,
   icecream: iceCreamCard,
+  // The six holiday dice (14 Dec 2026): each card has the holiday's own thing in its middle, the right way up.
+  fireworks: fireworksCard,
+  sweetheart: sweetheartCard,
+  luckyclover: luckyCloverCard,
+  easteregg: easterEggCard,
+  summerstars: starsCard,
+  pumpkin: pumpkinCard,
+  // The five toy dice of the second shop round (14 Dec 2026): each card has the toy itself in its middle, the right way up.
+  rubberduck: rubberDuckCard,
+  crayon: crayonCard,
+  toyblocks: toyBlocksCard,
+  robot: robotCard,
+  rocket: rocketCard,
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };

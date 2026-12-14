@@ -8,22 +8,33 @@ import { midSeats, spokes } from './shopPaintKitF';
  * EASTER EGG, the Easter dice (14 Dec 2026). A holiday dice: sold only
  * while Easter is on (`event: 'easter'`).
  *
- * AN EGG HUNT IN A SPRING MEADOW. The shell is the soft green of new
+ * AN EGG HUNT IN A SPRING MEADOW. The shell is the green of new
  * grass. In every corner of every side lies a decorated egg, whole and
  * flat on its side, its narrow end to the corner of the dice: two of
  * the four are lilac (a coral zigzag, a row of butter dots, a sky
- * band) and two are butter yellow (a lilac zigzag, coral dots, a sky
+ * band) and two are rose pink (a white zigzag, butter dots, a sky
  * band). Between the eggs, along each edge, is a daisy. The shelf card
  * has one egg with a pair of rabbit ears behind it.
+ *
+ * IT HAS TO READ ON A PALE FLOOR. The first build was the palest dice
+ * of its round: butter eggs on a pale mint shell, and a white ring
+ * that ran into both (the review of 14 Dec 2026). So the meadow is a
+ * fuller green, the second egg is pink (which is what shows against
+ * green) and no longer butter, the lilac is deeper, the line round an
+ * egg is darker and wider, and the white ring round each sticker has
+ * a violet rim, so the Green sticker sits in white inside violet and
+ * never against the grass. It stays a green dice: the sky blues were
+ * taken (Kite, Ice Cream, Snow Globe, Bubbles, Fish).
  *
  * NO FACES. A chick or a rabbit in every corner would be three pairs
  * of eyes round each corner of the dice; the ears on the card are all
  * of the rabbit there is.
  *
  * THE COLORS KEEP OFF THE STICKERS. Everything is a pastel: the lilac
- * is far paler than the Purple face, the butter is a cream nothing
- * like Yellow, the coral a soft salmon between Red and Orange and near
- * neither, and the meadow is 45 ΔLab from Green. Pastels on a pastel
+ * is far paler than the Purple face, the pink far paler than Red, the
+ * butter is a cream nothing like Yellow, the coral a soft salmon
+ * between Red and Orange and near neither, and the meadow is 40 ΔLab
+ * from Green. Pastels on a pastel
  * shell would be faint, so every egg has a plum line round it and its
  * bands are the DEEP end of each color. tests/shopDiceF.test.ts reads
  * every hex and measures every texel.
@@ -33,18 +44,20 @@ import { midSeats, spokes } from './shopPaintKitF';
  * the grass.
  */
 
-const MEADOW = rgb('#c4e8b4');
-const MEADOW_LIT = rgb('#e2f5d8');
-const MEADOW_SHADE = rgb('#9fd08e');
+const MEADOW = rgb('#bfe6a4');
+const MEADOW_LIT = rgb('#daf2c6');
+const MEADOW_SHADE = rgb('#a2d388');
 const BLADE = rgb('#7fba72');
-const SHADOW = rgb('#5f9a5c');
-const INK = rgb('#5a4a78');
-const LILAC = rgb('#cdb4f2');
-const LILAC_LIT = rgb('#ece0fb');
+const SHADOW = rgb('#4f8a50');
+const INK = rgb('#4a3a6a');
+const RIM = rgb('#7a68a8');
+const LILAC = rgb('#c3a6f0');
+const LILAC_LIT = rgb('#e8dcfb');
 const LILAC_DEEP = rgb('#9a7fd0');
+const PINK = rgb('#f7a8c4');
+const PINK_LIT = rgb('#fde0ea');
+const PINK_DEEP = rgb('#e0789f');
 const BUTTER = rgb('#fbeeb0');
-const BUTTER_LIT = rgb('#fffbe6');
-const BUTTER_DEEP = rgb('#e0c878');
 const CORAL = rgb('#f08372');
 const SKY = rgb('#7fc4ee');
 const WHITE = rgb('#fffdf8');
@@ -56,7 +69,9 @@ const EAR_PINK = rgb('#f3b3bd');
 /** How far in from the middle of its side, along both axes, an egg's seat is. */
 export const EASTER_SEAT = 22.4;
 /** An egg: how far its fat end's middle is from its seat toward the sticker, how far on its narrow end's middle is, and the two radii. */
-export const EASTER_EGG: readonly [number, number, number, number] = [0.2, 7.6, 6.5, 3.9];
+export const EASTER_EGG: readonly [number, number, number, number] = [0.2, 7.3, 6.5, 4.5];
+/** How wide the white ring round a sticker is, in sticker radii. */
+export const EASTER_RING = 0.14;
 /** A daisy: how far out from the middle of its side it sits, how far its petals' middles are from its own, a petal's radius and its heart's. */
 export const EASTER_DAISY: readonly [number, number, number, number] = [28.2, 2.25, 1.45, 1.35];
 
@@ -75,10 +90,10 @@ export function eggAt(lx: number, ly: number, scale = 1): { edge: number; x: num
 /** The four paints of an egg: its shell, lit and deep, and its zigzag, dots and band. */
 const EGGS: readonly (readonly [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb])[] = [
   [LILAC, LILAC_LIT, LILAC_DEEP, CORAL, BUTTER, SKY],
-  [BUTTER, BUTTER_LIT, BUTTER_DEEP, LILAC_DEEP, CORAL, SKY],
+  [PINK, PINK_LIT, PINK_DEEP, WHITE, BUTTER, SKY],
 ];
 
-/** A decorated egg laid over what is there. `kind` 0 is the lilac one, 1 the butter one. */
+/** A decorated egg laid over what is there. `kind` 0 is the lilac one, 1 the pink one. */
 function drawEgg(px: Rgb, lx: number, ly: number, scale: number, kind: number): Rgb {
   const part = eggAt(lx, ly, scale);
   if (part.edge > 4 * scale) return px;
@@ -96,7 +111,7 @@ function drawEgg(px: Rgb, lx: number, ly: number, scale: number, kind: number): 
   const light = Math.max(-1, Math.min(1, (-t * 0.5 - x) / 7 + 0.1));
   egg = light > 0 ? mix(egg, pale, light * 0.6) : mix(egg, deep, -light * 0.65);
   egg = mix(egg, WHITE, smoothstep(2.0, 0.6, Math.hypot(x + 3.0, t + 2.6)) * 0.75);
-  return laid(out, egg, INK, part.edge, 1.0 * scale);
+  return laid(out, egg, INK, part.edge, 1.25 * scale);
 }
 
 /** A daisy's edge in its seat's frame (negative inside), and whether the point is in its golden heart. */
@@ -110,9 +125,10 @@ export function daisyAt(lx: number, ly: number): { edge: number; heart: number }
 export function makeEasterEggPainter(kit: PaintKit): Painter {
   const radius = kit.STICKER_FRACTION * SIZE;
   const lilac = new kit.StickerSheet(huddleSeats(kit.FACE_FRAMES, true, EASTER_SEAT, 16));
-  const butter = new kit.StickerSheet(huddleSeats(kit.FACE_FRAMES, false, EASTER_SEAT, 16));
+  const pink = new kit.StickerSheet(huddleSeats(kit.FACE_FRAMES, false, EASTER_SEAT, 16));
   const daisies = new kit.StickerSheet(midSeats(kit.FACE_FRAMES, EASTER_DAISY[0], 6));
-  const ring = { plate: WHITE, band: WHITE, lit: WHITE, shade: LILAC_DEEP, width: 0.13, shadow: 0.4 };
+  // White inside a violet rim: the rim is what parts the ring from the pale grass, and so the Green sticker from the green shell.
+  const ring = { plate: WHITE, band: WHITE, lit: WHITE, shade: RIM, width: EASTER_RING, shadow: 0.85 };
   return (sx, sy) => {
     const P = kit.sheetToCube(sx, sy);
     const F = kit.FACE_FRAMES[kit.cubeFace(P)];
@@ -133,7 +149,7 @@ export function makeEasterEggPainter(kit: PaintKit): Painter {
       px = mix(px, HEART, cover(part.heart));
     }
     for (const hit of lilac.hits(P)) px = drawEgg(px, hit.lx, hit.ly, 1, 0);
-    for (const hit of butter.hits(P)) px = drawEgg(px, hit.lx, hit.ly, 1, 1);
+    for (const hit of pink.hits(P)) px = drawEgg(px, hit.lx, hit.ly, 1, 1);
 
     return ringed(px, u, v, radius, ring);
   };
