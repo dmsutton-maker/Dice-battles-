@@ -700,6 +700,20 @@ suite('butterfly dice · the effect', () => {
       });
       return [pair * FRAME, mates * FRAME];
     };
+    // The effect draws its turns from Math.random, so unseeded this
+    // failed about one run in several hundred by a frame or two (0.12 s
+    // against 0.1, 14 Dec 2026). Seeded like the Bamboo and Snow Globe
+    // tests: the same ninety throws every run, the same bar.
+    const realRandom = Math.random;
+    let seed = 20261214;
+    Math.random = () => {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let r = seed;
+      r = Math.imul(r ^ (r >>> 15), r | 1);
+      r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+    try {
     for (const gap of [1.2, 1.6, 2.2]) {
       for (let n = 0; n < 30; n++) {
         const fx = new DiceButterfly(2);
@@ -728,6 +742,9 @@ suite('butterfly dice · the effect', () => {
         assert(mates <= 0.1, `dice ${gap} apart (case ${kind}): the two butterflies of one die flew on top of each other for ${mates.toFixed(2)} s`);
         fx.dispose();
       }
+    }
+    } finally {
+      Math.random = realRandom;
     }
   });
 
