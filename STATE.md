@@ -266,6 +266,29 @@ built. The other four seasons stay paused on branch `season-build`
 items in an older form, so when work resumes there, merge the dev branch
 into it first.
 
+## In progress, 14 Dec 2026 (nothing of it published)
+
+- **v1.197.0 shipped** (update group `a6c9a184-e23f-48c9-836b-196a010cca7f`):
+  players never see the word "die"; it is "a dice" (David's rule, now in
+  AGENTS.md and held by `tests/launchFixes.test.ts`).
+- **New Shop**, branch `mystery-boxes` (scratchpad `boxes-wt`, built at
+  `69d3d8f`, under independent review): four rarities on every item,
+  three mystery boxes with odds shown, Today's Six, coin prices raised
+  40 to 60%, and an Index sub-tab in the inventory. Design and every
+  number: `docs/mystery-boxes.md` on that branch. David's decisions:
+  odds shown; only coin items in boxes and the six; never land on an
+  owned item; unreleased seasons not viewable anywhere. BEFORE IT SHIPS:
+  David must answer Yes to "random items for purchase" on Apple's
+  age-rating form and Google Play's content rating, see the pictures,
+  and approve any News post; it also needs the "never say die" wording.
+- **Ten new shop dice and four shop battlefields** (David: "Make another
+  10 dice and 4 arenas for the shop"), built in `season-wt` (leveled with
+  v1.196.0): Ladybug, Dalmatian, Panda, Cactus, Checkered Flag built;
+  Sprinkles, Popcorn, Sushi, Patchwork, Treasure Map and Speedway in
+  build; Treehouse, Campsite, Mini Golf to start. Themes were Claude's
+  picks. They need review, then prices and rarities on the new Shop's
+  scale when the two branches meet.
+
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
 David, 13 Dec: "Build the seasons in the order that they are in", and
