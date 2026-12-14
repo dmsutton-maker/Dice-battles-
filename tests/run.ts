@@ -53,6 +53,8 @@ async function main(): Promise<void> {
   await import('./campsite.test');
   await import('./minigolf.test');
   await import('./bakery.test');
+  await import('./trainstation.test');
+  await import('./skatepark.test');
   await import('./aquarium.test');
   await import('./diceCircus.test');
   await import('./diceCarousel.test');
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
   await import('./shopDiceA.test');
   await import('./shopDiceB.test');
   await import('./shopDiceC.test');
+  await import('./shopDiceD.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');

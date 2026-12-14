@@ -29,6 +29,7 @@ import { MinigolfLife } from './minigolfLife';
 import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { TrainstationLife } from './trainstationLife';
+import { SkateparkLife } from './skateparkLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1624,6 +1625,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'glassCase' && <BakeryLife />}
       {/* Coin shop (14 Dec 2026): the Train Station's little steam train going round the line outside the walls and stopping at the platform, its steam, the crossing gate that comes down for it, the station master with his flag. */}
       {theme.structure === 'paintedIron' && <TrainstationLife />}
+      {/* Coin shop (14 Dec 2026): the Skate Park's kids, one rolling the mini ramp, one sliding the rail of the grind ledge, one waiting on the vert deck, one on a scooter along the front path, the dog that watches the scooter, and the notes over the boombox. */}
+      {theme.structure === 'quarterPipe' && <SkateparkLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

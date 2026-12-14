@@ -77,6 +77,8 @@ export type MoundKind =
   | 'domedLoaf'
   // Coin shop (14 Dec 2026): the Train Station's stack of travel trunks and suitcases, strapped and brass cornered, a hat box on the top of it.
   | 'trunkStack'
+  // Coin shop (14 Dec 2026): the Skate Park's pump bump, a rounded mogul of concrete with rings painted round it and a star on its top.
+  | 'pumpBump'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -128,6 +130,8 @@ export type PitKind =
   | 'mixingBowl'
   // Coin shop (14 Dec 2026): the Train Station's track bed, a length of the line sunk in the platform with its ballast, sleepers and two rails.
   | 'trackBed'
+  // Coin shop (14 Dec 2026): the Skate Park's mini bowl, a drained round hollow of concrete with a band of tile under its coping, a drain at the bottom and a board left in it.
+  | 'miniBowl'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

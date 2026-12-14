@@ -26,6 +26,11 @@ import { koalaCard, makeKoalaPainter } from './paintKoala';
 import { foxCard, makeFoxPainter } from './paintFox';
 import { owlCard, makeOwlPainter } from './paintOwl';
 import { penguinCard, makePenguinPainter } from './paintPenguin';
+import { pretzelCard, makePretzelPainter } from './paintPretzel';
+import { avocadoCard, makeAvocadoPainter } from './paintAvocado';
+import { tacoCard, makeTacoPainter } from './paintTaco';
+import { pancakesCard, makePancakesPainter } from './paintPancakes';
+import { iceCreamCard, makeIceCreamPainter } from './paintIceCream';
 export type { Rgb } from './goldfish';
 
 /**
@@ -138,6 +143,11 @@ export type PatternId =
   | 'fox'
   | 'owl'
   | 'penguin'
+  | 'pretzel'
+  | 'avocado'
+  | 'taco'
+  | 'pancakes'
+  | 'icecream'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -992,6 +1002,11 @@ export type ColorPatternId =
   | 'fox'
   | 'owl'
   | 'penguin'
+  | 'pretzel'
+  | 'avocado'
+  | 'taco'
+  | 'pancakes'
+  | 'icecream'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3522,6 +3537,11 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   fox: makeFoxPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   owl: makeOwlPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   penguin: makePenguinPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pretzel: makePretzelPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  avocado: makeAvocadoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  taco: makeTacoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pancakes: makePancakesPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  icecream: makeIceCreamPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4627,6 +4647,12 @@ export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sample
   fox: foxCard,
   owl: owlCard,
   penguin: penguinCard,
+  // The five food dice of the second shop round (14 Dec 2026): each card has the food itself in its middle, the right way up.
+  pretzel: pretzelCard,
+  avocado: avocadoCard,
+  taco: tacoCard,
+  pancakes: pancakesCard,
+  icecream: iceCreamCard,
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };

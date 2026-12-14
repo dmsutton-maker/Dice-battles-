@@ -55,6 +55,10 @@ export const PIT_MODES = {
   golfCup: 21,
   // The Bakery's mixing bowl, coin shop, 14 Dec 2026. (22 is spoken for.)
   batter: 23,
+  // The Train Station's track bed, coin shop, 14 Dec 2026.
+  trackBed: 24,
+  // The Skate Park's mini bowl, coin shop, 14 Dec 2026.
+  miniBowl: 25,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -355,6 +359,24 @@ const FRAGMENT = `
     // The side of the cut in the counter round the mixing bowl: the
     // wood's end grain, darker going down.
     return uB * (0.8 - 0.4 * d) * (0.9 + 0.2 * noise(vec2(u * 14.0, y * 50.0)));
+  #elif MODE == 24
+    // The sides of the sunken track bed: the platform's own edge, slate
+    // blue brick in courses, a pale stone coping along the top of it.
+    float row = floor(d * 5.0);
+    float bu = u * 3.4 + 0.5 * mod(row, 2.0);
+    vec2 bf = vec2(fract(bu), fract(d * 5.0));
+    float mortar = max(smoothstep(0.07, 0.02, min(bf.x, 1.0 - bf.x)), smoothstep(0.14, 0.05, min(bf.y, 1.0 - bf.y)));
+    vec3 col = uB * (0.8 + 0.45 * hash(vec2(floor(bu), row))) * (0.92 + 0.16 * noise(vec2(u * 30.0, y * 30.0)));
+    col = mix(col, uB * 0.42, mortar);
+    vec3 coping = srgb(vec3(0.89, 0.85, 0.74)) * (0.9 + 0.1 * noise(vec2(u * 9.0, 3.0)));
+    coping *= 1.0 - 0.3 * smoothstep(0.04, 0.02, abs(fract(u * 1.5 + 0.25) - 0.5));
+    col = mix(col, coping, smoothstep(0.17, 0.14, d));
+    col *= 1.0 - 0.35 * smoothstep(0.14, 0.17, d) * smoothstep(0.26, 0.17, d);
+    return col * (1.08 - 0.5 * d);
+  #elif MODE == 25
+    // The edge of the slab round the mini bowl: the saw-cut side of the
+    // floor's own concrete, a hand deep.
+    return uB * (0.9 - 0.4 * d) * (0.92 + 0.16 * noise(vec2(u * 16.0, y * 50.0)));
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -770,6 +792,130 @@ const FRAGMENT = `
       }
     }
     return col;
+  #elif MODE == 24
+    // The bottom of the track bed: a length of railway line. Ballast,
+    // every stone its own grey; sleepers across it, each with its grain
+    // and a shadow beside it; and two steel rails running toward the
+    // player, polished bright along the top where the wheels go, sat in
+    // an iron chair on every sleeper.
+    vec2 st = cells(q * 17.0 + 3.1, 0.0);
+    vec3 col = uA * (0.66 + 0.55 * st.y) * (0.72 + 0.28 * smoothstep(0.0, 0.14, st.x));
+    col *= 0.88 + 0.24 * fbm(q * 3.0 + 5.0);
+    float sz = q.y / 0.4 + 0.5;
+    float sf = abs(fract(sz) - 0.5);
+    float inx = smoothstep(0.78, 0.74, abs(q.x));
+    float sl = smoothstep(0.215, 0.185, sf) * inx;
+    col *= 1.0 - 0.42 * smoothstep(0.31, 0.2, sf) * inx * (1.0 - sl);
+    float sid = floor(sz);
+    vec3 timber = srgb(vec3(0.44, 0.32, 0.23)) * (0.78 + 0.3 * hash(vec2(sid, 3.0)));
+    timber *= 0.85 + 0.3 * noise(vec2(q.x * 24.0 + sid * 5.0, q.y * 4.0));
+    timber *= 1.0 + 0.25 * smoothstep(0.12, 0.2, sf) * step(fract(sz), 0.5);
+    col = mix(col, timber, sl);
+    float rx = abs(abs(q.x) - 0.43);
+    // The chairs, where a rail crosses a sleeper.
+    float chair = smoothstep(0.125, 0.105, rx) * smoothstep(0.13, 0.11, sf);
+    col = mix(col, srgb(vec3(0.24, 0.25, 0.28)), chair);
+    // The rails: their shadow on the side away from the light, then the rail itself.
+    float shx = abs(abs(q.x + 0.045) - 0.43);
+    col *= 1.0 - 0.45 * smoothstep(0.1, 0.04, shx);
+    vec3 rail = mix(uC * 0.42, uC * 1.2, smoothstep(0.034, 0.012, rx));
+    rail *= 0.92 + 0.12 * noise(vec2(q.y * 9.0, floor(q.x + 2.0)));
+    col = mix(col, rail, smoothstep(0.06, 0.048, rx));
+    return col;
+  #elif MODE == 25
+    // The mini bowl, drained. The square is the park's own floor; let
+    // into it is a round bowl with a coping of pale pool blocks, a band
+    // of small tiles under the coping, and smooth concrete curving down
+    // to a drain. The bowl is followed on down as a real hollow, so
+    // that it turns with the camera, its sunny side bright and the side
+    // under the sun in shade. Somebody's board lies in it on its back.
+    const float RB = 0.95;
+    const float RC = 0.83;
+    const float DEEP = 0.66;
+    float r = length(q);
+    vec3 col = uB * (0.9 + 0.2 * fbm(q * 5.0 + 2.0)) * (0.96 + 0.08 * hash(floor(q * 60.0)));
+    // A line of paint round the bowl on the floor, and the grime against the coping.
+    col = mix(col, srgb(vec3(0.82, 0.51, 0.44)), 0.8 * smoothstep(0.03, 0.015, abs(r - 1.08)));
+    col *= 1.0 - 0.25 * smoothstep(RB + 0.1, RB, r);
+    if (r < RB) {
+      vec2 sunward = normalize(vec2(0.55, 0.83));
+      if (r > RC) {
+        // The coping: rounded blocks, a joint between each, a bright crown along the round of them.
+        float k = (r - RC) / (RB - RC);
+        float a = atan(q.y, q.x);
+        float joint = smoothstep(0.88, 0.96, abs(fract(a * 18.0 / 6.2832) - 0.5) * 2.0);
+        float crown = sqrt(max(1.0 - abs(k - 0.5) * 2.0, 0.0));
+        col = uC * (0.6 + 0.34 * crown + 0.1 * dot(q / max(r, 1e-4), sunward) * (k - 0.5) * 2.0);
+        col *= 1.0 - 0.3 * joint * crown;
+      } else {
+        // Follow the ray on down to the bowl: y = -DEEP * (1 - rho^2 / RC^2).
+        vec2 dir = rd.xz;
+        float A = DEEP * dot(dir, dir) / (RC * RC);
+        float B = 2.0 * DEEP * dot(q, dir) / (RC * RC) + dy;
+        float C = DEEP * r * r / (RC * RC) - DEEP;
+        float s = A > 1e-5 ? (-B + sqrt(max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A) : -C / B;
+        vec2 hq = q + dir * s;
+        float hr = length(hq);
+        float down = DEEP * (1.0 - hr * hr / (RC * RC));
+        vec3 n = normalize(vec3(-2.0 * DEEP * hq.x / (RC * RC), 1.0, -2.0 * DEEP * hq.y / (RC * RC)));
+        vec3 l = normalize(vec3(0.42, 0.75, 0.52));
+        float diff = dot(n, l);
+        float ha = atan(hq.y, hq.x);
+        // The concrete: floated smooth, a little cloud in it, streaks of old rain running down to the drain.
+        vec3 conc = uA * (0.92 + 0.14 * fbm(hq * 5.0 + 7.0));
+        conc *= 1.0 - 0.06 * smoothstep(0.55, 0.8, noise(vec2(ha * 9.0, 2.0))) * smoothstep(0.1, 0.5, hr);
+        col = conc;
+        // The band of tile under the coping: small squares, two blues and a pale one, a line of grout between.
+        if (down < 0.15) {
+          float tu = ha * 30.0 / 6.2832;
+          float tv = down / 0.075;
+          vec2 tf = vec2(fract(tu), fract(tv));
+          float pick = hash(vec2(floor(tu), floor(tv)));
+          vec3 tile = pick < 0.5 ? srgb(vec3(0.37, 0.62, 0.69)) : (pick < 0.8 ? srgb(vec3(0.27, 0.47, 0.6)) : srgb(vec3(0.86, 0.9, 0.88)));
+          float grout = max(smoothstep(0.1, 0.03, min(tf.x, 1.0 - tf.x)), smoothstep(0.12, 0.04, min(tf.y, 1.0 - tf.y)));
+          col = mix(tile, srgb(vec3(0.8, 0.82, 0.8)), grout);
+        } else {
+          // The tide line under the tile, where the water used to stand.
+          col *= 1.0 - 0.2 * smoothstep(0.2, 0.15, down);
+        }
+        // Lit from the side the sun is on; the coping's own shadow lies on the bowl under that side.
+        col *= 0.46 + 0.66 * smoothstep(0.2, 1.0, diff);
+        col *= 1.0 - 0.3 * smoothstep(0.1, 1.0, down / DEEP);
+        // The sun on the smooth concrete of the far side: a soft sheen.
+        col += vec3(0.1) * smoothstep(0.9, 1.0, diff) * smoothstep(0.15, 0.4, down);
+        // The drain at the bottom: a round steel grate, slots across it, a dark ring of damp round it.
+        col *= 1.0 - 0.3 * smoothstep(0.2, 0.09, hr);
+        if (hr < 0.085) {
+          float slot = smoothstep(0.3, 0.2, abs(fract(hq.x * 28.0) - 0.5));
+          col = mix(uC * 0.42, uB * 0.25, slot * smoothstep(0.075, 0.06, hr));
+        }
+        // The board, lying on its back a little way up the side: its painted belly, a star, two trucks, four wheels.
+        vec2 bp = hq - vec2(-0.26, 0.2);
+        float ca = cos(0.7);
+        float sa = sin(0.7);
+        vec2 bl = vec2(bp.x * ca + bp.y * sa, -bp.x * sa + bp.y * ca);
+        // Its shadow on the concrete.
+        vec2 sl = bl + vec2(0.03, -0.035);
+        col *= 1.0 - 0.38 * smoothstep(0.02, -0.02, length(vec2(max(abs(sl.x) - 0.2, 0.0), sl.y)) - 0.085);
+        float deck = length(vec2(max(abs(bl.x) - 0.2, 0.0), bl.y)) - 0.075;
+        if (deck < 0.01) {
+          vec3 belly = srgb(vec3(0.86, 0.67, 0.26)) * (0.92 + 0.1 * noise(bl * 30.0));
+          // A star on it, and a band across each end.
+          float sr = length(bl);
+          float sk = abs(fract(atan(bl.y, bl.x) * 5.0 / 6.2832) - 0.5) * 2.0;
+          belly = mix(belly, srgb(vec3(0.95, 0.91, 0.82)), smoothstep(0.005, -0.005, sr - 0.06 * (0.46 + 0.54 * pow(sk, 1.6))));
+          belly = mix(belly, srgb(vec3(0.85, 0.5, 0.42)), smoothstep(0.215, 0.225, abs(bl.x)));
+          col = mix(col, belly, smoothstep(0.01, 0.0, deck));
+          // The trucks.
+          col = mix(col, uC * 0.72, smoothstep(0.022, 0.016, abs(abs(bl.x) - 0.15)) * smoothstep(0.1, 0.09, abs(bl.y)));
+        }
+        // The wheels, standing out either side of the deck.
+        vec2 wl = vec2(abs(bl.x) - 0.15, abs(bl.y) - 0.095);
+        float wheel = length(wl);
+        col = mix(col, srgb(vec3(0.95, 0.92, 0.85)) * (0.75 + 0.25 * smoothstep(0.012, 0.03, wheel)), smoothstep(0.038, 0.03, wheel));
+      }
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -833,6 +979,8 @@ const DEPTHS: Record<PitMode, number> = {
   pothole: 0.6,
   golfCup: 0.13,
   batter: 0.14,
+  trackBed: 0.36,
+  miniBowl: 0.05,
 };
 
 /**

@@ -115,8 +115,8 @@ export function engineParts(): Part[] {
   parts.push({ g: barrel(0.098, 0.38), p: [0, 0.245, 0.07], c: body });
   for (const z of [-0.06, 0.07, 0.2]) parts.push({ g: band(0.1, 0.009), p: [0, 0.245, z], c: brass });
   parts.push({ g: barrel(0.104, 0.09), p: [0, 0.245, 0.3], c: black });
-  parts.push({ g: barrel(0.085, 0.012), p: [0, 0.245, 0.35], c: '#3a3d44' });
-  parts.push({ g: ball(0.018, 6, 5), p: [0, 0.245, 0.358], c: brass });
+  parts.push({ g: barrel(0.085, 0.012), p: [0, 0.245, 0.348], c: '#3a3d44' });
+  parts.push({ g: ball(0.016, 6, 5), p: [0, 0.245, 0.354], c: brass });
   // The chimney, and the brass cap on it.
   parts.push({ g: cyl(0.036, 0.044, 0.1, 12), p: [0, 0.375, ENGINE.chimneyZ + 0.06], c: black });
   parts.push({ g: cyl(0.054, 0.04, 0.03, 12), p: [0, ENGINE.chimneyTop - 0.015, ENGINE.chimneyZ + 0.06], c: brass });
@@ -131,12 +131,14 @@ export function engineParts(): Part[] {
     parts.push({ g: box(0.006, 0.08, 0.1), p: [s * 0.147, 0.29, -0.25], c: '#22303a' });
     parts.push({ g: cyl(0.03, 0.03, 0.006, 10), p: [s * 0.085, 0.31, -0.148], r: [PI / 2, 0, 0], c: '#22303a' });
   }
-  parts.push({ g: barrel(0.22, 0.27, 14, 0.24), p: [0, 0.342, -0.25], c: roof });
-  parts.push({ g: box(0.33, 0.012, 0.27), p: [0, 0.35, -0.25], c: roof });
+  parts.push({ g: barrel(0.168, 0.236, 14, 0.3), p: [0, 0.345, -0.25], c: roof });
+  parts.push({ g: box(0.336, 0.012, 0.236), p: [0, 0.35, -0.25], c: roof });
+  // A dark line round the roof's edge, so the cream square is a roof and not a label.
+  parts.push({ g: box(0.338, 0.008, 0.238), p: [0, 0.342, -0.25], c: '#3a3d44' });
   // The buffer beams and buffers, front and back.
   for (const s of [-1, 1]) {
     parts.push({ g: box(0.3, 0.055, 0.025), p: [0, 0.11, s * 0.345], c: beam });
-    for (const x of [-0.1, 0.1]) parts.push({ g: cyl(0.024, 0.024, 0.024, 8), p: [x, 0.11, s * 0.358], r: [PI / 2, 0, 0], c: STEEL });
+    for (const x of [-0.1, 0.1]) parts.push({ g: cyl(0.024, 0.024, 0.02, 8), p: [x, 0.11, s * 0.36], r: [PI / 2, 0, 0], c: STEEL });
   }
   return parts;
 }
@@ -165,8 +167,8 @@ export function coachParts(body: string, roof: string): Part[] {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) parts.push({ g: box(0.006, 0.04, 0.07), p: [s * 0.154, 0.197, -0.165 + i * 0.11], c: '#2c3b48' });
   }
-  parts.push({ g: barrel(0.24, L - 0.01, 14, 0.25), p: [0, 0.236, 0], c: roof });
-  parts.push({ g: box(0.32, 0.012, L - 0.01), p: [0, 0.238, 0], c: roof });
+  parts.push({ g: barrel(0.158, L - 0.01, 14, 0.36), p: [0, 0.236, 0], c: roof });
+  parts.push({ g: box(0.318, 0.012, L - 0.01), p: [0, 0.238, 0], c: roof });
   parts.push({ g: box(0.085, 0.01, L - 0.08), p: [0, 0.293, 0], c: '#f1e7cc' });
   for (const z of [-0.16, 0, 0.16]) parts.push({ g: cyl(0.02, 0.024, 0.014, 8), p: [0, 0.3, z], c: '#3a3d44' });
   return parts;
@@ -220,8 +222,8 @@ export function vanParts(body: string, roof: string): Part[] {
     parts.push({ g: box(0.006, 0.045, 0.08), p: [s * 0.154, 0.195, cz + 0.07], c: '#2c3b48' });
     parts.push({ g: box(0.308, 0.014, cabin), p: [0, 0.13 + (s + 1) * 0.05, cz], c: '#f1e7cc' });
   }
-  parts.push({ g: barrel(0.24, cabin + 0.04, 14, 0.24), p: [0, 0.236, cz], c: roof });
-  parts.push({ g: box(0.32, 0.012, cabin + 0.04), p: [0, 0.238, cz], c: roof });
+  parts.push({ g: barrel(0.158, cabin + 0.04, 14, 0.34), p: [0, 0.236, cz], c: roof });
+  parts.push({ g: box(0.318, 0.012, cabin + 0.04), p: [0, 0.238, cz], c: roof });
   // The lookout, and the stove pipe.
   parts.push({ g: box(0.15, 0.04, 0.13), p: [0, 0.27, cz - 0.02], c: body });
   parts.push({ g: box(0.17, 0.012, 0.15), p: [0, 0.294, cz - 0.02], c: '#f1e7cc' });
@@ -317,7 +319,7 @@ function Steam() {
         V.y += 0.03 + k * PUFF_RISE;
         V.x += Math.sin(k * 4 + i * 2.1) * 0.03 * k;
         V.z += Math.cos(k * 3 + i * 1.3) * 0.03 * k;
-        S.setScalar(Math.max(puffSize(k) * (0.055 + 0.075 * k + jit(i, 1) * 0.015), 0.0001));
+        S.setScalar(Math.max(puffSize(k) * (0.085 + 0.09 * k + jit(i, 1) * 0.02), 0.0001));
         mesh.setMatrixAt(i, M.compose(V, Q, S));
       }
       mesh.instanceMatrix.needsUpdate = true;
@@ -329,7 +331,7 @@ function Steam() {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, PUFFS]} frustumCulled={false}>
       <sphereGeometry args={[1, 10, 8]} />
-      <meshBasicMaterial color="#ffffff" transparent opacity={0.82} depthWrite={false} />
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.9} depthWrite={false} />
     </instancedMesh>
   );
 }

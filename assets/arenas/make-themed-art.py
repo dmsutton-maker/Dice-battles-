@@ -51,6 +51,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'minigolf',
        'aquarium',
        'bakery',
+       'trainstation',
+       'skatepark',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1708,6 +1710,117 @@ def g_bakery(d, c):
         d.line([(288, y + 8), (306, y - 4)], fill=bloom, width=6)
 
 
+def g_trainstation(d, c):
+    # The Train Station, coin shop: a chubby green tank engine on the
+    # line, the whole of it in the picture with its chimney to the
+    # right: a cream cab roof, a brass dome and brass bands round the
+    # boiler, a black smokebox and chimney with a brass cap, red-brown
+    # wheels with a rod along them, three puffs of steam going back
+    # over it, and the platform's lamp post behind. No number on it.
+    green = (38, 116, 86)
+    green_dark = (28, 86, 64)
+    cream = (241, 231, 204)
+    brass = (222, 180, 84)
+    ink = (38, 40, 46)
+    wheel = (184, 80, 60)
+    ballast = (176, 164, 144)
+    # The line across the front: ballast, sleepers, the rail along the top of them.
+    d.rectangle([0, 292, 348, 348], fill=ballast)
+    for i in range(9):
+        d.rectangle([i * 44 - 6, 300, i * 44 + 18, 320], fill=(112, 86, 66))
+    d.rectangle([0, 288, 348, 300], fill=(206, 212, 220))
+    d.rectangle([0, 296, 348, 300], fill=(122, 128, 138))
+    # The lamp post behind, at the left: a green post, an arm, two lit globes.
+    d.rectangle([30, 70, 40, 290], fill=green_dark)
+    d.rectangle([8, 70, 62, 80], fill=green_dark)
+    for gx in (14, 56):
+        d.ellipse([gx - 15, 78, gx + 15, 108], fill=(255, 243, 207))
+    # Steam: three puffs, the biggest furthest back.
+    for (px, py, pr) in ((250, 52, 26), (190, 40, 34), (118, 44, 42)):
+        d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 255, 255))
+    # The chimney and its brass cap.
+    d.polygon([(250, 96), (286, 96), (280, 160), (256, 160)], fill=ink)
+    d.rectangle([242, 84, 294, 102], fill=brass)
+    # The boiler, and the smokebox in front of it.
+    d.rounded_rectangle([110, 146, 300, 240], radius=30, fill=green)
+    d.rounded_rectangle([262, 140, 318, 246], radius=20, fill=ink)
+    d.ellipse([300, 180, 320, 200], fill=brass)
+    for bx in (150, 204):
+        d.rectangle([bx, 146, bx + 12, 240], fill=brass)
+    # The dome.
+    d.pieslice([166, 104, 230, 190], 180, 360, fill=brass)
+    # The cab: green, a dark window, a cream roof.
+    d.rectangle([50, 96, 132, 244], fill=green)
+    d.rectangle([66, 118, 116, 168], fill=(40, 56, 70))
+    d.rounded_rectangle([34, 78, 148, 104], radius=12, fill=cream)
+    # The running board, a cream line along it, and the red buffer beam.
+    d.rectangle([44, 236, 322, 254], fill=ink)
+    d.rectangle([44, 236, 322, 242], fill=cream)
+    d.rectangle([314, 226, 334, 264], fill=wheel)
+    # The wheels: two big, one small, dark tires, and the rod along the big pair.
+    for (wx, wr) in ((96, 40), (190, 40), (276, 28)):
+        wy = 292 - wr
+        d.ellipse([wx - wr, wy - wr, wx + wr, wy + wr], fill=ink)
+        d.ellipse([wx - wr + 9, wy - wr + 9, wx + wr - 9, wy + wr - 9], fill=wheel)
+        d.ellipse([wx - 8, wy - 8, wx + 8, wy + 8], fill=cream)
+    d.rectangle([92, 262, 196, 272], fill=(206, 212, 220))
+
+
+def g_skatepark(d, c):
+    # The Skate Park, coin shop: a half pipe of pale concrete seen from
+    # the front, the blue grey of the park's floor in the curve of it,
+    # a steel coping on each lip and a mustard rail on each deck, a
+    # flag on one deck, a skateboard in the air over the middle with
+    # its four wheels showing, and a cone on the grass in front.
+    concrete = (188, 197, 206)
+    concrete_dark = (142, 154, 168)
+    floor = (83, 104, 128)
+    floor_light = (112, 132, 154)
+    steel = (236, 240, 244)
+    coral = (217, 128, 108)
+    sea = (116, 184, 170)
+    mustard = (220, 170, 66)
+    cream = (243, 234, 216)
+    ink = (60, 64, 73)
+    # The half pipe: a block with the curve cut out of it.
+    d.rectangle([20, 138, 328, 304], fill=concrete)
+    d.rectangle([20, 290, 328, 304], fill=concrete_dark)
+    d.chord([62, -34, 286, 284], 0, 180, fill=floor)
+    d.chord([86, -10, 262, 262], 0, 180, fill=floor_light)
+    d.chord([62, -34, 286, 250], 0, 180, fill=floor)
+    # The two flow lines on the floor of it, and a star on each cheek of the ramp.
+    d.arc([92, 60, 256, 270], 20, 160, fill=coral, width=9)
+    d.arc([118, 60, 230, 246], 25, 155, fill=sea, width=7)
+    star(d, 42, 226, 17, sea)
+    star(d, 306, 226, 17, coral)
+    # The decks, their copings and their rails.
+    d.rectangle([14, 130, 70, 144], fill=cream)
+    d.rectangle([278, 130, 334, 144], fill=cream)
+    for x in (66, 282):
+        d.ellipse([x - 11, 126, x + 11, 148], fill=steel)
+    for x0, x1 in ((18, 52), (296, 330)):
+        d.line([(x0, 96), (x1, 96)], fill=mustard, width=7)
+        for x in (x0 + 2, x1 - 2):
+            d.line([(x, 96), (x, 132)], fill=mustard, width=6)
+    # The flag, on the left deck.
+    d.line([(34, 28), (34, 100)], fill=steel, width=6)
+    d.polygon([(37, 30), (62, 34), (84, 30), (106, 36), (106, 64), (84, 58), (62, 62), (37, 58)], fill=coral)
+    star(d, 70, 46, 11, cream)
+    # The skateboard, in the air: the deck with its nose and tail kicked up, two trucks, four wheels.
+    d.line([(118, 96), (232, 66)], fill=coral, width=17)
+    d.ellipse([108, 88, 128, 108], fill=coral)
+    d.ellipse([222, 56, 242, 76], fill=coral)
+    d.line([(124, 86), (226, 60)], fill=ink, width=6)
+    for x, y in ((146, 110), (208, 94)):
+        d.ellipse([x - 15, y - 15, x + 15, y + 15], fill=cream)
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=concrete_dark)
+    # The cone on the grass, and the path's pale slabs across the front.
+    d.rectangle([0, 318, 348, 348], fill=c['mountain'] if 'mountain' in c else (214, 211, 200))
+    d.polygon([(286, 250), (300, 250), (318, 322), (268, 322)], fill=(224, 116, 90))
+    d.polygon([(280, 276), (306, 276), (311, 296), (275, 296)], fill=cream)
+    d.rectangle([258, 318, 328, 330], fill=(201, 102, 76))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1732,6 +1845,8 @@ GLYPHS = {
     'minigolf': g_minigolf,
     'aquarium': g_aquarium,
     'bakery': g_bakery,
+    'trainstation': g_trainstation,
+    'skatepark': g_skatepark,
 }
 
 for tid in IDS:

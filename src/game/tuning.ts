@@ -1068,6 +1068,34 @@ export const TUNING = {
     farewell: 6,
   },
   /**
+   * The Ice Cream dice (diceIceCream.ts), a coin-shop dice of 14 Dec
+   * 2026: sprinkles. A few shaken off a tumbling dice, a scatter of them
+   * thrown out low around its foot where one lands, nothing at rest.
+   * Kept small: it is a shop dice. Looks only.
+   */
+  icecream: {
+    particles: 200,
+    /** Sprinkles a second off a tumbling dice. */
+    shakeRate: 22,
+    /** How far out from the dice's center a sprinkle is shaken off, in dice halves. */
+    reach: 1.4,
+    /** Sprinkles in the scatter where a dice lands. */
+    scatterCount: 34,
+    /** How fast the scatter is thrown outward, and upward, in board units a second: low, never as high as the top of a dice. */
+    scatterSpeed: 1.9,
+    scatterRise: 2.1,
+    /** What pulls a sprinkle down again. */
+    fall: 6.5,
+    /** How long a sprinkle of the scatter lasts: long enough to come down and lie on the floor a moment. */
+    scatterSeconds: 1.2,
+    /** How big a sprinkle is, in board units (a dice is 0.9): big enough to see on a phone. */
+    size: 0.15,
+    /** Seconds for a sprinkle to be gone from over the top face of a dice that has stopped: before the roll is called, five frames on. */
+    clearSeconds: 0.07,
+    /** Sprinkles that float off when a dice goes under. */
+    farewell: 6,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

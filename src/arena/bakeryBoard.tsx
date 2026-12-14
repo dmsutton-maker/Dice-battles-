@@ -101,6 +101,28 @@ function disc(r: number, c: string, p: V3, n = 16): Part {
   return { g, p, c };
 }
 
+/**
+ * The one face of a thin piece that is ever seen. The camera is overhead
+ * and the cases hold some six hundred thin things (a slash on a loaf,
+ * the icing on a doughnut, a loaf painted on a case front), so each is
+ * one flat face and not a six-sided box or a capped drum: the walls are
+ * a third fewer triangles for a picture that is the same to the pixel.
+ * `lid` lies face up, `w` along x and `d` along z; `card` and `coin`
+ * stand upright facing along z.
+ */
+function lid(w: number, d: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(w, d);
+  g.rotateX(-PI / 2);
+  return g;
+}
+const card = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
+const coin = (r: number, n: number) => new THREE.CircleGeometry(r, n);
+function flatRing(inner: number, outer: number, n: number): THREE.BufferGeometry {
+  const g = new THREE.RingGeometry(inner, outer, n, 1);
+  g.rotateX(-PI / 2);
+  return g;
+}
+
 /** Moves a list of parts as one: turned about the upright by `yaw`, then set down at `at`. */
 function moved(parts: Part[], at: V3, yaw = 0, scale = 1): Part {
   const g = fuse(parts);
@@ -122,7 +144,7 @@ export function baguette(length: number, seed: number, r = 0.045): Part[] {
   ];
   const n = Math.max(3, Math.round(length / 0.15));
   for (let i = 0; i < n; i++) {
-    parts.push({ g: box(0.02, 0.012, r * 1.5), p: [((i + 0.5) / n - 0.5) * (length - r * 2.4), r * 1.96, 0], r: [0, 0.75, 0], c: BLOOM });
+    parts.push({ g: lid(0.02, r * 1.5), p: [((i + 0.5) / n - 0.5) * (length - r * 2.4), r * 1.96 + 0.006, 0], r: [0, 0.75, 0], c: BLOOM });
   }
   return parts;
 }
@@ -133,8 +155,8 @@ export function boule(r: number, seed: number): Part[] {
   const turn = jit(seed, 4) * PI;
   return [
     { g: ball(0.5, 9, 5), p: [0, r * 0.5, 0], s: [r * 2, r * 1.1, r * 2], c: crust },
-    { g: box(r * 1.3, 0.014, r * 0.2), p: [0, r * 1.04, 0], r: [0, turn, 0], c: BLOOM },
-    { g: box(r * 0.2, 0.014, r * 1.3), p: [0, r * 1.04, 0], r: [0, turn, 0], c: BLOOM },
+    { g: lid(r * 1.3, r * 0.2), p: [0, r * 1.04 + 0.007, 0], r: [0, turn, 0], c: BLOOM },
+    { g: lid(r * 0.2, r * 1.3), p: [0, r * 1.04 + 0.007, 0], r: [0, turn, 0], c: BLOOM },
     { g: ball(0.5, 5, 3), p: [r * 0.25, r * 0.82, -r * 0.3], s: [r * 0.8, r * 0.5, r * 0.7], c: '#e3c79a' },
   ];
 }
@@ -146,7 +168,7 @@ export function croissant(seed: number, size = 1): Part[] {
   const parts: Part[] = [{ g, p: [0, 0.03 * size, 0], s: [1, 0.85, 1], c: tone(GOLDEN, seed, 0.06) }];
   for (let i = 0; i < 2; i++) {
     const a = 0.75 + i * (PI * 1.1 - 1.5);
-    parts.push({ g: box(0.085 * size, 0.012, 0.014 * size), p: [Math.cos(a) * 0.07 * size, 0.062 * size, -Math.sin(a) * 0.07 * size], r: [0, a, 0], c: CRUST_DARK });
+    parts.push({ g: lid(0.085 * size, 0.014 * size), p: [Math.cos(a) * 0.07 * size, 0.062 * size + 0.006, -Math.sin(a) * 0.07 * size], r: [0, a, 0], c: CRUST_DARK });
   }
   return parts;
 }
@@ -155,7 +177,7 @@ export function croissant(seed: number, size = 1): Part[] {
 export function doughnut(seed: number): Part[] {
   return [
     { g: hoop(0.058, 0.036, 8, 3), p: [0, 0.034, 0], s: [1, 0.85, 1], c: tone(GOLDEN, seed, 0.05) },
-    { g: hoop(0.058, 0.03, 8, 3), p: [0, 0.052, 0], s: [1, 0.55, 1], c: ICINGS[Math.floor(jit(seed, 5) * 3)] },
+    { g: flatRing(0.03, 0.086, 8), p: [0, 0.068, 0], c: ICINGS[Math.floor(jit(seed, 5) * 3)] },
   ];
 }
 
@@ -163,7 +185,7 @@ export function doughnut(seed: number): Part[] {
 export function tart(seed: number): Part[] {
   return [
     { g: cyl(0.085, 0.07, 0.04, 8), p: [0, 0.02, 0], c: tone('#d9b070', seed, 0.05) },
-    { g: cyl(0.064, 0.064, 0.01, 8), p: [0, 0.042, 0], c: JAMS[Math.floor(jit(seed, 6) * 3)] },
+    disc(0.064, JAMS[Math.floor(jit(seed, 6) * 3)], [0, 0.047, 0], 8),
   ];
 }
 
@@ -174,8 +196,8 @@ export function pretzel(seed: number): Part[] {
     { g: hoop(0.07, 0.022, 8, 3), p: [0, 0.022, 0], s: [1.15, 1, 0.9], c },
     rod([-0.04, 0.03, 0.06], [0.04, 0.035, -0.03], 0.02, c, 0.02, 4),
     rod([0.04, 0.03, 0.06], [-0.04, 0.04, -0.03], 0.02, c, 0.02, 4),
-    { g: box(0.014, 0.012, 0.014), p: [0.05, 0.045, 0.01], c: WHITE },
-    { g: box(0.014, 0.012, 0.014), p: [0.0, 0.05, -0.06], c: WHITE },
+    { g: lid(0.014, 0.014), p: [0.05, 0.051, 0.01], c: WHITE },
+    { g: lid(0.014, 0.014), p: [0.0, 0.056, -0.06], c: WHITE },
   ];
 }
 
@@ -312,7 +334,7 @@ export function caseParts(): Part[] {
       const q = run.id * 100 + bay.k * 7.3;
       // The tray: paper with a fold of a darker cream round its edge, and what is set out on it.
       const [tx, ty, tz] = on(run, bay.mid, 0, WH + 0.02);
-      parts.push({ g: box(bay.len - 0.07, 0.012, T - 0.15), p: [tx, ty + 0.006, tz], r: [0, yaw, 0], c: tone('#f6efdc', q, 0.025) });
+      parts.push({ g: lid(bay.len - 0.07, T - 0.15), p: [tx, ty + 0.012, tz], r: [0, yaw, 0], c: tone('#f6efdc', q, 0.025) });
       // The two long walls are set out alike, counted from the far end; the two ends each have their own run.
       const kind = TRAY_KINDS[(bay.k * 5 + (run.long ? 0 : run.id + 1)) % TRAY_KINDS.length];
       parts.push(moved(trayParts(kind, bay.len - 0.07, q), [tx, ty + 0.012, tz], yaw));
@@ -337,19 +359,24 @@ export function caseParts(): Part[] {
       const inner = face < 0;
       // Which faces a player ever sees: the inner faces of the far wall and of the two long walls.
       const seen = inner && run.id !== 3;
-      parts.push({ g: box(L, WH - 0.02, 0.004), p: on(run, mid, o, WH / 2), r: [0, yaw, 0], c: seen ? '#dccdae' : tone(CASE, run.id * 9 + face, 0.03) });
-      if (!seen) continue;
-      const front = face * (T / 2 + 0.005);
-      // Lying flat against the face: a disc's own axis is turned to point out of the wall.
-      const flatOn: V3 = run.long ? [0, 0, PI / 2] : [PI / 2, 0, 0];
+      if (!seen) {
+        parts.push({ g: box(L, WH - 0.02, 0.004), p: on(run, mid, o, WH / 2), r: [0, yaw, 0], c: tone(CASE, run.id * 9 + face, 0.03) });
+        continue;
+      }
+      // Everything on a seen face is a card or a coin (see `lid`), set where the front of a thin box
+      // would be: `proud(d)` is d out from the wall the dice bounce off, never a centimetre.
+      const proud = (d: number) => face * (T / 2 + d);
+      parts.push({ g: card(L, WH - 0.02), p: on(run, mid, proud(0.004), WH / 2), r: [0, yaw, 0], c: '#dccdae' });
+      // A coin stands facing along z; on a long wall it is turned to face across the board.
+      const flatOn: V3 = run.long ? [0, PI / 2, 0] : [0, 0, 0];
       // The kick board with its brass strip, the painted rail along the top, and an upright between bays.
-      parts.push({ g: box(L, 0.24, 0.007), p: on(run, mid, front, 0.13), r: [0, yaw, 0], c: CASE });
-      parts.push({ g: box(L, 0.022, 0.008), p: on(run, mid, front, 0.255), r: [0, yaw, 0], c: BRASS });
-      parts.push({ g: box(L, 0.1, 0.007), p: on(run, mid, front, WH - 0.06), r: [0, yaw, 0], c: CASE });
+      parts.push({ g: card(L, 0.24), p: on(run, mid, proud(0.0085), 0.13), r: [0, yaw, 0], c: CASE });
+      parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.009), 0.255), r: [0, yaw, 0], c: BRASS });
+      parts.push({ g: card(L, 0.1), p: on(run, mid, proud(0.0085), WH - 0.06), r: [0, yaw, 0], c: CASE });
       const SHELVES = [0.275, 0.62, 0.96];
-      for (const y of SHELVES.slice(1)) parts.push({ g: box(L, 0.02, 0.006), p: on(run, mid, front, y - 0.012), r: [0, yaw, 0], c: '#9fbcb6' });
+      for (const y of SHELVES.slice(1)) parts.push({ g: card(L, 0.02), p: on(run, mid, proud(0.008), y - 0.012), r: [0, yaw, 0], c: '#9fbcb6' });
       for (const bay of bays) {
-        if (bay.k > 0) parts.push({ g: box(0.045, WH - 0.36, 0.008), p: on(run, bay.mid - bay.len / 2, front, (WH - 0.11 + 0.25) / 2), r: [0, yaw, 0], c: CASE });
+        if (bay.k > 0) parts.push({ g: card(0.045, WH - 0.36), p: on(run, bay.mid - bay.len / 2, proud(0.009), (WH - 0.11 + 0.25) / 2), r: [0, yaw, 0], c: CASE });
         SHELVES.forEach((y, row) => {
           const q = run.id * 1000 + bay.k * 37 + row * 3.1;
           const pick = jit(q, 1);
@@ -358,20 +385,20 @@ export function caseParts(): Part[] {
             const count = run.long ? 2 : 3;
             for (let i = 0; i < count; i++) {
               const s = bay.mid + (i - (count - 1) / 2) * (bay.len / (count + 0.4));
-              parts.push({ g: cyl(0.095, 0.095, 0.006, 9), p: on(run, s, front, y + 0.07), r: flatOn, s: run.long ? [0.72, 1, 1] : [1, 1, 0.72], c: tone(i % 2 ? CRUST : CRUST_DARK, q + i, 0.06) });
+              parts.push({ g: coin(0.095, 12), p: on(run, s, proud(0.008), y + 0.07), r: flatOn, s: [1, 0.72, 1], c: tone(i % 2 ? CRUST : CRUST_DARK, q + i, 0.06) });
             }
           } else if (pick < 0.75) {
             // Long loaves, lying.
             for (let i = 0; i < 2; i++) {
-              parts.push({ g: box(bay.len - 0.2, 0.075, 0.006), p: on(run, bay.mid, front, y + 0.045 + i * 0.09), r: [0, yaw, 0], c: tone(i ? GOLDEN : CRUST, q + i, 0.06) });
-              for (let j = 0; j < 3; j++) parts.push({ g: box(0.02, 0.05, 0.007), p: on(run, bay.mid + (j - 1) * ((bay.len - 0.3) / 3), front, y + 0.045 + i * 0.09), r: [0, yaw, 0], c: BLOOM });
+              parts.push({ g: card(bay.len - 0.2, 0.075), p: on(run, bay.mid, proud(0.008), y + 0.045 + i * 0.09), r: [0, yaw, 0], c: tone(i ? GOLDEN : CRUST, q + i, 0.06) });
+              for (let j = 0; j < 3; j++) parts.push({ g: card(0.02, 0.05), p: on(run, bay.mid + (j - 1) * ((bay.len - 0.3) / 3), proud(0.0085), y + 0.045 + i * 0.09), r: [0, yaw, 0], c: BLOOM });
             }
           } else {
             // Small things in a row: buns and iced cakes.
             const count = run.long ? 3 : 4;
             for (let i = 0; i < count; i++) {
               const s = bay.mid + (i - (count - 1) / 2) * (bay.len / (count + 0.6));
-              parts.push({ g: cyl(0.06, 0.06, 0.006, 8), p: on(run, s, front, y + 0.055), r: flatOn, c: i % 2 ? ICINGS[Math.floor(jit(q, i + 4) * 3)] : tone(GOLDEN, q + i, 0.05) });
+              parts.push({ g: coin(0.06, 10), p: on(run, s, proud(0.008), y + 0.055), r: flatOn, c: i % 2 ? ICINGS[Math.floor(jit(q, i + 4) * 3)] : tone(GOLDEN, q + i, 0.05) });
             }
           }
         });

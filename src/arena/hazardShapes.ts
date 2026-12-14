@@ -2480,6 +2480,113 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     });
     kit.mesh(shell, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
   },
+  /*
+    The Train Station's bump (coin shop, 14 Dec 2026): the luggage
+    stack, a heap of travel trunks and suitcases waiting for the
+    porter. Eleven trunks lie heaped at their own angles, each its own
+    leather or canvas with two straps over it and a handle, on the
+    porter's tarpaulin; and on the very top a last small case with a
+    round hat box on it, a ribbon tied across with a bow, and a rolled
+    umbrella laid beside. From overhead: strapped rectangles heaped
+    round one round box.
+  */
+  trunkStack: (kit, look) => {
+    const HUES = [look.color, '#7d4f36', '#3f6f5c', '#34466a', '#d8c9a4', '#8a3f44', '#b98f5a'];
+    // Under it all, the porter's tarpaulin thrown over the bottom of the heap: canvas, creased where it is pulled over the corners of what is under it.
+    const sheet = paintVertices(domeGeometry(64, 20, 0, 0.93), (c) => {
+      const y = c.y + C;
+      const a = Math.atan2(c.z, c.x);
+      const r = Math.hypot(c.x, c.z);
+      const crease = Math.sin(a * 9 + Math.sin(r * 11) * 1.4) * 0.5 + 0.5;
+      const fold = Math.sin(a * 23 + r * 7) * 0.5 + 0.5;
+      return mixed('#8f7a58', '#6f5e44', crease * 0.5 + fold * 0.15 + smooth(0.16, 0.0, y) * 0.45);
+    });
+    kit.mesh(sheet, kit.std('#ffffff', { painted: true, rough: 0.95 }), [0, C, 0]);
+
+    // Trunks lying on the heap: one shape, each tinted its own color. White takes the tint; the straps are a darker shade of it.
+    const trunk = fuse([
+      { g: new THREE.BoxGeometry(1, 0.82, 1), p: [0, -0.09, 0], c: '#ffffff' },
+      { g: new THREE.BoxGeometry(1.04, 0.2, 1.05), p: [0, 0.4, 0], c: '#f2f2f2' },
+      { g: new THREE.BoxGeometry(0.09, 1.04, 1.08), p: [-0.27, 0, 0], c: '#6f6258' },
+      { g: new THREE.BoxGeometry(0.09, 1.04, 1.08), p: [0.27, 0, 0], c: '#6f6258' },
+      { g: new THREE.BoxGeometry(0.3, 0.1, 0.12), p: [0, 0.54, 0], c: '#4a4038' },
+    ]);
+    const spots: [number, number, number, number, number, number][] = [
+      // r, angle, width, depth, spin, color: a ring of seven round the foot, a ring of four on its shoulder.
+      [0.66, 0.2, 0.42, 0.27, 0.3, 2],
+      [0.65, 1.1, 0.38, 0.26, 1.3, 4],
+      [0.67, 2.0, 0.42, 0.26, 2.1, 0],
+      [0.65, 2.9, 0.36, 0.25, -0.2, 3],
+      [0.66, 3.8, 0.42, 0.27, 0.9, 5],
+      [0.65, 4.7, 0.38, 0.26, 1.7, 6],
+      [0.67, 5.6, 0.4, 0.26, 2.6, 1],
+      [0.36, 0.7, 0.4, 0.27, 0.5, 6],
+      [0.37, 2.3, 0.38, 0.26, -0.9, 1],
+      [0.36, 3.9, 0.4, 0.27, 0.2, 4],
+      [0.37, 5.4, 0.38, 0.26, 1.1, 0],
+    ];
+    const lying: Item[] = spots.map(([r, a, w, d, spin, hue]) => {
+      const { p, n } = onDome(r, a);
+      return { position: p.addScaledVector(n, 0.012), up: n, spin, scale: new THREE.Vector3(w, 0.1, d), color: HUES[hue] };
+    });
+    kit.scatter(trunk, kit.std('#ffffff', { painted: true, rough: 0.7 }), lying);
+
+    // On the very top: a small case, a hat box on it, a rolled umbrella beside.
+    const top = MOUND_TOP - 0.045;
+    const RIBBON = '#8a3f44';
+    const crown: Parameters<typeof fuse>[0] = [
+      { g: new THREE.BoxGeometry(0.4, 0.1, 0.27), p: [0, top + 0.05, 0], r: [0, 0.3, 0], c: '#34466a' },
+      { g: new THREE.BoxGeometry(0.412, 0.024, 0.282), p: [0, top + 0.108, 0], r: [0, 0.3, 0], c: '#3f5480' },
+      { g: new THREE.BoxGeometry(0.04, 0.124, 0.29), p: [-0.105, top + 0.06, 0.032], r: [0, 0.3, 0], c: '#d8c9a4' },
+      { g: new THREE.BoxGeometry(0.04, 0.124, 0.29), p: [0.105, top + 0.06, -0.032], r: [0, 0.3, 0], c: '#d8c9a4' },
+      // The hat box: a pale pink drum, a lid a little wider, a ribbon crossed over it and tied.
+      { g: new THREE.CylinderGeometry(0.115, 0.115, 0.1, 20), p: [0.02, top + 0.17, 0.0], c: '#e3bfb2' },
+      { g: new THREE.CylinderGeometry(0.124, 0.124, 0.03, 20), p: [0.02, top + 0.225, 0.0], c: '#f0d2c6' },
+      // One ribbon across the lid, off the middle, a bow tied in it: two loops and a knot. Never a cross.
+      { g: new THREE.BoxGeometry(0.25, 0.008, 0.034), p: [0.02, top + 0.243, 0.035], c: RIBBON },
+      { g: new THREE.SphereGeometry(0.03, 8, 6), p: [-0.018, top + 0.252, 0.035], s: [1.3, 0.5, 0.9], c: RIBBON },
+      { g: new THREE.SphereGeometry(0.03, 8, 6), p: [0.058, top + 0.252, 0.035], s: [1.3, 0.5, 0.9], c: RIBBON },
+      { g: new THREE.SphereGeometry(0.017, 8, 6), p: [0.02, top + 0.256, 0.035], c: '#6f2f36' },
+      // The umbrella: rolled, navy, a wooden crook for a handle.
+      { g: new THREE.CylinderGeometry(0.022, 0.012, 0.42, 8), p: [-0.1, top + 0.135, 0.13], r: [0, 0, Math.PI / 2 - 0.05], c: '#2a3350' },
+      { g: new THREE.TorusGeometry(0.035, 0.011, 5, 10, Math.PI), p: [0.11, top + 0.147, 0.165], r: [Math.PI / 2, 0, -Math.PI / 2], c: '#9a6a3c' },
+    ];
+    kit.mesh(fuse(crown), kit.std('#ffffff', { painted: true, rough: 0.65 }), [0, 0, 0], { flags: { crown: true } });
+  },
+  /*
+    The Skate Park's bump (coin shop, 14 Dec 2026): a pump bump, the
+    rounded mogul of concrete a pump track is made of. A smooth dome a
+    shade paler than the floor, with what a park paints on one: a
+    coral ring round its shoulder, a seafoam ring above it and a pale
+    star on the very top, all worn thin along the lines the wheels
+    take over it, and a dark scuffed skirt where it meets the floor.
+    From overhead: a pale round with two rings and a star.
+  */
+  pumpBump: (kit, look) => {
+    const star = (x: number, z: number) => {
+      // How far inside a five-pointed star this point is: above 0 inside.
+      const r = Math.hypot(x, z);
+      const a = Math.atan2(x, -z);
+      const k = Math.abs((((a / (Math.PI * 2)) * 5 + 0.5) % 1 + 1) % 1 - 0.5) * 2;
+      return 0.2 * (0.46 + 0.54 * (1 - k) ** 1.6) - r;
+    };
+    const dome = paintFaces(domeGeometry(84, 26, 0, 0.985), (c) => {
+      const y = c.y + C;
+      const r = Math.hypot(c.x, c.z);
+      const s = Math.sin(c.x * 71.3 + c.z * 39.7) * 43758.5453;
+      const grain = s - Math.floor(s);
+      // The lines the wheels take: straight over the top, from the player's end to the far one, and a few across.
+      const a = Math.atan2(c.z, c.x);
+      const track = Math.max(0, Math.cos(a * 2)) ** 6 * smooth(0.12, 0.3, r);
+      const worn = 1 - 0.55 * track - grain * 0.22;
+      let out = mixed(look.color, '#8795a5', grain * 0.2 + smooth(0.1, 0.0, y) * 0.6);
+      if (r > 0.6 && r < 0.72) out = out.lerp(col('#d9806c'), 0.9 * worn);
+      else if (r > 0.38 && r < 0.47) out = out.lerp(col('#74b8aa'), 0.9 * worn);
+      else if (star(c.x, c.z) > 0) out = out.lerp(col('#eef1f2'), 0.92 * (1 - grain * 0.2));
+      return out;
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2645,6 +2752,10 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   golfCup: { mode: 'golfCup', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Bakery's mixing bowl: the batter, the walnut of the counter it is sunk in, the steel of the bowl.
   mixingBowl: { mode: 'batter', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Train Station's track bed: the ballast, the slate blue brick of the platform's edge, the steel of the rails.
+  trackBed: { mode: 'trackBed', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Skate Park's mini bowl: the concrete of the bowl, the blue grey of the floor it is let into, the pale of its coping.
+  miniBowl: { mode: 'miniBowl', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -4457,6 +4568,97 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       color: i % 2 ? '#58b888' : '#3f9a72',
     }));
     kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.6, side: THREE.DoubleSide }), blades, float);
+  },
+  /*
+    The Train Station's pit (coin shop, 14 Dec 2026): the track bed, a
+    length of the line sunk in the platform. What fills the hole is
+    drawn in pitShader.ts ('trackBed'): the platform's brick edge going
+    down under a stone coping, and at the bottom ballast, sleepers and
+    two bright rails. What stands round it here: the coping stones
+    along the edge with a band of the platform's gold studs outside
+    them, a green iron bollard with a cream ball on it at each corner,
+    the porter's hand lamp set down beside it, lit, a short ladder laid
+    along the left-hand edge, and a few stones of ballast that have
+    been kicked up onto the platform.
+  */
+  trackBed: (kit, look) => {
+    const stone = look.border?.color ?? '#e3d8bd';
+    frame(kit, 0.11, 0.045, kit.std(stone, { rough: 0.8 }));
+    // The band of studs outside the coping: dull gold, flat on the platform.
+    const gold = kit.std('#b2945a', { rough: 0.6 });
+    const band = MOAT.size + 0.22 + 0.16;
+    for (const s of [-1, 1]) {
+      kit.mesh(new THREE.BoxGeometry(band, 0.012, 0.08), gold, [0, 0.006, s * (H + 0.15)]);
+      kit.mesh(new THREE.BoxGeometry(0.08, 0.012, band - 0.16), gold, [s * (H + 0.15), 0.006, 0]);
+    }
+    const studs: Item[] = [];
+    for (let i = 0; i < 4; i++) {
+      for (let k = 0; k < 13; k++) {
+        const along = -H - 0.1 + ((k + 0.5) / 13) * (MOAT.size + 0.2);
+        const o = H + 0.15;
+        studs.push({ position: [new THREE.Vector3(along, 0.012, -o), new THREE.Vector3(o, 0.012, along), new THREE.Vector3(-along, 0.012, o), new THREE.Vector3(-o, 0.012, -along)][i] });
+      }
+    }
+    kit.scatter(new THREE.SphereGeometry(0.022, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), kit.std('#d0b06a', { rough: 0.45 }), studs);
+    // A bollard at each corner: green iron, a cream ball on top.
+    const at = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.Vector3(sx * (H + 0.16), 0, sz * (H + 0.16))));
+    kit.scatter(new THREE.CylinderGeometry(0.035, 0.05, 0.2, 10), kit.std('#3f7a62', { rough: 0.6 }), at.map((p) => ({ position: p.clone().setY(0.1) })));
+    kit.scatter(new THREE.SphereGeometry(0.046, 10, 8), kit.std('#efe6cf', { rough: 0.5 }), at.map((p) => ({ position: p.clone().setY(0.225) })));
+    // The hand lamp, set down beyond the far right corner: a brass body, a lit glass, a ring to carry it by.
+    const brass = kit.std('#c9a24e', { rough: 0.38, metal: 0.5 });
+    const lx = H - 0.28;
+    const lz = -(H + 0.36);
+    kit.mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.045, 12), brass, [lx, 0.022, lz]);
+    kit.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 12), kit.basic('#ffd98a'), [lx, 0.095, lz]);
+    kit.mesh(new THREE.ConeGeometry(0.08, 0.06, 12), brass, [lx, 0.175, lz]);
+    const ring = new THREE.TorusGeometry(0.045, 0.009, 5, 12);
+    kit.mesh(ring, brass, [lx, 0.235, lz], { rot: [0, 0.6, 0] });
+    // The ladder, laid flat along the left-hand edge, outside the studs.
+    const wood = kit.std('#b08458', { rough: 0.8 });
+    const ladX = -(H + 0.36);
+    for (const s of [-1, 1]) kit.mesh(new THREE.BoxGeometry(0.03, 0.03, 1.15), wood, [ladX + s * 0.085, 0.015, 0.2]);
+    const rungs: Item[] = [];
+    for (let i = 0; i < 6; i++) rungs.push({ position: new THREE.Vector3(ladX, 0.022, -0.3 + i * 0.2) });
+    kit.scatter(new THREE.BoxGeometry(0.17, 0.02, 0.028), wood, rungs);
+    // Ballast kicked up onto the platform.
+    const stones = ringSpots(2471, 14, [0.3, 0.62]).map(({ p, rand }) => ({
+      position: p.setY(0.012),
+      spin: rand() * 6,
+      scale: new THREE.Vector3(0.5 + rand() * 0.7, 0.5 + rand() * 0.4, 0.5 + rand() * 0.7),
+      color: ['#b5ab98', '#958b7a', '#c4baa6'][Math.floor(rand() * 3)],
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.035, 0), kit.std('#ffffff', { rough: 1, flat: true }), stones);
+  },
+  /*
+    The Skate Park's pit (coin shop, 14 Dec 2026): the mini bowl,
+    drained. What fills the hole is drawn in pitShader.ts
+    ('miniBowl'): a round hollow of pale concrete going down under a
+    coping of pool blocks and a band of tile, a drain at the bottom
+    and somebody's board lying in it on its back. What lies round it
+    here: a thin steel trim along the edge of the cut, a cone stood at
+    one corner to say the bowl is shut, a helmet set down by another
+    and a pair of knee pads.
+  */
+  miniBowl: (kit, look) => {
+    frame(kit, 0.045, 0.024, kit.std(look.edge, { rough: 0.4, metal: 0.35 }));
+    // The cone, beyond the far left corner: its foot, the cone, a pale band.
+    const cx = -(H + 0.24);
+    const cz = -(H + 0.2);
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.016, 0.2), kit.std('#c9664c', { rough: 0.7 }), [cx, 0.008, cz], { rot: [0, 0.4, 0] });
+    kit.mesh(new THREE.ConeGeometry(0.075, 0.24, 12), kit.std('#e0745a', { rough: 0.65 }), [cx, 0.136, cz]);
+    kit.mesh(new THREE.CylinderGeometry(0.034, 0.048, 0.05, 12), kit.std('#f1e8d2', { rough: 0.6 }), [cx, 0.15, cz]);
+    // The helmet, by the near right corner: a mustard shell, a pale stripe over it.
+    const hx = H + 0.26;
+    const hz = H - 0.1;
+    kit.mesh(new THREE.SphereGeometry(0.12, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), kit.std('#dcaa42', { rough: 0.45 }), [hx, 0, hz], { scale: [1, 0.86, 1.14], rot: [0, 0.5, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.123, 6, 7, 0, Math.PI * 2, 0, Math.PI / 2), kit.std('#f1e8d2', { rough: 0.5 }), [hx, 0, hz], { scale: [0.26, 0.87, 1.14], rot: [0, 0.5, 0] });
+    // The knee pads, dropped beside the far edge: two pale caps on dark straps.
+    const pad = kit.std('#f3ead8', { rough: 0.7 });
+    const strap = kit.std('#3c4049', { rough: 0.9 });
+    [[0.3, -(H + 0.22), 0.3], [0.52, -(H + 0.3), -0.5]].forEach(([x, z, turn]) => {
+      kit.mesh(new THREE.BoxGeometry(0.17, 0.02, 0.1), strap, [x, 0.01, z], { rot: [0, turn, 0] });
+      kit.mesh(new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), pad, [x, 0.014, z], { scale: [1, 0.6, 0.85], rot: [0, turn, 0] });
+    });
   },
 };
 

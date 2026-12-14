@@ -63,7 +63,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -744,6 +744,22 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'owl', name: 'Owl', body: '#1f2a4d', pattern: 'owl', price: 1750 },
   // The Penguin alone does something: a light frost as it rolls and lands (dicePenguin.ts).
   { id: 'penguin', name: 'Penguin', body: '#17181d', pattern: 'penguin', price: 2100, effect: 'penguin' },
+
+  // Five things to eat for the shelf, the second shop round (14 Dec 2026).
+  // Painted dice, each a painter in its own file (src/dice/paintPretzel.ts
+  // and its neighbors, with shopPaintKitD.ts): the food lies whole and flat
+  // in two corners of every side, something that goes with it in the other
+  // two. The Avocado's shell is a pale yellow lime, 42 from the Green face;
+  // the Taco's is a deep teal because a taco is the color of three faces;
+  // the Pancakes are on a blue cloth so they are not Chicken & Waffles.
+  // tests/shopDiceD.test.ts.
+  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
+  { id: 'pretzel', name: 'Pretzel', body: '#e9d3a4', pattern: 'pretzel', price: 600 },
+  { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 950 },
+  { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1250 },
+  { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1500 },
+  // The Ice Cream alone does something: sprinkles as it rolls and lands (diceIceCream.ts).
+  { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2150, effect: 'icecream' },
 
   /*
     WON, NEVER BOUGHT.

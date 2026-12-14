@@ -3233,6 +3233,265 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.2 * Math.sin(t * 1.2);
     },
   },
+  /*
+    The Train Station, coin shop (14 Dec 2026): the ticket office.
+    The pen is the station's own waiting shelter, seen from the front
+    and above: a canopy of cream and green striped canvas with a
+    scalloped edge, held out over the platform on four green iron
+    columns with a curled bracket each side; behind it the slate roof
+    of the office with two brick chimneys and, in a little gable in
+    the middle, the station clock, plain ticks and no numbers, its
+    long hand going round. Under the canopy a long green bench runs
+    along the foot of the cream wall, somebody's trunks and a hat box
+    left on it; baskets of flowers hang from the canopy's edge, a low
+    iron fence closes each end and a band of gold studs marks the
+    platform's edge in front.
+  */
+  ticketOffice: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wall: { color: '#efe6cf', rough: 0.85 },
+      trim: { color: p.bars, rough: 0.6 },
+      dark: { color: '#2b3038', rough: 0.8 },
+      roof: { color: '#5d6b82', rough: 0.75 },
+      brass: { color: '#c9a24e', rough: 0.4, metal: 0.45 },
+      brick: { color: '#a8644c', rough: 0.9 },
+      face: { color: '#fbf6e8', rough: 0.5 },
+      leather: { color: '#a8744a', rough: 0.7 },
+      bloom: { color: '#eba9b0', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      // The platform's edge in front: a band of gold studs, as the board itself has.
+      k.box('brass', [PLATFORM_W - 0.1, 0.012, 0.09], [0, 0.006, 0.84]);
+      span(-2.3, 2.3, 30).forEach((x) => k.cone('brass', 0.03, 0.022, 4, [x, 0.022, 0.84]));
+
+      // The office wall: cream weatherboards, a shadow line under each, a green plinth, a pilaster at each end.
+      k.box('wall', [4.74, 0.86, 0.08], [0, 0.43, -0.84]);
+      for (const y of [0.3, 0.42, 0.54, 0.66, 0.78]) k.box('platform', [4.74, 0.012, 0.012], [0, y, -0.797]);
+      k.box('trim', [4.76, 0.18, 0.1], [0, 0.09, -0.83]);
+      for (const x of [-2.3, 2.3]) k.box('trim', [0.14, 0.9, 0.14], [x, 0.45, -0.8]);
+      // The two ticket windows and the door between them: dark, framed in green, a brass sill to each window.
+      for (const x of [-1.44, 1.44]) {
+        k.box('dark', [0.5, 0.36, 0.03], [x, 0.52, -0.79]);
+        k.box('trim', [0.58, 0.04, 0.05], [x, 0.72, -0.78]);
+        for (const s of [-1, 1]) k.box('trim', [0.04, 0.4, 0.05], [x + s * 0.27, 0.52, -0.78]);
+        k.box('brass', [0.6, 0.03, 0.12], [x, 0.325, -0.75]);
+        for (const dx of [-0.12, 0, 0.12]) k.cyl('brass', 0.008, 0.008, 0.36, 5, [x + dx, 0.52, -0.772]);
+      }
+      k.box('trim', [0.5, 0.66, 0.03], [0, 0.4, -0.79]);
+      k.box('wall', [0.16, 0.22, 0.012], [-0.11, 0.52, -0.772]);
+      k.box('wall', [0.16, 0.22, 0.012], [0.11, 0.52, -0.772]);
+      k.ball('brass', 0.028, [0.19, 0.36, -0.765]);
+
+      // The bench along the foot of the wall: green slats on cream iron ends, a leg between.
+      for (const z of [-0.7, -0.62, -0.54]) k.box('trim', [4.2, 0.022, 0.065], [0, 0.26, z]);
+      k.box('trim', [4.2, 0.07, 0.02], [0, 0.36, -0.745], [-0.2, 0, 0]);
+      k.box('trim', [4.2, 0.07, 0.02], [0, 0.45, -0.762], [-0.2, 0, 0]);
+      for (const x of [-2.1, -0.72, 0.72, 2.1]) k.box('wall', [0.05, 0.26, 0.24], [x, 0.13, -0.62]);
+      // What has been left on it, between where the figures stand: a trunk with its straps, a small case, a hat box.
+      k.box('leather', [0.4, 0.17, 0.2], [-0.72, 0.36, -0.62], [0, 0.08, 0]);
+      for (const dx of [-0.1, 0.1]) k.box('dark', [0.035, 0.176, 0.206], [-0.72 + dx, 0.36, -0.62], [0, 0.08, 0]);
+      k.box('roof', [0.3, 0.12, 0.17], [0.7, 0.335, -0.62], [0, -0.15, 0]);
+      k.box('brass', [0.1, 0.02, 0.03], [0.7, 0.405, -0.62], [0, -0.15, 0]);
+      k.cyl('bloom', 0.1, 0.1, 0.1, 14, [2.0, 0.325, -0.62]);
+      k.cyl('face', 0.106, 0.106, 0.026, 14, [2.0, 0.385, -0.62]);
+      k.box('brick', [0.22, 0.01, 0.028], [2.0, 0.4, -0.62], [0, 0.6, 0]);
+
+      // The canopy: stripes of cream and green canvas, sloping out and down, a scalloped edge hanging from the front of it.
+      const stripes = 17;
+      const cw = 4.86 / stripes;
+      for (let i = 0; i < stripes; i++) {
+        const x = (i - (stripes - 1) / 2) * cw;
+        const mat = i % 2 ? 'trim' : 'wall';
+        k.box(mat, [cw, 0.02, 0.5], [x, 0.93, -0.61], [0.25, 0, 0]);
+        k.cyl(mat, cw / 2, cw / 2, 0.014, 10, [x, 0.845, -0.368], [PI / 2, 0, 0]);
+      }
+      // The beam along its front edge, and the four columns that carry it, a curled bracket each side of each.
+      k.box('trim', [4.86, 0.04, 0.04], [0, 0.855, -0.39]);
+      for (const x of [-2.2, -0.72, 0.72, 2.2]) {
+        k.cyl('trim', 0.03, 0.038, 0.84, 8, [x, 0.42, -0.41]);
+        k.cyl('trim', 0.055, 0.06, 0.06, 8, [x, 0.03, -0.41]);
+        k.cyl('wall', 0.042, 0.042, 0.03, 8, [x, 0.72, -0.41]);
+        for (const s of [-1, 1]) k.ring('trim', 0.1, 0.012, [x + s * 0.1, 0.74, -0.41], [0, 0, s > 0 ? PI / 2 : 0], PI / 2, 6);
+      }
+      // Baskets of flowers hanging from the beam, between the columns.
+      for (const x of [-1.44, 0, 1.44]) {
+        k.cyl('dark', 0.005, 0.005, 0.12, 4, [x, 0.79, -0.37]);
+        k.ball('leather', 0.075, [x, 0.7, -0.37], [1, 0.75, 1], 8);
+        for (const [dx, dy, dz] of [[-0.05, 0.05, 0.01], [0.05, 0.045, 0.0], [0, 0.075, -0.02], [0.0, 0.04, 0.05]] as const) k.ball('bloom', 0.04, [x + dx, 0.7 + dy, -0.37 + dz], [1, 0.8, 1], 6);
+        k.ball('face', 0.03, [x + 0.02, 0.785, -0.35], [1, 0.8, 1], 6);
+      }
+
+      // The roof behind the canopy: slate, two lines of courses across it, a green ridge, a brick chimney toward each end.
+      k.box('roof', [4.9, 0.04, 0.3], [0, 1.03, -0.98], [-0.42, 0, 0]);
+      for (const z of [-0.93, -1.02]) k.box('dark', [4.9, 0.008, 0.012], [0, 1.03 + (-0.98 - z) * 0.45 + 0.022, z]);
+      k.box('trim', [4.9, 0.05, 0.06], [0, 1.1, -1.12]);
+      for (const x of [-1.7, 1.7]) {
+        k.box('brick', [0.2, 0.3, 0.16], [x, 1.14, -1.04]);
+        k.box('wall', [0.24, 0.03, 0.2], [x, 1.3, -1.04]);
+        k.cyl('brick', 0.04, 0.045, 0.06, 8, [x - 0.05, 1.34, -1.04]);
+        k.cyl('brick', 0.04, 0.045, 0.06, 8, [x + 0.05, 1.34, -1.04]);
+      }
+      // The clock's gable, in the middle: cream, a green board down each slope, a ball on its point.
+      k.cyl('wall', 0.33, 0.33, 0.12, 3, [0, 1.07, -0.9], [-PI / 2, 0, 0]);
+      for (const s of [-1, 1]) k.box('trim', [0.6, 0.045, 0.16], [s * 0.148, 1.165, -0.9], [0, 0, -s * (PI / 3)]);
+      k.ball('face', 0.04, [0, 1.42, -0.9]);
+      // The clock: a pale face in a brass rim, twelve plain ticks, a short hand that stands still.
+      k.cyl('face', 0.15, 0.15, 0.02, 20, [0, 1.06, -0.835], [PI / 2, 0, 0]);
+      k.ring('brass', 0.15, 0.016, [0, 1.06, -0.826], undefined, PI * 2, 20);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * PI * 2;
+        k.box('dark', [0.012, i % 3 === 0 ? 0.04 : 0.024, 0.006], [Math.sin(a) * 0.115, 1.06 + Math.cos(a) * 0.115, -0.823], [0, 0, -a]);
+      }
+      k.box('dark', [0.02, 0.075, 0.006], [-0.028, 1.085, -0.822], [0, 0, 0.84]);
+      k.ball('brass', 0.016, [0, 1.06, -0.818]);
+
+      // A low iron fence at each end of the pen: pickets with cream tips, two rails.
+      for (const s of [-1, 1]) {
+        for (const y of [0.1, 0.24]) k.box('trim', [0.02, 0.02, 1.2], [s * 2.38, y, 0.2]);
+        span(-0.36, 0.76, 9).forEach((z) => {
+          k.box('trim', [0.028, 0.3, 0.028], [s * 2.38, 0.15, z]);
+          k.cone('wall', 0.03, 0.05, 4, [s * 2.38, 0.325, z]);
+        });
+      }
+
+      // The clock's long hand, which goes round: measured from the middle of the face.
+      k.in('hand', [0, 1.06, -0.82]);
+      k.box('dark', [0.016, 0.125, 0.006], [0, 0.05, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.hand;
+      // Once round in a minute, clockwise, smoothly: there is no tick to it.
+      if (l) l.rotation.z = -t * 0.105;
+    },
+  },
+  /*
+    The Skate Park, coin shop (14 Dec 2026): the skate hut.
+    The pen is the forecourt of the park's kiosk, where boards and
+    helmets are lent out, seen from the front and above: a seafoam
+    weatherboard hut along the back with a flat roof of pale steel, a
+    wide hatch in the middle of it with a steel shutter rolled half up
+    and a wooden counter under, helmets set out on the counter; a rack
+    of boards leaned against the wall one side of the hatch and pegs
+    of helmets and pads the other; on the roof a giant skateboard on
+    its back for a sign, and a big skate wheel on a post that turns
+    slowly. A low tube rail closes each end and a painted line marks
+    the forecourt's edge in front. No lettering anywhere.
+  */
+  skateHut: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wall: { color: '#74b8aa', rough: 0.85 },
+      trim: { color: p.bars, rough: 0.6 },
+      steel: { color: '#dfe5ea', rough: 0.4, metal: 0.4 },
+      wood: { color: '#d2bb92', rough: 0.8 },
+      coral: { color: '#d9806c', rough: 0.7 },
+      cream: { color: '#f3ead8', rough: 0.8 },
+      mustard: { color: '#dcaa42', rough: 0.6 },
+    }),
+    build(k) {
+      platform(k);
+      const lay = (mat: string, w: number, d: number, x: number, y: number, z: number, yaw = 0) => k.put(mat, new THREE.PlaneGeometry(w, d), [x, y, z], [-PI / 2, 0, yaw]);
+      const face = (mat: string, w: number, hgt: number, x: number, y: number, z: number, roll = 0) => k.put(mat, new THREE.PlaneGeometry(w, hgt), [x, y, z], [0, 0, roll]);
+      const star = (r: number) => {
+        const shape = new THREE.Shape();
+        for (let i = 0; i <= 10; i++) {
+          const a = (i / 10) * PI * 2 + PI / 2;
+          const d = i % 2 === 0 ? r : r * 0.46;
+          if (i === 0) shape.moveTo(Math.cos(a) * d, Math.sin(a) * d);
+          else shape.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+        }
+        return shape;
+      };
+      // The forecourt's edge in front: a painted line, coral, and a seafoam one inside it.
+      lay('coral', PLATFORM_W - 0.1, 0.07, 0, 0.004, 0.86);
+      lay('wall', PLATFORM_W - 0.1, 0.035, 0, 0.004, 0.76);
+
+      // The hut: weatherboards, a shadow line under each, a dark plinth, a post at each end.
+      k.box('wall', [4.74, 0.84, 0.08], [0, 0.42, -0.84]);
+      for (const y of [0.3, 0.42, 0.54, 0.66, 0.78]) face('trim', 4.74, 0.012, 0, y, -0.797);
+      k.box('trim', [4.76, 0.16, 0.1], [0, 0.08, -0.83]);
+      for (const x of [-2.3, 2.3]) k.box('trim', [0.12, 0.9, 0.12], [x, 0.45, -0.8]);
+      // The hatch: the dark of the hut inside, the shutter rolled half up in its slats under a steel drum, a frame round it.
+      face('trim', 1.7, 0.56, 0, 0.56, -0.796);
+      for (let i = 0; i < 4; i++) face('steel', 1.66, 0.042, 0, 0.815 - i * 0.056, -0.79);
+      k.cyl('steel', 0.06, 0.06, 1.74, 8, [0, 0.86, -0.78], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.box('cream', [0.05, 0.62, 0.05], [s * 0.87, 0.56, -0.78]);
+      // The counter under it, of wood, on two brackets; three helmets set out on it and a little bell.
+      k.box('wood', [1.9, 0.04, 0.3], [0, 0.3, -0.66]);
+      for (const s of [-1, 1]) k.box('trim', [0.04, 0.16, 0.22], [s * 0.8, 0.2, -0.7]);
+      [['coral', -0.62], ['mustard', -0.2], ['cream', 0.22]].forEach(([mat, x]) => {
+        k.put(mat as string, new THREE.SphereGeometry(0.11, 10, 5, 0, PI * 2, 0, PI / 2), [x as number, 0.32, -0.64], ZERO, [1, 0.86, 1.12]);
+        k.put(mat === 'cream' ? 'coral' : 'cream', new THREE.SphereGeometry(0.113, 5, 5, 0, PI * 2, 0, PI / 2), [x as number, 0.32, -0.64], ZERO, [0.24, 0.87, 1.12]);
+      });
+      k.cyl('steel', 0.02, 0.05, 0.05, 8, [0.66, 0.345, -0.62]);
+
+      // The rack of boards, left of the hatch: a rail along the wall and six boards leaned back against it,
+      // each its own paint with a pale band across it and its wheels showing.
+      k.cyl('steel', 0.02, 0.02, 1.26, 6, [-1.62, 0.5, -0.7], [0, 0, PI / 2]);
+      ['coral', 'mustard', 'cream', 'wall', 'coral', 'wood'].forEach((mat, i) => {
+        const x = -2.14 + i * 0.208;
+        const lean = -0.42;
+        const turn = (jit(i + 31) - 0.5) * 0.12;
+        k.put(mat, new THREE.PlaneGeometry(0.15, 0.56), [x, 0.31, -0.66], [lean, 0, turn]);
+        k.put(mat, new THREE.CircleGeometry(0.075, 10, 0, PI), [x - Math.sin(turn) * 0.28, 0.31 + Math.cos(lean) * 0.28, -0.66 + Math.sin(lean) * 0.28], [lean, 0, turn]);
+        k.put(mat === 'cream' ? 'coral' : 'cream', new THREE.PlaneGeometry(0.15, 0.06), [x, 0.4, -0.695], [lean, 0, turn]);
+        for (const s of [-1, 1]) k.cyl('cream', 0.026, 0.026, 0.03, 6, [x + s * 0.07, 0.13, -0.57], [0, 0, PI / 2]);
+      });
+      // Right of the hatch: a row of pegs with helmets hung on them, and pairs of knee pads on the shelf under.
+      k.box('wood', [1.26, 0.03, 0.16], [1.62, 0.3, -0.72]);
+      k.cyl('steel', 0.02, 0.02, 1.26, 6, [1.62, 0.7, -0.76], [0, 0, PI / 2]);
+      ['mustard', 'cream', 'coral', 'wood'].forEach((mat, i) => {
+        const x = 1.14 + i * 0.32;
+        k.put(mat, new THREE.SphereGeometry(0.115, 10, 5, 0, PI * 2, 0, PI / 2), [x, 0.52, -0.73], [0.75, 0, 0], [1, 0.86, 1.1]);
+        k.put(mat === 'cream' ? 'coral' : 'cream', new THREE.SphereGeometry(0.118, 5, 5, 0, PI * 2, 0, PI / 2), [x, 0.52, -0.73], [0.75, 0, 0], [0.24, 0.87, 1.1]);
+        k.ball('cream', 0.055, [x - 0.07, 0.34, -0.7], [1, 0.7, 1.2]);
+        k.ball('cream', 0.055, [x + 0.07, 0.34, -0.7], [1, 0.7, 1.2]);
+      });
+
+      // The roof: flat, of pale ribbed steel, a dark fascia along its front edge.
+      k.box('steel', [4.9, 0.05, 0.6], [0, 0.89, -0.86]);
+      for (let i = 0; i < 16; i++) lay('cream', 0.03, 0.56, -2.3 + i * (4.6 / 15), 0.917, -0.86);
+      k.box('trim', [4.92, 0.07, 0.04], [0, 0.875, -0.555]);
+      // The sign on the roof: a giant skateboard on its back, its near edge on the roof and its far edge propped up
+      // so that it faces the player, two steel trucks across it, four pale wheels and a star on its belly.
+      const TILT = -1.1;
+      const N: V3 = [0, Math.sin(-TILT), Math.cos(-TILT)];
+      const W: V3 = [0, Math.cos(TILT), Math.sin(TILT)];
+      const at = (x: number, w: number, n: number): V3 => [x, 1.0 + W[1] * w + N[1] * n, -0.86 + W[2] * w + N[2] * n];
+      k.put('coral', new THREE.PlaneGeometry(1.5, 0.36), at(0, 0, 0), [TILT, 0, 0]);
+      for (const s of [-1, 1]) {
+        k.put('coral', new THREE.CircleGeometry(0.18, 12), at(s * 0.75, 0, 0), [TILT, 0, 0]);
+        k.put('mustard', new THREE.PlaneGeometry(0.1, 0.36), at(s * 0.3, 0, 0.004), [TILT, 0, 0]);
+        k.box('steel', [0.09, 0.42, 0.06], at(s * 0.54, 0, 0.03), [TILT, 0, 0]);
+        for (const e of [-1, 1]) k.cyl('cream', 0.07, 0.07, 0.075, 10, at(s * 0.54, e * 0.2, 0.065), [TILT, 0, 0]);
+      }
+      k.put('cream', new THREE.ShapeGeometry(star(0.13)), at(0, 0, 0.005), [TILT, 0, 0]);
+      for (const s of [-1, 1]) k.cyl('trim', 0.025, 0.025, 0.16, 6, [s * 0.6, 0.97, -1.02]);
+
+      // The tube rail at each end, and a cone by one of them.
+      for (const s of [-1, 1]) {
+        k.cyl('mustard', 0.022, 0.022, 1.3, 6, [s * 2.36, 0.3, 0.1], [PI / 2, 0, 0]);
+        k.cyl('mustard', 0.022, 0.022, 1.3, 6, [s * 2.36, 0.16, 0.1], [PI / 2, 0, 0]);
+        for (const z of [-0.5, 0.1, 0.72]) k.cyl('mustard', 0.022, 0.022, 0.3, 6, [s * 2.36, 0.15, z]);
+      }
+
+      // The wheel on its post at the corner of the roof, which turns: a tire, a pale hub, a star of spokes.
+      k.cyl('trim', 0.025, 0.025, 0.2, 6, [1.95, 0.99, -0.98]);
+      k.in('wheel', [1.95, 1.08, -0.96], [-0.5, 0, 0]);
+      k.ring('coral', 0.17, 0.05, [0, 0, 0], ZERO, PI * 2, 16);
+      k.put('cream', new THREE.CircleGeometry(0.13, 14), [0, 0, 0.012]);
+      k.put('coral', new THREE.ShapeGeometry(star(0.11)), [0, 0, 0.02]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.wheel;
+      // A slow steady turn: a wheel that has been spun and is taking its time.
+      if (l) l.rotation.z = t * 0.5;
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

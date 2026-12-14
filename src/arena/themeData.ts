@@ -96,6 +96,7 @@ export type PropKind =
   | 'hallBench' | 'ropePosts' | 'fishSign' | 'bubbleTube' // aquarium (coin shop, 14 Dec 2026)
   | 'flourSacks' | 'kneadTable' | 'coolingRack' | 'catStool' | 'loafChalkboard' | 'jarShelf' | 'counterBell' | 'baguetteBasket' | 'rollingPins' // bakery (coin shop, 14 Dec 2026)
   | 'stationBench' | 'luggageCart' | 'railPlanter' | 'milkChurns' | 'goodsWagon' | 'crossingSign' // train station (coin shop, 14 Dec 2026)
+  | 'miniRamp' | 'grindLedge' | 'skateBench' | 'drinkFountain' | 'bikeRack' | 'parkTree' | 'coneRow' | 'boombox' // skate park (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -180,6 +181,7 @@ export type ArenaStructure =
   | 'tankGlass' // aquarium: four long fish tanks, a lit glass front to each under a brushed steel rail, steel mullions between the panes, and an open top of moving water between two rails with fish in it
   | 'glassCase' // bakery: a row of glass display cases, trays of bread and pastries under the glass of their tops and on the shelves behind their glass fronts, a painted kick board with a brass strip, a brass hand rail on posts along the top, a brick oven on one far corner and a tiered cake stand on the other
   | 'paintedIron' // train station: the platform's edge, cream stone coping with a low fence of green iron pickets along it, lamp posts with two lit globes each, troughs of flowers between them, and green ironwork crossed on the cream faces
+  | 'quarterPipe' // skate park: quarter pipes, a deck of pale concrete along the top of each with a steel coping on the inside edge and a painted tube rail on the outside, boards and helmets left lying on the decks, and the curve inside painted with stars, rings and zigzags
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -254,6 +256,7 @@ export type ThemedArenaId =
   | 'aquarium'
   | 'bakery'
   | 'trainstation'
+  | 'skatepark'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2558,13 +2561,13 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       have plain ticks, the crossing sign is a blank cross.
     */
     structure: 'paintedIron',
-    meadow: '#6fa860', hill: '#5f9a56', mountain: '#8dba78', cloud: '#ffffff',
-    floor: { a: '#566d92', b: '#3f5274' },
-    wall: { color: '#efe6cf', cap: '#e3d8bd' },
+    meadow: '#62a058', hill: '#4f8f4c', mountain: '#8dba78', cloud: '#ffffff',
+    floor: { a: '#51688e', b: '#3d5072' },
+    wall: { color: '#e9dfc4', cap: '#d8caa4' },
     tower: { body: '#a8644c', roof: '#3f7a62' },
-    jail: { platform: '#d9ceb4', bars: '#3f7a62' },
+    jail: { platform: '#cfc09c', bars: '#3f7a62' },
     retreat: { padA: '#f3ecd8', padB: '#e2d8be', post: '#2f5f4c', canopy: '#c9a24e', pool: '#4f9ab8' },
-    sky: { sun: '#fff3c4', stars: false, body: null },
+    sky: { sun: { color: '#fff3c4', size: 1.5 }, stars: false, body: null },
     props: [
       // The left: a tub of flowers, the sign at the crossing (the road comes in between them), milk churns.
       { kind: 'railPlanter', x: -3.84, z: -2.7, scale: 0.9 },
@@ -2584,10 +2587,84 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     look: look(
       { kind: 'trunkStack', color: '#a8744a', roughness: 0.75, metalness: 0 },
       { kind: 'trackBed', depths: '#4a4f5c', surface: '#a59a88', surfaceOpacity: 1, surfaceRoughness: 1,
-        edge: '#b9bfc7', border: { kind: 'stone', color: '#e3d8bd' } },
+        edge: '#b9bfc7', border: { kind: 'stone', color: '#d8caa4' } },
       'track bed', 'luggage stack', 'Clunk! A dice fell onto the tracks!',
     ),
     lighting: DAY,
+  },
+  skatepark: {
+    /*
+      The Skate Park, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). A sunny neighborhood skate park
+      seen from above, and the board is the smooth floor of its bowl:
+      poured concrete in a deep cool blue grey, floated with a trowel,
+      sawn into slabs, with two flow lines painted the length of it in
+      coral and seafoam and a skateboard wheel painted in the middle.
+      The walls are quarter pipes: the floor turns up into them, a
+      steel coping runs along the top of each curve and a painted tube
+      rail along the back of each deck, and what skaters leave lies on
+      the decks: boards, helmets, a cone. The curves are painted with
+      stars, rings and zigzags. The vert ramp's deck stands on one far
+      corner with a flag on it and a kid waiting a turn; a park lamp
+      stands on the other, a pair of sneakers thrown over its wire.
+      The jail is the skate hut, its shutter rolled half up, a rack of
+      boards one side and helmets the other; the bump is a pump bump
+      with rings painted round it and the pit is a drained mini bowl,
+      tiled under its coping, a drain at the bottom and somebody's
+      board left in it.
+
+      Outside the walls is the park: mown grass, and paths of pale
+      slabs down each side and across the front. A kid rolls the mini
+      ramp in one strip and another slides the rail of the grind
+      ledge in the other; a kid on a scooter pushes along the front
+      path and back, and a dog sitting by the cones turns its head to
+      watch (skateparkLife.tsx). A drinking fountain, a bike rack with
+      a bike lying by it, a bench, a boombox with notes drifting up
+      from it and trees with round crowns stand about
+      (skateparkPlace.ts says where everything is).
+
+      No lettering and no numbers anywhere: what is painted on the
+      ramps is shapes.
+    */
+    structure: 'quarterPipe',
+    meadow: '#8dbb6c', hill: '#78a85e', mountain: '#d6d3c8', cloud: '#ffffff',
+    floor: { a: '#536880', b: '#3f5066' },
+    wall: { color: '#8e9aa8', cap: '#dfe5ea' },
+    tower: { body: '#8e9aa8', roof: '#d2bb92' },
+    jail: { platform: '#c3cad1', bars: '#46525e' },
+    // The round basin by the pads is the park's paddling pool, shallow and pale.
+    retreat: { padA: '#e9edf0', padB: '#d3d9df', post: '#46525e', canopy: '#d9806c', pool: '#8fd0de' },
+    sky: { sun: { color: '#fff3c4', size: 1.6 }, stars: false, body: null },
+    props: [
+      // The left: a tree beyond the mini ramp, the ramp, the drinking fountain, the cones (the dog sits beyond them).
+      { kind: 'parkTree', x: -3.3, z: -4.72, scale: 0.72 },
+      { kind: 'miniRamp', x: -3.26, z: -2.55, scale: 1.0 },
+      { kind: 'drinkFountain', x: -3.3, z: -0.2, scale: 0.95 },
+      { kind: 'coneRow', x: -3.26, z: 0.95, scale: 1.0 },
+      // The right: the bike rack, the grind ledge, the boombox, a bench.
+      { kind: 'bikeRack', x: 3.34, z: -4.85, scale: 0.9 },
+      { kind: 'grindLedge', x: 3.26, z: -1.95, scale: 1.0 },
+      { kind: 'boombox', x: 3.26, z: 1.25, scale: 1.0 },
+      { kind: 'skateBench', x: 3.24, z: 2.95, scale: 0.85 },
+      // Beyond the hut: trees either side of a bench, a tree in one corner and a bike rack in the other.
+      { kind: 'parkTree', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'parkTree', x: -1.8, z: -8.9, scale: 0.9 },
+      { kind: 'skateBench', x: 0.0, z: -8.95, scale: 1.0 },
+      { kind: 'parkTree', x: 1.8, z: -8.9, scale: 0.95 },
+      { kind: 'parkTree', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'pumpBump', color: '#aab6c2', roughness: 0.8, metalness: 0 },
+      { kind: 'miniBowl', depths: '#46586e', surface: '#9aa8b6', surfaceOpacity: 1, surfaceRoughness: 0.8,
+        edge: '#e4e9ee', border: { kind: 'stone', color: '#5f9fb0' } },
+      'mini bowl', 'pump bump', 'Whoa! A dice dropped into the bowl!',
+    ),
+    // A sunny afternoon: a warm key, a cool sky in the shade.
+    lighting: {
+      hemisphere: { sky: '#eaf6ff', ground: '#74806f', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff4dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6ecff' },
+    },
   },
 };
 
@@ -2698,4 +2775,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   bakery: { name: 'Bakery', short: 'Bakery', skyColor: '#f0dcc0', price: 1800 },
   // Bought in the Store with coins (built 14 Dec 2026): a small-town railway station, the board its platform.
   trainstation: { name: 'Train Station', short: 'Station', skyColor: '#a8d8f0', price: 2800 },
+  // Bought in the Store with coins (built 14 Dec 2026): a sunny neighborhood skate park, the board the floor of its bowl.
+  skatepark: { name: 'Skate Park', short: 'Skate', skyColor: '#9fd4f2', price: 2000 },
 };

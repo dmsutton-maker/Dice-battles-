@@ -474,6 +474,11 @@ suite(`${WHAT.name} · the shop`, () => {
       if (y > WH + 0.24 && z > inZ - 0.09 && Math.abs(x) > inX - 0.09) continue;
       proud = Math.max(proud, Math.min(inX - Math.abs(x), inZ - Math.abs(z)));
     }
+    // What they cost. As first built the cases were 76,848 vertices, half as many again as any other
+    // board's walls, most of them the five faces nobody sees of some six hundred thin boxes; the review
+    // (14 Dec 2026) made each of those one face, which is 47,646, the same as Mini Golf's kerbs and course.
+    assert(pos.count < 52000, `the cases are ${pos.count} vertices: split screen builds and draws them twice`);
+    note(`the cases are ${pos.count} vertices`);
     whole.dispose();
     assert(proud <= 0.0105, `a piece of the cases reaches ${proud.toFixed(3)} in over the tray`);
     assert(top < WH + 0.42, `the cases stand ${(top - WH).toFixed(2)} above the wall: a fence, not a counter`);
@@ -557,8 +562,13 @@ suite(`${WHAT.name} · the shop`, () => {
         n++;
       }
     }
-    assert(step / n > same / n + 4, `the blocks are not chequered (${(step / n).toFixed(1)} against ${(same / n).toFixed(1)})`);
-    assert(step / n < 60, `the chequer is loud (${(step / n).toFixed(1)})`);
+    // Faintly is the word. The first floor's every other block was a clear step lighter and the review
+    // (14 Dec 2026) took it for a chessboard at a phone's distance: now a block differs from its neighbor
+    // because it is another piece of wood, and the turn adds only a little to that.
+    assert(step / n > 6, `the counter is one sheet, not blocks (${(step / n).toFixed(1)})`);
+    assert(step / n >= same / n, `the blocks are not turned at all (${(step / n).toFixed(1)} against ${(same / n).toFixed(1)})`);
+    assert(step / n < same / n + 8, `the counter is a chessboard (${(step / n).toFixed(1)} against ${(same / n).toFixed(1)})`);
+    assert(step / n < 30, `the blocks are loud (${(step / n).toFixed(1)})`);
     // The pastry board: slate in the middle, bluer than it is red, darker than flour and a long way from ivory.
     const slate = patch(40, 94, 5);
     assert(slate[2] > slate[0] + 8 && Math.max(...slate) - Math.min(...slate) < 45, `no slate in the middle: ${slate.map(Math.round)}`);

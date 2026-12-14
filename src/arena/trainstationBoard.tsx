@@ -47,7 +47,7 @@ const WH = wallHeight;
 const PI = Math.PI;
 
 export const CREAM = '#efe6cf';
-export const STONE = '#e3d8bd';
+export const STONE = '#c9b98f';
 export const GREEN = '#3f7a62';
 export const GREEN_DEEP = '#2f5f4c';
 export const BRICK = '#a8644c';
@@ -116,17 +116,21 @@ function grounded(parts: Part[]): THREE.BufferGeometry {
 
 /* ── flowers, trunks and other small things ───────────────────────── */
 
-/** A clump of flowers on the origin: leaves, and blooms over them, `r` across. */
-export function flowerParts(r: number, seed: number, count = 7): Part[] {
-  const parts: Part[] = [{ g: ball(0.5, 9, 6), p: [0, r * 0.3, 0], s: [r * 2, r * 0.9, r * 2], c: tone(LEAF, seed, 0.08) }];
+/**
+ * A clump of flowers on the origin: leaves, and blooms over them, `r` across.
+ * `small` is for the clumps in the wall's troughs, which a phone draws four
+ * points wide, thirty of them: the same clump in a third of the triangles.
+ */
+export function flowerParts(r: number, seed: number, count = 7, small = false): Part[] {
+  const parts: Part[] = [{ g: small ? ball(0.5, 7, 4) : ball(0.5, 9, 6), p: [0, r * 0.3, 0], s: [r * 2, r * 0.9, r * 2], c: tone(LEAF, seed, 0.08) }];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * PI * 2 + jit(seed, i) * 0.8;
     const d = i === 0 ? 0 : r * (0.45 + jit(seed, i + 9) * 0.4);
     const size = r * (0.24 + jit(seed, i + 20) * 0.1);
     const hue = BLOOMS[Math.floor(jit(seed, i + 30) * BLOOMS.length)];
     const y = r * 0.62 + (i === 0 ? r * 0.12 : 0) - d * 0.3;
-    parts.push({ g: ball(size, 7, 5), p: [Math.cos(a) * d, y, Math.sin(a) * d], s: [1, 0.7, 1], c: hue });
-    parts.push({ g: ball(size * 0.36, 5, 4), p: [Math.cos(a) * d, y + size * 0.55, Math.sin(a) * d], c: '#e0b24a' });
+    parts.push({ g: small ? ball(size, 6, 3) : ball(size, 7, 5), p: [Math.cos(a) * d, y, Math.sin(a) * d], s: [1, 0.7, 1], c: hue });
+    parts.push({ g: small ? ball(size * 0.36, 4, 2) : ball(size * 0.36, 5, 4), p: [Math.cos(a) * d, y + size * 0.55, Math.sin(a) * d], c: '#e0b24a' });
   }
   return parts;
 }
@@ -161,9 +165,11 @@ export function hatBoxParts(r: number, h: number, hue: string, ribbon: string): 
   return [
     { g: cyl(r, r, h, 16), p: [0, h / 2, 0], c: hue },
     { g: cyl(r * 1.06, r * 1.06, h * 0.26, 16), p: [0, h * 0.9, 0], c: tone(hue, 5, 0.08) },
-    { g: box(r * 2.14, 0.012, r * 0.22), p: [0, h * 1.04, 0], c: ribbon },
-    { g: box(r * 0.22, 0.012, r * 2.14), p: [0, h * 1.04, 0], c: ribbon },
-    { g: ball(r * 0.2, 7, 5), p: [0, h * 1.06, 0], s: [1, 0.6, 1], c: ribbon },
+    // One ribbon across the lid, off the middle, and a bow tied in it: two loops and a knot.
+    { g: box(r * 2.14, 0.012, r * 0.26), p: [0, h * 1.04, r * 0.28], c: ribbon },
+    { g: ball(r * 0.26, 7, 5), p: [-r * 0.3, h * 1.07, r * 0.28], s: [1.2, 0.5, 0.8], c: ribbon },
+    { g: ball(r * 0.26, 7, 5), p: [r * 0.3, h * 1.07, r * 0.28], s: [1.2, 0.5, 0.8], c: ribbon },
+    { g: ball(r * 0.14, 6, 4), p: [0, h * 1.08, r * 0.28], c: ribbon },
   ];
 }
 
@@ -205,13 +211,18 @@ export const LAMPS_SHORT = [1, 4] as const;
 /** Which bays carry a trough of flowers. */
 export const TROUGHS_LONG = [0, 3, 6, 9] as const;
 export const TROUGHS_SHORT = [2] as const;
+/** Which bays carry a bench. */
+export const BENCHES_LONG = [1, 7] as const;
+export const BENCHES_SHORT = [0, 4] as const;
 /** How high the coping stands on the wall, the fence on the coping, and the lamps' globes. */
 export const COPING = 0.05;
 export const FENCE = 0.24;
 export const LAMP_HEIGHT = 0.62;
-export const GLOBE_R = 0.07;
+export const GLOBE_R = 0.082;
+/** How far along the arm each globe hangs from the post. */
+const LAMP_ARM = 0.19;
 /** How far apart the fence's pickets stand. */
-const PICKET = 0.115;
+const PICKET = 0.13;
 
 function baysOf(run: Run): { from: number; to: number; n: number; len: number } {
   const from = run.long ? wallThickness : 0;
@@ -239,14 +250,14 @@ function lampParts(): Part[] {
     { g: cyl(0.017, 0.022, H - 0.1, 8), p: [0, 0.1 + (H - 0.1) / 2, 0], c: GREEN },
     { g: ball(0.03, 8, 6), p: [0, H * 0.55, 0], s: [1, 0.7, 1], c: CREAM },
     // The arm, and a scroll of iron under each half of it.
-    { g: box(0.36, 0.022, 0.026), p: [0, H, 0], c: GREEN },
-    { g: cone(0.028, 0.08, 6), p: [0, H + 0.05, 0], c: CREAM },
+    { g: box(0.4, 0.026, 0.03), p: [0, H, 0], c: GREEN_DEEP },
+    { g: cone(0.03, 0.08, 6), p: [0, H + 0.05, 0], c: CREAM },
   ];
   for (const s of [-1, 1]) {
     parts.push(rod([s * 0.02, H - 0.13, 0], [s * 0.15, H - 0.01, 0], 0.01, GREEN, 0.01, 5));
-    // The cap over the globe.
-    parts.push({ g: cone(0.062, 0.05, 10), p: [s * 0.165, H + 0.035, 0], c: GREEN_DEEP });
-    parts.push({ g: ball(0.014, 6, 4), p: [s * 0.165, H + 0.066, 0], c: CREAM });
+    // The little cap on top of each globe: the globe is wider than it, so its light shows all round.
+    parts.push({ g: cone(0.045, 0.04, 10), p: [s * LAMP_ARM, H + 0.045, 0], c: GREEN_DEEP });
+    parts.push({ g: ball(0.014, 6, 4), p: [s * LAMP_ARM, H + 0.07, 0], c: CREAM });
   }
   return parts;
 }
@@ -255,7 +266,7 @@ function lampParts(): Part[] {
 export function globeSpots(): V3[] {
   const out: V3[] = [];
   for (const { p, yaw } of lampSpots()) {
-    for (const s of [-1, 1]) out.push([p[0] + Math.cos(yaw) * s * 0.165, p[1] + LAMP_HEIGHT - 0.045, p[2] - Math.sin(yaw) * s * 0.165]);
+    for (const s of [-1, 1]) out.push([p[0] + Math.cos(yaw) * s * LAMP_ARM, p[1] + LAMP_HEIGHT - 0.035, p[2] - Math.sin(yaw) * s * LAMP_ARM]);
   }
   return out;
 }
@@ -263,11 +274,11 @@ export function globeSpots(): V3[] {
 /** A trough of flowers lying along x on the origin: a green iron box on four little feet, soil, a row of clumps. */
 function troughParts(seed: number): Part[] {
   const parts: Part[] = [
-    { g: box(0.42, 0.085, 0.15), p: [0, 0.06, 0], c: GREEN_DEEP },
-    { g: box(0.44, 0.02, 0.17), p: [0, 0.105, 0], c: GREEN },
-    { g: box(0.38, 0.01, 0.11), p: [0, 0.116, 0], c: '#5a4636' },
+    { g: box(0.52, 0.085, 0.2), p: [0, 0.06, 0], c: GREEN_DEEP },
+    { g: box(0.54, 0.02, 0.22), p: [0, 0.105, 0], c: GREEN },
+    { g: box(0.48, 0.01, 0.16), p: [0, 0.116, 0], c: '#5a4636' },
   ];
-  for (let i = 0; i < 3; i++) parts.push(moved(flowerParts(0.075, seed + i * 7, 5), [(i - 1) * 0.125, 0.105, (jit(seed, i) - 0.5) * 0.02]));
+  for (let i = 0; i < 3; i++) parts.push(moved(flowerParts(0.1, seed + i * 7, 6, true), [(i - 1) * 0.16, 0.105, (jit(seed, i) - 0.5) * 0.02]));
   return parts;
 }
 
@@ -298,8 +309,12 @@ export function fenceParts(): Part[] {
     for (let k = 0; k < n; k++) {
       const q = run.id * 100 + k * 7.3;
       // Each stone its own shade, and the joint between it and the next.
-      parts.push({ g: box(len - 0.02, 0.008, T - 0.02), p: on(run, from + (k + 0.5) * len, 0.0, WH + COPING + 0.002), r: [0, yaw, 0], c: tone(CREAM, q, 0.035) });
+      parts.push({ g: box(len - 0.024, 0.008, T - 0.02), p: on(run, from + (k + 0.5) * len, 0.0, WH + COPING + 0.002), r: [0, yaw, 0], c: tone('#d8c8a0', q, 0.05) });
+      // Each stone is two: a joint across its middle too, set off the next stone's.
+      parts.push({ g: box(0.014, 0.009, T * 0.5), p: on(run, from + (k + 0.5) * len, (k % 2 ? -1 : 1) * T * 0.2, WH + COPING + 0.002), r: [0, yaw, 0], c: '#b5a784' });
     }
+    // The white line a platform has along its edge.
+    parts.push({ g: box(L, 0.009, 0.05), p: on(run, mid, -(T / 2) + 0.07, WH + COPING + 0.003), r: [0, yaw, 0], c: '#fbf7ea' });
     // A band of green iron along the inner edge of the coping.
     parts.push({ g: box(L, 0.014, 0.035), p: on(run, mid, -(T / 2) + 0.0175, WH + COPING + 0.011), r: [0, yaw, 0], c: GREEN });
 
@@ -312,16 +327,16 @@ export function fenceParts(): Part[] {
     for (let i = 0; i <= pickets; i++) {
       const s = from + (i / pickets) * L;
       if (run.long && Math.abs(s - gate) < 0.26) continue;
-      parts.push({ g: box(0.026, FENCE, 0.026), p: on(run, s, fo, fy + FENCE / 2), r: [0, yaw, 0], c: i % 2 ? GREEN : GREEN_DEEP });
-      parts.push({ g: cone(0.03, 0.055, 4), p: on(run, s, fo, fy + FENCE + 0.027), r: [0, yaw + PI / 4, 0], c: CREAM });
+      parts.push({ g: box(0.034, FENCE, 0.034), p: on(run, s, fo, fy + FENCE / 2), r: [0, yaw, 0], c: i % 2 ? GREEN : GREEN_DEEP });
+      parts.push({ g: new THREE.ConeGeometry(0.042, 0.06, 4, 1, true), p: on(run, s, fo, fy + FENCE + 0.03), r: [0, yaw + PI / 4, 0], c: '#fbf7ea' });
     }
     for (const y of [0.07, 0.185]) {
       if (run.long) {
         for (const [a, b] of [[from, gate - 0.26], [gate + 0.26, to]] as const) {
-          parts.push({ g: box(b - a, 0.02, 0.016), p: on(run, (a + b) / 2, fo, fy + y), r: [0, yaw, 0], c: GREEN });
+          parts.push({ g: box(b - a, 0.024, 0.06), p: on(run, (a + b) / 2, fo, fy + y), r: [0, yaw, 0], c: GREEN_DEEP });
         }
       } else {
-        parts.push({ g: box(L, 0.02, 0.016), p: on(run, mid, fo, fy + y), r: [0, yaw, 0], c: GREEN });
+        parts.push({ g: box(L, 0.024, 0.06), p: on(run, mid, fo, fy + y), r: [0, yaw, 0], c: GREEN_DEEP });
       }
     }
     if (run.long) {
@@ -344,6 +359,17 @@ export function fenceParts(): Part[] {
       parts.push(moved(troughParts((run.long ? 0 : run.id * 31) + k * 13), on(run, from + (k + 0.5) * len, -0.03, WH + COPING), yaw));
     }
 
+    // A bench on the coping in two bays of each long wall and at each end of a short one, facing the board; a trunk and a hat box left in another.
+    const facing = Math.atan2(-run.nx, -run.nz);
+    for (const k of run.long ? BENCHES_LONG : BENCHES_SHORT) {
+      parts.push(moved(benchParts(0.56, run.id * 17 + k, false), on(run, from + (k + 0.5) * len, 0.06, WH + COPING), facing, 0.78));
+    }
+    if (run.long) {
+      const at = on(run, from + 4.5 * len, 0.02, WH + COPING);
+      parts.push(moved(trunkParts(0.34, 0.16, 0.22, TRUNK_HUES[run.id ? 3 : 0], run.id + 3), at, yaw + 0.25));
+      parts.push(moved(hatBoxParts(0.085, 0.1, '#e9cfc4', '#8a3f44'), [at[0] + run.tx * 0.3, at[1], at[2] + run.tz * 0.3]));
+    }
+
     // The ironwork on the inner face: a plinth, a frieze, pilasters, and a cross of flat bar in each panel.
     const face = -(T / 2) - 0.004;
     parts.push({ g: box(L, 0.2, 0.008), p: on(run, mid, face, 0.1), r: [0, yaw, 0], c: GREEN_DEEP });
@@ -359,9 +385,8 @@ export function fenceParts(): Part[] {
       const pw = len - 0.06;
       const lean = Math.atan2(ph, pw);
       for (const s of [-1, 1]) parts.push({ g: box(Math.hypot(pw, ph) - 0.03, 0.032, 0.006), p: c, r: [0, yaw, s * lean], c: tone('#5c9480', run.id * 50 + k, 0.03) });
-      const boss = cyl(0.07, 0.07, 0.01, 12);
-      boss.rotateX(PI / 2);
-      parts.push({ g: boss, p: on(run, from + (k + 0.5) * len, face - 0.002, (lo + hi) / 2), r: [0, yaw, 0], c: CREAM });
+      // The boss: one flat round on the bars (the wall is drawn from both sides, so it needs no back).
+      parts.push({ g: new THREE.CircleGeometry(0.07, 12), p: on(run, from + (k + 0.5) * len, face - 0.005, (lo + hi) / 2), r: [0, yaw, 0], c: CREAM });
     }
   }
   return parts;
@@ -455,10 +480,33 @@ export function trackGeometry(): THREE.BufferGeometry {
     quad(x0, rz0, x1, rz0, x1, rz1, x0, rz1, y + 0.005, tone('#9a7a58', k, 0.09));
   }
 
-  // The rails: steel, a brighter line along the top of each where the wheels have polished it.
+  // The rails: steel, a brighter line along the top of each where the wheels have polished it. A rail is one
+  // color from end to end, so each straight is one length of it and only the corners are cut fine.
+  const sz = TRACK.zNear - TRACK.zFar - 2 * TRACK.r;
+  const sx = 2 * (TRACK.half - TRACK.r);
+  const q = (PI / 2) * TRACK.r;
+  const BEND = 14;
+  const stops: number[] = [0];
+  let gone = 0;
+  for (const [len, cuts] of [[sz, 1], [q, BEND], [sx, 1], [q, BEND], [sz, 1], [q, BEND], [sx, 1], [q, BEND]] as const) {
+    for (let i = 1; i <= cuts; i++) stops.push((gone + (len * i) / cuts) / TRACK_LENGTH);
+    gone += len;
+  }
+  const rail = (from: number, to: number, ry: number, color: string) => {
+    for (let i = 0; i + 1 < stops.length; i++) {
+      // A hair short of each stop, so both ends of a length are worked out on the same stretch of the line.
+      const u0 = stops[i] + 1e-7;
+      const u1 = stops[i + 1] - 1e-7;
+      trackAt(u0, a0, from);
+      trackAt(u0, a1, to);
+      trackAt(u1, b0, from);
+      trackAt(u1, b1, to);
+      quad(a0.x, a0.z, a1.x, a1.z, b1.x, b1.z, b0.x, b0.z, ry, color);
+    }
+  };
   for (const s of [-1, 1]) {
-    band(s * TRACK.gauge - 0.02, s * TRACK.gauge + 0.02, y + 0.008, () => '#7f858e');
-    band(s * TRACK.gauge - 0.008, s * TRACK.gauge + 0.008, y + 0.01, () => '#d5dae0');
+    rail(s * TRACK.gauge - 0.02, s * TRACK.gauge + 0.02, y + 0.008, '#7f858e');
+    rail(s * TRACK.gauge - 0.008, s * TRACK.gauge + 0.008, y + 0.01, '#d5dae0');
   }
 
   const g = new THREE.BufferGeometry();
@@ -489,8 +537,9 @@ export function vergeParts(): Part[] {
       const x = cx + Math.cos(a) * d * 0.6;
       const z = cz + Math.sin(a) * d;
       const size = 0.045 + jit(k, i + 22) * 0.02;
-      parts.push({ g: cyl(size, size, 0.004, 7), p: [x, GROUND + 0.012, z], c: jit(k, i + 60) > 0.3 ? '#f8f6ee' : BLOOMS[0] });
-      parts.push({ g: cyl(size * 0.4, size * 0.4, 0.005, 6), p: [x, GROUND + 0.015, z], c: '#e9bd4a' });
+      // Flat rounds, face up: nothing sees a daisy from the side.
+      parts.push(disc(size, jit(k, i + 60) > 0.3 ? '#f8f6ee' : BLOOMS[0], [x, GROUND + 0.014, z], 7));
+      parts.push(disc(size * 0.4, '#e9bd4a', [x, GROUND + 0.0175, z], 6));
     }
   });
   return parts;
@@ -555,11 +604,13 @@ export function signalBoxParts(): Part[] {
   parts.push({ g: box(w - 0.12, 0.05, 0.07), p: [0, y + 0.2, d / 2 + 0.05], c: GREEN_DEEP });
   for (let i = 0; i < 4; i++) parts.push(moved(flowerParts(0.05, 300 + i * 9, 4), [-0.17 + i * 0.115, y + 0.215, d / 2 + 0.05]));
   // The roof: hipped, green slate, wide eaves, a cream finial, and a chimney with a pot on it.
-  const roof = cone(0.56, 0.3, 4);
+  const roof = cone(0.47, 0.3, 4);
   roof.rotateY(PI / 4);
-  roof.scale(1, 1, d / w + 0.06);
+  roof.scale(1, 1, d / w + 0.02);
   parts.push({ g: roof, p: [0, y + h + 0.15, 0], c: GREEN, flat: true });
-  parts.push({ g: box(w + 0.2, 0.025, d + 0.2), p: [0, y + h + 0.0125, 0], c: GREEN_DEEP });
+  parts.push({ g: box(w + 0.08, 0.025, d + 0.07), p: [0, y + h + 0.0125, 0], c: GREEN_DEEP });
+  // Cream boards down the four hips, so the roof is a roof from straight above and not a green square.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(rod([0, y + h + 0.305, 0], [sx * 0.33, y + h + 0.01, sz * 0.3], 0.014, CREAM, 0.014, 4));
   parts.push({ g: ball(0.035, 8, 6), p: [0, y + h + 0.32, 0], c: CREAM });
   parts.push({ g: box(0.09, 0.2, 0.09), p: [0.14, y + h + 0.2, -0.1], c: BRICK });
   parts.push({ g: cyl(0.03, 0.035, 0.06, 8), p: [0.14, y + h + 0.33, -0.1], c: '#c9906a' });
@@ -592,8 +643,8 @@ export function signalBoxParts(): Part[] {
 export function armParts(): Part[] {
   const L = SEMAPHORE.arm;
   return [
-    { g: box(L, 0.1, 0.016), p: [-L / 2, 0, 0.03], c: SIGNAL_RED },
-    { g: box(0.07, 0.102, 0.018), p: [-L + 0.13, 0, 0.031], c: '#f6f0de' },
+    { g: box(L, 0.13, 0.016), p: [-L / 2, 0, 0.03], c: SIGNAL_RED },
+    { g: box(0.08, 0.132, 0.018), p: [-L + 0.14, 0, 0.031], c: '#f6f0de' },
     { g: box(0.13, 0.15, 0.014), p: [0.055, -0.01, 0.03], c: BLACK },
     { g: cyl(0.032, 0.032, 0.018, 10), p: [0.07, 0.03, 0.034], r: [PI / 2, 0, 0], c: '#c96a58' },
     { g: cyl(0.032, 0.032, 0.018, 10), p: [0.07, -0.045, 0.034], r: [PI / 2, 0, 0], c: '#5fb49a' },
@@ -646,19 +697,19 @@ export function waterTowerParts(): Part[] {
   // The tank: staves, each board its own brown.
   const ty = y0 + LEG + 0.04;
   const TH = 0.5;
-  const staves = paintByFace(cyl(0.37, 0.34, TH, 28), (x, _y, z) => tone('#b08458', Math.floor(((Math.atan2(z, x) + PI) / (PI * 2)) * 28 + 0.5), 0.1));
+  const staves = paintByFace(cyl(0.34, 0.315, TH, 28), (x, _y, z) => tone('#b08458', Math.floor(((Math.atan2(z, x) + PI) / (PI * 2)) * 28 + 0.5), 0.1));
   parts.push({ g: staves, p: [0, ty + TH / 2, 0] });
-  for (const k of [0.2, 0.75]) parts.push({ g: hoop(0.345 + k * 0.03, 0.013, 28, 5), p: [0, ty + TH * k, 0], c: '#4a4e56' });
+  for (const k of [0.2, 0.75]) parts.push({ g: hoop(0.32 + k * 0.025, 0.013, 28, 5), p: [0, ty + TH * k, 0], c: '#4a4e56' });
   // The roof, and the rim of the tank showing under its eaves.
-  parts.push({ g: cone(0.44, 0.26, 20), p: [0, ty + TH + 0.13, 0], c: GREEN });
+  parts.push({ g: cone(0.4, 0.26, 20), p: [0, ty + TH + 0.13, 0], c: GREEN });
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * PI * 2;
-    parts.push(rod([0, ty + TH + 0.262, 0], [Math.cos(a) * 0.44, ty + TH + 0.004, Math.sin(a) * 0.44], 0.008, GREEN_DEEP, 0.008, 4));
+    parts.push(rod([0, ty + TH + 0.262, 0], [Math.cos(a) * 0.395, ty + TH + 0.006, Math.sin(a) * 0.395], 0.008, GREEN_DEEP, 0.008, 4));
   }
   parts.push({ g: ball(0.04, 8, 6), p: [0, ty + TH + 0.28, 0], c: CREAM });
   // The ladder up the front.
-  for (const s of [-1, 1]) parts.push({ g: box(0.016, LEG + TH, 0.016), p: [s * 0.06, y0 + (LEG + TH) / 2, 0.375], c: '#4a4e56' });
-  for (let i = 0; i < 7; i++) parts.push({ g: box(0.12, 0.012, 0.012), p: [0, y0 + 0.08 + i * 0.115, 0.375], c: '#4a4e56' });
+  for (const s of [-1, 1]) parts.push({ g: box(0.016, LEG + TH, 0.016), p: [s * 0.06, y0 + (LEG + TH) / 2, 0.35], c: '#4a4e56' });
+  for (let i = 0; i < 7; i++) parts.push({ g: box(0.12, 0.012, 0.012), p: [0, y0 + 0.08 + i * 0.115, 0.35], c: '#4a4e56' });
   // The spout: out over the line (away from the board), its canvas sock hanging.
   parts.push(rod([0.3, ty + 0.12, 0.05], [0.78, ty + 0.2, 0.16], 0.03, '#4a4e56', 0.026, 8));
   parts.push({ g: ball(0.034, 8, 6), p: [0.78, ty + 0.2, 0.16], c: '#4a4e56' });
@@ -759,7 +810,18 @@ function PostTreat({ left, post }: { left: boolean; post: string }) {
  */
 export function StationBench({ seed, out = 1, across = false }: { seed: number; out?: number; across?: boolean }) {
   const geo = useBuilt(() => {
-    const L = 0.84;
+    const g = fuse(benchParts(0.84, seed, true));
+    // Its own +z is the way it faces.
+    g.rotateY(across ? 0 : out > 0 ? -PI / 2 : PI / 2);
+    g.translate(0, GROUND, 0);
+    return g;
+  }, [seed, out, across]);
+  return <Fused geo={geo} rough={0.7} />;
+}
+
+/** A bench standing on the origin and facing +z, `L` long. `left` puts somebody's case and folded coat on the seat. */
+export function benchParts(L: number, seed: number, left: boolean): Part[] {
+  {
     const parts: Part[] = [];
     for (const s of [-1, 1]) {
       parts.push({ g: box(0.05, 0.26, 0.32), p: [s * (L / 2 - 0.03), 0.13, 0.02], c: CREAM });
@@ -768,16 +830,13 @@ export function StationBench({ seed, out = 1, across = false }: { seed: number; 
     }
     for (let i = 0; i < 4; i++) parts.push({ g: box(L, 0.022, 0.062), p: [0, 0.27, -0.1 + i * 0.078], c: tone(GREEN, seed + i, 0.06) });
     for (let i = 0; i < 3; i++) parts.push({ g: box(L, 0.06, 0.02), p: [0, 0.34 + i * 0.075, -0.15 - i * 0.017], r: [-0.22, 0, 0], c: tone(GREEN, seed + i + 5, 0.06) });
-    // Somebody's newspaper-less afternoon: a folded coat and a small case left on the seat.
-    parts.push(moved(trunkParts(0.2, 0.12, 0.13, TRUNK_HUES[Math.floor(jit(seed, 2) * 3)], seed), [-0.22, 0.282, 0.0], 0.2));
-    parts.push({ g: ball(0.5, 8, 5), p: [0.2, 0.3, 0.0], s: [0.2, 0.05, 0.16], c: '#c9b28a' });
-    const g = fuse(parts);
-    // Its own +z is the way it faces.
-    g.rotateY(across ? 0 : out > 0 ? -PI / 2 : PI / 2);
-    g.translate(0, GROUND, 0);
-    return g;
-  }, [seed, out, across]);
-  return <Fused geo={geo} rough={0.7} />;
+    if (left) {
+      // A small case and a folded coat left on the seat.
+      parts.push(moved(trunkParts(0.2, 0.12, 0.13, TRUNK_HUES[Math.floor(jit(seed, 2) * 3)], seed), [-0.22, 0.282, 0.0], 0.2));
+      parts.push({ g: ball(0.5, 8, 5), p: [0.2, 0.3, 0.0], s: [0.2, 0.05, 0.16], c: '#c9b28a' });
+    }
+    return parts;
+  }
 }
 
 /**

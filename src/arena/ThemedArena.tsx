@@ -45,6 +45,7 @@ import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } f
 import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquariumBoard';
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
+import { BikeRack, Boombox, ConeRow, DrinkFountain, GrindLedge, MiniRamp, ParkTree, SkateBench, SkateShelter } from './skateparkBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1065,6 +1066,15 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'milkChurns': return <MilkChurns seed={p.x * 13 + p.z * 7} />;
       case 'goodsWagon': return <GoodsWagon seed={p.x * 13 + p.z * 7} />;
       case 'crossingSign': return <CrossingSign seed={p.x * 13 + p.z * 7} />;
+      // The Skate Park (coin shop, 14 Dec 2026).
+      case 'miniRamp': return <MiniRamp />;
+      case 'grindLedge': return <GrindLedge />;
+      case 'skateBench': return <SkateBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
+      case 'drinkFountain': return <DrinkFountain />;
+      case 'bikeRack': return <BikeRack out={p.x < 0 ? -1 : 1} />;
+      case 'parkTree': return <ParkTree seed={p.x * 13 + p.z * 7} />;
+      case 'coneRow': return <ConeRow seed={p.x * 13 + p.z * 7} />;
+      case 'boombox': return <Boombox />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1459,6 +1469,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'paintedIron':
       // The Train Station: a pocket watch on one post and a conductor's cap on the other, both seen from above.
       return <StationShelter theme={theme} />;
+    case 'quarterPipe':
+      // The Skate Park: a helmet on one post and a skateboard lying on its back on the other, both seen from above.
+      return <SkateShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1724,6 +1737,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'glassCase':
     // Coin shop (14 Dec 2026): the Train Station.
     case 'paintedIron':
+    // Coin shop (14 Dec 2026): the Skate Park.
+    case 'quarterPipe':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1790,6 +1805,7 @@ function ThemedCorners({
       case 'tankGlass':
       case 'glassCase':
       case 'paintedIron':
+      case 'quarterPipe':
       default:
         return <StoreCorner theme={theme} />;
     }

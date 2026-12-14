@@ -52,7 +52,7 @@ export const TRACK = {
   /** The front straight, between the near wall and the pads: the station stop. */
   zNear: 5.53,
   /** The corners. */
-  r: 0.6,
+  r: 0.75,
   /** Half the width of the bed of ballast. */
   halfWidth: 0.27,
   /** Half the distance between the two rails. */
@@ -124,12 +124,12 @@ export const COUPLING = 0.07;
  * size of a dice.
  */
 export const CARRIAGES: readonly { kind: 'coach' | 'wagon' | 'van'; body: string; roof: string }[] = [
-  { kind: 'coach', body: '#8c3a46', roof: '#a85462' },
-  { kind: 'wagon', body: '#5b7fa6', roof: '#7c9cc0' },
-  { kind: 'van', body: '#c9973f', roof: '#ddb565' },
+  { kind: 'coach', body: '#93394a', roof: '#b9586a' },
+  { kind: 'wagon', body: '#5b7fa6', roof: '#86a6cc' },
+  { kind: 'van', body: '#c9973f', roof: '#e2b862' },
 ];
 /** What the engine is painted: its boiler, and the cream of its cab roof. */
-export const ENGINE_PAINT = { body: '#1f6b50', roof: '#f1e7cc', brass: '#d6ac4c', black: '#2a2c30', beam: '#b8503c' } as const;
+export const ENGINE_PAINT = { body: '#2a8a64', roof: '#f6eed6', brass: '#d6ac4c', black: '#2a2c30', beam: '#b8503c' } as const;
 
 /** How many vehicles there are, the engine counted. */
 export const VEHICLES = 1 + CARRIAGES.length;
@@ -213,7 +213,7 @@ export function paceAt(t: number): number {
 
 /** Puffs from the chimney: how many are in the air, how long one lasts, how high it rises. */
 export const PUFFS = 7;
-export const PUFF_SECONDS = 3.5;
+export const PUFF_SECONDS = 3.0;
 export const PUFF_RISE = 0.34;
 /** How old puff `i` is at `t`, 0 (just out of the chimney) to 1 (gone). No two leave together. */
 export function puffAt(t: number, i: number): number {
@@ -297,7 +297,7 @@ export function flagWaveAt(t: number): number {
 /* ── the corners ──────────────────────────────────────────────────── */
 
 /** The semaphore on the signal box, on the far left corner: where its arm is pivoted, from the corner of the wall, and how long the arm is. */
-export const SEMAPHORE = { x: -0.42, y: 2.62, z: 0.2, arm: 0.46 } as const;
+export const SEMAPHORE = { x: -0.42, y: 2.62, z: 0.2, arm: 0.5 } as const;
 
 /**
  * The points the life reaches, for the test that holds them inside both

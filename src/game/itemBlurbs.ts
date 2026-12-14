@@ -101,6 +101,11 @@ export const DIE_BLURBS: Record<string, string> = {
   fox: 'A rust red coat and a white-tipped tail.',
   owl: 'Big amber eyes, wide awake at dusk.',
   penguin: 'Dressed for dinner, down on the ice.',
+  pretzel: 'Twisted, baked golden brown, and salted.',
+  avocado: 'Ripe halves, each with its round pit.',
+  taco: 'Crunchy shells piled high with toppings.',
+  pancakes: 'A tall stack with butter and maple syrup.',
+  icecream: 'Three scoops, a cherry, and sprinkles.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -148,6 +153,7 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   minigolf: 'Putt past a windmill and a hungry frog.',
   bakery: 'Fresh loaves, a warm oven and a sleepy cat.',
   trainstation: 'A little steam train circles the platform.',
+  skatepark: 'Ramps, rails, a scooter and a watchful dog.',
   aquarium: 'Glowing tanks, a sea turtle and jellyfish.',
 };
 
