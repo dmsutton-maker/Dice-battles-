@@ -1047,9 +1047,10 @@ const FRAGMENT = `
     // and in the low corner a puddle. The puddle moves: the sky lies on
     // it in slow glints, and a drip from the main rings it, one ring
     // going out as the next begins.
-    vec2 st = cells(q * 9.0 + 4.7, 0.0);
-    vec3 col = uB * (0.62 + 0.5 * st.y) * (0.7 + 0.3 * smoothstep(0.0, 0.2, st.x));
-    col *= 0.85 + 0.3 * fbm(q * 2.6 + 9.0);
+    vec2 st = cells(q * 6.0 + 4.7, 0.0);
+    vec3 col = uB * (0.8 + 0.3 * st.y) * (0.86 + 0.14 * smoothstep(0.0, 0.3, st.x));
+    col *= 0.72 + 0.5 * fbm(q * 3.4 + 9.0);
+    col = mix(col, uB * 1.5 + 0.02, 0.5 * smoothstep(0.62, 0.8, noise(q * 21.0)));
     // The puddle: its edge wanders, the earth is dark and wet for a hand round it.
     vec2 pc = q - vec2(-0.34, 0.36);
     float pr = length(pc * vec2(0.82, 1.1)) - (0.36 + 0.07 * noise(q * 5.0 + 2.0) + 0.05 * sin(atan(pc.y, pc.x) * 3.0 + 1.0));
@@ -1081,7 +1082,7 @@ const FRAGMENT = `
     float dz2 = pz / pradius;
     if (abs(dz2) < 1.0) {
       float round1 = sqrt(1.0 - dz2 * dz2);
-      vec3 pipe = srgb(vec3(0.2, 0.46, 0.6)) * (0.36 + 0.8 * round1);
+      vec3 pipe = srgb(vec3(0.24, 0.47, 0.55)) * (0.36 + 0.8 * round1);
       pipe = mix(pipe, pipe * 0.72, collar);
       pipe += vec3(0.14) * smoothstep(0.22, 0.0, abs(dz2 + 0.38));
       // Bolts round the collar, and a bead of water under the joint.
@@ -1094,6 +1095,8 @@ const FRAGMENT = `
     // ways, the lamps lie on it as broken glints that slide with the
     // swell, the blue of the sawn sides comes up off its edge, and three
     // chips of ice drift on it, turning.
+    // (Each chip keeps to its own part of the hole: they drift a
+    // little way and never run into one another.)
     vec2 w = q * 3.0 + vec2(t * 0.22, -t * 0.16);
     float n1 = noise(w + 2.0 * noise(w * 0.7 - t * 0.1));
     float n2 = noise(q * 7.0 - vec2(t * 0.3, t * 0.21) + n1 * 1.5);
@@ -1105,7 +1108,7 @@ const FRAGMENT = `
     col = mix(col, mix(uA, uC, 0.35), smoothstep(0.32, 0.0, e) * 0.5);
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
-      vec2 at = vec2(sin(fi * 2.4 + 0.7) * 0.52 + 0.06 * sin(t * 0.4 + fi), cos(fi * 1.9 + 0.3) * 0.5 + 0.06 * cos(t * 0.33 + fi * 2.0));
+      vec2 at = vec2(sin(fi * 2.4 + 0.7) * 0.52 + 0.06 * sin(t * 0.4 + fi), cos(fi * 2.6 + 0.3) * 0.5 + 0.06 * cos(t * 0.33 + fi * 2.0));
       vec2 lp = q - at;
       float a = t * 0.15 * (fi - 1.0) + fi * 1.3;
       lp = mat2(cos(a), -sin(a), sin(a), cos(a)) * lp;

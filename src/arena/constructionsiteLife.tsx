@@ -129,7 +129,7 @@ function Excavator() {
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (
-    <group position={[DIGGER.x, GROUND, DIGGER.z]}>
+    <group position={[DIGGER.x, GROUND, DIGGER.z]} scale={DIGGER.scale}>
       <Fused geo={tracksGeo} rough={0.8} />
       <group ref={house}>
         <Fused geo={houseGeo} rough={0.5} />

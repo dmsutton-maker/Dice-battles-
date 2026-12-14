@@ -8,16 +8,18 @@ import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import {
   boardTrayParts, BUOY, buoyTrayParts, chairParts, CHAIR, COPING, flumeGeometry, fringeParts, guardHeadParts, LADDER, LADDERS, lifebuoyParts, LOUNGER,
-  loungerParts, PALM, palmParts, PARASOL, parasolParts, poolParts, RACK_TOWELS, ROPE, showerParts, slideParts, towelRackParts, TOYS, wallParts,
+  duckParts, loungerParts, PALM, palmParts, PARASOL, parasolParts, poolParts, RACK_TOWELS, ROPE, ROSETTES, showerParts, slideParts, STONE, towelRackParts, TOYS,
+  TRIM, wallParts,
 } from '../src/arena/swimmingpoolBoard';
 import {
-  driftRingGeometry, FEET, foamParts, GLINT_SIZE, glintGeometry, POOL_WATER, RIDER_SCALE, riderParts, SHOULDER, SPLASH_R, splashParts,
+  driftRingGeometry, FEET, foamParts, GLINT_SIZE, glintGeometry, RIDER_SCALE, riderParts, SHOULDER, SPLASH_R, splashParts,
   swimmerArmParts, swimmerBodyParts, WAKE, WATER_Y,
 } from '../src/arena/swimmingpoolLife';
 import {
-  ADRIFT, driftAt, FLOW, fringeAt, GLINT_SECONDS, glintAt, GLINTS_EACH, GROUND, kickAt, LANE, LANE_POINTS, loopLength, POOL, POOL_LONG, POOL_WIDE, RIDE,
+  ADRIFT, driftAt, FLOW, fringeAt, GLINT_SECONDS, glintAt, GLINTS_EACH, GROUND, kickAt, LANE, LANE_POINTS, loopLength, PADDLING, POOL, POOL_LONG, POOL_WIDE, RIDE,
   rideAt, SLIDE, SLIDE_BEND, SLIDE_CORNER, SLIDE_LENGTH, slideAt, SPLASH_AT, strokeAt, SWIM_SPEED, swimAt, SWIMMER, SWIMMERS, watchAt,
 } from '../src/arena/swimmingpoolPlace';
+import { BOTTOM_TILE, createPoolWaterMaterial, POOL_WATER, SUN_NET, TUB_WATER } from '../src/arena/swimmingpoolWater';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
@@ -51,7 +53,7 @@ const WHAT = {
   lane: LANE_POINTS.map(([x, z, h]) => [x, z, h] as [number, number, number]),
 } as const;
 
-const OWN_FILES = [WHAT.lifeFile, 'src/arena/swimmingpoolBoard.tsx', 'src/arena/swimmingpoolPlace.ts'];
+const OWN_FILES = [WHAT.lifeFile, 'src/arena/swimmingpoolBoard.tsx', 'src/arena/swimmingpoolPlace.ts', 'src/arena/swimmingpoolWater.ts'];
 
 type Id = keyof typeof ARENA_THEMES;
 const id = WHAT.id as Id;
@@ -242,11 +244,34 @@ suite(`${WHAT.name} · the life`, () => {
     assert(POOL.inner - POOL.kerb >= outX - 0.001, 'a pool is cut into the wall');
     assert(POOL.near + POOL.kerb < 5.35 - 1.5 && POOL.far > -6.7 + 0.5, 'a pool runs into the posts or past the cabanas');
     assert(POOL_LONG > 8 && POOL_WIDE > 1.4, 'a pool is a puddle');
-    // Water: the shared shader, laid over the bottom, see-through enough for the lane line to show and not so much that it is glass.
-    assert(/<WaterSurface\b/.test(life) && /look=\{POOL_WATER\}/.test(life), 'the pools are not water.tsx water');
-    assert(/flow=\{\[0, FLOW\]\}/.test(life) && FLOW > 0.04 && FLOW < 0.2, 'the water does not drift, or races');
-    assert(POOL_WATER.opacity >= 0.7 && POOL_WATER.opacity < 0.95, 'the water hides its bottom, or is glass');
+    /*
+      Water: the pool's OWN (swimmingpoolWater.ts), not the shared pond
+      shader, whose net of white light was the palest and busiest thing
+      on the screen at this size (the review, 14 Dec 2026). Clear: the
+      tiled bottom and its lane lines are seen through it, it is deep
+      toward the middle, and the net of sun on the bottom is fine and
+      faint. On the scene's one clock while it is mounted, and freed.
+    */
+    assert(/createPoolWaterMaterial\(POOL_WATER/.test(life) && !/<WaterSurface\b/.test(life), 'the pools are not the pool\'s own water');
+    assert(/LIVE\.add\(material\)/.test(life) && /LIVE\.delete\(material\);\s*material\.dispose\(\);/.test(life), 'the pools\' water is not on the shared clock, or is never freed');
+    assert(/flow: round \? 0\.04 : FLOW/.test(life) && FLOW > 0.04 && FLOW < 0.2, 'the water does not drift, or races');
     assert(WATER_Y > GROUND + POOL.bottomY + 0.02 && WATER_Y < GROUND + POOL.kerbTop, 'the water is not between the bottom and the top of the kerb');
+    const water = createPoolWaterMaterial(POOL_WATER, [POOL_WIDE, POOL_LONG], { lanes: [-0.5, 0.42], flow: FLOW });
+    assert(water.uniforms.uTime !== undefined && water.uniforms.uTime.value === 0, 'the water has no clock to be moved by');
+    assert(!water.transparent, 'the water is see-through: the pond under it would show its white net again');
+    assertEqual(water.uniforms.uLanes.value.x, -0.5, 'where the first lane line is');
+    for (const word of ['uDeep', 'uShallow', 'uLanes', 'cells(', 'bend', 'grout']) assert(water.fragmentShader.includes(word), `the water's shader has no ${word}`);
+    assert(!/vec3\(1\.0\)/.test(water.fragmentShader), 'something in the water is pure white');
+    water.dispose();
+    // Fine and faint: tiles a fifth of a unit, the net of sun never more than a quarter of the way to its own pale aqua.
+    assert(BOTTOM_TILE > 0.12 && BOTTOM_TILE < 0.3 && SUN_NET > 0.08 && SUN_NET <= 0.25, 'the bottom\'s tiles are the wrong size, or the net of sun is a net of white lines again');
+    for (const look of [POOL_WATER, TUB_WATER]) {
+      const l = hex(look.light);
+      assert(l[0] + l[1] + l[2] < 700 && l[2] > l[0] + 40, `${look.light} is white`);
+      assert(lab(hex(look.deep))[0] < lab(hex(look.shallow))[0] - 15, 'the water is no deeper in the middle than at its edge');
+    }
+    // The same water lies on the paddling pool by the pads, over the pond every battlefield has there.
+    assert(/<PoolWater round /.test(life) && PADDLING.y > 0.19 && PADDLING.y < 0.25 && PADDLING.r > 1 && PADDLING.x < -3 && PADDLING.z > 7, 'the paddling pool is the shared pond');
     // Aqua, a long way from the board's own cobalt, from the Blue face, and from white.
     for (const hue of [POOL_WATER.shallow, POOL_WATER.deep]) {
       const c = hex(hue);
@@ -498,6 +523,15 @@ suite(`${WHAT.name} · what it is built of`, () => {
     whole.dispose();
     // Low: a ladder's rails are the tallest things on a wall, and they hide nobody in the pen behind the far wall.
     assert(top > WH + 0.15 && top < WH + 0.3, `the walls' tops reach ${(top - WH).toFixed(2)} above the wall`);
+    // The coping is warm sandstone, not cream: a long way from white, and from an ivory dice.
+    const stone = hex(STONE);
+    assert(stone[0] > stone[2] + 55 && stone[0] + stone[1] + stone[2] < 540 && apart(stone, IVORY) > 22, `the coping is pale (${STONE})`);
+    // Let into it: a row of small tiles along the inner edge, inside the wall, and a rosette on every wall where nothing lies.
+    assert(TRIM.tile < TRIM.pitch && TRIM.inset - TRIM.tile / 2 > 0.01 && TRIM.rosette * 1.5 < TUNING.tray.wallThickness / 2 - ROPE.inset, 'the tiles let into the coping run off it, or under the rope');
+    assertEqual(ROSETTES.length, 3, 'how many kinds of wall have rosettes');
+    for (const list of ROSETTES) assert(list.length >= 2, 'a wall has fewer than two rosettes');
+    const duck = measure(duckParts());
+    assert(duck.box.max.y < 0.2 && duck.box.max.x - duck.box.min.x < 0.16 && duck.count < 900, 'the rubber duck is big, or heavy');
     assert(sides.left > 3000 && sides.right > 3000 && sides.far > 1500 && sides.near > 1500, `a wall is bare: ${JSON.stringify(sides)}`);
     // The two long walls carry the same things at the same places, in other colors.
     assert(Math.abs(sides.left - sides.right) < sides.left * 0.02, `the long walls differ: ${sides.left} against ${sides.right}`);
@@ -682,6 +716,9 @@ suite(`${WHAT.name} · what it is built of`, () => {
     assertEqual(surfaces, 0, 'the hot tub has a shader surface as well as water');
     assert(floats >= 3, `only ${floats} things float in the hot tub`);
     assert(tub.group.children.length <= 8, `the hot tub is ${tub.group.children.length} draw calls`);
+    // Over the shared pond water lies the pool's own: one sheet of it, on the clock, flat on the surface.
+    assertEqual(tub.live.length, 1, 'how many moving shaders the hot tub has');
+    assert(tub.live[0].uniforms.uTub.value === 1 && tub.live[0].uniforms.uTime !== undefined, 'the hot tub\'s water is not the pool\'s own, with its bench and its jets');
     tub.dispose();
     // The water in it: aqua, not pale, not the board's blue.
     const water = hex(theme.look.pit.surface);

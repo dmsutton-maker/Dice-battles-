@@ -3737,9 +3737,11 @@ const DESIGNS: Record<JailKind, Design> = {
       }
 
       // The gazebo's dome, over the middle of the screen: copper gone green, cream ribs over it, an eave and a ball on top.
-      const DOME: V3 = [0, 0.88, -0.8];
-      const DR = 0.5;
-      const SQUASH = 0.4;
+      // (A sixth wider than it was, a little lower and further back: the review of 14 Dec 2026 found it small at 0.5. Its eave still stands clear of the two
+      // figures either side of it, and its back edge is as far up the screen as the title band lets a jail go.)
+      const DOME: V3 = [0, 0.84, -0.86];
+      const DR = 0.58;
+      const SQUASH = 0.38;
       k.put('roof', new THREE.SphereGeometry(DR, 16, 6, 0, PI * 2, 0, PI / 2), DOME, ZERO, [1, SQUASH, 1]);
       for (let i = 0; i < 4; i++) k.put('lattice', new THREE.TorusGeometry(DR + 0.004, 0.016, 4, 12, PI), DOME, [0, (i / 4) * PI, 0], [1, SQUASH, 1]);
       k.put('lattice', new THREE.TorusGeometry(DR + 0.01, 0.03, 5, 18), DOME, [PI / 2, 0, 0]);
@@ -3922,6 +3924,7 @@ const DESIGNS: Record<JailKind, Design> = {
       butter: { color: '#e3c05c', rough: 0.75, twoSided: true },
       shade: { color: '#27405e', rough: 1 },
       deck: { color: '#8f6c48', rough: 0.85 },
+      deckPale: { color: '#a98558', rough: 0.9 },
       chrome: { color: '#b4bcc6', rough: 0.3, metal: 0.6 },
     }),
     build(k) {
@@ -3975,8 +3978,12 @@ const DESIGNS: Record<JailKind, Design> = {
         }
         k.ball('butter', 0.04, [x, PEAK + 0.03, z1 - 0.02], ONE, 6);
       }
-      // The duckboard along the front.
-      for (const z of [0.56, 0.66, 0.76]) k.box('deck', [4.3, 0.02, 0.075], [0, 0.01, z]);
+      // The deck the pen stands on: boards laid along it from the cabanas' doors to the pool's edge, two tones of
+      // sun-bleached wood by turns, a gap between each, their ends not quite in line. Flat: figures stand on it.
+      for (let i = 0; i < 8; i++) {
+        const z = -0.38 + i * 0.158;
+        k.box(i % 2 ? 'deckPale' : 'deck', [4.5 + jit(i + 40) * 0.12, 0.022, 0.138], [(jit(i + 50) - 0.5) * 0.06, 0.011, z]);
+      }
       // A low bench at each end: towels folded on the left one, a lifebuoy lying on the right.
       for (const s of [-1, 1]) {
         k.box('deck', [0.3, 0.05, 0.86], [s * 2.36, 0.24, 0.02]);
@@ -4019,14 +4026,14 @@ const DESIGNS: Record<JailKind, Design> = {
     breathes; in its front a window with the blind half down, a door
     with a pane in it, and a row of hard hats on pegs; a steel stair
     with an ochre handrail at one end and a crate of rolled plans with
-    two cones at the other; and along the front, low, a barrier board
-    of black and ochre chevrons on two feet. No lettering anywhere.
+    two cones at the other; and duckboards laid along the front of it.
+    No lettering anywhere.
   */
   siteOffice: {
     looks: (p) => ({
       platform: { color: p.platform, rough: 0.95 },
       cabin: { color: p.bars, rough: 0.6 },
-      roof: { color: '#bdb7a4', rough: 0.7 },
+      roof: { color: '#aba695', rough: 0.7 },
       dark: { color: '#2b2e31', rough: 0.8 },
       glass: { color: '#a9d0e2', unlit: true },
       ochre: { color: '#b8862e', rough: 0.6 },
@@ -4104,14 +4111,12 @@ const DESIGNS: Record<JailKind, Design> = {
         k.cyl('rust', 0.016, 0.058, 0.22, 8, [x, 0.126, z]);
         k.cyl('roof', 0.034, 0.043, 0.05, 8, [x, 0.14, z]);
       }
-      // The barrier board along the front, low: black, with ochre chevrons, on two feet.
-      k.box('dark', [4.3, 0.1, 0.025], [0, 0.11, 0.7]);
-      for (let i = 0; i < 18; i++) {
-        const g = new THREE.PlaneGeometry(0.1, 0.1);
-        g.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0.7, 0, 0, 0));
-        k.put('ochre', g, [-2.04 + i * 0.24, 0.11, 0.7135]);
+      // A boot scraper mat in front of the door, and a row of duckboards from the stair along the front of the cabin.
+      k.box('dark', [0.5, 0.012, 0.2], [1.42, 0.006, FRONT + 0.14]);
+      for (let i = 0; i < 9; i++) {
+        if (i === 6) continue;
+        k.box('timber', [0.4, 0.014, 0.16], [-1.9 + i * 0.46, 0.007, FRONT + 0.13]);
       }
-      for (const x of [-1.9, 0, 1.9]) k.box('steel', [0.05, 0.06, 0.26], [x, 0.03, 0.7]);
     },
     tick(t, live) {
       // The lamp breathes: never off, never a flash.

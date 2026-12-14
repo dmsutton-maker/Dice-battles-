@@ -4,7 +4,7 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, hoop, rod, useBuilt, type Part } from './fairKit';
 import { aidParts, BLADE, CREAM, hatParts, helmetParts, lampSpots, MUSTARD, PLUM, ROSE, SEAFOAM, SKY } from './icerinkBoard';
 import {
-  AID, CHILD_SCALE, GROUND, LAMP_SETS, lapAt, LOOP, loopAt, PUFF_RISE, puffAt, PUFFS, puffSize, scarfAt, SKATER_SCALE, SKATERS, spinAt, strideAt, twinkleAt, URN,
+  AID, CHILD_SCALE, GROUND, LAMP_SETS, lapAt, LOOP, loopAt, NEAR_SWING, nearCornerAt, PUFF_RISE, puffAt, PUFFS, puffSize, scarfAt, SKATER_SCALE, SKATERS, spinAt, strideAt, twinkleAt, URN,
   type SkaterKind,
 } from './icerinkPlace';
 import { useSceneryTick } from './sceneryClock';
@@ -198,7 +198,9 @@ function Skater({ index }: { index: number }) {
       const g = ref.current;
       if (!g) return;
       const stride = kind === 'learner' ? 0 : strideAt(t, index);
-      const heading = loopAt(lapAt(t, index), P, stride * DRIFT);
+      // Between the boards' corner post and the shelter's post there is no room to weave: out a little, and straight.
+      const tight = nearCornerAt(lapAt(t, index));
+      const heading = loopAt(lapAt(t, index), P, stride * DRIFT * (1 - tight) + NEAR_SWING * tight);
       g.position.set(P.x, GROUND + LOOP.lift, P.z);
       g.rotation.y = heading + (kind === 'spinner' ? spinAt(t) : stride * 0.08);
       if (body.current) body.current.rotation.z = kind === 'spinner' ? 0 : -stride * LEAN;
@@ -231,7 +233,7 @@ const C = new THREE.Color();
 /** The colors of the lamps, in turn along a string: warm white, rose, seafoam, gold. */
 export const LAMP_HUES = ['#ffe9b8', '#ff9fc0', '#9ff0de', '#ffd27a'] as const;
 /** How big a lamp is. */
-export const LAMP_R = 0.048;
+export const LAMP_R = 0.056;
 
 /**
  * One of the three sets of lamps: every third lamp along the strings,

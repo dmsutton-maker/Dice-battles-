@@ -60,6 +60,8 @@ export const NEW = '#679a4c';
 export const GREENS = [DEEP, DARK, MID, LIGHT, NEW];
 /** The greens of the topiary: yew, cooler and deeper than the box it stands on, so that a piece shows against the hedge under it. */
 export const YEW = ['#173a2e', '#1f4a39', '#2a5e46', '#3f7d58'] as const;
+/** The tip of a piece of topiary, where the sun is on it: the one light green among the yews, so that a cone, a spiral and a tiered tree each have a middle to be told by from overhead. */
+export const YEW_TIP = '#5a9a6c';
 export const STONE = '#b3a688';
 export const STONE_DARK = '#8b8068';
 export const STONE_LIGHT = '#c9bd9f';
@@ -202,6 +204,17 @@ export function hedgeTop(len: number, width: number, rise: number, seed: number,
 /** An upright panel of clipped leaves, `w` wide and `h` high, facing along z: cells of green, darker toward its foot. */
 export function leafPanel(w: number, h: number, cell: number, rows: number, seed: number, lift = 0): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(w / cell)), rows);
+  // Leaves are not graph paper: every corner inside the panel is pushed about in the panel's own plane, so no two facets are one shape.
+  // (The panel's edges stay where they are, and it stays flat: nothing comes off the wall.)
+  const at = g.getAttribute('position');
+  const cw = w / Math.max(1, Math.round(w / cell));
+  const ch = h / rows;
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i);
+    const y = at.getY(i);
+    if (Math.abs(x) > w / 2 - 1e-6 || Math.abs(y) > h / 2 - 1e-6) continue;
+    at.setXY(i, x + (jit(i * 3 + seed, 11) - 0.5) * cw * 0.8, y + (jit(i * 5 + seed, 12) - 0.5) * ch * 0.8);
+  }
   return paintByFace(g, (x, y) => {
     const k = jit(Math.round(x * 41) + Math.round(y * 59) * 11 + seed, 7);
     const up = (y + h / 2) / h + lift;
@@ -321,28 +334,42 @@ function spiralParts(h: number, seed: number): Part[] {
   for (let i = 0; i < N; i++) {
     const k = i / (N - 1);
     const a = k * PI * 4.4 + seed;
-    const out = 0.13 * (1 - k * 0.78);
+    const out = 0.15 * (1 - k * 0.8);
     const size = 0.085 * (1 - k * 0.45);
-    // Lighter as it winds up: the top of the swirl is what the camera is nearest.
-    const green = k > 0.72 ? YEW[3] : k > 0.34 ? YEW[2] : YEW[1];
-    parts.push({ g: new THREE.IcosahedronGeometry(size, 0), p: [Math.cos(a) * out, 0.06 + k * (h - 0.1), Math.sin(a) * out], s: [1.25, 0.8, 1.25], r: [0, -a, 0], c: i % 4 === 1 ? YEW[0] : green, flat: true });
+    // Lighter as it winds up, a dark turn between two light ones: from overhead the swirl is a pinwheel with a bright middle.
+    const green = k > 0.8 ? YEW_TIP : k > 0.4 ? YEW[3] : YEW[2];
+    parts.push({ g: new THREE.IcosahedronGeometry(size, 0), p: [Math.cos(a) * out, 0.06 + k * (h - 0.1), Math.sin(a) * out], s: [1.25, 0.8, 1.25], r: [0, -a, 0], c: i % 3 === 1 && k < 0.8 ? YEW[0] : green, flat: true });
   }
   return parts;
 }
-/** A clipped cone of yew with a ball on its point. */
+/**
+ * A clipped pyramid of yew with a ball on its point: four flat sides,
+ * so that from overhead it is a square with a cross on it and each side
+ * takes the light its own way. (It was a round cone until the review of
+ * 14 Dec 2026, and a round cone seen from above is one more dark round.)
+ */
 function coneParts(h: number, seed: number): Part[] {
+  const side = paintByFace(new THREE.ConeGeometry(0.24, h - 0.08, 4, 3, true), (x, y, z) => {
+    const k = jit(Math.round(x * 61) + Math.round(y * 37) * 7 + Math.round(z * 53) * 13 + seed, 2);
+    const up = y / (h - 0.08) + 0.5;
+    return up > 0.6 ? (k > 0.5 ? YEW_TIP : YEW[3]) : up > 0.3 ? (k > 0.6 ? YEW[3] : YEW[2]) : k > 0.6 ? YEW[2] : YEW[1];
+  });
   return [
-    shadeUnder(0.225),
-    { g: leafy(new THREE.ConeGeometry(0.19, h - 0.08, 9, 3), seed, (h - 0.08) / 2, h * 0.9, true), p: [0, (h - 0.08) / 2, 0] },
-    { g: new THREE.IcosahedronGeometry(0.055, 0), p: [0, h - 0.06, 0], c: YEW[3], flat: true },
+    { g: lid(0.36, 0.36), p: [0, 0.052, 0], r: [0, PI / 4, 0], c: SHADE },
+    { g: side, p: [0, (h - 0.08) / 2, 0], flat: true },
+    { g: new THREE.IcosahedronGeometry(0.055, 0), p: [0, h - 0.06, 0], c: YEW_TIP, flat: true },
   ];
 }
 /** A tiered tree: three rounds of yew on one stem, each smaller than the one under it. */
 function tiersParts(h: number, seed: number): Part[] {
   const parts: Part[] = [shadeUnder(0.235), { g: cyl(0.02, 0.03, h - 0.06, 5), p: [0, (h - 0.06) / 2, 0], c: WOOD_DARK }];
   const tiers: [number, number, number][] = [[0.2, 0.12, 1], [0.15, 0.31, 0], [0.1, 0.47, 0]];
+  // Each round its own green, the lowest the darkest: from overhead three rings, one inside the other, and a bright middle.
+  const greens: [string, string][] = [[YEW[0], YEW[1]], [YEW[2], YEW[3]], [YEW[3], YEW_TIP]];
   tiers.forEach(([r, y, detail], i) => {
-    parts.push({ g: leafy(new THREE.IcosahedronGeometry(r, detail), seed + i * 9, r * 0.6, r * 1.2, true), p: [0, y * (h / 0.58), 0], s: [1, 0.6, 1], flat: true });
+    const round = paintByFace(new THREE.IcosahedronGeometry(r, detail), (px, py, pz) =>
+      greens[i][jit(Math.round(px * 61) + Math.round(py * 37) * 7 + Math.round(pz * 53) * 13 + seed + i * 9, 2) > 0.5 ? 1 : 0]);
+    parts.push({ g: round, p: [0, y * (h / 0.58), 0], s: [1, 0.6, 1], flat: true });
   });
   return parts;
 }
@@ -438,7 +465,8 @@ export function hedgeWallParts(): Part[] {
       const q = run.id * 100 + bay.k * 7.3;
       const kind = tops[bay.k % tops.length];
       const sink = kind === 'roses' ? TOP_RISE - 0.02 : TOP_RISE - 0.05;
-      const turn = yaw + (kind === 'roses' ? 0 : jit(q, 4) * 3);
+      // (A pyramid is clipped square to its hedge; everything round is turned any way.)
+      const turn = yaw + (kind === 'roses' ? 0 : kind === 'cone' ? PI / 4 : jit(q, 4) * 3);
       parts.push(moved(topiaryParts(kind, q, bay.len), on(run, bay.mid + (kind === 'roses' ? 0 : (jit(q, 2) - 0.5) * 0.1), 0, top + sink), turn));
       // Roses trailing along the outside edge between the pieces, a cluster at every joint between two stretches.
       if (bay.k > 0) {

@@ -1,20 +1,23 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ball, cyl, fuse, paintByFace, rod, useBuilt, type Part } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { BUTTER, CREAM, Fused, MINT, PoolBasins } from './swimmingpoolBoard';
 import {
-  ADRIFT, driftAt, FLOW, glintAt, GLINTS_EACH, GROUND, kickAt, POOL, POOL_LONG, POOL_WIDE, rideAt, SLIDE_CORNER, slideAt, SPLASH_AT, strokeAt,
-  swimAt, SWIMMER, SWIMMERS,
+  ADRIFT, driftAt, FLOW, glintAt, GLINTS_EACH, GROUND, kickAt, LANE, PADDLING, POOL, POOL_LONG, POOL_WIDE, rideAt, SLIDE_CORNER, slideAt, SPLASH_AT,
+  strokeAt, swimAt, SWIMMER, SWIMMERS,
 } from './swimmingpoolPlace';
-import { WaterSurface } from './water';
+import { createPoolWaterMaterial, POOL_WATER } from './swimmingpoolWater';
+import { LIVE } from './water';
 
 /**
  * The Swimming Pool's life (coin shop, built 14 Dec 2026): the water,
  * and who is in it.
  *
- * A lap pool lies in the strip each side of the board: real moving
- * water (water.tsx) over a tiled bottom with a lane line on it, a
+ * A lap pool lies in the strip each side of the board: clear moving
+ * water (the pool's own, swimmingpoolWater.ts: the tiled bottom and
+ * its lane lines seen through it, deep toward the middle, a fine net
+ * of sun on the bottom), a
  * lane rope floating down it. Two swimmers do lengths in the left-hand
  * pool and one in the right, each up one side of the lane and back
  * down the other at one steady speed, arms going over, a kick of
@@ -42,8 +45,42 @@ const PI = Math.PI;
 
 /** How high the water lies. */
 export const WATER_Y = GROUND + POOL.waterY;
-/** What the pools' water looks like: a sunny aqua, paler on the crests, never white. */
-export const POOL_WATER = { shallow: '#35a9cc', deep: '#1b84b4', foam: '#e6f6fa', opacity: 0.86 } as const;
+export { POOL_WATER };
+
+/**
+ * One piece of the pool's own water, lying flat: `size` across and
+ * along. On the scene's one clock while it is mounted (LIVE), and
+ * freed afterwards.
+ */
+function PoolWater({
+  size,
+  position,
+  lanes,
+  round = false,
+}: {
+  size: [number, number];
+  position: [number, number, number];
+  lanes?: [number, number];
+  round?: boolean;
+}) {
+  const material = useMemo(
+    () => createPoolWaterMaterial(POOL_WATER, size, { lanes, round, flow: round ? 0.04 : FLOW }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [size[0], size[1], lanes?.[0], lanes?.[1], round],
+  );
+  useEffect(() => {
+    LIVE.add(material);
+    return () => {
+      LIVE.delete(material);
+      material.dispose();
+    };
+  }, [material]);
+  return (
+    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} material={material}>
+      {round ? <circleGeometry args={[size[0] / 2, 40]} /> : <planeGeometry args={[size[0], size[1]]} />}
+    </mesh>
+  );
+}
 
 /* ── the swimmers ─────────────────────────────────────────────────── */
 
@@ -161,7 +198,7 @@ function Swimmer({ index }: { index: number }) {
 /* ── the child on the slide ───────────────────────────────────────── */
 
 /** How big the child on the slide is drawn. */
-export const RIDER_SCALE = 1.25;
+export const RIDER_SCALE = 1.05;
 
 /**
  * The child, sitting on the origin and going toward +z feet first:
@@ -335,16 +372,15 @@ export function SwimmingpoolLife() {
   return (
     <group>
       <PoolBasins />
-      {[-1, 1].map((side) => (
-        <WaterSurface
-          key={side}
-          look={POOL_WATER}
-          shape="square"
-          size={[POOL_WIDE, POOL_LONG]}
-          flow={[0, FLOW]}
-          position={[(side * (POOL.inner + POOL.outer)) / 2, WATER_Y, cz]}
-        />
-      ))}
+      {[-1, 1].map((side) => {
+        // The lane lines on the bottom, measured across the pool from its middle: under the swimmers' lane, and under the one beyond the rope.
+        const cx = (side * (POOL.inner + POOL.outer)) / 2;
+        const a = side * LANE.x - cx;
+        const b = side * (LANE.rope * 2 - LANE.x) - cx;
+        return <PoolWater key={side} size={[POOL_WIDE, POOL_LONG]} lanes={[a, b]} position={[cx, WATER_Y, cz]} />;
+      })}
+      {/* The paddling pool by the pads: the same clear water, laid over the pond every battlefield has there. */}
+      <PoolWater round size={[PADDLING.r * 2, PADDLING.r * 2]} position={[PADDLING.x, PADDLING.y, PADDLING.z]} />
       {SWIMMERS.map((_s, i) => (
         <Swimmer key={i} index={i} />
       ))}

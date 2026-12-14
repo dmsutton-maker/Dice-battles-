@@ -5370,9 +5370,11 @@ const RINK_LINES = { circle: 17, zone: 40, dot: 64, spot: 2.5, ring: 7.5, flake:
  * The Ice Rink's floor (coin shop, built 14 Dec 2026): the ice of a
  * rink at night, seen from above, under strings of colored lamps. The
  * owner turns down pale floors and the game has three snowy boards
- * already, so this is evening ice under a darkened hall: a deep blue
- * violet at the player's end going through indigo to a deep teal at the
- * far end, one smooth even gradient with the lamps' color lying in it
+ * already, so this is evening ice under a darkened hall: a deep indigo
+ * navy at the player's end going to a cold ice blue at the far end (the
+ * review of 14 Dec 2026 took it off a blue violet going to teal: the
+ * violet end sat too near the Blue and Purple faces and the teal end
+ * was the Aquarium's floor), one smooth even gradient with the lamps' color lying in it
  * along the boards (rose down one side, seafoam down the other) as a
  * gradient and never as a pool of light. Cut into it, the marks of
  * skates: fine pale arcs, long shallow ones where somebody went by and
@@ -5384,7 +5386,7 @@ const RINK_LINES = { circle: 17, zone: 40, dot: 64, spot: 2.5, ring: 7.5, flake:
  * the boards. No lettering and no numerals.
  *
  * It is not Snowy Hollow's snow, Frozen Lights' pale lake or the
- * Aquarium's teal tile (a grid, lit from above with ripples), nor the
+ * Aquarium's teal tile (a grid, lit from above with ripples; this is bluer and has no grid), nor the
  * Train Station's slate blue brick: it is the only floor that is a
  * gradient from one hue to another, and the only one scored with arcs.
  *
@@ -5436,7 +5438,7 @@ function nightIce(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   const inner = roundRect(dx, dy, HX, HY, 3);
   const r = Math.hypot(dx, dy);
 
-  // The ice: violet at the player's end, teal at the far end, leaning a little across, and a slow breath of
+  // The ice: indigo navy at the player's end, ice blue at the far end, leaning a little across, and a slow breath of
   // cloud in it kept low so that the floor is even. Indigo where the two meet, so the middle is not a mud of both.
   const cloud = noise(x * 0.011 + 3, y * 0.011 + 7, 4096);
   const along = 0.5 + (dy / HY) * 0.46 + (dx / HX) * 0.1 + (cloud - 0.5) * 0.12;
@@ -5619,7 +5621,7 @@ function poolMosaic(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   const rare = hash(ix + 91, iy + 13);
 
   const WAVE: Rgb = [38, 100, 168];
-  const PALE: Rgb = [104, 170, 202];
+  const PALE: Rgb = [90, 156, 196];
   const OCHRE: Rgb = [190, 150, 66];
   const CORAL: Rgb = [196, 108, 88];
   const NAVY = shade(p.b, 0.78);
@@ -5629,16 +5631,16 @@ function poolMosaic(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   const row = Math.floor(-Math.max(Math.abs(qx) - HX, Math.abs(qy) - HY) / T);
   const along = (sideways ? qy : qx) / T;
 
-  let c: Rgb = mix(p.a, p.b, 0.26 + tone * 0.4);
+  let c: Rgb = mix(p.a, p.b, 0.3 + tone * 0.32);
   // Here and there a tile of a brighter blue, as a mosaic has.
-  if (rare > 0.93) c = mix(c, WAVE, 0.42);
+  if (rare > 0.93) c = mix(c, WAVE, 0.34);
   if (row === 0) {
     c = mix(NAVY, p.b, tone * 0.5);
   } else if (row <= 5) {
     // The band of waves: a paler blue, the wave itself paler still, stepping from tile to tile.
-    c = mix(WAVE, shade(WAVE, 0.8), tone * 0.7);
+    c = mix(WAVE, shade(WAVE, 0.84), tone * 0.6);
     const crest = 3 + 1.45 * Math.sin((along / 8) * Math.PI * 2);
-    if (Math.abs(row - crest) < 0.8) c = mix(PALE, lift(PALE, 0.25), tone * 0.6);
+    if (Math.abs(row - crest) < 0.8) c = mix(PALE, lift(PALE, 0.16), tone * 0.5);
   } else if (row === 6) {
     c = mix(NAVY, p.b, tone * 0.5);
   } else if (row === 7) {
@@ -5714,8 +5716,8 @@ const PLAN_LINES: readonly (readonly number[])[] = [
   [34, -60, 34, -44], [34, 4, 34, 22], [-34, -8, -34, 10], [-34, 48, -34, 62], [12, 74, 26, 74], [-26, -74, -16, -74],
   // The stair in the far left room: six treads and the line of the string.
   [-33, 44, -24, 44], [-33, 48, -24, 48], [-33, 52, -24, 52], [-33, 56, -24, 56], [-33, 60, -24, 60], [-33, 64, -24, 64], [-24, 42, -24, 66],
-  // Dimension lines: down the left, across the far end and across the near end, a slash at each end of each run.
-  [-40.5, -74, -40.5, 74],
+  // Dimension lines: down the left (the two end rooms; the middle is left clear), across the far end and across the near end, a slash at each end of each run.
+  [-40.5, -74, -40.5, -32], [-40.5, 36, -40.5, 74],
   [-42.2, -75.7, -38.8, -72.3], [-42.2, -33.7, -38.8, -30.3], [-42.2, 34.3, -38.8, 37.7], [-42.2, 72.3, -38.8, 75.7],
   [-34, 83, 34, 83], [-35.7, 81.3, -32.3, 84.7], [-7.7, 81.3, -4.3, 84.7], [32.3, 81.3, 35.7, 84.7],
   [-34, -83, 22, -83], [-35.7, -84.7, -32.3, -81.3], [8.3, -84.7, 11.7, -81.3], [20.3, -84.7, 23.7, -81.3],
@@ -5736,6 +5738,55 @@ const PLAN_MESH: readonly (readonly number[])[] = [
   [40, -85.5, 6.5, 7],
   [41, 2, 5.5, 13],
 ];
+
+/*
+  Two tables worked out once from the lists above, so that painting a
+  texel looks only at what is near it. PLAN_NEAR says, for each square
+  of a coarse grid over the board, which walls, lines and arcs pass
+  within a line's width of it (walls first, then lines, then arcs, each
+  as its place in its own list). TROWEL is where the finisher knelt for
+  each sweep of the trowel: x, y and where its ridges begin.
+*/
+const PLAN_CELL = 8;
+const PLAN_COLS = 12;
+const PLAN_ROWS = 24;
+const PLAN_NEAR: readonly (readonly number[])[] = (() => {
+  const cells: number[][] = [];
+  for (let j = 0; j < PLAN_ROWS; j++) {
+    for (let i = 0; i < PLAN_COLS; i++) {
+      const x0 = i * PLAN_CELL - 48;
+      const y0 = j * PLAN_CELL - 96;
+      const list: number[] = [];
+      const touches = (lox: number, loy: number, hix: number, hiy: number) => lox <= x0 + PLAN_CELL && hix >= x0 && loy <= y0 + PLAN_CELL && hiy >= y0;
+      PLAN_WALLS.forEach((w, k) => {
+        if (touches(Math.min(w[0], w[2]) - 2.6, Math.min(w[1], w[3]) - 2.6, Math.max(w[0], w[2]) + 2.6, Math.max(w[1], w[3]) + 2.6)) list.push(k);
+      });
+      PLAN_LINES.forEach((w, k) => {
+        if (touches(Math.min(w[0], w[2]) - 1.4, Math.min(w[1], w[3]) - 1.4, Math.max(w[0], w[2]) + 1.4, Math.max(w[1], w[3]) + 1.4)) list.push(100 + k);
+      });
+      PLAN_ARCS.forEach((a, k) => {
+        if (touches(a[0] - a[2] - 1.8, a[1] - a[2] - 1.8, a[0] + a[2] + 1.8, a[1] + a[2] + 1.8)) list.push(200 + k);
+      });
+      cells.push(list);
+    }
+  }
+  return cells;
+})();
+const TROWEL_CELL = 27;
+const TROWEL_COLS = 7;
+const TROWEL_ROWS = 11;
+const TROWEL: Float32Array = (() => {
+  const t = new Float32Array(TROWEL_COLS * TROWEL_ROWS * 3);
+  for (let j = 0; j < TROWEL_ROWS; j++) {
+    for (let i = 0; i < TROWEL_COLS; i++) {
+      const k = (j * TROWEL_COLS + i) * 3;
+      t[k] = (i - 1 + 0.5 + (hash(i + 3, j + 71) - 0.5) * 0.8) * TROWEL_CELL - 56;
+      t[k + 1] = (j - 1 + 0.5 + (hash(i + 41, j + 5) - 0.5) * 0.8) * TROWEL_CELL - 102;
+      t[k + 2] = hash(i, j) * 6.28;
+    }
+  }
+  return t;
+})();
 
 /** How far (x, y) is from the line from (x0, y0) to (x1, y1). */
 function toSegment(x: number, y: number, x0: number, y0: number, x1: number, y1: number): number {
@@ -5826,22 +5877,23 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   const grain = noise(x * 2.6 + 11, y * 2.6 + 5, 4096);
   const speck = hash(Math.floor(x * 2) + 3, Math.floor(y * 2) + 29);
   // The trowel: every sweep an arc about wherever the finisher knelt, a fan of fine ridges.
-  const KX = 27;
-  const gx = Math.floor((dx + 200) / KX);
-  const gy = Math.floor((dy + 200) / KX);
+  const ti = Math.max(1, Math.min(TROWEL_COLS - 2, Math.floor((dx + 56) / TROWEL_CELL) + 1));
+  const tj = Math.max(1, Math.min(TROWEL_ROWS - 2, Math.floor((dy + 102) / TROWEL_CELL) + 1));
   let near = 1e9;
   let ring = 0;
-  for (let j = -1; j <= 1; j++) {
-    for (let i = -1; i <= 1; i++) {
-      const cx = (gx + i + 0.5 + (hash(gx + i + 3, gy + j + 71) - 0.5) * 0.8) * KX - 200;
-      const cy = (gy + j + 0.5 + (hash(gx + i + 41, gy + j + 5) - 0.5) * 0.8) * KX - 200;
-      const d = Math.hypot(dx - cx, dy - cy);
+  for (let j = tj - 1; j <= tj + 1; j++) {
+    for (let i = ti - 1; i <= ti + 1; i++) {
+      const k = (j * TROWEL_COLS + i) * 3;
+      const ex = dx - TROWEL[k];
+      const ey = dy - TROWEL[k + 1];
+      const d = ex * ex + ey * ey;
       if (d < near) {
         near = d;
-        ring = d * 0.62 + hash(gx + i, gy + j) * 6.28;
+        ring = TROWEL[k + 2];
       }
     }
   }
+  ring += Math.sqrt(near) * 0.62;
   const sweep = 0.5 + 0.5 * Math.sin(ring);
   let c = mix(p.a, p.b, 0.2 + cloud * 0.42 + grain * 0.12 + sweep * 0.1);
   c = mix(c, lift(p.a, 0.2), smoothstep(0.93, 1, speck) * 0.3);
@@ -5857,10 +5909,10 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
     const BAR = 3.4;
     const bx = Math.abs(((dx - m[0]) / BAR) - Math.round((dx - m[0]) / BAR)) * BAR;
     const by = Math.abs(((dy - m[1]) / BAR) - Math.round((dy - m[1]) / BAR)) * BAR;
-    const bar = Math.max(smoothstep(0.5, 0.2, bx), smoothstep(0.5, 0.2, by));
+    const bar = Math.max(smoothstep(0.42, 0.16, bx), smoothstep(0.42, 0.16, by));
     const blinding = shade([116, 96, 74], 0.72 + grain * 0.22 + speck * 0.1);
     let patch = mix(blinding, shade(blinding, 0.72), smoothstep(1.1, 0.4, Math.min(bx + 0.5, by + 0.5)) * 0.5);
-    patch = mix(patch, shade([150, 86, 52], 0.85 + grain * 0.25), bar);
+    patch = mix(patch, shade([136, 84, 58], 0.85 + grain * 0.25), bar);
     c = mix(c, patch, inside);
     // The stop board: a line of timber round the patch, and its shadow inside.
     const board = smoothstep(0.75, 0.35, Math.abs(e - 0.6));
@@ -5873,34 +5925,33 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   // The plan, in chalk.
   if (inner < -1.5 && mesh < 1) {
     let dLine = 1e9;
-    for (const s of PLAN_WALLS) {
-      const lo = Math.min(s[0], s[2]) - 2.5;
-      const hi = Math.max(s[0], s[2]) + 2.5;
-      if (dx < lo || dx > hi || dy < Math.min(s[1], s[3]) - 2.5 || dy > Math.max(s[1], s[3]) + 2.5) continue;
-      // Two lines, a wall apart.
-      dLine = Math.min(dLine, Math.abs(toSegment(dx, dy, s[0], s[1], s[2], s[3]) - 1.25));
-    }
-    for (const s of PLAN_LINES) {
-      const lo = Math.min(s[0], s[2]) - 1.5;
-      const hi = Math.max(s[0], s[2]) + 1.5;
-      if (dx < lo || dx > hi || dy < Math.min(s[1], s[3]) - 1.5 || dy > Math.max(s[1], s[3]) + 1.5) continue;
-      dLine = Math.min(dLine, toSegment(dx, dy, s[0], s[1], s[2], s[3]));
-    }
-    for (const a of PLAN_ARCS) {
-      const ux = dx - a[0];
-      const uy = dy - a[1];
-      const r = Math.hypot(ux, uy);
-      if (Math.abs(r - a[2]) > 1.5) continue;
-      const ang = Math.atan2(uy, ux);
-      if (ang < a[3] - 0.02 || ang > a[4] + 0.02) continue;
-      // A swing is drawn lighter than a wall: a dashed quarter round.
-      const dash = Math.sin(ang * a[2] * 0.9) > -0.35 ? 0 : 0.5;
-      dLine = Math.min(dLine, Math.abs(r - a[2]) + dash);
+    const ci = Math.max(0, Math.min(PLAN_COLS - 1, Math.floor((dx + 48) / PLAN_CELL)));
+    const cj = Math.max(0, Math.min(PLAN_ROWS - 1, Math.floor((dy + 96) / PLAN_CELL)));
+    for (const k of PLAN_NEAR[cj * PLAN_COLS + ci]) {
+      if (k < 100) {
+        // A wall: two lines, a wall apart.
+        const w = PLAN_WALLS[k];
+        dLine = Math.min(dLine, Math.abs(toSegment(dx, dy, w[0], w[1], w[2], w[3]) - 1.25));
+      } else if (k < 200) {
+        const w = PLAN_LINES[k - 100];
+        dLine = Math.min(dLine, toSegment(dx, dy, w[0], w[1], w[2], w[3]));
+      } else {
+        const a = PLAN_ARCS[k - 200];
+        const ux = dx - a[0];
+        const uy = dy - a[1];
+        const r = Math.hypot(ux, uy);
+        if (Math.abs(r - a[2]) > 1.5) continue;
+        const ang = Math.atan2(uy, ux);
+        if (ang < a[3] - 0.02 || ang > a[4] + 0.02) continue;
+        // A swing is drawn lighter than a wall: a dashed quarter round.
+        const dash = Math.sin(ang * a[2] * 0.9) > -0.35 ? 0 : 0.5;
+        dLine = Math.min(dLine, Math.abs(r - a[2]) + dash);
+      }
     }
     if (dLine < 1.2) {
       // Chalk: a soft line, broken a little by the grain of the slab it was drawn on.
       const chalk = smoothstep(0.78, 0.22, dLine) * (0.62 + 0.38 * smoothstep(0.2, 0.7, grain + speck * 0.3)) * (1 - mesh);
-      c = mix(c, [138, 180, 208], chalk * 0.5);
+      c = mix(c, [138, 180, 208], chalk * 0.46);
     }
   }
 
@@ -5908,8 +5959,8 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   const r = Math.hypot(dx, dy);
   const R = 19.5;
   if (r < R + 5) {
-    const OCHRE: Rgb = [186, 138, 52];
-    const DEEP: Rgb = [128, 92, 40];
+    const OCHRE: Rgb = [176, 128, 50];
+    const DEEP: Rgb = [124, 88, 40];
     const paint = 0.86 + grain * 0.2;
     // The ring, a finer one inside it, and the cross hairs that run out past the ring.
     let on = Math.max(smoothstep(1.05, 0.55, Math.abs(r - R)), smoothstep(0.5, 0.2, Math.abs(r - (R - 3.2))) * 0.8);
@@ -5931,7 +5982,7 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
       const edge = Math.abs(v) - wide * (1 - u / long);
       if (u > 0 && u < long) {
         const inPoint = smoothstep(0.3, -0.3, edge);
-        if (inPoint > on * 0.999) mark = shade(v > 0 ? OCHRE : DEEP, paint * (north ? 1.06 : 1));
+        if (inPoint > on * 0.999) mark = shade(v > 0 ? OCHRE : DEEP, paint * (north ? 1.04 : 1));
         on = Math.max(on, inPoint);
       }
     }

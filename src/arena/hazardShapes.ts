@@ -4,6 +4,7 @@ import type { MoundKind, ObstacleLook, PitKind } from './obstacleLooks';
 import { createPitMaterial, PitMode } from './pitShader';
 import { KOI_LENGTH, koiBodyGeometry, koiTailGeometry } from './lotusPlace';
 import { fuse } from './fairKit';
+import { createPoolWaterMaterial, TUB_WATER } from './swimmingpoolWater';
 
 /**
  * The two traps, drawn as each board's own hazard.
@@ -2747,18 +2748,18 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       // The gnomon's shadow: a long dark wedge from the middle out across the ticks.
       const along = c.x * SHADE.x + c.z * SHADE.z;
       const across = Math.abs(c.x * SHADE.z - c.z * SHADE.x);
-      if (along > 0.03 && along < 0.4 && across < 0.012 + along * 0.11) bronze = bronze.lerp(col('#3f321c'), 0.62);
+      if (along > 0.03 && along < 0.42 && across < 0.02 + along * 0.17) bronze = bronze.lerp(col('#3f321c'), 0.7);
       return bronze;
     });
     kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
     // The gnomon: a thick fin of bronze, low toward the far end and rising toward the player, its sloping edge bright; and a boss at its foot.
     const fin = new THREE.Shape();
-    fin.moveTo(-0.17, 0);
-    fin.lineTo(0.13, 0);
-    fin.lineTo(0.13, 0.2);
-    fin.lineTo(-0.17, 0);
-    const blade = new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: false });
-    blade.translate(0, 0, -0.025);
+    fin.moveTo(-0.24, 0);
+    fin.lineTo(0.16, 0);
+    fin.lineTo(0.16, 0.25);
+    fin.lineTo(-0.24, 0);
+    const blade = new THREE.ExtrudeGeometry(fin, { depth: 0.06, bevelEnabled: false });
+    blade.translate(0, 0, -0.03);
     blade.rotateY(-Math.PI / 2);
     const gnomon = fuse([
       { g: paintFaces(blade, (_c, n) => (n.y > 0.3 ? col('#dcbc72') : Math.abs(n.x) > 0.5 ? col('#8a6f3a') : col('#6b5630'))) },
@@ -2781,23 +2782,26 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
   */
   curlingStone: (kit, look) => {
     const RINGS = 28;
+    const SIDES = 84;
     const HANDLE = '#2fa59c';
     const frac = (v: number) => v - Math.floor(v);
-    const dome = paintFaces(domeGeometry(84, RINGS, 0, 0.985), (c) => {
+    const dome = paintFaces(domeGeometry(SIDES, RINGS, 0, 0.985), (c) => {
       const r = Math.hypot(c.x, c.z);
       const grain = frac(Math.sin(c.x * 91.3 + c.z * 47.7) * 43758.5453);
-      const speck = frac(Math.sin(c.x * 37.1 - c.z * 71.9 + 2.3) * 24634.6345);
       // By the dome's own rings of faces, not by distance: a line drawn by distance comes out as a row of teeth.
       const ring = Math.floor(Math.asin(Math.min(1, r / (FIT_R * 0.985))) / ((THETA_FLOOR + 0.03) / RINGS));
-      // The granite: gray, a dark speck here and a pale one there.
-      let out = mixed(look.color, '#737b8a', grain * 0.4);
-      if (speck > 0.9) out = col('#4a4f5e');
-      else if (speck < 0.07) out = col('#c2c8d2');
+      const speck = frac(Math.sin(c.x * 37.1 - c.z * 71.9 + 2.3) * 24634.6345);
+      // The granite: gray, its polish nearly even, a dark crystal here and a pale one there. (The review of
+      // 14 Dec 2026: with every triangle its own gray and one in six a hard speck it was confetti close to.
+      // Specks by whole facets were tried and made a mirror ball of it; fewer and softer is what reads as stone.)
+      let out = mixed(look.color, '#737b8a', 0.1 + grain * 0.16);
+      if (speck > 0.93) out = col('#4a4f5e');
+      else if (speck < 0.05) out = col('#c2c8d2');
       if (ring >= RINGS - 2) return mixed('#1d2036', '#262a42', grain);
       if (ring === RINGS - 3) return out.lerp(col('#474d62'), 0.6);
       // The striking band: paler and duller, a dark line along each edge of it.
       if (ring >= 17 && ring <= 21) {
-        out = mixed('#b3b8c2', '#9da3af', grain);
+        out = mixed('#b3b8c2', '#9da3af', 0.3 + grain * 0.4);
         if (speck > 0.9) out = col('#7e8592');
         if (ring === 17 || ring === 21) out = out.lerp(col('#596070'), 0.55);
         return out;
@@ -2916,39 +2920,41 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       if (ring >= 24) return mixed('#4a3a28', '#57452f', grain);
       const a = Math.atan2(c.z, c.x);
       const run = Math.max(0, Math.sin(a * 7 + Math.sin(a * 3) * 1.4));
-      let sand = mixed(look.color, '#c4a872', grain * 0.5);
+      let sand = mixed(look.color, '#b89d68', grain * 0.5);
       // Damp low down, dry and paler on top, a shade deeper in the runs.
-      sand = sand.lerp(col('#8f7448'), smooth(13, 23, ring) * 0.62);
+      sand = sand.lerp(col('#8a6f45'), smooth(11, 23, ring) * 0.7);
+      // Where it was tipped in three loads, each has left its own edge: a line of shade a third and two thirds of the way down.
+      if (ring === 8 || ring === 16) sand = sand.lerp(col('#7c6440'), 0.4 + run * 0.2);
+      if (ring === 9 || ring === 17) sand = sand.lerp(col('#c6ab78'), 0.3);
       sand = sand.lerp(col('#9c8150'), run * smooth(6, 14, ring) * 0.4);
-      sand = sand.lerp(col('#cdb27e'), smooth(7, 0, ring) * 0.35);
+      sand = sand.lerp(col('#c2a672'), smooth(7, 0, ring) * 0.3);
       // Gravel and bits of brick.
-      if (grit > 0.93) return mixed('#8d8c85', '#6f6e69', grain);
-      if (grit < 0.03) return mixed('#a45a44', '#8f4c3a', grain);
+      if (grit > 0.955) sand = sand.lerp(col('#7f7566'), 0.45);
       // Lit on the side the lamp is.
       const lit = (c.x * 0.5 - c.z * 0.5) / (r + 0.2);
-      return sand.lerp(col('#dcc590'), Math.max(0, lit) * 0.22).lerp(col('#7c6440'), Math.max(0, -lit) * 0.25);
+      return sand.lerp(col('#cdb480'), Math.max(0, lit) * 0.2).lerp(col('#7c6440'), Math.max(0, -lit) * 0.3);
     });
     kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
-    // The shovel: stuck in near the top, leaning toward the player and a little to the right.
-    const lean: [number, number, number] = [0.62, 0, -0.3];
-    const sx = -0.1;
-    const sz = -0.04;
+    // The shovel: stuck in near the top, leaning toward the player and a little to the right. Big, so that it is a shovel from overhead.
+    const lean: [number, number, number] = [0.8, 0, -0.3];
+    const sx = -0.08;
+    const sz = -0.16;
     const top = MOUND_TOP - 0.05;
     const timber = kit.std('#a8824e', { rough: 0.8 });
-    const steel = kit.std('#98a1a9', { rough: 0.35, metal: 0.5 });
+    const steel = kit.std('#a3acb4', { rough: 0.35, metal: 0.5 });
     const at = (d: number): [number, number, number] => {
       // A point `d` up the shovel from where it goes into the sand.
       const e = new THREE.Vector3(0, d, 0).applyEuler(new THREE.Euler(...lean));
       return [sx + e.x, top + e.y, sz + e.z];
     };
-    kit.mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.44, 7), timber, at(0.3), { rot: lean, flags: { crown: true } });
-    kit.mesh(new THREE.BoxGeometry(0.16, 0.2, 0.014), steel, at(0.05), { rot: lean, flags: { crown: true } });
-    kit.mesh(new THREE.BoxGeometry(0.05, 0.06, 0.03), steel, at(0.16), { rot: lean, flags: { crown: true } });
-    kit.mesh(new THREE.TorusGeometry(0.045, 0.014, 5, 10), kit.std('#b85c2c', { rough: 0.7 }), at(0.56), { rot: lean, flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.024, 0.027, 0.5, 7), timber, at(0.38), { rot: lean, flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.21, 0.26, 0.016), steel, at(0.07), { rot: lean, flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.07, 0.07, 0.04), steel, at(0.2), { rot: lean, flags: { crown: true } });
+    kit.mesh(new THREE.TorusGeometry(0.06, 0.02, 5, 10), kit.std('#b85c2c', { rough: 0.7 }), at(0.66), { rot: [lean[0] + Math.PI / 2, lean[1], lean[2]], flags: { crown: true } });
     // The survey flag: a wire and a little square of coral, beside the shovel.
-    kit.mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 4), steel, [0.16, top + 0.17, 0.06], { rot: [0.08, 0, -0.1], flags: { crown: true } });
-    kit.mesh(new THREE.PlaneGeometry(0.15, 0.1), kit.std('#cc6d58', { rough: 0.8, side: THREE.DoubleSide }), [0.245, top + 0.29, 0.065], {
-      rot: [-0.55, -0.2, 0],
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 4), steel, [0.2, top + 0.2, -0.05], { rot: [0.08, 0, -0.1], flags: { crown: true } });
+    kit.mesh(new THREE.PlaneGeometry(0.2, 0.14), kit.std('#cc6d58', { rough: 0.8, side: THREE.DoubleSide }), [0.31, top + 0.33, -0.04], {
+      rot: [-0.75, -0.15, 0],
       flags: { crown: true },
     });
   },
@@ -5197,7 +5203,7 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
         { g: new THREE.SphereGeometry(0.018, 5, 4), p: [0.03, 0.118, s * 0.045] as [number, number, number], c: '#5f7c38' },
       ]),
     ]);
-    kit.mesh(frog, kit.std('#ffffff', { painted: true, rough: 0.55 }), [H + 0.2, top, 0.28], { scale: 1.25 });
+    kit.mesh(frog, kit.std('#ffffff', { painted: true, rough: 0.55 }), [H + 0.225, top, 0.28], { scale: 1.35 });
 
     // The bucket, on the far left corner: staves, two iron hoops, water in it, a rope handle; and the rope coiled beside it.
     const bucket = fuse([
@@ -5301,11 +5307,13 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
   /*
     The Swimming Pool's pit (coin shop, 14 Dec 2026): the hot tub, let
     into the tiles. Real water (WATER_PITS) in a lip of aqua tile and
-    a coping of cream stone slabs. Under the water a bench runs round
-    two sides, pale through it; rings of bubbles rise over the jets,
-    and a small swim ring in mint and cream floats in a corner. On
-    the coping: a chrome grab rail along the far side, a folded towel
-    and a pair of flip-flops somebody stepped out of.
+    a coping of sandstone slabs, and over it the pool's own clear
+    water (swimmingpoolWater.ts): a tiled bottom, a bench round the
+    sides pale through it, deep in the middle, a fine net of sun and
+    white water churning over three jets. Rings of bubbles rise over
+    the jets, and a small swim ring in mint and cream floats in a
+    corner. On the coping: a chrome grab rail along the far side, a
+    folded towel and a pair of flip-flops somebody stepped out of.
   */
   hotTub: (kit, look) => {
     const stone = look.border?.color ?? '#dcd0b4';
@@ -5345,12 +5353,11 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const rail = new THREE.TorusGeometry(0.2, 0.022, 6, 14, Math.PI);
     kit.mesh(rail, kit.std('#c2cad4', { rough: 0.25, metal: 0.7 }), [-0.3, 0.06, -(H + LIP + W / 2)]);
     const float = { float: true } as const;
-    // The bench under the water, along the far side and the left: pale through it.
-    const bench = fuse([
-      { g: new THREE.PlaneGeometry(MOAT.size - 0.06, 0.34), p: [0, 0, -(H - 0.2)], r: [-Math.PI / 2, 0, 0], c: '#bfeaf0' },
-      { g: new THREE.PlaneGeometry(0.34, MOAT.size - 0.4), p: [-(H - 0.2), 0, 0.17], r: [-Math.PI / 2, 0, 0], c: '#bfeaf0' },
-    ]);
-    kit.mesh(bench, kit.std('#ffffff', { painted: true, rough: 0.4, opacity: 0.2 }), [0, 0.036, 0], { flags: float });
+    // The water: the pool's own (swimmingpoolWater.ts), laid over the shared pond water: clear, a tiled bottom and the bench
+    // round its sides showing through, deep in the middle, a fine net of sun, and white water churning over the jets.
+    const water = new THREE.PlaneGeometry(MOAT.size + 0.02, MOAT.size + 0.02);
+    water.rotateX(-Math.PI / 2);
+    kit.mesh(water, kit.shader(createPoolWaterMaterial(TUB_WATER, [MOAT.size + 0.02, MOAT.size + 0.02], { tub: true, flow: 0.05 })), [0, 0.036, 0], { flags: float });
     // Bubbles over the jets: rings of white water, bigger ones and smaller.
     const bubbles: Item[] = [];
     for (const [jx, jz] of [[0.42, 0.38], [-0.1, -0.2], [0.5, -0.45]]) {
@@ -5378,8 +5385,8 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     under that, and a puddle that the drips keep ringing. What lies
     round it here: the timber curb along the edge of the cut, the top
     of the ladder standing up beyond the far edge, clods of spoil
-    thrown out to the left and the near side, a barrier board of black
-    and ochre chevrons on two trestles along the right, and a cone at
+    thrown out to the right and the near side, a barrier board of black
+    and ochre chevrons on two trestles along the left, and a cone at
     each end of it.
   */
   shoredDig: (kit, look) => {
@@ -5403,22 +5410,22 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const rand = rng(3131);
     const clods: Item[] = [];
     for (let i = 0; i < 13; i++) {
-      const left = i < 7;
+      const left = i < 6;
       const along = -0.9 + rand() * 1.8;
-      const out = H + 0.16 + rand() * 0.22;
-      const s = 0.06 + rand() * 0.07;
+      const out = H + 0.14 + rand() * 0.16;
+      const s = 0.04 + rand() * 0.045;
       clods.push({
-        position: left ? new THREE.Vector3(-out, s * 0.3, along) : new THREE.Vector3(along * 0.8 - 0.2, s * 0.3, out),
+        position: left ? new THREE.Vector3(out, s * 0.3, along) : new THREE.Vector3(along * 0.8 + 0.2, s * 0.3, out),
         spin: rand() * 6,
         scale: new THREE.Vector3(s, s * 0.62, s * (0.8 + rand() * 0.3)),
         color: ['#6d5038', '#573f2c', '#7d5f42'][Math.floor(rand() * 3)],
       });
     }
     kit.scatter(new THREE.IcosahedronGeometry(1, 0), kit.std('#ffffff', { rough: 1, flat: true }), clods);
-    // The barrier along the right: a board of chevrons on two trestles, a cone at each end.
-    const bx = H + 0.26;
-    const board = paintFaces(new THREE.BoxGeometry(0.03, 0.1, 1.36, 1, 1, 12), (c) => col(Math.floor((c.z + 4) / (1.36 / 12)) % 2 === 0 ? '#b8862e' : '#2b2c2e'));
-    kit.mesh(board, kit.std('#ffffff', { painted: true, rough: 0.7 }), [bx, 0.2, 0], { rot: [0, 0, -0.5] });
+    // The barrier along the left: a board of chevrons leaned back on two trestles so that the camera sees its face, a cone at each end.
+    const bx = -(H + 0.24);
+    const board = paintFaces(new THREE.BoxGeometry(0.02, 0.15, 1.36, 1, 1, 12), (c) => col(Math.floor((c.z + 4) / (1.36 / 12)) % 2 === 0 ? '#b8862e' : '#2b2c2e'));
+    kit.mesh(board, kit.std('#ffffff', { painted: true, rough: 0.7 }), [bx, 0.15, 0], { rot: [0, 0, 1.05] });
     const legs: Item[] = [];
     for (const z of [-0.5, 0.5]) {
       for (const e of [-1, 1]) legs.push({ position: new THREE.Vector3(bx + e * 0.06, 0.09, z), up: new THREE.Vector3(e * 0.35, 1, 0).normalize(), scale: new THREE.Vector3(0.016, 0.2, 0.016) });

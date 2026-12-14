@@ -48,59 +48,123 @@ const wrap = (t: number, len: number) => {
 /* ── the haul road ────────────────────────────────────────────────── */
 
 /**
- * The haul road: a rounded rectangle round the tray. `half` is how far
- * out the middle of the lane is each side, `far` and `near` where it
+ * The haul road, one lane right round the tray. `half` is how far out
+ * the middle of the lane is down each side, `far` and `near` where it
  * crosses beyond the site office and in front of the near wall, `r`
- * the bend at each corner, `wide` the width of the beaten earth.
+ * the bend at each far corner, `wide` the width of the beaten earth.
+ *
+ * At the near corners there is a GATE: the only way round is between
+ * the corner of the wall and the retreat's post, a gap two fifths of a
+ * unit wide. So the lane comes in against the wall there (`gate.x`),
+ * turns the corner on a tight bend (`gate.r` about `gate.z`), and
+ * eases back out to `half` by `eased`.
  */
-export const ROAD = { half: 3.2, far: -7.75, near: 5.6, r: 0.7, wide: 0.42 } as const;
+export const ROAD = {
+  half: 3.28,
+  far: -7.75,
+  near: 5.72,
+  r: 0.7,
+  wide: 0.42,
+  gate: { x: 3.02, z: 5.2, r: 0.52 },
+  eased: 3.9,
+} as const;
 
-const SX = 2 * (ROAD.half - ROAD.r);
-const SZ = ROAD.near - ROAD.far - 2 * ROAD.r;
-const QUARTER = (Math.PI / 2) * ROAD.r;
+const TABLE = 2048;
+/** The road as points an equal step apart, x then z, built once: the truck only ever looks its place up. */
+const ROAD_POINTS = new Float32Array((TABLE + 1) * 2);
+
 /** How long the road is, all the way round. */
-export const ROAD_LENGTH = 2 * SX + 2 * SZ + 4 * QUARTER;
+export const ROAD_LENGTH = (() => {
+  const { half, far, near, r, gate, eased } = ROAD;
+  const raw: number[] = [];
+  const line = (x0: number, z0: number, x1: number, z1: number) => {
+    const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.01));
+    for (let i = 0; i < n; i++) raw.push(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
+  };
+  const arc = (cx: number, cz: number, rad: number, from: number, to: number) => {
+    const n = Math.max(2, Math.ceil((Math.abs(to - from) * rad) / 0.01));
+    for (let i = 0; i < n; i++) {
+      const a = from + ((to - from) * i) / n;
+      raw.push(cx + Math.cos(a) * rad, cz + Math.sin(a) * rad);
+    }
+  };
+  /** Out from the gate to the lane, or back in: `side` is which side of the board, `out` whether it is going out. */
+  const bend = (side: number, out: boolean) => {
+    const n = 140;
+    for (let i = 0; i < n; i++) {
+      const k = out ? i / n : 1 - i / n;
+      const z = gate.z - (gate.z - eased) * k;
+      const e = k * k * (3 - 2 * k);
+      raw.push(side * (gate.x + (half - gate.x) * e), z);
+    }
+  };
+  // Up the right-hand side, away from the player; round the far end; back down the left.
+  line(half, eased, half, far + r);
+  arc(half - r, far + r, r, 0, -Math.PI / 2);
+  line(half - r, far, -half + r, far);
+  arc(-half + r, far + r, r, -Math.PI / 2, -Math.PI);
+  line(-half, far + r, -half, eased);
+  // In to the left-hand gate, round the corner of the wall, across the front, round the other corner and out.
+  bend(-1, false);
+  arc(-gate.x + gate.r, gate.z, gate.r, Math.PI, Math.PI / 2);
+  line(-gate.x + gate.r, near, gate.x - gate.r, near);
+  arc(gate.x - gate.r, gate.z, gate.r, Math.PI / 2, 0);
+  bend(1, true);
+  raw.push(half, eased);
+  const count = raw.length / 2;
+  const along = new Float64Array(count);
+  for (let i = 1; i < count; i++) along[i] = along[i - 1] + Math.hypot(raw[i * 2] - raw[i * 2 - 2], raw[i * 2 + 1] - raw[i * 2 - 1]);
+  const total = along[count - 1];
+  let j = 0;
+  for (let i = 0; i <= TABLE; i++) {
+    const d = (i / TABLE) * total;
+    while (j < count - 2 && along[j + 1] < d) j++;
+    const k = along[j + 1] > along[j] ? (d - along[j]) / (along[j + 1] - along[j]) : 0;
+    ROAD_POINTS[i * 2] = raw[j * 2] + (raw[j * 2 + 2] - raw[j * 2]) * k;
+    ROAD_POINTS[i * 2 + 1] = raw[j * 2 + 1] + (raw[j * 2 + 3] - raw[j * 2 + 1]) * k;
+  }
+  return total;
+})();
+
+const SZ = ROAD.eased - ROAD.far - ROAD.r;
+const SX = 2 * (ROAD.half - ROAD.r);
+const QUARTER = (Math.PI / 2) * ROAD.r;
 
 /**
  * Where the road is `d` units along it, written into `out` as [x, z],
  * and which way it is going there (the angle a thing built nose toward
- * +z is turned by). It starts on the right-hand side at the near end
- * and goes away from the player, across the far end to the left, back
- * down the left-hand side and across the near end. Allocates nothing.
+ * +z is turned by). It starts on the right-hand side where the lane
+ * has come out from the gate and goes away from the player, across
+ * the far end to the left, back down the left-hand side, through the
+ * left-hand gate, across the near end and through the right-hand gate.
+ * Allocates nothing.
  */
 export function roadAt(d: number, out: [number, number]): number {
-  let s = wrap(d, ROAD_LENGTH);
-  const { half, far, near, r } = ROAD;
-  if (s < SZ) { out[0] = half; out[1] = near - r - s; return Math.PI; }
-  s -= SZ;
-  if (s < QUARTER) { const a = s / r; out[0] = half - r + Math.cos(a) * r; out[1] = far + r - Math.sin(a) * r; return Math.PI + a; }
-  s -= QUARTER;
-  if (s < SX) { out[0] = half - r - s; out[1] = far; return -Math.PI / 2; }
-  s -= SX;
-  if (s < QUARTER) { const a = s / r; out[0] = -half + r - Math.sin(a) * r; out[1] = far + r - Math.cos(a) * r; return -Math.PI / 2 + a; }
-  s -= QUARTER;
-  if (s < SZ) { out[0] = -half; out[1] = far + r + s; return 0; }
-  s -= SZ;
-  if (s < QUARTER) { const a = s / r; out[0] = -half + r - Math.cos(a) * r; out[1] = near - r + Math.sin(a) * r; return a; }
-  s -= QUARTER;
-  if (s < SX) { out[0] = -half + r + s; out[1] = near; return Math.PI / 2; }
-  s -= SX;
-  const a = s / r;
-  out[0] = half - r + Math.sin(a) * r;
-  out[1] = near - r + Math.cos(a) * r;
-  return Math.PI / 2 + a;
+  const f = (wrap(d, ROAD_LENGTH) / ROAD_LENGTH) * TABLE;
+  const i = Math.min(TABLE - 1, Math.floor(f));
+  const k = f - i;
+  const x0 = ROAD_POINTS[i * 2];
+  const z0 = ROAD_POINTS[i * 2 + 1];
+  const x1 = ROAD_POINTS[i * 2 + 2];
+  const z1 = ROAD_POINTS[i * 2 + 3];
+  out[0] = x0 + (x1 - x0) * k;
+  out[1] = z0 + (z1 - z0) * k;
+  // The way it is going, from a little behind to a little ahead, so that the heading does not step from point to point.
+  const a = (i + TABLE - 3) % TABLE;
+  const b = (i + 4) % TABLE;
+  return Math.atan2(ROAD_POINTS[b * 2] - ROAD_POINTS[a * 2], ROAD_POINTS[b * 2 + 1] - ROAD_POINTS[a * 2 + 1]);
 }
 
 /* ── the dump truck ───────────────────────────────────────────────── */
 
 /** The truck: how long, how wide, how high its cab is, how long its bed is and how high the bed's floor and sides are. */
-export const TRUCK = { long: 0.72, wide: 0.32, cab: 0.3, bed: 0.44, floor: 0.13, side: 0.1 } as const;
+export const TRUCK = { long: 0.66, wide: 0.31, cab: 0.3, bed: 0.4, floor: 0.13, side: 0.1 } as const;
 
 /** Where the truck stands to be loaded (left-hand side) and to tip (right-hand side): the z of its middle. */
 export const LOAD_Z = -4.5;
 export const TIP_Z = -4.3;
 /** How far along the road those two places are. */
-export const TIP_D = ROAD.near - ROAD.r - TIP_Z;
+export const TIP_D = ROAD.eased - TIP_Z;
 export const LOAD_D = SZ + QUARTER + SX + QUARTER + (LOAD_Z - (ROAD.far + ROAD.r));
 
 /** One lap of the truck, in seconds, and how long it stands at each stop. */
@@ -156,10 +220,10 @@ export const BED_LIFT = 0.82;
  * boom and its stick are, where the boom hinges (up from the ground,
  * forward of the middle), and how far behind the middle its tail goes.
  */
-export const DIGGER = { x: -3.68, z: -4.5, boom: 0.42, stick: 0.3, hingeY: 0.3, hingeZ: 0.08, tail: 0.2 } as const;
+export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.42, stick: 0.3, hingeY: 0.3, hingeZ: 0.08, tail: 0.2 } as const;
 /** The heap it digs from, toward the player, and the heap it tips on while the truck is away, beyond it: [z, how wide across, how high]. */
-export const HEAP_FROM = { z: DIGGER.z + 0.74, r: 0.29, high: 0.24 } as const;
-export const HEAP_TO = { z: DIGGER.z - 0.66, r: 0.25, high: 0.2 } as const;
+export const HEAP_FROM = { z: DIGGER.z + 0.74 * DIGGER.scale, r: 0.3, high: 0.25 } as const;
+export const HEAP_TO = { z: DIGGER.z - 0.68 * DIGGER.scale, r: 0.26, high: 0.2 } as const;
 
 /** One bucket: dig, lift, swing, tip, swing back. Twelve to a lap, so the last two are the truck's. */
 export const SCOOP_SECONDS = 7.5;
@@ -174,11 +238,19 @@ export function forTruck(t: number): boolean {
   return from + 0.01 >= WHEN.load;
 }
 
-/** The four ways the arm is held, each as [boom raised, stick folded, bucket curled]: reaching into the heap, the bucket drawn through it, carrying, and tipping. */
+/**
+ * The ways the arm is held, each as [boom raised, stick folded, bucket
+ * curled]: reaching into the heap, the bucket drawn through it, tucked
+ * in to carry, held out over the truck, and held out over the far heap
+ * (which is further off than the truck is).
+ */
 const DIG: readonly number[] = [0.33, 1.32, 0.5];
 const DUG: readonly number[] = [0.4, 1.5, 1.45];
-const CARRY: readonly number[] = [1.0, 1.62, 1.45];
-const TIP: readonly number[] = [0.98, 1.5, -0.25];
+const CARRY: readonly number[] = [1.1, 2.0, 1.45];
+const OVER_TRUCK: readonly number[] = [1.25, 2.3, 1.45];
+const OVER_HEAP: readonly number[] = [0.9, 1.35, 1.45];
+/** How far the bucket is uncurled to tip. */
+const TIPPED = -0.25;
 
 /**
  * How the excavator stands at `t`, written into `out` as [how far its
@@ -190,23 +262,33 @@ const TIP: readonly number[] = [0.98, 1.5, -0.25];
 export function diggerAt(t: number, out: [number, number, number, number, number]): typeof out {
   const s = wrap(t, SCOOP_SECONDS);
   // A quarter turn to the truck, a half turn to the far heap.
-  const swingTo = forTruck(t) ? Math.PI / 2 : Math.PI;
+  const truck = forTruck(t);
+  const swingTo = truck ? Math.PI / 2 : Math.PI;
+  const over = truck ? OVER_TRUCK : OVER_HEAP;
   let a: readonly number[] = DIG;
   let b: readonly number[] = DUG;
   let k = 0;
   let swing = 0;
   let full = 0;
-  if (s < SCOOP.dug) { a = DIG; b = DUG; k = ease(s / SCOOP.dug); full = ease((s - 0.7) / 0.9); }
+  let curl = -1;
+  if (s < SCOOP.dug) { k = ease(s / SCOOP.dug); full = ease((s - 0.7) / 0.9); }
   else if (s < SCOOP.lifted) { a = DUG; b = CARRY; k = ease((s - SCOOP.dug) / (SCOOP.lifted - SCOOP.dug)); full = 1; }
-  else if (s < SCOOP.swung) { a = CARRY; b = CARRY; swing = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted)); full = 1; }
-  else if (s < SCOOP.tipped) { a = CARRY; b = TIP; k = ease((s - SCOOP.swung) / (SCOOP.tipped - SCOOP.swung)); swing = 1; full = 1 - ease((s - SCOOP.swung - 0.25) / 0.5); }
-  else if (s < SCOOP.back) { a = TIP; b = TIP; swing = 1; }
-  else if (s < SCOOP.home) { a = TIP; b = CARRY; k = ease((s - SCOOP.back) / 0.8); swing = 1 - ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back)); }
+  else if (s < SCOOP.swung) { a = CARRY; b = over; k = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted)); swing = k; full = 1; }
+  else if (s < SCOOP.tipped) {
+    a = over; b = over; swing = 1;
+    curl = lerp(over[2], TIPPED, ease((s - SCOOP.swung) / (SCOOP.tipped - SCOOP.swung)));
+    full = 1 - ease((s - SCOOP.swung - 0.25) / 0.5);
+  }
+  else if (s < SCOOP.back) { a = over; b = over; swing = 1; curl = TIPPED; }
+  else if (s < SCOOP.home) {
+    a = over; b = CARRY; k = ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back)); swing = 1 - k;
+    curl = lerp(TIPPED, CARRY[2], ease((s - SCOOP.back) / 0.8));
+  }
   else { a = CARRY; b = DIG; k = ease((s - SCOOP.home) / (SCOOP_SECONDS - SCOOP.home)); }
   out[0] = swing * swingTo;
   out[1] = lerp(a[0], b[0], k);
   out[2] = lerp(a[1], b[1], k);
-  out[3] = lerp(a[2], b[2], k);
+  out[3] = curl > -1 ? curl : lerp(a[2], b[2], k);
   out[4] = full;
   return out;
 }
@@ -230,12 +312,12 @@ export function loadAt(t: number): number {
 export const GRATE = { x: ROAD.half, z: TIP_Z + TRUCK.long / 2 + 0.06, wide: 0.4 } as const;
 
 /** The worker with the paddle: where they stand, beside the road on the right, and how big they are drawn. */
-export const FLAGGER = { x: 3.66, z: -2.75, scale: 1.75 } as const;
+export const FLAGGER = { x: 3.61, z: -2.95, scale: 1.65 } as const;
 /** A worker before scaling: how wide across the shoulders, how tall to the top of the hat. */
 export const WORKER = { width: 0.2, height: 0.5, shoulderX: 0.085, shoulderY: 0.33, arm: 0.2 } as const;
 
 /** The seconds into a lap at which the truck passes the worker, on its way up to the grate. */
-export const FLAG_PASS = (ROAD.near - ROAD.r - FLAGGER.z + ROAD_LENGTH - LOAD_D) / TRUCK_SPEED + RAMP_SECONDS / 2;
+export const FLAG_PASS = (ROAD.eased - FLAGGER.z + ROAD_LENGTH - LOAD_D) / TRUCK_SPEED + RAMP_SECONDS / 2;
 
 /**
  * How the worker holds the paddle at `t`, written into `out` as [how
@@ -269,9 +351,9 @@ export function beaconAt(t: number, phase = 0): number {
  * counter jib are, how far along the jib the hook's trolley is, and
  * how far down the hook hangs.
  */
-export const CRANE = { mast: 0.86, jib: 1.02, counter: 0.36, trolley: 0.74, drop: 0.5 } as const;
-/** The jib points between these two ways (radians, 0 is straight out to the left, a quarter turn is straight away from the player) and takes this long to go there and back. */
-export const SLEW = { from: -0.12, to: 1.36, seconds: 46 } as const;
+export const CRANE = { mast: 0.86, jib: 1.2, counter: 0.42, trolley: 0.82, drop: 0.5 } as const;
+/** The jib points between these two ways (radians, 0 is straight out to the left, a quarter turn is straight away from the player; never straight out, where the tip would leave a phone's frame, and never round over the tray) and takes this long to go there and back. */
+export const SLEW = { from: 0.66, to: 1.72, seconds: 46 } as const;
 /** Which way the jib points at `t`. Slow at each end of its swing, as a crane is. */
 export function slewAt(t: number): number {
   const k = 0.5 - 0.5 * Math.cos((t / SLEW.seconds) * Math.PI * 2);
@@ -297,13 +379,14 @@ export const DRUM_TURN = 0.7;
  */
 export const LIFE_POINTS: readonly (readonly [number, number, number])[] = [
   ...[-1, 1].flatMap((side) => [
-    [side * (ROAD.half + TRUCK.wide / 2), ROAD.near - ROAD.r, TRUCK.cab],
+    [side * (ROAD.half + TRUCK.wide / 2), ROAD.eased, TRUCK.cab],
     [side * (ROAD.half + TRUCK.wide / 2), 0, TRUCK.cab],
     [side * (ROAD.half + TRUCK.wide / 2), ROAD.far + ROAD.r, TRUCK.cab],
-    [side * (ROAD.half - ROAD.r), ROAD.near + TRUCK.wide / 2, TRUCK.cab],
+    [side * (ROAD.gate.x + TRUCK.wide / 2), ROAD.gate.z, TRUCK.cab],
+    [side * (ROAD.gate.x - ROAD.gate.r), ROAD.near + TRUCK.wide / 2, TRUCK.cab],
     [side * (ROAD.half - ROAD.r), ROAD.far - TRUCK.wide / 2, TRUCK.cab],
   ] as [number, number, number][]),
-  [DIGGER.x - DIGGER.tail, DIGGER.z, 0.42],
-  [DIGGER.x, DIGGER.z, 0.8],
+  [DIGGER.x - DIGGER.tail * DIGGER.scale, DIGGER.z, 0.42 * DIGGER.scale],
+  [DIGGER.x, DIGGER.z, 0.8 * DIGGER.scale],
   [FLAGGER.x + (WORKER.width / 2) * FLAGGER.scale, FLAGGER.z, WORKER.height * FLAGGER.scale],
 ];

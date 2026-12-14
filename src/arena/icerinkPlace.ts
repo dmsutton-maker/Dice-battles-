@@ -98,6 +98,33 @@ export function loopAt(u: number, out: THREE.Vector3, offset = 0): number {
   return Math.PI / 2 + a;
 }
 
+/**
+ * Round the two corners at the player's end the loop is at its
+ * narrowest: the corner post of the boards stands on its inside and a
+ * post of the shelter on its outside, under a hand's breadth each way
+ * from the middle line. So through the middle of each of those corners
+ * a skater swings this far out from the middle line and stops weaving,
+ * and goes between the two instead of through the corner of the boards
+ * (the review of 14 Dec 2026). Only through the middle: at either end
+ * of the corner a skater is as far out to the side or the front as the
+ * phone's frame has room for.
+ */
+export const NEAR_SWING = 0.075;
+/** How much of that swing a skater `u` of the way round has taken up, 0..1: none where a near corner begins, all of it half way round it, none again where it ends. */
+export function nearCornerAt(u: number): number {
+  const { half, zFar, zNear, r } = LOOP;
+  const sx = 2 * (half - r);
+  const sz = zNear - zFar - 2 * r;
+  const q = (Math.PI / 2) * r;
+  const d = (((u % 1) + 1) % 1) * LOOP_LENGTH;
+  // The corner on the left starts where the left side ends, and the one on the right where the front does and ends with the lap (loopAt).
+  const left = 2 * sz + 2 * q + sx;
+  const right = left + q + sx;
+  const k = d >= right ? (d - right) / q : d >= left && d < left + q ? (d - left) / q : 0;
+  const s = Math.sin(Math.PI * clamp01(k));
+  return s * s;
+}
+
 /* ── the skaters ──────────────────────────────────────────────────── */
 
 /** Once round the loop takes every skater this many seconds: all at the one pace, so the spacing between them never changes. */
@@ -177,12 +204,13 @@ const P = new THREE.Vector3();
 /**
  * The points the life reaches, for the test that holds them inside both
  * phone frames: each with how high the thing there stands. A skater
- * every twentieth of the loop, at the outside of their arms.
+ * every twentieth of the loop, at the outside of their arms, swung out
+ * round the near corners as they are.
  */
 export const LANE_POINTS: readonly (readonly [number, number, number])[] = (() => {
   const pts: [number, number, number][] = [];
   for (let i = 0; i < 40; i++) {
-    loopAt(i / 40, P, (SKATER.span / 2) * SKATER_SCALE * 0.7);
+    loopAt(i / 40, P, (SKATER.span / 2) * SKATER_SCALE * 0.7 + NEAR_SWING * nearCornerAt(i / 40));
     pts.push([P.x, P.z, SKATER.height * SKATER_SCALE]);
   }
   return pts;

@@ -1,3 +1,4 @@
+import { RETREAT_POOL, RETREAT_POOL_RADIUS } from '../game/stations';
 import { TUNING } from '../game/tuning';
 
 /*
@@ -59,6 +60,9 @@ export const POOL_WIDE = POOL.outer - POOL.inner;
 export const POOL_LONG = POOL.near - POOL.far;
 /** The way the water's own pattern drifts (water.tsx's `flow`), toward the far end, in units a second. */
 export const FLOW = 0.1;
+
+/** The paddling pool by the pads (every battlefield has a pond there, ThemedArena.tsx): where it is, how big, and how high this board's own water lies on it. */
+export const PADDLING = { x: RETREAT_POOL[0], z: RETREAT_POOL[1], r: RETREAT_POOL_RADIUS, y: 0.2 } as const;
 
 /** The lane the swimmers use: its middle, and how far either side of it they keep. The lane rope floats beyond it. */
 export const LANE = { x: 3.3, half: 0.125, rope: 3.76 } as const;
@@ -171,11 +175,11 @@ export function kickAt(t: number, i: number): number {
  */
 export const SLIDE = {
   /** The post the flume winds round, set outward and back so that nothing of the flume is over the tray. */
-  hubX: 0.26,
+  hubX: 0.3,
   hubZ: -0.14,
   /** How far out the flume is at its top and at the bottom of the spiral. */
-  rTop: 0.17,
-  rFoot: 0.38,
+  rTop: 0.2,
+  rFoot: 0.47,
   /** How many turns, and how high the flume's bed is at the top and at the bottom of the spiral. */
   turns: 1.25,
   yTop: wallHeight + 0.07 + 1.0,
@@ -184,7 +188,7 @@ export const SLIDE = {
   outX: 1.04,
   outY: GROUND + POOL.waterY + 0.1,
   /** Half the width of the flume. */
-  half: 0.085,
+  half: 0.105,
 } as const;
 
 /** The spiral's length and the chute's, worked out once. */

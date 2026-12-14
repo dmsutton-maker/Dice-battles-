@@ -13,7 +13,7 @@ import {
 } from '../src/arena/icerinkBoard';
 import { KITS, LAMP_HUES, LAMP_R, scarfTailParts, SCARF_PART, skaterParts } from '../src/arena/icerinkLife';
 import {
-  AID, CHILD_SCALE, GROUND, LAMP_SETS, LAMPS, LANE_POINTS, LAP_SECONDS, lapAt, LOOP, LOOP_LENGTH, loopAt, PUFF_RISE, PUFF_SECONDS, puffAt, PUFFS, puffSize, scarfAt,
+  AID, CHILD_SCALE, GROUND, LAMP_SETS, LAMPS, LANE_POINTS, LAP_SECONDS, lapAt, LOOP, LOOP_LENGTH, loopAt, NEAR_SWING, nearCornerAt, PUFF_RISE, PUFF_SECONDS, puffAt, PUFFS, puffSize, scarfAt,
   SKATER, SKATER_SCALE, SKATERS, SPIN_SECONDS, spinAt, STRIDE_SECONDS, strideAt, twinkleAt, URN,
 } from '../src/arena/icerinkPlace';
 import { PIT_MODES } from '../src/arena/pitShader';
@@ -21,6 +21,7 @@ import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
+import { RETREAT_POST_XS, RETREAT_POST_Z } from '../src/game/stations';
 import { TUNING } from '../src/game/tuning';
 
 /*
@@ -337,6 +338,46 @@ suite(`${WHAT.name} · the life`, () => {
     assert(/kind === 'spinner' \? spinAt\(t\)/.test(life) && /loopAt\(lapAt\(t, index\)/.test(life), 'the spinner does not turn while gliding on');
   });
 
+  test('round the two near corners a skater swings out and goes between the boards\' corner post and the shelter\'s post', () => {
+    /*
+      The review of 14 Dec 2026: on the loop's middle line a skater's
+      coat went through the corner of the boards' near corner post
+      (0.13 away, and a coat is 0.17 round). The gap there, between
+      that post and the post the shelter stands on, is under half a
+      unit, so skaters swing out to the middle of it and stop weaving.
+    */
+    const P = new THREE.Vector3();
+    const coat = 0.105 * SKATER_SCALE;
+    // The near corner post: a squared post of the wall's thickness and an eighth, about the middle of the corner (ThemedArena.tsx).
+    const post = (TUNING.tray.wallThickness + 0.125) / 2;
+    const cornerX = TUNING.tray.innerWidth / 2 + TUNING.tray.wallThickness / 2;
+    const cornerZ = TUNING.tray.innerDepth / 2 + TUNING.tray.wallThickness / 2;
+    let nearPost = 9;
+    let nearPole = 9;
+    let last = nearCornerAt(0);
+    for (let i = 1; i <= 4000; i++) {
+      const u = i / 4000;
+      const k = nearCornerAt(u);
+      assert(k >= 0 && k <= 1, `the swing is ${k} at ${u}`);
+      // Eased in and out: a skater never steps sideways.
+      assert(Math.abs(k - last) * NEAR_SWING < 0.002, `a skater steps sideways at ${u}`);
+      last = k;
+      for (const weave of [-1, 1]) {
+        loopAt(u, P, weave * 0.05 * (1 - k) + NEAR_SWING * k);
+        if (P.z < 3) continue;
+        const ax = Math.abs(P.x);
+        nearPost = Math.min(nearPost, Math.hypot(Math.max(Math.abs(ax - cornerX) - post, 0), Math.max(Math.abs(P.z - cornerZ) - post, 0)));
+        nearPole = Math.min(nearPole, Math.hypot(ax - RETREAT_POST_XS[1], P.z - RETREAT_POST_Z) - 0.07);
+      }
+    }
+    note(`${WHAT.name}: a skater passes ${nearPost.toFixed(2)} from the near corner post and ${nearPole.toFixed(2)} from the shelter's post; a coat is ${coat.toFixed(2)} round`);
+    assert(nearPost > coat + 0.02, `a skater's coat goes through the near corner post: ${nearPost.toFixed(3)} away`);
+    assert(nearPole > coat + 0.02, `a skater's coat goes through the shelter's post: ${nearPole.toFixed(3)} away`);
+    // Only there: down the sides, behind the booth and across the front the skaters are on the middle line, weaving.
+    for (const u of [0.1, 0.3, 0.4, 0.5, 0.7, 0.9]) assertEqual(nearCornerAt(u), 0, `the skaters swing out at ${u} of the way round`);
+    assert(/nearCornerAt\(lapAt\(t, index\)\)/.test(life) && /NEAR_SWING \* tight/.test(life), 'the skaters do not take the swing');
+  });
+
   test('a skater is a bobble hat, two shoulders, two mittens and two blades, and big enough to see', () => {
     for (const kind of SKATERS) {
       const geo = fuse(skaterParts(kind));
@@ -572,7 +613,7 @@ suite(`${WHAT.name} · the boards, the corners and what stands about`, () => {
 });
 
 suite(`${WHAT.name} · the ice, the matting, the stone and the hole`, () => {
-  test('the floor is evening ice: dark, a blue violet going to teal, even, and a dice of any color shows on it', () => {
+  test('the floor is evening ice: dark, an indigo navy going to ice blue, even, and a dice of any color shows on it', () => {
     const px = surfacePixels(theme.structure, { a: theme.floor.a, b: theme.floor.b, accent: theme.wall.cap });
     const at = (x: number, y: number) => [px[(y * 128 + x) * 3], px[(y * 128 + x) * 3 + 1], px[(y * 128 + x) * 3 + 2]];
     /** The mean of a square patch `size` across with its near left corner at (x, y). */
@@ -594,17 +635,22 @@ suite(`${WHAT.name} · the ice, the matting, the stone and the hole`, () => {
       // Blue first, and a color, not a gray.
       assert(c[2] > c[0] + 45 && c[2] > c[1] + 25, `the ice is not blue at ${spots[i]}: ${c.map(Math.round)}`);
       assert(lab(c)[0] > 22 && lab(c)[0] < 44, `the ice is L ${lab(c)[0].toFixed(0)} at ${spots[i]}`);
-      // Ivory dice, and every face of them, read on it: Blue and Purple most of all on a blue violet floor.
+      // Ivory dice, and every face of them, read on it: Blue and Purple most of all on a blue floor.
       worstIvory = Math.min(worstIvory, apart(c, IVORY));
       worstFace = Math.min(worstFace, nearestFace(c));
       assert(apart(c, IVORY) >= 60, `the ice is only ${apart(c, IVORY).toFixed(0)} from an ivory dice at ${spots[i]}`);
       for (const [name, face] of Object.entries(FACES)) {
-        assert(apart(c, hex(face)) >= 45, `the ice is only ${apart(c, hex(face)).toFixed(0)} from the ${name} face at ${spots[i]}`);
+        // (The review of 14 Dec 2026: the floor was a blue violet 49 from the Purple face and 51 from the Blue. It is navy now, and further.)
+        assert(apart(c, hex(face)) >= 54, `the ice is only ${apart(c, hex(face)).toFixed(0)} from the ${name} face at ${spots[i]}`);
       }
     });
     note(`${WHAT.name}: the ice is at least ${worstIvory.toFixed(0)} from an ivory dice in Lab and ${worstFace.toFixed(0)} from the nearest face color`);
-    // One gradient: violet at the player's end, bluer and greener toward the far end, no patch out of step with its neighbors.
-    assert(ice[1][0] > ice[1][1] - 6 && ice[8][1] > ice[8][0] + 25, `the ice does not go from violet to teal: ${ice[1].map(Math.round)} to ${ice[8].map(Math.round)}`);
+    // One gradient: indigo navy at the player's end (blue well over green, and not the violet it was: red under green),
+    // lighter and greener toward the far end but blue still, never the Aquarium's teal; no patch out of step with its neighbors.
+    assert(ice[1][2] > ice[1][1] + 50 && ice[1][0] < ice[1][1] - 8, `the player's end is not an indigo navy: ${ice[1].map(Math.round)}`);
+    assert(ice[8][1] > ice[8][0] + 25 && ice[8][1] > ice[1][1] + 12 && ice[8][2] > ice[8][1] + 40, `the ice does not go to an ice blue: ${ice[8].map(Math.round)}`);
+    const farEnd = hex(theme.floor.b);
+    assert(farEnd[2] > farEnd[1] + 30, `the far end of the ice is teal, which is the Aquarium's floor: ${theme.floor.b}`);
     for (const [a, b] of [[0, 3], [3, 6], [6, 8], [2, 5], [5, 7], [7, 9], [0, 1], [1, 2], [3, 4], [4, 5]]) {
       assert(Math.abs(sum(ice[a]) - sum(ice[b])) < 26, `the ice is blotchy between ${spots[a]} and ${spots[b]}`);
       assert(apart(ice[a], ice[b]) < 16, `the gradient jumps between ${spots[a]} and ${spots[b]}`);

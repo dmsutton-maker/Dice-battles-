@@ -2920,7 +2920,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       small mosaic tiles in deep cobalt and navy, a paler band of waves
       inlaid round it and a sun in mosaic in the middle. Its walls are
       a pool's walls: aqua tile with a navy wave along it, a coping of
-      cream stone round the top, a candy-striped lane rope along the
+      warm sandstone round the top, a candy-striped lane rope along the
       coping's outer edge, chrome ladder rails arching over it, and
       what swimmers leave lying about: lifebuoys, kickboards, pool
       noodles, towels and flip-flops. A lifeguard's chair under a sun
@@ -2942,23 +2942,23 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       No lettering and no numbers anywhere.
     */
     structure: 'poolCoping',
-    meadow: '#b8a07c', hill: '#a18866', mountain: '#96604c', cloud: null,
+    meadow: '#b3946a', hill: '#987852', mountain: '#8f563f', cloud: null,
     // Cobalt going to navy: a long way darker and bluer than the Aquarium's teal, and nothing like the Train Station's blue gray.
     floor: { a: '#1f3f9c', b: '#141f5a' },
-    wall: { color: '#3f8fb4', cap: '#dcd0b4' },
+    wall: { color: '#3f8fb4', cap: '#cfb484' },
     tower: { body: '#e3c05c', roof: '#da7e6a' },
-    jail: { platform: '#b08c64', bars: '#da7e6a' },
+    jail: { platform: '#a07a50', bars: '#da7e6a' },
     retreat: { padA: '#e6dcc4', padB: '#d6caae', post: '#b4bcc6', canopy: '#da7e6a', pool: '#2590b8' },
     sky: { sun: { color: '#fff2c0', size: 1.6 }, stars: false, body: null },
     props: [
       // The left: a lounger beside the cabanas, beyond the pool's far end; a palm and the shower on the paving at its near end.
       { kind: 'sunLounger', x: -3.62, z: -6.45, scale: 0.9, color: '#da7e6a' },
-      { kind: 'palmTub', x: -3.42, z: 3.98, scale: 0.8 },
+      { kind: 'palmTub', x: -3.15, z: 3.98, scale: 0.8 },
       { kind: 'showerPost', x: -3.2, z: 4.72, scale: 0.85 },
       // The right: the same the other way about, the towel rack for the shower.
       { kind: 'sunLounger', x: 3.62, z: -6.45, scale: 0.9, color: '#5fb0a4' },
-      { kind: 'towelRack', x: 3.3, z: 3.98, scale: 0.85 },
-      { kind: 'palmTub', x: 3.3, z: 4.72, scale: 0.7 },
+      { kind: 'towelRack', x: 3.1, z: 3.98, scale: 0.85 },
+      { kind: 'palmTub', x: 3.14, z: 4.72, scale: 0.7 },
       // Beyond the cabanas: loungers under two parasols, a towel rack between, a palm in each corner.
       { kind: 'palmTub', x: -3.9, z: -9.15, scale: 0.95 },
       { kind: 'sunLounger', x: -2.75, z: -8.75, scale: 1.0, color: '#5fb0a4' },
@@ -2972,7 +2972,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     look: look(
       { kind: 'swimRing', color: '#da7e6a', roughness: 0.35, metalness: 0 },
       { kind: 'hotTub', water: true, depths: '#0e3a5c', surface: '#2496c0', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
-        edge: '#f0fbff', border: { kind: 'stone', color: '#dcd0b4' } },
+        edge: '#f0fbff', border: { kind: 'stone', color: '#cfb484' } },
       'hot tub', 'swim ring', 'Splash! A dice dove into the hot tub!',
     ),
     // A sunny afternoon.
@@ -2984,8 +2984,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       second round of shop items). A family skating rink at night,
       seen from above, and the board is the ice: not pale (the game
       has three snowy boards, and a pale floor hides the dice) but
-      evening ice under a darkened hall, a deep blue violet at the
-      player's end going through indigo to teal at the far end, the
+      evening ice under a darkened hall, a deep indigo navy at the
+      player's end going to a cold ice blue at the far end, the
       color of the lamps lying in it along the boards, scored all over
       with the fine pale arcs skates leave, and under it the rink's
       painted lines: a circle in the middle with a snowflake in it, a
@@ -3018,7 +3018,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     */
     structure: 'dasherBoard',
     meadow: '#514659', hill: '#40384a', mountain: '#c9a04e', cloud: null,
-    floor: { a: '#38357e', b: '#1b6b78' },
+    floor: { a: '#2a3874', b: '#1a608a' },
     wall: { color: '#aeaba3', cap: '#a9c2e4' },
     tower: { body: '#aeaba3', roof: '#b9577a' },
     jail: { platform: '#57495f', bars: '#3a3346' },
@@ -3115,7 +3115,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'brickPallet', x: 3.8, z: -9.05, scale: 0.85 },
     ],
     look: look(
-      { kind: 'sandHeap', color: '#b3955f', roughness: 0.95, metalness: 0 },
+      { kind: 'sandHeap', color: '#9f8355', roughness: 0.95, metalness: 0 },
       { kind: 'shoredDig', depths: '#4a3828', surface: '#5f7c8c', surfaceOpacity: 1, surfaceRoughness: 0.3,
         edge: '#a8824e', border: { kind: 'bank', color: '#a8824e' } },
       'dig', 'sand heap', 'Thunk! A dice fell in the dig!',

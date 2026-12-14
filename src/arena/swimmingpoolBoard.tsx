@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
-import { ball, box, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
+import { ball, box, cyl, fuse, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { fringeAt, GROUND, jit, LANE, POOL, POOL_LONG, POOL_WIDE, SLIDE, slideAt, watchAt } from './swimmingpoolPlace';
@@ -10,9 +10,11 @@ import type { ArenaTheme } from './themeData';
 /*
   The Swimming Pool's own pieces (coin shop, built 14 Dec 2026): the
   walls, which are a pool's walls (aqua tile with waves along it, a
-  coping of cream stone, a candy-striped lane rope laid along the
-  coping's outer edge, chrome ladders, and what swimmers leave lying
-  about); the lifeguard's chair on one far corner and the spiral slide
+  coping of warm sandstone with a row of small tiles let into its
+  inner edge and a mosaic rosette in the slabs nothing lies on, a
+  candy-striped lane rope laid along the coping's outer edge, chrome
+  ladders, and what swimmers leave lying about, a rubber duck among
+  it); the lifeguard's chair on one far corner and the spiral slide
   on the other; a lifebuoy and a kickboard on the retreat's posts; the
   two lap pools' basins, kerbs and lane ropes; and what stands on the
   paving: sun loungers, parasols, a towel rack, a shower and palms in
@@ -31,7 +33,7 @@ import type { ArenaTheme } from './themeData';
   each, never a box. Placed from a hash of where it stands, never the
   random function, so the pool is the same every round.
 
-  Colors: cream stone, aqua tile, navy, chrome, and the muted coral,
+  Colors: warm sandstone, aqua tile, navy, chrome, and the muted coral,
   mint, butter and sky of pool toys; every one is duller than the
   dice's face color nearest it, and nothing is plain white. No
   lettering and no numbers anywhere.
@@ -49,6 +51,11 @@ const PI = Math.PI;
 
 export const CREAM = '#d9cdb0';
 export const CREAM_DEEP = '#c4b694';
+/** The coping and the kerbs: warm sandstone, a long way from white, and lighter than the paving it lies on. */
+export const STONE = '#cfb484';
+export const STONE_DEEP = '#b3945f';
+/** The ochre of the floor's mosaic sun, for the rosettes let into the coping. */
+export const OCHRE = '#c79a42';
 export const CORAL = '#da7e6a';
 export const MINT = '#5fb0a4';
 export const BUTTER = '#e3c05c';
@@ -61,7 +68,6 @@ export const CHROME = '#c2cad4';
 export const TERRACOTTA = '#b8674e';
 export const LEAF = '#3f8f55';
 export const LEAF_PALE = '#5aa868';
-const INK = '#22304a';
 /** What pool toys come in. */
 export const TOYS = [CORAL, MINT, BUTTER, SKY] as const;
 
@@ -270,8 +276,9 @@ function ladderRailParts(): Part[] {
 }
 
 /**
- * The walls: what is solid. All four are topped with a coping of cream
- * stone slabs, a candy-striped lane rope laid along its outer edge.
+ * The walls: what is solid. All four are topped with a coping of warm
+ * sandstone slabs, tiles let into it (trimParts), a candy-striped
+ * lane rope laid along its outer edge.
  * On the coping, one thing to a slab or so: lifebuoys, kickboards,
  * pool noodles, folded towels, flip-flops; two chrome ladders
  * on each long wall, one on the near wall. The faces a player sees
@@ -311,6 +318,58 @@ function mirrored(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
+/** The tiles let into the coping: how big one of the waterline row is, how far in from the inner face its middle is, and how big a rosette's tile is. */
+export const TRIM = { tile: 0.068, pitch: 0.078, inset: 0.052, rosette: 0.062 } as const;
+/** Where along a long wall, the far wall and the near wall a rosette is let into the coping: the slabs nothing lies on. */
+export const ROSETTES: readonly (readonly number[])[] = [
+  [0.78, 2.22, 3.25, 6.78, 7.58, 8.48],
+  [1.02, 3.58],
+  [0.26, 4.36],
+];
+/** Where along a long wall the rubber duck sits. */
+export const DUCK_AT = 4.25;
+
+/** A rubber duck on the origin, looking toward +z: butter yellow, a coral bill. From above: a round body, a round head, a bill. */
+export function duckParts(): Part[] {
+  return [
+    { g: ball(0.5, 9, 6), p: [0, 0.051, -0.01], s: [0.13, 0.1, 0.16], c: BUTTER },
+    { g: ball(0.5, 6, 4), p: [0, 0.07, -0.1], s: [0.05, 0.05, 0.07], c: '#d4ae4a' },
+    { g: ball(0.047, 8, 6), p: [0, 0.118, 0.05], c: BUTTER },
+    { g: box(0.04, 0.016, 0.045), p: [0, 0.11, 0.105], c: CORAL },
+    { g: ball(0.01, 4, 3), p: [-0.03, 0.135, 0.075], c: '#2a2f3a' },
+    { g: ball(0.01, 4, 3), p: [0.03, 0.135, 0.075], c: '#2a2f3a' },
+  ];
+}
+
+/**
+ * What is let into a wall's coping, flat in the stone: a row of small
+ * tiles along the inner edge, as a pool has at its waterline (navy,
+ * aqua and pale by turns, every one its own shade), and on the slabs
+ * nothing lies on, a rosette of nine tiles, an ochre one in the
+ * middle as the floor's sun is.
+ */
+function trimParts(run: Run, from: number, to: number, parts: Part[]): void {
+  const yaw = yawOf(run);
+  const y = TOP + 0.0015;
+  const L = to - from;
+  const count = Math.floor((L - 0.02) / TRIM.pitch);
+  const o = -(T / 2) + TRIM.inset;
+  const hues = [NAVY, TILE, TILE_PALE, TILE] as const;
+  for (let i = 0; i < count; i++) {
+    const s = (from + to) / 2 + (i - (count - 1) / 2) * TRIM.pitch;
+    parts.push({ g: lid(TRIM.tile, TRIM.tile), p: on(run, s, o, y), r: [0, yaw, 0], c: tone(hues[i % 4], run.id * 7 + i * 1.3, 0.07) });
+  }
+  const R = TRIM.rosette;
+  for (const s of ROSETTES[run.long ? 0 : run.id === 2 ? 1 : 2]) {
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        const c = a === 0 && b === 0 ? OCHRE : a === 0 || b === 0 ? NAVY : TILE;
+        parts.push({ g: lid(R - 0.008, R - 0.008), p: on(run, s + a * R, 0.03 + b * R, y), r: [0, yaw, 0], c: tone(c, s * 11 + a * 3 + b, 0.06) });
+      }
+    }
+  }
+}
+
 /** One wall: its coping, its rope, what lies on it, and its inner face. `first` picks which of two sets of colors a long wall's things are in. */
 function runParts(run: Run, first: boolean): Part[] {
   const parts: Part[] = [];
@@ -323,12 +382,13 @@ function runParts(run: Run, first: boolean): Part[] {
     const L = to - from;
     const set = (s: number, o: number, pieces: Part[], spin = 0, scale = 1) => parts.push(moved(pieces, on(run, s, o, TOP), out + spin, scale));
 
-    // The coping: slabs of cream stone, each its own shade, a joint between them, a hair proud of the inner face.
+    // The coping: slabs of warm sandstone, each its own shade, a joint between them, a hair proud of the inner face.
     const slabs = Math.round(L / 0.62);
     const slab = L / slabs;
     for (let i = 0; i < slabs; i++) {
-      parts.push({ g: box(slab - 0.014, COPING, T + 0.02), p: on(run, from + (i + 0.5) * slab, 0.006, WH + COPING / 2), r: [0, yaw, 0], c: tone(CREAM, run.id * 31 + i * 1.7, 0.055) });
+      parts.push({ g: box(slab - 0.014, COPING, T + 0.02), p: on(run, from + (i + 0.5) * slab, 0.006, WH + COPING / 2), r: [0, yaw, 0], c: tone(STONE, run.id * 31 + i * 1.7, 0.075) });
     }
+    trimParts(run, from, to, parts);
     // The lane rope along the outer edge: a cord, and floats on it, three coral and three cream by turns.
     const ropeO = T / 2 - ROPE.inset;
     parts.push({ g: lid(L - 0.04, 0.02), p: on(run, mid, ropeO, TOP + ROPE.r), r: [0, yaw, 0], c: '#3f5f86' });
@@ -348,6 +408,7 @@ function runParts(run: Run, first: boolean): Part[] {
       set(1.7, o + 0.02, kickboardParts(BUTTER), side * -0.1 - PI / 2);
       for (const s of LADDERS) set(s, 0, ladderRailParts());
       set(3.75, -0.035, lifebuoyParts());
+      set(DUCK_AT, 0.01, duckParts(), first ? 0.5 : -0.5);
       set(4.75, o, towelParts(CORAL, 0.3, 0.22), side * 0.12 + PI / 2);
       set(5.2, o + 0.01, flipFlopParts(first ? SKY : MINT, 1.15), side * 0.5 + PI);
       // Three pool noodles laid side by side along the wall.
@@ -431,7 +492,7 @@ function pier(): Part[] {
     { g: box(0.62, WH, 0.62), p: [0, WH / 2, 0], c: TILE },
     { g: box(0.632, 0.2, 0.632), p: [0, 0.1, 0], c: NAVY },
     { g: box(0.634, 0.07, 0.634), p: [0, WH - 0.045, 0], c: TILE_PALE },
-    { g: box(0.7, 0.07, 0.7), p: [0, WH + 0.035, 0], c: CREAM_DEEP },
+    { g: box(0.7, 0.07, 0.7), p: [0, WH + 0.035, 0], c: STONE_DEEP },
   ];
 }
 const BASE = WH + 0.07;
@@ -569,17 +630,17 @@ export function flumeGeometry(): THREE.BufferGeometry {
 export function slideParts(): Part[] {
   const parts: Part[] = [...pier()];
   const { hubX, hubZ } = SLIDE;
-  parts.push({ g: cyl(0.045, 0.06, SLIDE.yTop - BASE + 0.02, 8), p: [hubX, (SLIDE.yTop + BASE) / 2, hubZ], c: CORAL });
+  parts.push({ g: cyl(0.055, 0.07, SLIDE.yTop - BASE + 0.02, 8), p: [hubX, (SLIDE.yTop + BASE) / 2, hubZ], c: CORAL });
   parts.push({ g: cyl(0.1, 0.12, 0.03, 10), p: [hubX, BASE + 0.015, hubZ], c: CREAM });
   // The platform at the top, cream, and the rail round it but for where the flume leaves.
-  parts.push({ g: cyl(0.17, 0.17, 0.025, 12), p: [hubX, SLIDE.yTop + 0.03, hubZ], c: CREAM });
-  const rail = new THREE.TorusGeometry(0.16, 0.013, 4, 12, PI * 1.4);
+  parts.push({ g: cyl(SLIDE.rTop, SLIDE.rTop, 0.025, 12), p: [hubX, SLIDE.yTop + 0.03, hubZ], c: CREAM });
+  const rail = new THREE.TorusGeometry(SLIDE.rTop - 0.01, 0.015, 4, 12, PI * 1.4);
   rail.rotateX(PI / 2);
   rail.rotateY(-PI * 0.2);
   parts.push({ g: rail, p: [hubX, SLIDE.yTop + 0.15, hubZ], c: CORAL });
   for (let i = 0; i < 4; i++) {
     const a = PI * 0.2 + (i / 3) * PI * 1.4;
-    parts.push({ g: cyl(0.01, 0.01, 0.12, 4), p: [hubX + Math.cos(a) * 0.16, SLIDE.yTop + 0.09, hubZ - Math.sin(a) * 0.16], c: CORAL });
+    parts.push({ g: cyl(0.01, 0.01, 0.12, 4), p: [hubX + Math.cos(a) * (SLIDE.rTop - 0.01), SLIDE.yTop + 0.09, hubZ - Math.sin(a) * (SLIDE.rTop - 0.01)], c: CORAL });
   }
   // An arm out from the post to the flume every third of a turn.
   for (let i = 1; i <= 4; i++) {
@@ -612,13 +673,13 @@ const SHELF_FORE = 0.3;
 
 /** On the left post: a lifebuoy lying on a round cream tray. */
 export function buoyTrayParts(): Part[] {
-  return [{ g: cyl(0.27, 0.27, 0.024, 20), p: [0, 0.012, 0], c: CREAM_DEEP }, moved(lifebuoyParts(0.17, 0.062, CORAL, 20, 7), [0, 0.024, 0])];
+  return [{ g: cyl(0.27, 0.27, 0.024, 20), p: [0, 0.012, 0], c: STONE_DEEP }, moved(lifebuoyParts(0.17, 0.062, CORAL, 20, 7), [0, 0.024, 0])];
 }
 
 /** On the right post: a kickboard on the same tray, a pair of flip-flops beside it. */
 export function boardTrayParts(): Part[] {
   return [
-    { g: cyl(0.27, 0.27, 0.024, 20), p: [0, 0.012, 0], c: CREAM_DEEP },
+    { g: cyl(0.27, 0.27, 0.024, 20), p: [0, 0.012, 0], c: STONE_DEEP },
     moved(kickboardParts(MINT, 0.42, 0.28), [-0.03, 0.024, 0.02], 0.25),
     moved(flipFlopParts(CORAL, 0.9), [0.15, 0.024, 0.1], -0.3),
   ];
@@ -658,28 +719,20 @@ export const POOL_ROPE = { r: 0.04, long: 0.1, pitch: 0.118 } as const;
 
 /**
  * One lap pool's basin, on side `side` (-1 the left, 1 the right):
- * the tiled bottom with a dark lane line on it under each lane, a T
- * at each end of the line; the kerb of cream slabs round the water;
- * the lane rope floating down it, coral and cream; and a chrome
- * ladder over the kerb at the near end. The water itself is the
- * life's, laid over the bottom.
+ * the kerb of sandstone slabs round the water; the lane rope floating
+ * down it, coral and cream; a chrome ladder over the kerb at the near
+ * end, and wet footprints leading away from it. The water, and the
+ * tiled bottom with its lane lines seen through it, is the life's
+ * (swimmingpoolWater.ts).
  */
 export function poolParts(side: number): Part[] {
   const parts: Part[] = [];
   const cx = (side * (POOL.inner + POOL.outer)) / 2;
   const cz = (POOL.far + POOL.near) / 2;
-  const y = GROUND + POOL.bottomY;
-  parts.push({ g: lid(POOL_WIDE, POOL_LONG), p: [cx, y, cz], c: '#3f9fc0' });
-  // A darker band of tile round the bottom's edge, as the walls of a pool show through the water.
-  for (const e of [-1, 1]) {
-    parts.push({ g: lid(0.1, POOL_LONG), p: [cx + (e * (POOL_WIDE - 0.1)) / 2, y + 0.002, cz], c: '#2a80a8' });
-    parts.push({ g: lid(POOL_WIDE, 0.1), p: [cx, y + 0.002, cz + (e * (POOL_LONG - 0.1)) / 2], c: '#2a80a8' });
-  }
-  for (const lane of [LANE.x, LANE.rope + (LANE.rope - LANE.x)]) {
-    parts.push({ g: lid(0.13, POOL_LONG - 1.3), p: [side * lane, y + 0.003, cz], c: '#12306c' });
-    for (const e of [-1, 1]) parts.push({ g: lid(0.44, 0.13), p: [side * lane, y + 0.003, cz + e * (POOL_LONG / 2 - 0.65)], c: '#12306c' });
-  }
-  // The kerb: slabs of cream stone all round.
+  // The bottom (tiles, lane lines, the depth) is drawn by the water itself: swimmingpoolWater.ts.
+  // A plain sheet of tile lies under it all the same, for the moment before the water's shader is ready.
+  parts.push({ g: lid(POOL_WIDE, POOL_LONG), p: [cx, GROUND + POOL.bottomY, cz], c: '#1f7fa8' });
+  // The kerb: slabs of warm sandstone all round.
   const top = GROUND + POOL.kerbTop;
   const k = POOL.kerb;
   const longSlabs = Math.round((POOL_LONG + k * 2) / 0.6);
@@ -687,14 +740,14 @@ export function poolParts(side: number): Part[] {
   for (let i = 0; i < longSlabs; i++) {
     const z = POOL.far - k + (i + 0.5) * ls;
     for (const [x, seed] of [[POOL.inner - k / 2, 1], [POOL.outer + k / 2, 2]] as const) {
-      parts.push({ g: box(k, POOL.kerbTop, ls - 0.014), p: [side * x, top - POOL.kerbTop / 2, z], c: tone(CREAM, side * 17 + seed * 5 + i * 1.3, 0.055) });
+      parts.push({ g: box(k, POOL.kerbTop, ls - 0.014), p: [side * x, top - POOL.kerbTop / 2, z], c: tone(STONE, side * 17 + seed * 5 + i * 1.3, 0.075) });
     }
   }
   const shortSlabs = 3;
   const ss = POOL_WIDE / shortSlabs;
   for (let i = 0; i < shortSlabs; i++) {
     for (const [z, seed] of [[POOL.far - k / 2, 3], [POOL.near + k / 2, 4]] as const) {
-      parts.push({ g: box(ss - 0.014, POOL.kerbTop, k), p: [side * (POOL.inner + (i + 0.5) * ss), top - POOL.kerbTop / 2, z], c: tone(CREAM, side * 17 + seed * 5 + i * 1.3, 0.055) });
+      parts.push({ g: box(ss - 0.014, POOL.kerbTop, k), p: [side * (POOL.inner + (i + 0.5) * ss), top - POOL.kerbTop / 2, z], c: tone(STONE, side * 17 + seed * 5 + i * 1.3, 0.075) });
     }
   }
   // The lane rope: a cord from end to end, floats along it three coral and three cream by turns.

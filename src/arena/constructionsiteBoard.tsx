@@ -7,7 +7,8 @@ import {
   beaconAt, CRANE, DIGGER, DRUM_TURN, GRATE, GROUND, HEAP_FROM, HEAP_TO, jit, ROAD, ROAD_LENGTH, roadAt, slewAt, swayAt, TRUCK, WORKER,
 } from './constructionsitePlace';
 import { useSceneryTick } from './sceneryClock';
-import type { ArenaTheme } from './themeData';
+import { ARENA_THEMES } from './themeData';
+import type { ArenaTheme, PropPlacement } from './themeData';
 
 /*
   The Construction Site's own pieces (coin shop, built 14 Dec 2026): the
@@ -134,7 +135,9 @@ function flatRing(inner: number, outer: number, n: number): THREE.BufferGeometry
 /** A flat four-sided face lying face up, from its four corners as [x, z], going round. */
 function quad(a: [number, number], b: [number, number], c: [number, number], d: [number, number]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  const v = [a, b, c, a, c, d].flatMap(([x, z]) => [x, 0, z]);
+  // Whichever way round the corners were given, the face looks up.
+  const up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
+  const v = (up ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flatMap(([x, z]) => [x, 0, z]);
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(12), 2));
@@ -150,6 +153,25 @@ function moved(parts: Part[], at: V3, yaw = 0, scale = 1): Part {
   if (yaw) g.rotateY(yaw);
   g.translate(at[0], at[1], at[2]);
   return { g };
+}
+
+/** Turns a fused piece into its own mirror image, left for right, and puts its faces the right way out again. */
+function mirrored(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  g.scale(-1, 1, 1);
+  for (const name of ['position', 'normal', 'uv', 'color']) {
+    const a = g.getAttribute(name);
+    if (!a) continue;
+    const n = a.itemSize;
+    const v = a.array as Float32Array;
+    for (let i = 0; i + 2 < a.count; i += 3) {
+      for (let k = 0; k < n; k++) {
+        const hold = v[(i + 1) * n + k];
+        v[(i + 1) * n + k] = v[(i + 2) * n + k];
+        v[(i + 2) * n + k] = hold;
+      }
+    }
+  }
+  return g;
 }
 
 /* ── small things a builder leaves about ──────────────────────────── */
@@ -217,30 +239,30 @@ export function blockStackParts(seed: number): Part[] {
   return parts;
 }
 
-/** An open toolbox with its tray of tools, and a hammer lying beside it. Its length is along z. */
+/** An open toolbox with its tray of tools, its lid stood open along one side, and a hammer lying beyond its end. Its length is along z. */
 export function toolboxParts(): Part[] {
   const parts: Part[] = [
-    { g: box(0.2, 0.1, 0.4), p: [0, 0.05, 0], c: CORAL },
-    { g: lid(0.17, 0.37), p: [0, 0.102, 0], c: '#3a2f2c' },
-    // The lid, thrown back.
-    { g: box(0.2, 0.014, 0.4), p: [-0.19, 0.06, 0], r: [0, 0, 0.5], c: blend(CORAL, '#1c1610', 0.15) },
+    { g: box(0.22, 0.1, 0.44), p: [0.03, 0.05, -0.1], c: CORAL },
+    { g: lid(0.19, 0.41), p: [0.03, 0.102, -0.1], c: '#3a2f2c' },
+    // The lid, stood open.
+    { g: box(0.014, 0.2, 0.44), p: [-0.115, 0.17, -0.1], r: [0, 0, 0.32], c: blend(CORAL, '#1c1610', 0.15) },
     // In the tray: a wrench, a screwdriver with a teal handle, a roll of tape.
-    { g: lid(0.03, 0.2), p: [-0.04, 0.105, -0.05], r: [0, 0.2, 0], c: STEEL },
-    { g: lid(0.06, 0.05), p: [-0.055, 0.106, -0.15], r: [0, 0.2, 0], c: STEEL },
-    { g: lid(0.022, 0.12), p: [0.04, 0.105, -0.08], c: STEEL },
-    { g: lid(0.035, 0.1), p: [0.04, 0.106, 0.03], c: TEAL },
-    { g: flatRing(0.022, 0.045, 10), p: [0, 0.106, 0.13], c: OCHRE },
+    { g: lid(0.032, 0.22), p: [-0.015, 0.105, -0.16], r: [0, 0.2, 0], c: '#b6bdc3' },
+    { g: lid(0.065, 0.055), p: [-0.036, 0.106, -0.27], r: [0, 0.2, 0], c: '#b6bdc3' },
+    { g: lid(0.024, 0.13), p: [0.075, 0.105, -0.2], c: '#b6bdc3' },
+    { g: lid(0.04, 0.11), p: [0.075, 0.106, -0.08], c: TEAL },
+    { g: flatRing(0.024, 0.05, 10), p: [0.02, 0.106, 0.04], c: OCHRE },
   ];
   // The hammer: a timber handle and a steel head, on the boards.
-  parts.push(rod([0.2, 0.02, -0.16], [0.27, 0.02, 0.12], 0.014, TIMBER_DEEP, 0.016, 5));
-  parts.push({ g: box(0.1, 0.035, 0.04), p: [0.195, 0.022, -0.18], r: [0, 0.25, 0], c: '#6b7278' });
+  parts.push(rod([-0.1, 0.022, 0.24], [0.1, 0.022, 0.42], 0.016, TIMBER_DEEP, 0.018, 5));
+  parts.push({ g: box(0.05, 0.04, 0.12), p: [0.115, 0.024, 0.43], r: [0, 0.84, 0], c: '#6b7278' });
   return parts;
 }
 
 /** Timber on two bearers, and a hand saw lying on it. Its length is along z. */
 export function timberParts(seed: number): Part[] {
   const parts: Part[] = [];
-  for (const z of [-0.24, 0.24]) parts.push({ g: box(0.36, 0.035, 0.05), p: [0, 0.0175, z], c: TIMBER_DEEP });
+  for (const z of [-0.24, 0.24]) parts.push({ g: box(0.34, 0.035, 0.05), p: [0, 0.0175, z], c: TIMBER_DEEP });
   for (let i = 0; i < 4; i++) {
     const len = 0.7 + jit(seed + i, 1) * 0.16;
     parts.push({ g: box(0.075, 0.035, len), p: [(i - 1.5) * 0.082, 0.053, (jit(seed + i, 2) - 0.5) * 0.08], c: tone(PLANK, seed + i * 3, 0.1) });
@@ -256,33 +278,36 @@ export function timberParts(seed: number): Part[] {
 
 /** Three cans of paint, one open with a brush across it, and a roller in its tray. */
 export function paintParts(): Part[] {
-  const parts: Part[] = [];
+  // A drop cloth under it all, with what has been dripped on it.
+  const parts: Part[] = [{ g: lid(UNDER.wide, UNDER.long), p: [0, 0.003, 0.03], c: '#bdb49c' }];
+  const drips: [number, number, number, string][] = [[0.12, -0.3, 0.03, TEAL], [-0.13, 0.12, 0.035, CORAL], [0.14, 0.02, 0.022, DENIM], [-0.1, 0.4, 0.026, CORAL], [0.05, -0.36, 0.018, CORAL]];
+  for (const [x, z, r, hue] of drips) parts.push(disc(r, hue, [x, 0.005, z], 7));
+  // In a row along the wall, each lid dabbed with what is in it, so that three round lids are never a pair of eyes.
   const cans: [number, number, string, boolean][] = [
-    [-0.08, -0.22, TEAL, false],
-    [0.07, -0.13, CORAL, true],
-    [-0.07, -0.02, DENIM, false],
+    [-0.085, -0.3, TEAL, false],
+    [-0.07, -0.14, CORAL, true],
+    [-0.085, 0.02, DENIM, false],
   ];
   for (const [x, z, hue, open] of cans) {
-    parts.push({ g: cyl(0.068, 0.068, 0.12, 10), p: [x, 0.06, z], c: '#a9b1b8' });
+    parts.push({ g: cyl(0.068, 0.068, 0.12, 10), p: [x, 0.06, z], c: '#8f979d' });
     parts.push({ g: tube(0.07, 0.06, 10), p: [x, 0.06, z], c: hue });
-    parts.push(disc(open ? 0.058 : 0.064, open ? hue : '#c2c8cd', [x, 0.122, z], 10));
-    if (!open) parts.push(disc(0.02, hue, [x + 0.01, 0.124, z + 0.02], 6));
+    parts.push(disc(open ? 0.058 : 0.064, open ? hue : blend(hue, '#8f979d', 0.45), [x, 0.122, z], 10));
   }
   // The brush across the open can.
-  parts.push({ g: box(0.03, 0.014, 0.13), p: [0.07, 0.132, -0.1], r: [0, 0.6, 0], c: TIMBER_DEEP });
-  parts.push({ g: box(0.05, 0.016, 0.05), p: [0.118, 0.132, -0.168], r: [0, 0.6, 0], c: INK });
+  parts.push({ g: box(0.03, 0.014, 0.13), p: [-0.02, 0.132, -0.11], r: [0, 0.6, 0], c: TIMBER_DEEP });
+  parts.push({ g: box(0.05, 0.016, 0.05), p: [0.028, 0.132, -0.178], r: [0, 0.6, 0], c: INK });
   // The tray, with paint in the deep end and the roller lying in it.
-  parts.push({ g: box(0.2, 0.03, 0.27), p: [0.02, 0.015, 0.24], c: '#5d646a' });
-  parts.push({ g: lid(0.17, 0.11), p: [0.02, 0.032, 0.3], c: CORAL });
-  parts.push({ g: cyl(0.03, 0.03, 0.15, 8), p: [0.02, 0.055, 0.2], r: [0, 0, PI / 2], c: blend(CORAL, CREAM, 0.45) });
-  parts.push(rod([0.1, 0.055, 0.2], [0.13, 0.03, 0.42], 0.01, STEEL, 0.012, 4));
+  parts.push({ g: box(0.17, 0.03, 0.3), p: [0.08, 0.015, 0.2], r: [0, 0.2, 0], c: '#5d646a' });
+  parts.push({ g: lid(0.14, 0.12), p: [0.095, 0.032, 0.27], r: [0, 0.2, 0], c: CORAL });
+  parts.push({ g: cyl(0.03, 0.03, 0.13, 8), p: [0.07, 0.055, 0.15], r: [0, 0.2, PI / 2], c: blend(CORAL, CREAM, 0.45) });
+  parts.push(rod([0.13, 0.055, 0.14], [0.03, 0.03, 0.4], 0.01, STEEL, 0.012, 4));
   return parts;
 }
 
 /** A mortar board with a heap of mortar and a trowel in it, and a bucket of water beside it. */
 export function mortarParts(): Part[] {
   const parts: Part[] = [
-    { g: box(0.36, 0.02, 0.36), p: [0, 0.03, -0.12], r: [0, 0.12, 0], c: TIMBER },
+    { g: box(0.32, 0.02, 0.34), p: [0, 0.03, -0.12], r: [0, 0.12, 0], c: TIMBER },
     { g: box(0.05, 0.02, 0.34), p: [-0.1, 0.01, -0.12], r: [0, 0.12, 0], c: TIMBER_DEEP },
     { g: box(0.05, 0.02, 0.34), p: [0.1, 0.01, -0.12], r: [0, 0.12, 0], c: TIMBER_DEEP },
     { g: ball(0.5, 8, 4), p: [0.02, 0.045, -0.14], s: [0.26, 0.11, 0.24], c: '#a3a29b' },
@@ -361,25 +386,78 @@ const yawOf = (run: Run) => Math.atan2(-run.tz, run.tx);
 export const DECK = { y: 0.06, boards: 3, tape: 0.07, rail: 0.26 } as const;
 /** How many bays a long wall's deck has, and what is left on each, from the far end to the near one. */
 export const BAYS = ['blocks', 'barrow', 'cones', 'toolbox', 'timber', 'paint', 'mortar', 'lunch'] as const;
+/** How big the things on the bays are drawn: one big thing to a bay. */
+export const BAY_SCALE = 1.2;
 /** How long one chevron of the tape is. */
 export const CHEVRON = 0.115;
 /** The blocks of a wall's inner face: how many courses, how long a block is. */
 export const COURSES = 5;
+/** How many sheets of ply the far wall's formwork is. */
+export const FORM_SHEETS = 6;
 export const BLOCK_LONG = 0.46;
 
-/** What is left on bay `k` of a long wall's deck, standing on the origin with the wall running along z. */
+/** A sheet lying on the deck, `w` across the wall and `d` along it, as squares of two colors turn about: a checked cloth. */
+function checkParts(w: number, d: number, across: number, a: string, b: string): Part[] {
+  const parts: Part[] = [];
+  const size = w / across;
+  const along = Math.round(d / size);
+  for (let j = 0; j < along; j++) {
+    for (let i = 0; i < across; i++) {
+      parts.push({ g: lid(size, d / along), p: [(i + 0.5) * size - w / 2, 0.003, (j + 0.5) * (d / along) - d / 2], c: (i + j) % 2 ? a : b });
+    }
+  }
+  return parts;
+}
+
+/** A tarpaulin lying on the deck: a sheet of one color folded back at one corner to show its paler underside, an eyelet in each corner. */
+function tarpParts(w: number, d: number, hue: string): Part[] {
+  const pale = blend(hue, CREAM, 0.4);
+  const parts: Part[] = [
+    { g: lid(w, d), p: [0, 0.003, 0], c: hue },
+    // The creases it was folded along.
+    { g: lid(0.008, d), p: [-w / 6, 0.004, 0], c: blend(hue, '#0c1420', 0.25) },
+    { g: lid(w, 0.008), p: [0, 0.004, d / 6], c: blend(hue, '#0c1420', 0.25) },
+    { g: lid(w, 0.008), p: [0, 0.004, -d / 5], c: blend(hue, '#0c1420', 0.25) },
+    // The corner turned back.
+    { g: quad([w / 2, -d / 2], [w / 2 - 0.16, -d / 2], [w / 2, -d / 2 + 0.22], [w / 2, -d / 2 + 0.22]), p: [0, 0.006, 0], c: pale },
+  ];
+  for (const [x, z] of [[-1, -1], [-1, 1], [1, 1]]) parts.push(disc(0.014, '#c2c8cd', [x * (w / 2 - 0.03), 0.005, z * (d / 2 - 0.03)], 6));
+  return parts;
+}
+
+/** A steel chequer plate lying on the deck: dark, studded. */
+function plateParts(w: number, d: number): Part[] {
+  const parts: Part[] = [{ g: lid(w, d), p: [0, 0.003, 0], c: '#5b6268' }];
+  for (let j = 0; j < 9; j++) {
+    for (let i = 0; i < 4; i++) {
+      parts.push({ g: lid(0.05, 0.012), p: [(i + 0.5) * (w / 4) - w / 2, 0.004, (j + 0.5) * (d / 9) - d / 2], r: [0, (i + j) % 2 ? 0.8 : -0.8, 0], c: '#7b838a' });
+    }
+  }
+  return parts;
+}
+
+/**
+ * What is left on bay `k` of a long wall's deck, standing on the origin
+ * with the wall running along z. Each bay has its own thing, and under
+ * half of them its own ground: the cones stand on a steel plate, the
+ * paint on a drop cloth, the mortar board on a blue tarpaulin and the
+ * lunch on a checked cloth, so that from across the room a wall is a
+ * row of different things and not one long deck.
+ */
 function bayParts(k: number, first: boolean): Part[] {
   switch (BAYS[k]) {
     case 'blocks': return blockStackParts(first ? 3 : 17);
     case 'barrow': return [moved(barrowParts(), [0, 0, 0], first ? 0.12 : -0.12, 0.95)];
-    case 'cones': return coneRowParts();
+    case 'cones': return [...plateParts(UNDER.wide, UNDER.long), ...coneRowParts()];
     case 'toolbox': return toolboxParts();
     case 'timber': return timberParts(first ? 5 : 23);
     case 'paint': return paintParts();
-    case 'mortar': return mortarParts();
-    default: return lunchParts(first ? OCHRE : TEAL);
+    case 'mortar': return [...tarpParts(UNDER.wide, UNDER.long, '#527ba0'), ...mortarParts()];
+    default: return [...checkParts(UNDER.wide, UNDER.long, 4, '#a9574b', '#c9bfa6'), ...lunchParts(first ? OCHRE : TEAL)];
   }
 }
+/** How big the sheet under a bay's thing is, before the bay is scaled: across the wall, and along it. */
+export const UNDER = { wide: 0.36, long: 0.84 } as const;
 
 /** A strip of chevrons lying face up from `a` to `b` along a wall, `o` out from its middle: black and ochre turn about, every one leaning the same way. */
 function tapeParts(run: Run, a: number, b: number, o: number, y: number, wide: number): Part[] {
@@ -479,7 +557,8 @@ export function wallParts(): Part[] {
         const [x, , z] = on(run, from + (k + 0.5) * bay, 0.02, 0);
         // The same thing in the same bay on both walls, each the other's mirror image.
         const piece = fuse(bayParts(k, first));
-        if (!first) piece.scale(-1, 1, 1);
+        piece.scale(BAY_SCALE, BAY_SCALE, BAY_SCALE);
+        if (!first) mirrored(piece);
         piece.translate(x, top, z);
         parts.push({ g: piece });
       }
@@ -556,7 +635,7 @@ export function wallParts(): Part[] {
     const courseH = (WH - KICK - WALER) / COURSES;
     const count = Math.round(L / BLOCK_LONG);
     const bl = L / count;
-    for (let row = 0; row < COURSES; row++) {
+    for (let row = 0; row < (run.long ? COURSES : 0); row++) {
       const y = KICK + (row + 0.5) * courseH;
       const half = row % 2 === 1;
       for (let i = half ? -1 : 0; i < count; i++) {
@@ -581,10 +660,20 @@ export function wallParts(): Part[] {
       parts.push({ g, p: on(run, from + (i + 0.5) * bl, proud(0.0075), WH - WALER / 2), r: flatOn, c: '#6b7278' });
     }
     if (!run.long) {
-      // The far wall is formwork: ply sheets between timber soldiers, a tie's cone in every sheet.
-      const sheets = 6;
+      // The far wall is formwork, the pour not yet struck: sheets of ply between timber soldiers, two rows of tie cones in every sheet.
+      const sheets = FORM_SHEETS;
+      const sh = WH - KICK - WALER;
+      for (let k = 0; k < sheets; k++) {
+        const s0 = ((k + 0.5) / sheets) * L;
+        parts.push({ g: card(L / sheets - 0.012, sh - 0.012), p: on(run, s0, proud(0.0045), KICK + sh / 2), r: flatOn, c: tone('#b7986a', k * 3 + 1, 0.06) });
+        for (const dy of [0.3, 0.7]) {
+          for (const ds of [-0.2, 0.2]) {
+            parts.push({ g: new THREE.CircleGeometry(0.026, 6), p: on(run, s0 + ds, proud(0.0075), KICK + sh * dy), r: flatOn, c: '#5c4428' });
+          }
+        }
+      }
       for (let k = 0; k <= sheets; k++) {
-        parts.push({ g: card(0.07, WH - KICK - WALER), p: on(run, (k / sheets) * L + (k === 0 ? 0.035 : k === sheets ? -0.035 : 0), proud(0.0075), KICK + (WH - KICK - WALER) / 2), r: flatOn, c: TIMBER });
+        parts.push({ g: card(0.075, sh), p: on(run, (k / sheets) * L + (k === 0 ? 0.0375 : k === sheets ? -0.0375 : 0), proud(0.0075), KICK + sh / 2), r: flatOn, c: TIMBER_DEEP });
       }
     }
   }
@@ -679,7 +768,10 @@ export function craneBaseParts(): Part[] {
 export function craneJibParts(): Part[] {
   const parts: Part[] = [];
   parts.push({ g: cyl(0.13, 0.13, 0.035, 12), p: [0, 0.035, 0], c: CRANE_HUE });
-  parts.push(...latticeParts([-0.06, 0.07, 0], [-CRANE.jib, 0.07, 0], 0.07, 0.11, 9, CRANE_HUE));
+  parts.push(...latticeParts([-0.06, 0.07, 0], [-CRANE.jib, 0.07, 0], 0.075, 0.11, 10, CRANE_HUE));
+  // The walkway along the bottom of the jib: what gives it its weight from overhead.
+  parts.push({ g: quad([-0.06, -0.05], [-CRANE.jib, -0.022], [-CRANE.jib, 0.022], [-0.06, 0.05]), p: [0, 0.066, 0], c: blend(CRANE_HUE, '#2a1c08', 0.3) });
+  parts.push({ g: box(0.05, 0.06, 0.1), p: [-CRANE.jib, 0.08, 0], c: CRANE_HUE });
   // The counter jib: a deck with two rails, and the ballast on its end.
   parts.push({ g: box(CRANE.counter, 0.02, 0.15), p: [CRANE.counter / 2 + 0.04, 0.07, 0], c: '#5d646a' });
   for (const e of [-1, 1]) parts.push(rod([0.05, 0.085, e * 0.075], [CRANE.counter + 0.04, 0.085, e * 0.075], 0.012, CRANE_HUE, 0.012, 4));
@@ -747,7 +839,7 @@ function TowerCrane() {
 }
 
 /** The mixer's drum: how big round, how long, how far it is tipped back from upright, and how many turns its stripe makes. */
-export const DRUM = { r: 0.27, long: 0.56, tip: 0.72, turns: 1.5 } as const;
+export const DRUM = { r: 0.31, long: 0.62, tip: 0.72 } as const;
 
 /** The drum, standing on its base about the origin: a pear of denim steel with a cream stripe wound round it, a dark mouth and wet concrete inside. */
 export function drumGeometry(): THREE.BufferGeometry {
@@ -761,17 +853,21 @@ export function drumGeometry(): THREE.BufferGeometry {
     [r * 0.6, long * 0.94],
     [r * 0.56, long],
   ];
-  const lathe = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 14);
+  const AROUND = 16;
+  const lathe = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), AROUND);
   const stripe = blend(CREAM, DENIM, 0.12);
   const painted = paintByFace(lathe, (x, y, z) => {
+    // The steel ring round the mouth, and a darker band round the belly where the drum is driven.
     if (y > long * 0.93) return '#6b7278';
-    const turn = (Math.atan2(z, x) / (PI * 2) + (y / long) * DRUM.turns + 2) % 1;
-    return turn < 0.2 ? stripe : turn > 0.5 && turn < 0.56 ? TEAL_DEEP : DENIM;
+    if (y > long * 0.42 && y < long * 0.68) return blend(DENIM, '#16222e', 0.3);
+    // The stripes run from the base to the mouth, by whole segments of the round, so that their edges are straight: two of cream, six of denim, twice round.
+    const seg = Math.floor(((Math.atan2(z, x) + PI * 2) % (PI * 2)) / ((PI * 2) / AROUND));
+    return seg % (AROUND / 2) < 2 ? stripe : DENIM;
   });
   return fuse([
     { g: painted },
     disc(r * 0.56, '#2c2f33', [0, long - 0.004, 0], 14),
-    disc(r * 0.46, '#8f8e88', [0, long - 0.07, 0], 12),
+    disc(r * 0.47, '#a3a29b', [0, long - 0.07, 0], 12),
     // A paddle inside, which is what shows that it turns.
     { g: box(r * 0.9, 0.02, 0.04), p: [0, long - 0.06, 0], c: '#5d646a' },
   ]);
@@ -847,8 +943,11 @@ export function hatTrayParts(): Part[] {
 /** A cone on its square foot, seen from above: rings of rust and cream. */
 export function coneTrayParts(): Part[] {
   return [
-    { g: cyl(0.27, 0.27, 0.026, 20), p: [0, 0.013, 0], c: '#3c3a36' },
-    moved(coneParts(0.36, 12), [0, 0.026, 0], 0.3, 1.25),
+    { g: cyl(0.27, 0.27, 0.026, 20), p: [0, 0.013, 0], c: '#56534c' },
+    { g: box(0.34, 0.03, 0.34), p: [0, 0.04, 0], r: [0, 0.3, 0], c: '#2f2c28' },
+    { g: cyl(0.03, 0.14, 0.4, 14), p: [0, 0.255, 0], c: RUST },
+    { g: new THREE.CylinderGeometry(0.066, 0.094, 0.1, 14, 1, true), p: [0, 0.27, 0], c: CREAM },
+    disc(0.03, blend(RUST, '#1c1008', 0.35), [0, 0.456, 0], 10),
   ];
 }
 
@@ -933,11 +1032,16 @@ export function roadGeometry(): THREE.BufferGeometry {
 
 /** A heap of earth on the origin: a low mound, lumps on it and round its foot. */
 export function heapParts(r: number, high: number, seed: number, hue = EARTH): Part[] {
-  const parts: Part[] = [{ g: ball(1, 9, 5), s: [r, high, r * 0.94], c: hue, flat: true }];
+  // The mound itself: smooth, darker round its foot and paler on top, where it has dried.
+  const mound = paintByFace(new THREE.SphereGeometry(1, 14, 6, 0, PI * 2, 0, PI / 2), (_x, y) =>
+    y > 0.72 ? blend(hue, '#c9a57a', 0.2) : y > 0.38 ? hue : blend(hue, '#2a1c12', 0.2),
+  );
+  mound.computeVertexNormals();
+  const parts: Part[] = [{ g: mound, s: [r, high, r * 0.94] }];
   for (let i = 0; i < 7; i++) {
     const a = jit(seed + i, 1) * PI * 2;
-    const d = r * (0.25 + jit(seed + i, 2) * 0.8);
-    const s = 0.035 + jit(seed + i, 3) * 0.045;
+    const d = r * (0.3 + jit(seed + i, 2) * 0.8);
+    const s = 0.022 + jit(seed + i, 3) * 0.028;
     parts.push({
       g: ball(1, 5, 3),
       p: [Math.cos(a) * d, Math.max(0.01, high * (1 - (d / r) * (d / r)) * 0.9), Math.sin(a) * d],
@@ -967,12 +1071,12 @@ function puddleParts(x: number, z: number, r: number, seed: number): Part[] {
 
 /** Where the cones stand along the outside of the road: [x, z]. Small, and never where a machine is. */
 export const ROAD_CONES: readonly (readonly [number, number])[] = [
-  [-3.47, 4.1], [-3.5, 2.5], [-3.53, 0.9], [-3.57, -0.8], [-3.61, -2.3],
-  [3.47, 4.1], [3.5, 2.5], [3.53, 0.9], [3.57, -0.8],
+  [-3.53, 2.5], [-3.56, 0.9], [-3.6, -0.8], [-3.64, -2.3],
+  [3.53, 2.5], [3.56, 0.9], [3.6, -0.8],
 ];
 
 /** The mesh fence beyond the far props: where each panel's middle is, along x. */
-export const FENCE = { z: -9.55, panels: [-2.9, -1.0, 0.95, 2.85], wide: 1.5, high: 0.42 } as const;
+export const FENCE = { z: -9.4, panels: [-2.9, -1.0, 0.95, 2.85], wide: 1.5, high: 0.34 } as const;
 
 /**
  * The yard, standing still: the haul road; the heap the excavator digs
@@ -986,7 +1090,7 @@ export function yardParts(): Part[] {
   const parts: Part[] = [{ g: roadGeometry() }];
   const y0 = GROUND;
   // The excavator's patch.
-  parts.push(disc(0.36, '#5f4833', [DIGGER.x, y0 + 0.003, DIGGER.z], 14));
+  parts.push(disc(0.36 * DIGGER.scale, '#5f4833', [DIGGER.x, y0 + 0.003, DIGGER.z], 14));
   parts.push(moved(heapParts(HEAP_FROM.r, HEAP_FROM.high, 3), [DIGGER.x, y0, HEAP_FROM.z]));
   parts.push(moved(heapParts(HEAP_TO.r, HEAP_TO.high, 11, blend(EARTH, '#8a6a48', 0.25)), [DIGGER.x - 0.02, y0, HEAP_TO.z]));
   // The grate: a dark hopper under steel bars, a timber curb round it.
@@ -1002,17 +1106,62 @@ export function yardParts(): Part[] {
   parts.push({ g: cyl(0.02, 0.024, LAMP_AT[1] - 0.05, 6), p: [LAMP_AT[0], y0 + (LAMP_AT[1] - 0.05) / 2, LAMP_AT[2]], c: '#3a3c3e' });
   parts.push({ g: cyl(0.05, 0.05, 0.03, 8), p: [LAMP_AT[0], y0 + LAMP_AT[1] - 0.04, LAMP_AT[2]], c: '#3a3c3e' });
   for (const [x, z] of ROAD_CONES) parts.push(moved(coneParts(0.2, 6), [x, y0, z], jit(x * 3 + z, 2)));
-  parts.push(...puddleParts(-3.63, -1.55, 0.13, 2), ...puddleParts(3.6, -1.6, 0.11, 5));
+  parts.push(...puddleParts(-3.66, -1.55, 0.11, 2), ...puddleParts(3.64, -1.6, 0.1, 5));
+  // What stands about, where the theme puts it.
+  parts.push(...standingParts());
   // The fence: posts on concrete feet, a panel of mesh between each pair, two wires along it.
   for (const x of FENCE.panels) {
     for (const e of [-1, 1]) {
       parts.push({ g: cyl(0.016, 0.016, FENCE.high + 0.06, 4), p: [x + e * (FENCE.wide / 2), y0 + (FENCE.high + 0.06) / 2, FENCE.z], c: '#6b7278' });
       parts.push({ g: box(0.16, 0.05, 0.1), p: [x + e * (FENCE.wide / 2), y0 + 0.025, FENCE.z], c: CONCRETE });
     }
-    parts.push({ g: card(FENCE.wide - 0.04, FENCE.high - 0.06), p: [x, y0 + FENCE.high / 2 + 0.04, FENCE.z], c: '#a8683f' });
-    for (const k of [0.25, 0.5, 0.75]) parts.push({ g: card(FENCE.wide - 0.04, 0.014), p: [x, y0 + 0.04 + FENCE.high * k, FENCE.z + 0.002], c: '#8a5230' });
+    parts.push({ g: card(FENCE.wide - 0.04, FENCE.high - 0.06), p: [x, y0 + FENCE.high / 2 + 0.04, FENCE.z], c: '#ad6c42' });
+    // The mesh: lines both ways, a shade deeper, and a pale band along the top where it is tied to the wire.
+    for (const k of [0.3, 0.55, 0.8]) parts.push({ g: card(FENCE.wide - 0.04, 0.012), p: [x, y0 + 0.04 + FENCE.high * k, FENCE.z + 0.002], c: '#8a5230' });
+    for (let i = 1; i < 14; i++) parts.push({ g: card(0.012, FENCE.high - 0.06), p: [x - FENCE.wide / 2 + 0.02 + (i / 14) * (FENCE.wide - 0.04), y0 + FENCE.high / 2 + 0.04, FENCE.z + 0.002], c: '#8a5230' });
+    parts.push({ g: card(FENCE.wide - 0.04, 0.022), p: [x, y0 + FENCE.high + 0.01, FENCE.z + 0.003], c: '#c9a57a' });
   }
   return parts;
+}
+
+/** How far the road roller is turned from facing the player. */
+export const ROLLER_TURN = 0.5;
+
+/** One of the theme's props as parts standing on the origin, or nothing if the kind is not this board's. */
+function propParts(p: PropPlacement): Part[] | null {
+  const seed = p.x * 13 + p.z * 7;
+  switch (p.kind) {
+    case 'brickPallet': return brickPalletParts(seed);
+    case 'cementBags': return cementBagParts(seed);
+    // Along the strip where it stands in one, across the far end where it stands there.
+    case 'pipeStack': return p.z > -8 ? pipeStackParts(seed) : [moved(pipeStackParts(seed), [0, 0, 0], PI / 2)];
+    case 'cableDrum': return cableDrumParts(seed);
+    case 'siteSkip': return skipParts(seed);
+    case 'roadRoller': return [moved(rollerParts(), [0, 0, 0], ROLLER_TURN)];
+    case 'culvertRings': return culvertParts(seed);
+    default: return null;
+  }
+}
+
+/**
+ * Every piece that stands about, where the theme puts it. A prop is
+ * mounted on the tray's own zero and the ground is a hand lower, so
+ * each is stood on the ground first, then scaled and set down exactly
+ * as ThemedArena.tsx's own group would have done it.
+ */
+export function standingParts(): Part[] {
+  const out: Part[] = [];
+  for (const p of ARENA_THEMES.constructionsite.props) {
+    const parts = propParts(p);
+    if (!parts) continue;
+    const g = fuse(parts);
+    const k = p.scale ?? 1;
+    g.translate(0, GROUND, 0);
+    g.scale(k, k, k);
+    g.translate(p.x, 0, p.z);
+    out.push({ g });
+  }
+  return out;
 }
 
 /** Where the warning lamp is: beside the grate, on the outside of the road, on its post. [x, how high above the ground, z]. */
@@ -1044,13 +1193,13 @@ export function SiteYard() {
 
 /* ── what stands about the site ───────────────────────────────────── */
 
-/** Props are mounted on the tray's own zero (ThemedArena.tsx); the ground is a hand lower. This stands a piece on the ground. */
-function grounded(parts: Part[], yaw = 0): THREE.BufferGeometry {
-  const g = fuse(parts);
-  if (yaw) g.rotateY(yaw);
-  g.translate(0, GROUND, 0);
-  return g;
-}
+/*
+  What stands about is in the theme's own list of props (themeData.ts),
+  where every board's is, and ThemedArena.tsx mounts a component for
+  each. Here those components draw nothing: every one of the pieces is
+  built into the yard's one mesh instead (standingParts), stood where
+  the theme puts it, so that nine things cost no draw calls at all.
+*/
 
 /** A pallet on the origin: three bearers, five slats. `w` along x, `d` along z. */
 function palletParts(w: number, d: number): Part[] {
@@ -1093,9 +1242,8 @@ export function brickPalletParts(seed: number): Part[] {
   return parts;
 }
 
-export function BrickPallet({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(brickPalletParts(seed)), [seed]);
-  return <Fused geo={geo} rough={0.9} />;
+export function BrickPallet(_at: { seed: number }) {
+  return null;
 }
 
 /** Bags of cement on a pallet: fat paper sacks, two and two and one, a band of teal printed round each. */
@@ -1114,9 +1262,8 @@ export function cementBagParts(seed: number): Part[] {
   return parts;
 }
 
-export function CementBags({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(cementBagParts(seed)), [seed]);
-  return <Fused geo={geo} rough={0.95} />;
+export function CementBags(_at: { seed: number }) {
+  return null;
 }
 
 /** How many pipes are in a stack: three on the bearers and two on top of them. */
@@ -1146,9 +1293,8 @@ export function pipeStackParts(seed: number, long = 0.9): Part[] {
   return parts;
 }
 
-export function PipeStack({ seed, turn = 0 }: { seed: number; turn?: number }) {
-  const geo = useBuilt(() => grounded(pipeStackParts(seed), turn), [seed, turn]);
-  return <Fused geo={geo} rough={0.7} />;
+export function PipeStack(_at: { seed: number; turn?: number }) {
+  return null;
 }
 
 /** A cable drum lying on its side on the ground: two flanges of boards with bolts round them, black cable wound between, its end hanging out. */
@@ -1176,9 +1322,8 @@ export function cableDrumParts(seed: number): Part[] {
   return parts;
 }
 
-export function CableDrum({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(cableDrumParts(seed)), [seed]);
-  return <Fused geo={geo} rough={0.85} />;
+export function CableDrum(_at: { seed: number }) {
+  return null;
 }
 
 /** A skip: a steel tub wider at the top than at the bottom, moss green, a lifting lug at each corner, rubble in it and a plank sticking out. */
@@ -1207,9 +1352,8 @@ export function skipParts(seed: number): Part[] {
   return parts;
 }
 
-export function SiteSkip({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(skipParts(seed)), [seed]);
-  return <Fused geo={geo} rough={0.8} />;
+export function SiteSkip(_at: { seed: number }) {
+  return null;
 }
 
 /** A road roller, parked: a wide steel drum in front, a denim body, an open seat with a wheel to steer by, two fat tires behind, a lamp on a stalk. Its drum toward +z. */
@@ -1235,9 +1379,8 @@ export function rollerParts(): Part[] {
   return parts;
 }
 
-export function RoadRoller({ turn = 0 }: { turn?: number }) {
-  const geo = useBuilt(() => grounded(rollerParts(), turn), [turn]);
-  return <Fused geo={geo} rough={0.6} />;
+export function RoadRoller(_at: { turn?: number }) {
+  return null;
 }
 
 /** How many concrete rings stand in a row, and how big round each is. */
@@ -1262,9 +1405,8 @@ export function culvertParts(seed: number): Part[] {
   return parts;
 }
 
-export function CulvertRings({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(culvertParts(seed)), [seed]);
-  return <Fused geo={geo} rough={0.9} />;
+export function CulvertRings(_at: { seed: number }) {
+  return null;
 }
 
 /* ── the machines ─────────────────────────────────────────────────── */
@@ -1282,8 +1424,8 @@ export function truckParts(): Part[] {
   const parts: Part[] = [];
   parts.push({ g: box(wide * 0.6, 0.05, long - 0.04), p: [0, 0.09, 0], c: '#33373b' });
   for (const e of [-1, 1]) {
-    for (const z of [long / 2 - 0.13, -long / 2 + 0.13, -long / 2 + 0.29]) {
-      parts.push({ g: cyl(0.062, 0.062, 0.06, 8), p: [e * (wide / 2 - 0.03), 0.062, z], r: [0, 0, PI / 2], c: INK });
+    for (const z of [long / 2 - 0.12, -long / 2 + 0.11, -long / 2 + 0.26]) {
+      parts.push({ g: cyl(0.064, 0.064, 0.06, 8), p: [e * (wide / 2 - 0.008), 0.064, z], r: [0, 0, PI / 2], c: INK });
     }
   }
   const cabLong = long - TRUCK.bed - 0.05;
@@ -1316,7 +1458,7 @@ export function bedParts(): Part[] {
   ];
   for (const e of [-1, 1]) {
     parts.push({ g: box(0.02, side, bed), p: [e * (wide / 2 - 0.01), side / 2, bed / 2], c: hue });
-    parts.push({ g: lid(0.022, bed), p: [e * (wide / 2 - 0.01), side + 0.001, bed / 2], c: blend(hue, CREAM, 0.3) });
+    parts.push({ g: lid(0.02, bed), p: [e * (wide / 2 - 0.01), side + 0.001, bed / 2], c: blend(hue, CREAM, 0.3) });
   }
   return parts;
 }
@@ -1325,7 +1467,7 @@ export function bedParts(): Part[] {
 export function loadParts(): Part[] {
   const { wide, bed } = TRUCK;
   return [
-    { g: ball(0.5, 8, 4), p: [0, 0.02, 0], s: [wide - 0.06, 0.2, bed - 0.06], c: EARTH, flat: true },
+    { g: ball(0.5, 8, 4), p: [0, 0.02, 0], s: [wide - 0.06, 0.2, bed - 0.06], c: blend(EARTH, '#c9a57a', 0.22), flat: true },
     { g: ball(0.5, 6, 3), p: [0.03, 0.09, 0.06], s: [0.14, 0.1, 0.16], c: blend(EARTH, '#c9a57a', 0.18), flat: true },
     { g: ball(0.5, 5, 3), p: [-0.05, 0.08, -0.1], s: [0.1, 0.08, 0.1], c: EARTH_DEEP, flat: true },
   ];

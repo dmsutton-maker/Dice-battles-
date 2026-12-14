@@ -366,7 +366,7 @@ function Rabbit() {
 /* ── the butterflies ──────────────────────────────────────────────── */
 
 /** How long a butterfly's wing is, and how far up it folds, in radians. */
-export const WING = { reach: 0.125, fold: 1.15 } as const;
+export const WING = { reach: 0.16, fold: 1.15 } as const;
 const WING_HUES = ['#efd683', '#ecb9ab', '#a9c6e6', '#efe4c8', '#e3a9bd', '#efd683'].map((c) => new THREE.Color(c));
 
 /**
