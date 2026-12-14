@@ -3195,13 +3195,13 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Glade is Common now, Pirate Cove Epic, Speedway and Rooftop City
   // Legendary. docs/mystery-boxes.md, "Thirty-one more".
   farm: { name: 'Sunny Farm', short: 'Farm', skyColor: '#bfe0f5', price: 1250 },
-  beach: { name: 'Treasure Beach', short: 'Beach', skyColor: '#8fd8f0', price: 1275 },
-  candy: { name: 'Candy Meadow', short: 'Candy', skyColor: '#ffabd6', price: 1325 },
-  glade: { name: 'Glow Glade', short: 'Glade', skyColor: '#1d4450', price: 1775 },
-  cove: { name: 'Pirate Cove', short: 'Cove', skyColor: '#a8c9d8', price: 3200 },
-  reef: { name: 'Coral Reef', short: 'Reef', skyColor: '#0e4e5c', price: 4650 },
-  city: { name: 'Rooftop City', short: 'City', skyColor: '#2e3352', price: 6500 },
-  toybox: { name: 'Toy Room', short: 'Toys', skyColor: '#f2e2c4', price: 7025 },
+  beach: { name: 'Treasure Beach', short: 'Beach', skyColor: '#8fd8f0', price: 1325 },
+  candy: { name: 'Candy Meadow', short: 'Candy', skyColor: '#ffabd6', price: 1400 },
+  glade: { name: 'Glow Glade', short: 'Glade', skyColor: '#1d4450', price: 1950 },
+  cove: { name: 'Pirate Cove', short: 'Cove', skyColor: '#a8c9d8', price: 3175 },
+  reef: { name: 'Coral Reef', short: 'Reef', skyColor: '#0e4e5c', price: 4100 },
+  city: { name: 'Rooftop City', short: 'City', skyColor: '#2e3352', price: 5125 },
+  toybox: { name: 'Toy Room', short: 'Toys', skyColor: '#f2e2c4', price: 5400 },
   // Bought with real money only: $2.99, the `dino_valley` product.
   dino: { name: 'Dino Valley', short: 'Dino', skyColor: '#cfe8c0', paid: true },
 
@@ -3230,31 +3230,31 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
   seasidefair: { name: 'Seaside Fair', short: 'Fair', skyColor: '#9ad4f5', pass: true },
   // Bought in the Store with coins (built 14 Dec 2026): a toy race track on race day.
-  speedway: { name: 'Speedway', short: 'Speedway', skyColor: '#a4d6f2', price: 5525 },
+  speedway: { name: 'Speedway', short: 'Speedway', skyColor: '#a4d6f2', price: 4600 },
   // Bought in the Store with coins (built 14 Dec 2026): a clubhouse high in a big oak.
-  treehouse: { name: 'Treehouse', short: 'Treehouse', skyColor: '#a9d8ee', price: 4250 },
+  treehouse: { name: 'Treehouse', short: 'Treehouse', skyColor: '#a9d8ee', price: 3850 },
   // Bought in the Store with coins (built 14 Dec 2026): a family campsite by a lake at dusk.
-  campsite: { name: 'Campsite', short: 'Camp', skyColor: '#7f7fb8', price: 2375 },
+  campsite: { name: 'Campsite', short: 'Camp', skyColor: '#7f7fb8', price: 2550 },
   // Bought in the Store with coins (built 14 Dec 2026): a cheerful crazy-golf course.
-  minigolf: { name: 'Mini Golf', short: 'Golf', skyColor: '#a6daf2', price: 1500 },
+  minigolf: { name: 'Mini Golf', short: 'Golf', skyColor: '#a6daf2', price: 1625 },
   // Bought in the Store with coins (built 14 Dec 2026): the walk-through hall of an aquarium, its walls the tanks.
-  aquarium: { name: 'Aquarium', short: 'Aquarium', skyColor: '#1d5f7c', price: 2150 },
+  aquarium: { name: 'Aquarium', short: 'Aquarium', skyColor: '#1d5f7c', price: 2350 },
   // Bought in the Store with coins (built 14 Dec 2026): a corner bakery, the board its work counter.
-  bakery: { name: 'Bakery', short: 'Bakery', skyColor: '#f0dcc0', price: 1400 },
+  bakery: { name: 'Bakery', short: 'Bakery', skyColor: '#f0dcc0', price: 1500 },
   // Bought in the Store with coins (built 14 Dec 2026): a small-town railway station, the board its platform.
-  trainstation: { name: 'Train Station', short: 'Station', skyColor: '#a8d8f0', price: 2900 },
+  trainstation: { name: 'Train Station', short: 'Station', skyColor: '#a8d8f0', price: 2950 },
   // Bought in the Store with coins (built 14 Dec 2026): a sunny neighborhood skate park, the board the floor of its bowl.
-  skatepark: { name: 'Skate Park', short: 'Skate', skyColor: '#9fd4f2', price: 1625 },
+  skatepark: { name: 'Skate Park', short: 'Skate', skyColor: '#9fd4f2', price: 1775 },
   // Bought in the Store with coins (built 14 Dec 2026): a retro family bowling alley, the board its approach floor.
-  bowlingalley: { name: 'Bowling Alley', short: 'Bowling', skyColor: '#4a2236', price: 3875 },
+  bowlingalley: { name: 'Bowling Alley', short: 'Bowling', skyColor: '#4a2236', price: 3625 },
   // Bought in the Store with coins (built 14 Dec 2026): a retro game arcade, the board the carpet in the middle of it.
-  arcade: { name: 'Arcade', short: 'Arcade', skyColor: '#2b2550', price: 5075 },
+  arcade: { name: 'Arcade', short: 'Arcade', skyColor: '#2b2550', price: 4350 },
   // Bought in the Store with coins (built 14 Dec 2026): the heart of a hedge maze, the board the paved court at its center.
-  hedgemaze: { name: 'Hedge Maze', short: 'Maze', skyColor: '#f2d9a6', price: 1950 },
+  hedgemaze: { name: 'Hedge Maze', short: 'Maze', skyColor: '#f2d9a6', price: 2150 },
   // Bought in the Store with coins (built 14 Dec 2026): a sunny backyard pool, the board its tiled basin with the water all around it.
-  swimmingpool: { name: 'Swimming Pool', short: 'Pool', skyColor: '#8fd3ee', price: 2625 },
+  swimmingpool: { name: 'Swimming Pool', short: 'Pool', skyColor: '#8fd3ee', price: 2750 },
   // Bought in the Store with coins (built 14 Dec 2026): a family skating rink at night, the board its ice.
-  icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 6000 },
+  icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4850 },
   // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
-  constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3525 },
+  constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
 };

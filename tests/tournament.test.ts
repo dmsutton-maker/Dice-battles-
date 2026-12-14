@@ -572,9 +572,10 @@ suite('cups · the prize is actually handed over', () => {
     assert(paid.insteadOf !== null, 'nothing said why the item was skipped');
     // Treasure Beach's price, raised with every coin price on 14 Dec 2026
     // (1,550 that day; 1,450 once four more battlefields joined the shelf;
-    // 1,275 once ten more did overnight and the 22 were respaced).
-    assertEqual(paid.coins, 100 + 1275, 'the battlefield’s price was not paid instead');
-    assertEqual(getWallet().coins, 1375, 'the coins never reached the wallet');
+    // 1,275 once ten more did overnight and the 22 were respaced; 1,325
+    // when the ladder rule became "steps never shrink", 15 Dec 2026).
+    assertEqual(paid.coins, 100 + 1325, 'the battlefield’s price was not paid instead');
+    assertEqual(getWallet().coins, 1425, 'the coins never reached the wallet');
   });
 
   test('a prize naming something that does not exist still pays the rest', () => {

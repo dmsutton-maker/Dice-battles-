@@ -173,8 +173,8 @@ higher than their sketches (1,100 to 1,950).
 | Fireworks (the one with an effect) | New Year's | 2,000 | Legendary |
 
 All six cost 9,725 coins. They are counted in the rarity pyramid over
-every item (53 Common, 43 Rare, 32 Epic, 24 Legendary) and not in the
-coin items (30, 24, 16, 12), the boxes or Today's Six.
+every item (52 Common, 44 Rare, 35 Epic, 21 Legendary since 15 Dec 2026) and not
+in the coin items (29, 25, 19, 9), the boxes or Today's Six.
 `tests/shop.test.ts` holds the six prices and rarities, that none is a
 coin item, and that none costs more than the Fireworks.
 

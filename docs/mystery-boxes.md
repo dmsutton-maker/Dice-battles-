@@ -134,7 +134,8 @@ Every coin price went up, more for the rarer: Common about +40%, Rare
 
 **Since the overnight round** (below, "Thirty-one more") the shelf is
 60 dice at 350 to 2,250 (72,025 for all of them) and 22 battlefields at
-1,250 to 7,025 (71,775): 143,800 for everything. The tables in this
+1,250 to 5,400 (66,050): 138,075 for everything (since 15 Dec 2026;
+see "The battlefield ladder, respaced" at the end). The tables in this
 section are the raise itself, as it stood with 57 items.
 
 ("Before" counts the fourteen new items at the prices they were built
@@ -753,3 +754,47 @@ Dice with `event:` (New Year's, Valentine's Day and so on) have a coin
 price and a rarity but are never in a box and never one of the six: they
 are sold on their own limited time shelf while their holiday is on. See
 `docs/holiday-items.md`. Their prices are in "Thirty-one more" above.
+
+## The battlefield ladder, respaced (15 Dec 2026)
+
+The overnight pricing followed the old test "every step bigger than the
+last", which with 22 battlefields meant steps of 25, 50, 75 ... at the
+bottom, Toy Room at 7,025 and five Legendary battlefields. Asked about
+it, David said "The prices are whatever you think they should be", so
+the rule is now "a step is never smaller than the one before", with the
+top held at 5,400 and the last step at least three times the first
+(`tests/screen.test.ts`). The bottom eight still take the only prices
+under 2,250 that no dice holds.
+
+| Battlefield | Overnight | Now | Rarity now |
+|---|---|---|---|
+| Sunny Farm | 1,250 | 1,250 | Common |
+| Treasure Beach | 1,275 | 1,325 | Common |
+| Candy Meadow | 1,325 | 1,400 | Common |
+| Bakery | 1,400 | 1,500 | Common |
+| Mini Golf | 1,500 | 1,625 | Common |
+| Skate Park | 1,625 | 1,775 | Common |
+| Glow Glade | 1,775 | 1,950 | Common |
+| Hedge Maze | 1,950 | 2,150 | Rare |
+| Aquarium | 2,150 | 2,350 | Rare |
+| Campsite | 2,375 | 2,550 | Rare |
+| Swimming Pool | 2,625 | 2,750 | Rare |
+| Train Station | 2,900 | 2,950 | Rare |
+| Pirate Cove | 3,200 | 3,175 | Epic |
+| Construction Site | 3,525 | 3,400 | Epic |
+| Bowling Alley | 3,875 | 3,625 | Epic |
+| Treehouse | 4,250 | 3,850 | Epic |
+| Coral Reef | 4,650 | 4,100 | Epic |
+| Arcade | 5,075 | 4,350 | Epic |
+| Speedway | 5,525 | 4,600 | Epic |
+| Ice Rink | 6,000 | 4,850 | Epic |
+| Rooftop City | 6,500 | 5,125 | Legendary |
+| Toy Room | 7,025 | 5,400 | Legendary |
+
+Steps: 75, 75, 100, 125, 150, 175, 200, then 200 four times, then 225
+four times, 250 three times, 275 twice. Battlefields by rarity 7 / 5 /
+8 / 2. Coin items 29 Common, 25 Rare, 19 Epic, 9 Legendary; every item
+52 / 44 / 35 / 21. The whole coin shelf costs 138,075 (dice 72,025,
+battlefields 66,050). Box odds and prices are unchanged; worth to a new
+player is now about 139% (Wood), 111% (Silver), 112% (Gold), and the
+maximum coin payback is unchanged (58.6%, 56.2%, 55.8%).

@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.201.0 — 2026-12-15 · requested by David
+
+David, asked about the battlefield prices the overnight round forced:
+"The prices are whatever you think they should be". JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Battlefield prices respaced.** The ladder rule is now "a step is
+  never smaller than the one before" (it was "every step bigger than the
+  last", which with 22 battlefields made Toy Room 7,025 and five
+  Legendary). Now 1,250 to 5,400; Toy Room is back at 5,400; two
+  Legendary (Rooftop City, Toy Room). Full table in
+  `docs/mystery-boxes.md` ("The battlefield ladder, respaced").
+  Box odds and prices unchanged.
+
 ## v1.200.0 — 2026-12-14 · requested by David
 
 David, 14 Dec 2026: "I want you to make another 20 dice and 10 arenas.

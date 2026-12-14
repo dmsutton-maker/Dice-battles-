@@ -485,20 +485,30 @@ suite('screen · inventory', () => {
     }
   });
 
-  test('the battlefield shelf climbs by a widening step', () => {
-    // The dice shelf has sixty-six rungs in it and its steps grow slowly;
-    // the twenty-two battlefields are far enough apart to demand it outright.
+  test('the battlefield shelf climbs by steps that never shrink', () => {
     // They used to be a flat 200 coins apart the whole way, then 400 for
     // the last one, which is a list with a jump at the end, not a ladder.
+    // The rule was then "every step bigger than the last". With twenty-two
+    // battlefields that forced steps of 25, 50, 75 ... at the bottom and a
+    // 7,025-coin Toy Room at the top, made several old battlefields
+    // cheaper and five of them Legendary. David, 15 Dec 2026, asked about
+    // it: "The prices are whatever you think they should be". So the rule
+    // is now that a step is never SMALLER than the one before: the ladder
+    // still climbs faster toward the top, the top stays at 5,400, and the
+    // dearer half is not padded out to make the arithmetic work.
     const prices = STORE_ARENAS.map((id) => ARENA_PRICES[id]!);
     const gaps = prices.slice(1).map((p, i) => p - prices[i]);
     note(`battlefield price gaps: ${gaps.join(', ')}`);
     for (let i = 1; i < gaps.length; i++) {
       assert(
-        gaps[i] > gaps[i - 1],
-        `battlefield gap ${i} (${gaps[i]}) is not bigger than the one before (${gaps[i - 1]})`,
+        gaps[i] >= gaps[i - 1],
+        `battlefield gap ${i} (${gaps[i]}) is smaller than the one before (${gaps[i - 1]})`,
       );
     }
+    // And it really does climb faster toward the top: the last step is at
+    // least three times the first, and the dearest is no more than 5,400.
+    assert(gaps[gaps.length - 1] >= 3 * gaps[0], `the ladder hardly widens: ${gaps[0]} to ${gaps[gaps.length - 1]}`);
+    assert(prices[prices.length - 1] <= 5400, `the dearest battlefield is ${prices[prices.length - 1]}`);
   });
 
   test('the dearest thing on each shelf is a season, not an afternoon', () => {

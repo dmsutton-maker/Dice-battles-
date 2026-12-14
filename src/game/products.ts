@@ -145,13 +145,13 @@ export const PRODUCTS: Product[] = [
 
     Sized against the real economy rather than guessed: a hard win pays
     50-85 coins, and the whole coin shop (60 dice and 22 battlefields
-    since the overnight round of 14 Dec 2026) comes to 143,800: 72,025
-    of dice and 71,775 of battlefields. It was 84,650 for 45 dice and
+    since the overnight round of 14 Dec 2026) comes to 138,075: 72,025
+    of dice and 66,050 of battlefields (respaced 15 Dec 2026). It was 84,650 for 45 dice and
     12 battlefields in v1.198.0. The packs were 500 / 3,000 / 7,000
     against the old 46,695 shop; when the prices went up David asked
     (14 Dec 2026) to "adjust the coin packs to give a little more", so
     they are 650 / 4,000 / 9,500 and the starter pack 2,000. The biggest
-    pack, 9,500, is about a fifteenth of everything (it was a ninth of
+    pack, 9,500, is about a fourteenth of everything (it was a ninth of
     the 84,650 shop; the packs were not resized for the bigger shelf).
     Playing is still the way you get things; this is a shortcut past a
     particular wall, not a way around the game.

@@ -27,7 +27,7 @@ import { TUNING } from '../src/game/tuning';
 const WHAT = {
   id: 'campsite',
   name: 'Campsite',
-  price: 2375,
+  price: 2550,
   structure: 'logFence',
   jail: 'camperVan',
   mound: 'fireRing',
