@@ -1,0 +1,196 @@
+import './storageMock';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { assert, assertEqual, note, suite, test } from './harness';
+import { BOXES } from '../src/game/mysteryBox';
+import { COIN_ITEMS, RARITIES } from '../src/game/rarity';
+import { COIN_REWARDS } from '../src/game/currency';
+import { averageOf } from '../src/game/rewards';
+import { CHEST_PRIZES } from '../src/game/dailyChest';
+import { RETIRED_DICE_REFUNDS } from '../src/game/diceSkins';
+import { actionLabel, previewAction } from '../src/game/itemPreview';
+import { COIN_ITEM_HOW } from '../src/game/inventoryRules';
+
+/*
+  The Shop since 14 Dec 2026 (David): the free chest, three Mystery
+  Boxes, Today's Six, and the real-money shelf last. This holds the
+  page's shape and the promises the box flow makes.
+*/
+const root = join(__dirname, '..');
+const read = (file: string) => readFileSync(join(root, file), 'utf8');
+/** A file with its comments taken out, so a note cannot satisfy a test. */
+const code = (file: string) =>
+  read(file)
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+suite('shop · the page, top to bottom', () => {
+  const shop = code('src/demo/StoreScreen.tsx');
+
+  test('free chest, Mystery Boxes, Today\'s Six, then real money, in that order', () => {
+    const chest = shop.indexOf('<DailyChestCard');
+    const boxes = shop.indexOf('>MYSTERY BOXES<');
+    const six = shop.indexOf(">TODAY'S SIX<");
+    const money = shop.indexOf('>WITH REAL MONEY<');
+    assert(chest > 0 && boxes > 0 && six > 0 && money > 0, 'a section is missing');
+    assert(chest < boxes && boxes < six && six < money, 'the sections are out of order');
+    assert(shop.indexOf('<BoxShelf') > boxes && shop.indexOf('<TodaysSix') > six, 'a heading has nothing under it');
+    assert(shop.indexOf('<QuietShelf') > money, 'the real-money shelf is not under its heading');
+  });
+
+  test('the old shelves that sold every die and battlefield are gone', () => {
+    assert(!/STORE_SKINS|STORE_ARENAS|PATTERNED DICE|>BATTLEFIELDS</.test(shop), 'the Shop still lists every coin item for sale');
+    assert(!/buyWithCoins|spendCoins|openBox\(/.test(shop), 'the page itself takes coins');
+  });
+
+  test('a card of the six opens the real board, and a box opens its sheet', () => {
+    const screen = code('src/demo/DiceDemoScreen.tsx');
+    assert(/onOpenBox=\{setBoxUp\}/.test(screen), 'tapping a box opens nothing');
+    assert(/<MysteryBoxFlow\s+boxId=\{boxUp\}/.test(screen), 'the box sheet is never drawn');
+    assert(/onOpenDie=\{openDie\}/.test(shop) && /onOpenArena=\{openArena\}/.test(shop), "a card of today's six opens nothing");
+    // Coins buy an item directly only from the Shop and only on its day.
+    assertEqual(
+      (screen.match(/canBuy: preview\.from === 'store' && inTodaysSix\(/g) ?? []).length,
+      2,
+      'a coin item can be bought on a day it is not one of the six',
+    );
+  });
+
+  test('the cards are memoised and the six only tick while the page is up', () => {
+    const boxes = code('src/demo/MysteryBoxes.tsx');
+    for (const name of ['TodaysSix', 'SixCard', 'BoxShelf', 'ReelCard']) {
+      assert(new RegExp(`const ${name} = memo\\(`).test(boxes), `${name} is redrawn with the screen`);
+    }
+    assert(/if \(hidden\) return;\s*const id = setInterval/.test(boxes), 'the countdown runs while the Shop is hidden');
+    assert(/const openBox = useCallback\([\s\S]*?\}, \[\]\);/.test(shop), 'the box opener changes every draw');
+  });
+});
+
+suite('shop · opening a box', () => {
+  const flow = code('src/demo/MysteryBoxes.tsx');
+
+  test('the chances can be read before buying, and they are the real table', () => {
+    const sheet = flow.slice(flow.indexOf("if (stage === 'sheet' || stage === 'odds')"), flow.indexOf("if (stage === 'reel' && prize)"));
+    assert(/setStage\('odds'\)/.test(sheet) && /What's inside/.test(sheet), 'the sheet has no way to "What\'s inside"');
+    assert(/boxOdds\(box, \{ owned \}\)\.map/.test(sheet), 'the list is not drawn from the box\'s own table');
+    assert(sheet.indexOf("What's inside") < sheet.indexOf('onPress={confirm}'), '"What\'s inside" comes after Confirm');
+    assert(/percentLabel\(row\.percent\)/.test(flow), 'a row does not print its chance');
+    assert(/You own all \$\{row\.total\}, so this pays/.test(flow), 'a rarity owned in full does not say what it pays instead');
+    assert(/You never get a die or battlefield you already own/.test(flow), 'the list does not say owned items never come up');
+  });
+
+  test('paid for and saved first: the box is opened in one place, before anything slides', () => {
+    assertEqual((flow.match(/openBox\(/g) ?? []).length, 1, 'a box is opened in more than one place');
+    const confirm = flow.slice(flow.indexOf('const confirm = () => {'), flow.indexOf('const close = () => {'));
+    const opened = confirm.indexOf('openBox(box)');
+    assert(opened > 0, 'Confirm does not open the box');
+    assert(opened < confirm.indexOf("setStage('reel')") && opened < confirm.indexOf('Animated.timing'), 'the strip starts before the prize is saved');
+    assert(/if \(!result\.ok\) return;/.test(confirm), 'a box that could not be paid for still plays');
+    assert(/onOpened\(result\);/.test(confirm), 'the screen is not told to look at the wallet');
+    assert(/useMemo\(\(\) => \(prize \? reelStrip\(box, prize\) : \[\]\)/.test(flow), 'the strip is not built around a prize that already exists');
+  });
+
+  test('the slide is one native-driven transform, with no state changing under it', () => {
+    const confirm = flow.slice(flow.indexOf('const confirm = () => {'), flow.indexOf('const close = () => {'));
+    assert(/Animated\.timing\(slide, \{[\s\S]*?useNativeDriver: true/.test(confirm), 'the strip is not moved by the native driver');
+    assert(!/useNativeDriver: false/.test(flow), 'something here is animated on the JavaScript thread');
+    const reel = flow.slice(flow.indexOf("if (stage === 'reel' && prize)"), flow.indexOf('if (!prize) return null;'));
+    assert(/translateX: slide\.interpolate/.test(reel), 'the strip does not slide by a transform');
+    assert(!/setInterval|requestAnimationFrame|addListener/.test(flow.slice(flow.indexOf('export function MysteryBoxFlow'))), 'the slide is driven a frame at a time');
+  });
+
+  test('a tap skips it, Reduce Motion skips it, and the sound is one the game already has', () => {
+    const reel = flow.slice(flow.indexOf("if (stage === 'reel' && prize)"), flow.indexOf('if (!prize) return null;'));
+    assert(/onPress=\{finish\}/.test(reel) && /Tap to skip/.test(reel), 'the slide cannot be skipped');
+    assert(/isReduceMotionEnabled\(\)/.test(flow), 'Reduce Motion still gets the long slide');
+    assert(/import \{ playClick, playEquip, playPurchase \} from '\.\.\/audio\/sounds';/.test(flow), 'the flow reaches for a sound of its own');
+    assert(!/expo-audio|createAudioPlayer|require\([^)]*\.(mp3|wav|m4a)/.test(flow), 'a new sound was added');
+  });
+
+  test('too few coins: the gentle words, and no Confirm', () => {
+    const sheet = flow.slice(flow.indexOf("if (stage === 'sheet' || stage === 'odds')"), flow.indexOf("if (stage === 'reel' && prize)"));
+    assert(/short === 0 \? \(/.test(sheet), 'Confirm shows whatever the coins');
+    assert(/more \$\{short === 1 \? 'coin' : 'coins'\} to go/.test(sheet), 'a box that costs too much does not say how far off it is');
+  });
+
+  test('the prize can be put on from the result, and nothing asks for another go', () => {
+    assert(/Use this one/.test(flow) && /onUse\(prize as/.test(flow), 'a die or battlefield cannot be put on from the result');
+    const result = flow.slice(flow.indexOf('if (!prize) return null;'), flow.indexOf('function OddsLine'));
+    assert(!/confirm|openBox|again/i.test(result), 'the result offers another box');
+  });
+
+  test('the words are a family game\'s, in every file of the new Shop', () => {
+    for (const file of [
+      'src/demo/MysteryBoxes.tsx',
+      'src/game/mysteryBox.ts',
+      'src/game/dailySix.ts',
+      'src/game/rarity.ts',
+      'src/demo/StoreScreen.tsx',
+      'src/demo/RarityTag.tsx',
+    ]) {
+      const words = code(file);
+      for (const banned of [/loot ?box/i, /gambl/i, /\bspin/i, /jackpot/i, /\bbet\b/i, /casino/i, /slot machine/i, /lucky/i]) {
+        assert(!banned.test(words), `${file} says ${banned}`);
+      }
+    }
+    for (const box of BOXES) assert(box.name.length <= 12 && /Box$/.test(box.name), `${box.name} is not a short box name`);
+  });
+
+  test('the three boxes are the 3D ones, three pictures the same size', () => {
+    const art = read('src/ui/BoxArt.tsx');
+    const sizes = new Set<string>();
+    for (const box of BOXES) {
+      assert(art.includes(`assets/boxes/box-${box.id}.png`), `${box.id} has no picture`);
+      const png = readFileSync(join(root, 'assets/boxes', `box-${box.id}.png`));
+      assertEqual(png.subarray(1, 4).toString('latin1'), 'PNG', `${box.id} is not a PNG`);
+      sizes.add(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+      assert(png.length < 150_000, `box-${box.id} is ${png.length} bytes`);
+    }
+    assertEqual(sizes.size, 1, `the pictures are different sizes (${[...sizes].join(', ')})`);
+    assert(!/<Text/.test(art), 'a box is drawn with a question mark');
+  });
+});
+
+suite('shop · where a coin item comes from, said truthfully', () => {
+  test('a coin item that cannot be bought here names the boxes and the six, not a shelf', () => {
+    const action = previewAction({ trophies: 0, coins: 99999, owned: false, unlocked: false, equipped: false, price: 425, canBuy: false });
+    assertEqual(action.kind, 'in-store', 'must not offer to sell it');
+    assertEqual(actionLabel(action), "In Mystery Boxes or Today's Six", 'the button');
+    assertEqual(COIN_ITEM_HOW, "Mystery Boxes or Today's Six", 'the Index card');
+    const bar = code('src/demo/ItemPreviewBar.tsx');
+    assert(!/buy this one in the Shop/.test(bar), 'the preview still says it can be bought in the Shop');
+    for (const file of ['src/game/itemPreview.ts', 'src/demo/ItemPreviewBar.tsx', 'src/demo/InventoryScreen.tsx', 'src/game/tutorial.ts', 'src/game/quests.ts', 'src/game/rewardInfo.ts']) {
+      assert(!/In the Shop for|[Bb]uy (it|this one|them) in the Shop/.test(code(file)), `${file} still sends a player to a shelf that is gone`);
+    }
+  });
+});
+
+suite('shop · the prices, raised', () => {
+  test('every coin price is a tidy number, and what wins buy is written down', () => {
+    for (const item of COIN_ITEMS) assert(item.price % 25 === 0, `${item.key} costs ${item.price}`);
+    const dice = COIN_ITEMS.filter((i) => i.kind === 'dice');
+    const arenas = COIN_ITEMS.filter((i) => i.kind === 'arena');
+    assertEqual(Math.min(...dice.map((i) => i.price)), 350, 'the cheapest die');
+    assertEqual(Math.max(...dice.map((i) => i.price)), 2250, 'the dearest die');
+    assertEqual(Math.min(...arenas.map((i) => i.price)), 1250, 'the cheapest battlefield');
+    assertEqual(Math.max(...arenas.map((i) => i.price)), 5400, 'the dearest battlefield');
+    // What a retired die was bought for is what is paid back: not raised.
+    assertEqual(RETIRED_DICE_REFUNDS.baseball, 480, 'a refund moved with the prices');
+    const easy = averageOf(COIN_REWARDS.easy.win);
+    const hard = averageOf(COIN_REWARDS.hard.win);
+    for (const r of RARITIES) {
+      const of = COIN_ITEMS.filter((i) => i.rarity === r);
+      const lo = Math.min(...of.map((i) => i.price));
+      const hi = Math.max(...of.map((i) => i.price));
+      note(`${r}: ${of.length} coin items, ${lo} to ${hi} coins: ${Math.ceil(lo / easy)} to ${Math.ceil(hi / easy)} Easy wins, ${Math.ceil(lo / hard)} to ${Math.ceil(hi / hard)} Hard wins`);
+    }
+    // The first die is still a modest run of wins away, and the cheapest
+    // box is about the same.
+    assert(Math.ceil(350 / averageOf(COIN_REWARDS.medium.win)) <= 10, 'the cheapest die is too far away');
+    assert(BOXES[0].price <= 450, 'the cheapest box is dearer than the cheapest dice');
+    // The free chest cannot pay for a box by itself in under a week.
+    const chest = CHEST_PRIZES.reduce((s, p) => s + p.coins * p.chance, 0) / 100;
+    assert(BOXES[0].price / chest >= 7, 'the free chest buys a box too often');
+  });
+});

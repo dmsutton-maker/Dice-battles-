@@ -27,6 +27,11 @@ import { easternLocalToUtc, easternOffsetMs } from './easternTime';
  * It is FREE and stays free. Nothing here can be bought, sped up or
  * re-rolled, with coins or with money: a chest of random size that could
  * be paid for is a loot box, and this is a game for five-year-olds.
+ *
+ * The Mystery Boxes David asked for on 14 Dec 2026 (mysteryBox.ts) ARE
+ * paid for, with coins, and are a different thing with their own rules:
+ * the chances are shown before buying. This chest is still not one of
+ * them and still cannot be paid for.
  */
 
 /** How many taps open it. The first two only shake it. */
@@ -35,8 +40,8 @@ export const CHEST_TAPS = 3;
 /**
  * What can be inside, and how often, in chances out of a hundred.
  * Each bigger prize is rarer than the one before it, and the biggest is
- * one chest in a hundred. On average a chest holds 45.5 coins, about a
- * fifth of the cheapest die in the Shop.
+ * one chest in a hundred. On average a chest holds 45.5 coins, about an
+ * eighth of the cheapest die (350 coins since 14 Dec 2026).
  */
 export const CHEST_PRIZES: readonly { coins: number; chance: number }[] = [
   { coins: 25, chance: 50 },

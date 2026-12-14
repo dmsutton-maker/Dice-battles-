@@ -251,6 +251,9 @@ import {
 } from '../game/battleTimer';
 import { TIME_UP_PAUSE_MS } from '../game/tuning';
 import { DailyChestPopup } from './DailyChest';
+import { MysteryBoxFlow } from './MysteryBoxes';
+import type { BoxId } from '../game/mysteryBox';
+import { inTodaysSix, todaysSix } from '../game/dailySix';
 import { loadChest } from '../game/dailyChest';
 import { DifficultyPicker, HomeMenu } from './HomeMenu';
 import { pickMenuScene, type MenuScene } from '../game/menuScenes';
@@ -1042,6 +1045,8 @@ export function DiceDemoScreen() {
   const [wallet, setWallet] = useState(getWallet());
   /** The free chest's own screen is up (DailyChest.tsx). */
   const [chestUp, setChestUp] = useState(false);
+  /** A Mystery Box's sheet is up, and which box (MysteryBoxes.tsx). */
+  const [boxUp, setBoxUp] = useState<BoxId | null>(null);
   const [hydrated, setHydrated] = useState(false);
   // Players this phone's iCloud knows, offered to a new iPhone (icloudAccount.ts).
   const [accountOffer, setAccountOffer] = useState<CarriedAccount[] | null>(null);
@@ -1245,7 +1250,10 @@ export function DiceDemoScreen() {
   useEffect(() => {
     if (!hydrated || (tab !== 'store' && tab !== 'inventory')) return;
     const trophiesNow = getProgress().trophies;
-    const shelf = tab === 'store' ? STORE_SKINS : inventoryDice(trophiesNow);
+    // The Shop shows today's six now; their dice go first, then the rest
+    // (the sliding strip of a Mystery Box can show any of them).
+    const six = todaysSix().filter((item) => item.kind === 'dice').map((item) => skinById(item.id));
+    const shelf = tab === 'store' ? [...six, ...STORE_SKINS] : inventoryDice(trophiesNow);
     prioritiseShelfPictures(shelfPaintOrder(homeDiceIds(trophiesNow), shelf.map((skin) => skin.id)));
   }, [hydrated, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   /*
@@ -3605,8 +3613,9 @@ export function DiceDemoScreen() {
           paid: PAID_ARENAS.includes(preview.id),
           paidWhere: PAID_ARENAS.includes(preview.id) ? paidSkinWhere(preview.id) : undefined,
           // Coins are spent in the Store and nowhere else, exactly as for
-          // dice — the Inventory shows the price but points at the shop.
-          canBuy: preview.from === 'store',
+          // dice, and since 14 Dec 2026 only on a day it is one of
+          // Today's Six (dailySix.ts). Otherwise it comes from a box.
+          canBuy: preview.from === 'store' && inTodaysSix(arenaKey(preview.id)),
         }),
       };
     }
@@ -3634,7 +3643,8 @@ export function DiceDemoScreen() {
         passGold: pass?.track === 'gold',
         passCurrent: pass?.current,
         passSeason: pass ? `Season ${pass.season.number}` : undefined,
-        canBuy: preview.from === 'store',
+        // From the Shop, and one of Today's Six today (dailySix.ts).
+        canBuy: preview.from === 'store' && inTodaysSix(skin.id),
       }),
     };
   })();
@@ -4302,6 +4312,7 @@ export function DiceDemoScreen() {
           // board, so a $0.99 die is seen the way a 450-coin one is.
           onPreviewItem={(target) => showPreview(target)}
           onOpenChest={() => setChestUp(true)}
+          onOpenBox={setBoxUp}
           focusGold={goldFocus}
         />
       )}
@@ -4500,6 +4511,44 @@ export function DiceDemoScreen() {
         <DailyChestPopup
           onOpened={() => setWallet({ ...getWallet() })}
           onClose={() => setChestUp(false)}
+        />
+      )}
+
+      {/*
+        A Mystery Box, opened from the Shop. The coins are taken and the
+        prize is in the save the moment Confirm is pressed (openBox), so
+        the pills, the cupboard and the ladder are told to look then; the
+        sliding strip that follows is only the show.
+      */}
+      {boxUp !== null && phase === 'pick' && (
+        <MysteryBoxFlow
+          boxId={boxUp}
+          coins={wallet.coins}
+          owned={wallet.owned}
+          onOpened={(result) => {
+            setWallet({ ...getWallet() });
+            if (result.prize.kind !== 'trophies') return;
+            setTrophies(getProgress().trophies);
+            // A rung of the ladder crossed by the trophies in the box:
+            // its popup waits under this screen until it is closed.
+            if (result.unlocked.length > 0) {
+              setRewards((queue) => [
+                ...queue,
+                ...result.unlocked.map((tier) => ({
+                  picture: { kind: 'tier' as const, id: tier.id },
+                  name: tier.name,
+                  kicker: 'NEW REWARD UNLOCKED',
+                  note: "It's in your Inventory. Use it anytime.",
+                })),
+              ]);
+            }
+          }}
+          onUse={(prize) =>
+            setLoadout(
+              prize.kind === 'arena' ? { ...equipArena(prize.id as ArenaId) } : { ...equipSkin(prize.id) },
+            )
+          }
+          onClose={() => setBoxUp(null)}
         />
       )}
 

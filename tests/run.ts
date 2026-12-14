@@ -141,6 +141,11 @@ async function main(): Promise<void> {
   await import('./memory.test');
   await import('./moreFromStudio.test');
   await import('./android.test');
+  await import('./rarity.test');
+  await import('./mysteryBox.test');
+  await import('./dailySix.test');
+  await import('./shop.test');
+  await import('./itemIndex.test');
   process.exit(await runAll());
 }
 

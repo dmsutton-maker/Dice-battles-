@@ -185,7 +185,8 @@ suite('daily chest · the tapping, and that it stays free', () => {
   test('it is at the top of the Shop, and its coins reach the pills', () => {
     const card = shop.indexOf('<DailyChestCard');
     assert(card > 0, 'the Shop has no chest');
-    assert(card < shop.indexOf('PATTERNED DICE'), 'the chest is not above the dice');
+    // The dice shelf became Mystery Boxes and Today's Six on 14 Dec 2026.
+    assert(card < shop.indexOf('>MYSTERY BOXES<'), 'the chest is not above the boxes');
     assert(card < shop.indexOf('look different but play the same'), 'the chest is not the first thing on the page');
     assert(/onOpenChest=\{\(\) => setChestUp\(true\)\}/.test(screen), 'tapping the card opens nothing');
     assert(/<DailyChestPopup\s+onOpened=\{\(\) => setWallet\(\{ \.\.\.getWallet\(\) \}\)\}/.test(screen), 'the coin pill is not told');

@@ -1,0 +1,824 @@
+import * as Haptics from 'expo-haptics';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { Text } from '../ui/Text';
+import { ARENAS, ArenaId } from '../arena/arenas';
+import { ARENA_ART } from '../arena/arenaArt';
+import { playClick, playEquip, playPurchase } from '../audio/sounds';
+import { waitLabel } from '../game/dailyChest';
+import { nextSixChange, todaysSix } from '../game/dailySix';
+import { skinById } from '../game/diceSkins';
+import {
+  BoxDef,
+  BoxId,
+  boxById,
+  boxOdds,
+  BoxPrize,
+  BOXES,
+  OddsRow,
+  openBox,
+  OpenResult,
+  percentLabel,
+  prizeName,
+  prizeNote,
+  REEL_STOP,
+  reelStrip,
+} from '../game/mysteryBox';
+import { CoinItem, RARITY_INFO } from '../game/rarity';
+import { BoxArt } from '../ui/BoxArt';
+import { Card } from '../ui/Card';
+import { TrophyIcon } from '../ui/Icon';
+import { GROUND_NOTE, MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
+import { DiceSwatch } from './DiceSwatch';
+import { CoinLabel, GoldCoin } from './GoldCoin';
+import { ItemIcon, ItemPicture } from './ItemIcon';
+import { RarityTag } from './RarityTag';
+
+/**
+ * The two coin shelves of the Shop, and the screen a box is opened on.
+ *
+ * David, 14 Dec 2026: "I want the dice and arenas to be gotten from
+ * mystery boxes ... When you click confirm to buy, it should put you
+ * through an animation where it slides through items and then lands on
+ * the one you got. There should also be 6 random dice/arenas available
+ * in the shop every day."
+ *
+ * The rules are in src/game/mysteryBox.ts and src/game/dailySix.ts; this
+ * is the show. Three things are drawn here:
+ *
+ *   - TodaysSix: six cards and a countdown to the next six.
+ *   - BoxShelf: the three boxes, each a card to tap.
+ *   - MysteryBoxFlow: the sheet for one box (its price, "What's inside"
+ *     with every chance, Confirm), then the sliding strip, then the card
+ *     that says what was won.
+ *
+ * WHAT WAS WON IS DECIDED AND SAVED BEFORE ANYTHING SLIDES. Confirm calls
+ * openBox, which takes the coins and puts the prize away; the strip is
+ * built afterwards around a prize that already exists. Closing the game
+ * mid-slide loses nothing.
+ *
+ * NOT A SLOT MACHINE. One strip, sliding once and stopping. No lights,
+ * no spinning wheels, no sound of its own, nothing staged to look like a
+ * near miss (the filler cards are honest draws, see reelStrip), and no
+ * "again!" button on the result. A tap skips it.
+ */
+
+/* ── Today's Six ───────────────────────────────────────────────── */
+
+export const TodaysSix = memo(function TodaysSix({
+  owned,
+  coins,
+  cardWidth,
+  hidden,
+  onOpenDie,
+  onOpenArena,
+}: {
+  owned: readonly string[];
+  coins: number;
+  cardWidth: number;
+  /** The Shop is mounted but not on screen: no clock. */
+  hidden: boolean;
+  onOpenDie: (id: string) => void;
+  onOpenArena: (id: ArenaId) => void;
+}) {
+  // The six and the countdown are read off the clock at every draw; this
+  // only makes it draw again now and then, so the wait counts down and a
+  // phone left open over midnight in New York moves on to the new six.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (hidden) return;
+    const id = setInterval(() => redraw((n) => n + 1), 15000);
+    return () => clearInterval(id);
+  }, [hidden]);
+
+  const now = Date.now();
+  const six = todaysSix(now);
+  return (
+    <View>
+      <Text style={styles.sectionNote} maxFontSizeMultiplier={1.4}>
+        New ones in {waitLabel(nextSixChange(now) - now)}. Rarer ones show up less often.
+      </Text>
+      <View style={styles.grid}>
+        {six.map((item) => (
+          <SixCard
+            key={item.key}
+            item={item}
+            bought={owned.includes(item.key)}
+            affordable={coins >= item.price}
+            width={cardWidth}
+            onOpenDie={onOpenDie}
+            onOpenArena={onOpenArena}
+          />
+        ))}
+      </View>
+    </View>
+  );
+});
+
+/** One of today's six. Redrawn only when what it shows changes. */
+const SixCard = memo(function SixCard({
+  item,
+  bought,
+  affordable,
+  width,
+  onOpenDie,
+  onOpenArena,
+}: {
+  item: CoinItem;
+  bought: boolean;
+  affordable: boolean;
+  width: number;
+  onOpenDie: (id: string) => void;
+  onOpenArena: (id: ArenaId) => void;
+}) {
+  return (
+    <Pressable
+      // Opens it on the real board, where it is bought (or put on, if owned).
+      onPress={() => (item.kind === 'dice' ? onOpenDie(item.id) : onOpenArena(item.id as ArenaId))}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, ${RARITY_INFO[item.rarity].name}. ${bought ? 'Owned' : `${item.price} coins`}.`}
+      style={[styles.card, { width }, bought && styles.cardOwned, !bought && !affordable && styles.cardLocked]}
+    >
+      {item.kind === 'dice' ? (
+        <View style={styles.swatchGap}>
+          <DiceSwatch skin={skinById(item.id)} size={58} />
+        </View>
+      ) : (
+        <Image
+          source={ARENA_ART[item.id as ArenaId]}
+          style={[styles.arenaArt, { backgroundColor: ARENAS[item.id as ArenaId].skyColor }]}
+          accessibilityIgnoresInvertColors
+        />
+      )}
+      <Text style={styles.cardName} numberOfLines={2}>
+        {item.name}
+      </Text>
+      <RarityTag rarity={item.rarity} />
+      {bought ? (
+        <Text style={styles.ownedTag}>OWNED</Text>
+      ) : (
+        <CoinLabel
+          size={13}
+          style={[styles.priceText, !affordable && styles.priceShort]}
+          containerStyle={styles.priceRow}
+        >
+          {item.price.toLocaleString('en-US')}
+        </CoinLabel>
+      )}
+    </Pressable>
+  );
+});
+
+/* ── The three boxes ───────────────────────────────────────────── */
+
+export const BoxShelf = memo(function BoxShelf({
+  cardWidth,
+  onOpen,
+}: {
+  cardWidth: number;
+  onOpen: (id: BoxId) => void;
+}) {
+  // Up to three across: on a wide screen the cards keep the grid's width.
+  return (
+    <View style={styles.grid}>
+      {BOXES.map((box) => (
+        <Pressable
+          key={box.id}
+          onPress={() => onOpen(box.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`${box.name}. ${box.price} coins. See what is inside.`}
+          style={({ pressed }) => [styles.card, styles.boxCard, { width: cardWidth }, pressed && styles.pressed]}
+        >
+          <BoxArt box={box.id} size={Math.min(cardWidth - 16, 104)} />
+          <Text style={styles.cardName} numberOfLines={1}>
+            {box.name}
+          </Text>
+          <CoinLabel size={13} style={styles.priceText} containerStyle={styles.priceRow}>
+            {box.price.toLocaleString('en-US')}
+          </CoinLabel>
+        </Pressable>
+      ))}
+    </View>
+  );
+});
+
+/* ── Opening one ───────────────────────────────────────────────── */
+
+/** The picture that stands for a prize. */
+function pictureOf(prize: BoxPrize): ItemPicture {
+  if (prize.kind === 'dice') return { kind: 'die', id: prize.id };
+  if (prize.kind === 'arena') return { kind: 'arena', id: prize.id as ArenaId };
+  return prize.kind === 'coins' ? { kind: 'coins' } : { kind: 'trophy' };
+}
+
+/** The reel's card, and the gap between two. */
+const CARD_W = 96;
+const CARD_GAP = 8;
+const STEP = CARD_W + CARD_GAP;
+/** How long the strip slides. Fast, then slower and slower. */
+const SLIDE_MS = 4600;
+/** The strip starts with this card under the pointer. */
+const REEL_START = 2;
+
+type Stage = 'sheet' | 'odds' | 'reel' | 'result';
+
+export function MysteryBoxFlow({
+  boxId,
+  coins,
+  owned,
+  onOpened,
+  onUse,
+  onClose,
+  startAt,
+}: {
+  boxId: BoxId;
+  coins: number;
+  owned: readonly string[];
+  /** A box has been paid for and its prize is in the save: look again. */
+  onOpened: (result: Extract<OpenResult, { ok: true }>) => void;
+  /** "Use this one" on a die or battlefield that was just won. */
+  onUse: (prize: Extract<BoxPrize, { kind: 'dice' | 'arena' }>) => void;
+  onClose: () => void;
+  /**
+   * For the picture tool only: start on a later step with a prize in
+   * hand, and `progress` (0 to 1) holds the strip part way along.
+   */
+  startAt?: { stage: Stage; prize?: BoxPrize; progress?: number };
+}) {
+  const box = boxById(boxId) as BoxDef;
+  const { width: windowW, height: windowH } = useWindowDimensions();
+  const [stage, setStage] = useState<Stage>(startAt?.stage ?? 'sheet');
+  const [prize, setPrize] = useState<BoxPrize | null>(startAt?.prize ?? null);
+  const [used, setUsed] = useState(false);
+  /*
+    The strip. Built once a prize exists (it is placed at REEL_STOP), and
+    moved by ONE native-driven transform: no state changes while it
+    slides, so the JavaScript thread is idle for the whole of it.
+  */
+  const strip = useMemo(() => (prize ? reelStrip(box, prize) : []), [box, prize]);
+  const slide = useRef(new Animated.Value(startAt?.progress ?? 0)).current;
+  const landed = useRef(new Animated.Value(startAt?.stage === 'result' ? 1 : 0)).current;
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const done = useRef(false);
+  const bought = useRef(false);
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout);
+      slide.stopAnimation();
+    },
+    [slide],
+  );
+
+  const short = Math.max(0, box.price - coins);
+
+  /** The strip has stopped (or was skipped): show what was won. */
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    slide.stopAnimation();
+    slide.setValue(1);
+    playEquip();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    timers.current.push(
+      setTimeout(() => {
+        setStage('result');
+        Animated.spring(landed, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
+      }, 550),
+    );
+  };
+
+  const confirm = () => {
+    // One box a Confirm: a second tap in the same instant buys nothing.
+    if (bought.current) return;
+    // Paid for, decided and saved, all before anything moves.
+    const result = openBox(box);
+    if (!result.ok) return;
+    bought.current = true;
+    playPurchase();
+    setPrize(result.prize);
+    onOpened(result);
+    setStage('reel');
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (reduce) {
+          finish();
+          return;
+        }
+        Animated.timing(slide, {
+          toValue: 1,
+          duration: SLIDE_MS,
+          // Quick at first, then slower and slower until it stops.
+          easing: Easing.out(Easing.poly(4)),
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) finish();
+        });
+      });
+  };
+
+  const close = () => {
+    playClick();
+    onClose();
+  };
+
+  if (stage === 'sheet' || stage === 'odds') {
+    return (
+      <View style={styles.backdrop} accessibilityViewIsModal>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" />
+        <Card style={styles.panel} radius={SHAPE.radiusLg}>
+          {stage === 'sheet' ? (
+            <>
+              <View style={styles.sheetArt}>
+                <BoxArt box={box.id} size={150} />
+              </View>
+              <Text style={styles.sheetTitle} maxFontSizeMultiplier={1.3}>
+                {box.name}
+              </Text>
+              <CoinLabel size={17} style={styles.sheetPrice} containerStyle={styles.sheetPriceRow}>
+                {box.price.toLocaleString('en-US')}
+              </CoinLabel>
+              <Text style={styles.sheetBody} maxFontSizeMultiplier={1.3}>
+                One surprise inside: a die, a battlefield, coins or trophies. {box.blurb}
+              </Text>
+              <Pressable
+                style={({ pressed }) => [styles.inside, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`What's inside the ${box.name}, with the chance of each prize`}
+                onPress={() => {
+                  playClick();
+                  setStage('odds');
+                }}
+              >
+                <Text style={styles.insideText} maxFontSizeMultiplier={1.3}>
+                  What's inside
+                </Text>
+              </Pressable>
+              {short === 0 ? (
+                <Pressable
+                  style={({ pressed }) => [styles.confirm, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Confirm. Open the ${box.name} for ${box.price} coins.`}
+                  onPress={confirm}
+                >
+                  <Text style={styles.confirmText} maxFontSizeMultiplier={1.3}>
+                    Confirm
+                  </Text>
+                </Pressable>
+              ) : (
+                <>
+                  {/* The same gentle words a die that costs too much has. */}
+                  <View style={styles.shortBox} accessibilityRole="text">
+                    <CoinLabel size={15} style={styles.shortText}>
+                      {`${short.toLocaleString('en-US')} more ${short === 1 ? 'coin' : 'coins'} to go`}
+                    </CoinLabel>
+                  </View>
+                  <Text style={styles.shortNote} maxFontSizeMultiplier={1.3}>
+                    Every battle pays coins, win or lose.
+                  </Text>
+                </>
+              )}
+              <Pressable style={styles.notNow} accessibilityRole="button" onPress={close}>
+                <Text style={styles.notNowText} maxFontSizeMultiplier={1.3}>
+                  Not now
+                </Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={styles.oddsTitle} maxFontSizeMultiplier={1.3}>
+                What's inside
+              </Text>
+              <Text style={styles.oddsNote} maxFontSizeMultiplier={1.3}>
+                {box.name}. Each box holds one of these. You never get a die or battlefield you already own.
+              </Text>
+              <ScrollView
+                style={{ maxHeight: Math.max(200, windowH - 330) }}
+                contentContainerStyle={styles.oddsList}
+                // Shown: on a small phone the list is longer than its
+                // window, and every chance has to be findable.
+                showsVerticalScrollIndicator
+              >
+                {boxOdds(box, { owned }).map((row) => (
+                  <OddsLine key={`${row.kind}-${row.kind === 'item' ? row.rarity : row.amount}`} row={row} />
+                ))}
+                <Text style={styles.oddsFoot} maxFontSizeMultiplier={1.3}>
+                  The chances add up to 100%. Within a rarity, each one you do not own yet is equally likely.
+                </Text>
+              </ScrollView>
+              <Pressable
+                style={({ pressed }) => [styles.inside, styles.oddsBack, pressed && styles.pressed]}
+                accessibilityRole="button"
+                onPress={() => {
+                  playClick();
+                  setStage('sheet');
+                }}
+              >
+                <Text style={styles.insideText} maxFontSizeMultiplier={1.3}>
+                  Back
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </Card>
+      </View>
+    );
+  }
+
+  if (stage === 'reel' && prize) {
+    // Where the strip sits when card `i` is under the pointer.
+    const at = (i: number) => windowW / 2 - (i * STEP + CARD_W / 2);
+    return (
+      <Pressable
+        style={[styles.backdrop, styles.reelBackdrop]}
+        onPress={finish}
+        accessibilityRole="button"
+        accessibilityLabel="Opening the box. Tap to skip."
+      >
+        <Text style={styles.reelTitle} maxFontSizeMultiplier={1.3}>
+          {box.name}
+        </Text>
+        <View style={styles.reelWindow}>
+          <Animated.View
+            style={[
+              styles.reelStrip,
+              {
+                transform: [
+                  {
+                    translateX: slide.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [at(REEL_START), at(REEL_STOP)],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            {strip.map((card, i) => (
+              <ReelCard key={i} prize={card} />
+            ))}
+          </Animated.View>
+          {/* The pointer: a mark above and below the middle card's place. */}
+          <View pointerEvents="none" style={[styles.pointer, styles.pointerTop]} />
+          <View pointerEvents="none" style={[styles.pointer, styles.pointerBottom]} />
+        </View>
+        <Text style={styles.skip} maxFontSizeMultiplier={1.3}>
+          Tap to skip
+        </Text>
+      </Pressable>
+    );
+  }
+
+  if (!prize) return null;
+  const isItem = prize.kind === 'dice' || prize.kind === 'arena';
+  return (
+    <View style={styles.backdrop} accessibilityViewIsModal>
+      <Animated.View
+        style={[
+          styles.resultWrap,
+          { opacity: landed, transform: [{ scale: landed.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] },
+        ]}
+      >
+        <Card style={styles.panel} radius={SHAPE.radiusLg}>
+          <Text style={styles.kicker} maxFontSizeMultiplier={1.3}>
+            YOU GOT
+          </Text>
+          <View
+            style={[
+              styles.burst,
+              isItem && { borderColor: RARITY_INFO[(prize as { rarity: CoinItem['rarity'] }).rarity].color },
+            ]}
+          >
+            <ItemIcon picture={pictureOf(prize)} size={68} />
+          </View>
+          <Text style={styles.resultName} maxFontSizeMultiplier={1.3}>
+            {prizeName(prize)}
+          </Text>
+          {isItem && <RarityTag rarity={(prize as { rarity: CoinItem['rarity'] }).rarity} />}
+          <Text style={styles.resultNote} maxFontSizeMultiplier={1.3}>
+            {used ? 'You are using it now.' : prizeNote(prize)}
+          </Text>
+          {isItem && !used && (
+            <Pressable
+              style={({ pressed }) => [styles.use, pressed && styles.pressed]}
+              accessibilityRole="button"
+              onPress={() => {
+                playEquip();
+                onUse(prize as Extract<BoxPrize, { kind: 'dice' | 'arena' }>);
+                setUsed(true);
+              }}
+            >
+              <Text style={styles.useText} maxFontSizeMultiplier={1.3}>
+                Use this one
+              </Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={({ pressed }) => [styles.nice, pressed && styles.pressed]}
+            accessibilityRole="button"
+            onPress={close}
+          >
+            <Text style={styles.niceText} maxFontSizeMultiplier={1.3}>
+              Nice!
+            </Text>
+          </Pressable>
+        </Card>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** One line of "What's inside": what it is, and its chance. */
+function OddsLine({ row }: { row: OddsRow }) {
+  if (row.kind === 'item') {
+    return (
+      <View style={styles.oddsRow}>
+        <View style={styles.oddsWhat}>
+          <View style={styles.oddsTagRow}>
+            <RarityTag rarity={row.rarity} />
+            <Text style={styles.oddsName} maxFontSizeMultiplier={1.3}>
+              die or battlefield
+            </Text>
+          </View>
+          <Text style={styles.oddsSub} maxFontSizeMultiplier={1.3}>
+            {row.instead === null
+              ? `${row.left} of ${row.total} left to find`
+              : `You own all ${row.total}, so this pays ${row.instead.toLocaleString('en-US')} coins`}
+          </Text>
+        </View>
+        <Text style={styles.oddsChance} maxFontSizeMultiplier={1.3}>
+          {percentLabel(row.percent)}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.oddsRow}>
+      <View style={[styles.oddsWhat, styles.oddsTagRow]}>
+        {row.kind === 'coins' ? <GoldCoin size={18} /> : <TrophyIcon size={18} />}
+        <Text style={styles.oddsName} maxFontSizeMultiplier={1.3}>
+          {row.kind === 'coins'
+            ? `${row.amount.toLocaleString('en-US')} coins`
+            : `${row.amount} trophies`}
+        </Text>
+      </View>
+      <Text style={styles.oddsChance} maxFontSizeMultiplier={1.3}>
+        {percentLabel(row.percent)}
+      </Text>
+    </View>
+  );
+}
+
+/** One card of the sliding strip. Never changes once drawn. */
+const ReelCard = memo(function ReelCard({ prize }: { prize: BoxPrize }) {
+  const isItem = prize.kind === 'dice' || prize.kind === 'arena';
+  return (
+    <View
+      style={[
+        styles.reelCard,
+        isItem && { borderColor: RARITY_INFO[(prize as { rarity: CoinItem['rarity'] }).rarity].color },
+      ]}
+    >
+      <ItemIcon picture={pictureOf(prize)} size={52} />
+      <Text style={styles.reelName} numberOfLines={1} allowFontScaling={false}>
+        {prize.kind === 'dice' || prize.kind === 'arena'
+          ? prize.name
+          : prize.kind === 'coins'
+            ? `${prize.amount.toLocaleString('en-US')} coins`
+            : `${prize.amount} trophies`}
+      </Text>
+      {isItem ? (
+        <RarityTag rarity={(prize as { rarity: CoinItem['rarity'] }).rarity} />
+      ) : (
+        <View style={styles.reelTagSpace} />
+      )}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  sectionNote: { ...GROUND_NOTE, marginBottom: 8, marginLeft: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  card: {
+    // width comes from useGridCardWidth() at the call site — see grid.ts.
+    borderRadius: SHAPE.radius,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    backgroundColor: THEME.surface,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
+  },
+  boxCard: { paddingTop: 4 },
+  cardOwned: { borderColor: THEME.good },
+  // Sunk, not dimmed: see StoreScreen's old shelf for why.
+  cardLocked: { backgroundColor: THEME.sunk, borderColor: 'rgba(29,26,46,0.35)' },
+  swatchGap: { marginBottom: 8 },
+  arenaArt: {
+    width: 58,
+    height: 58,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(29,26,46,0.25)',
+  },
+  cardName: { color: THEME.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  priceText: { color: THEME.ink, fontSize: 12, fontWeight: '900' },
+  priceRow: { marginTop: 4 },
+  priceShort: { color: THEME.inkFaint },
+  ownedTag: { color: THEME.good, fontSize: 10, fontWeight: '900', letterSpacing: 0.6, marginTop: 5 },
+  pressed: { opacity: 0.88, transform: [{ translateY: 2 }] },
+
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // The chest's own sky: the ground, nearly solid.
+    backgroundColor: 'rgba(11,27,82,0.94)',
+    paddingHorizontal: 22,
+    // Above the tab bar (35) and the reward popup (40), like the chest.
+    zIndex: 45,
+  },
+  panel: { width: '100%', maxWidth: 360, padding: 20, alignItems: 'center' },
+  sheetArt: { marginTop: -8, marginBottom: -6 },
+  sheetTitle: { ...TYPE.heading, fontSize: 24, color: THEME.ink, textAlign: 'center' },
+  sheetPriceRow: { marginTop: 4 },
+  sheetPrice: { color: THEME.ink, fontSize: 18, fontWeight: '900' },
+  sheetBody: {
+    color: THEME.inkSoft,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  inside: {
+    alignSelf: 'stretch',
+    minHeight: MIN_TAP,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
+    borderRadius: SHAPE.radiusLg,
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
+  },
+  insideText: { color: THEME.ink, fontSize: 15.5, fontWeight: '900' },
+  confirm: {
+    alignSelf: 'stretch',
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+    borderRadius: SHAPE.radiusLg,
+    backgroundColor: THEME.accent,
+    borderBottomWidth: 6,
+    borderColor: THEME.accentLip,
+  },
+  confirmText: { color: THEME.onAccent, fontSize: 19, fontWeight: '900', letterSpacing: 0.5 },
+  shortBox: {
+    alignSelf: 'stretch',
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+    borderRadius: SHAPE.radiusLg,
+    backgroundColor: THEME.sunk,
+  },
+  shortText: { color: THEME.inkSoft, fontSize: 15.5, fontWeight: '900' },
+  shortNote: { color: THEME.inkSoft, fontSize: 12.5, fontWeight: '700', textAlign: 'center', marginTop: 8 },
+  notNow: { minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: 18, marginTop: 4 },
+  notNowText: { color: THEME.inkSoft, fontSize: 14.5, fontWeight: '800', textDecorationLine: 'underline' },
+
+  oddsTitle: { ...TYPE.heading, color: THEME.ink, textAlign: 'center' },
+  oddsNote: {
+    color: THEME.inkSoft,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  oddsList: { alignSelf: 'stretch', paddingBottom: 2 },
+  oddsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    minHeight: 38,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginBottom: 4,
+    borderRadius: SHAPE.radiusSm,
+    backgroundColor: THEME.tile,
+  },
+  oddsWhat: { flex: 1 },
+  oddsTagRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  oddsName: { color: THEME.ink, fontSize: 13.5, fontWeight: '800', flexShrink: 1 },
+  oddsSub: { color: THEME.inkSoft, fontSize: 11.5, fontWeight: '700', marginTop: 2 },
+  oddsChance: {
+    color: THEME.ink,
+    fontSize: 16,
+    fontWeight: '900',
+    minWidth: 58,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  oddsFoot: {
+    color: THEME.inkSoft,
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  oddsBack: { marginTop: 10 },
+
+  reelBackdrop: { paddingHorizontal: 0 },
+  reelTitle: { color: THEME.onGround, fontSize: 26, fontWeight: '900', marginBottom: 22 },
+  reelWindow: { alignSelf: 'stretch', height: 150, justifyContent: 'center', overflow: 'hidden' },
+  reelStrip: { flexDirection: 'row', gap: CARD_GAP, position: 'absolute', left: 0 },
+  reelCard: {
+    width: CARD_W,
+    height: 118,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SHAPE.radius,
+    backgroundColor: THEME.surface,
+    borderWidth: 4,
+    borderColor: THEME.edge,
+    paddingHorizontal: 4,
+  },
+  reelName: { color: THEME.ink, fontSize: 11, fontWeight: '800', marginTop: 5, textAlign: 'center' },
+  reelTagSpace: { height: 17, marginTop: 4 },
+  pointer: {
+    position: 'absolute',
+    alignSelf: 'center',
+    width: 0,
+    height: 0,
+    borderLeftWidth: 11,
+    borderRightWidth: 11,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
+  pointerTop: { top: 0, borderTopWidth: 15, borderTopColor: THEME.onGround },
+  pointerBottom: { bottom: 0, borderBottomWidth: 15, borderBottomColor: THEME.onGround },
+  skip: { color: THEME.onGroundSoft, fontSize: 14, fontWeight: '800', marginTop: 22 },
+
+  resultWrap: { alignSelf: 'stretch', alignItems: 'center' },
+  kicker: { color: THEME.inkSoft, fontSize: 13, fontWeight: '900', letterSpacing: 0.5, marginBottom: 12 },
+  burst: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: THEME.goldWash,
+    borderWidth: 4,
+    borderColor: THEME.edge,
+  },
+  resultName: { color: THEME.ink, fontSize: 24, fontWeight: '900', marginTop: 14, textAlign: 'center' },
+  resultNote: {
+    color: THEME.inkSoft,
+    fontSize: 14.5,
+    fontWeight: '600',
+    lineHeight: 21,
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  use: {
+    alignSelf: 'stretch',
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+    borderRadius: SHAPE.radiusLg,
+    backgroundColor: THEME.tile,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
+  },
+  useText: { color: THEME.ink, fontSize: 16, fontWeight: '900' },
+  nice: {
+    alignSelf: 'stretch',
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+    borderRadius: SHAPE.radiusLg,
+    backgroundColor: THEME.gold,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
+  },
+  niceText: { color: THEME.onGold, fontSize: 16, fontWeight: '900', letterSpacing: 0.6 },
+});

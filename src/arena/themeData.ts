@@ -2160,15 +2160,18 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   snow: { name: 'Snowy Hollow', short: 'Snow', skyColor: '#b6dbf2', pass: true },
   volcano: { name: 'Volcano Rim', short: 'Volcano', skyColor: '#5c2430', pass: true },
 
-  // Bought in the Store, cheapest first.
-  farm: { name: 'Sunny Farm', short: 'Farm', skyColor: '#bfe0f5', price: 900 },
-  beach: { name: 'Treasure Beach', short: 'Beach', skyColor: '#8fd8f0', price: 1100 },
-  candy: { name: 'Candy Meadow', short: 'Candy', skyColor: '#ffabd6', price: 1350 },
-  glade: { name: 'Glow Glade', short: 'Glade', skyColor: '#1d4450', price: 1650 },
-  cove: { name: 'Pirate Cove', short: 'Cove', skyColor: '#a8c9d8', price: 2000 },
-  reef: { name: 'Coral Reef', short: 'Reef', skyColor: '#0e4e5c', price: 2400 },
-  city: { name: 'Rooftop City', short: 'City', skyColor: '#2e3352', price: 2850 },
-  toybox: { name: 'Toy Room', short: 'Toys', skyColor: '#f2e2c4', price: 3350 },
+  // Bought with coins, cheapest first: in Today's Six on its day, or
+  // from a Mystery Box. Raised with the dice on 14 Dec 2026 (900-3,350
+  // before): Common +40%, Rare +45%, Epic +50%, Legendary +60%, give or
+  // take a little so each step up is still wider than the one below.
+  farm: { name: 'Sunny Farm', short: 'Farm', skyColor: '#bfe0f5', price: 1250 },
+  beach: { name: 'Treasure Beach', short: 'Beach', skyColor: '#8fd8f0', price: 1550 },
+  candy: { name: 'Candy Meadow', short: 'Candy', skyColor: '#ffabd6', price: 1900 },
+  glade: { name: 'Glow Glade', short: 'Glade', skyColor: '#1d4450', price: 2350 },
+  cove: { name: 'Pirate Cove', short: 'Cove', skyColor: '#a8c9d8', price: 2900 },
+  reef: { name: 'Coral Reef', short: 'Reef', skyColor: '#0e4e5c', price: 3550 },
+  city: { name: 'Rooftop City', short: 'City', skyColor: '#2e3352', price: 4300 },
+  toybox: { name: 'Toy Room', short: 'Toys', skyColor: '#f2e2c4', price: 5400 },
   // Bought with real money only: $2.99, the `dino_valley` product.
   dino: { name: 'Dino Valley', short: 'Dino', skyColor: '#cfe8c0', paid: true },
 

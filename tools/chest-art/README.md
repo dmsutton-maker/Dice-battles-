@@ -39,3 +39,23 @@ the coins come out of the wrong place.
 The pictures are full-colour PNGs, about 100 KB each. Cutting them to 256
 colours makes them a fifth of the size and puts rings in the shadow and
 inside the lid, so they are not cut.
+
+## The three Mystery Boxes
+
+`boxes.ts` builds the Wooden, Silver and Golden boxes the Shop sells
+(`src/demo/MysteryBoxes.tsx`, 14 Dec 2026) the same way, under the
+chest's own light, one picture each in `assets/boxes/`:
+
+```sh
+npx esbuild tools/chest-art/boxes.ts --bundle --outfile=tools/chest-art/boxes-bundle.js
+node tools/chest-art/shoot-boxes.js /tmp     # three 720px PNGs, clear background
+python3 - <<'PY'
+from PIL import Image
+for n in ['wooden', 'silver', 'golden']:
+    Image.open(f'/tmp/box-{n}.png').convert('RGBA').resize((360, 360), Image.LANCZOS) \
+        .save(f'assets/boxes/box-{n}.png', optimize=True)
+PY
+```
+
+Nothing here reflects anything, so the "metal" is mostly paint: a high
+`metalness` with no surroundings to mirror renders as dark grey.

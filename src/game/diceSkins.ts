@@ -23,7 +23,8 @@ export interface DiceSkin {
   /**
    * How this skin is obtained — exactly one of:
    *  - `unlock`: earned by climbing the trophy ladder.
-   *  - `price`: bought in the Store with coins.
+   *  - `price`: bought with coins, on the day it is one of Today's Six,
+   *    or found in a Mystery Box (mysteryBox.ts, dailySix.ts).
    *  - `prize`: won in a tournament, and available no other way.
    * A skin with none of the three is free from the start.
    */
@@ -148,15 +149,23 @@ export const DICE_SKINS: DiceSkin[] = [
     unlock: 'midnight-dice',
   },
 
-  // Bought in the Store with coins. Patterned, so they read as a different
-  // kind of prize from the ladder's flat colours.
+  // Bought with coins. Patterned, so they read as a different kind of
+  // prize from the ladder's flat colours.
+  //
+  // EVERY COIN PRICE WAS RAISED on 14 Dec 2026, when the Shop's shelves
+  // became Mystery Boxes and Today's Six (David: "the prices should all
+  // be raised a decent bit"). By how rare the die is (rarity.ts): Common
+  // +40%, Rare +45%, Epic +50%, Legendary +60%, rounded to a tidy
+  // number, 250-1,400 before and 350-2,250 now. RETIRED_DICE_REFUNDS
+  // below is what was PAID, so it did not move. docs/mystery-boxes.md
+  // has the whole table.
   {
     id: 'zebra',
     name: 'Zebra',
     body: '#f4f2ef',
     pattern: 'stripes',
     ink: '#3b3b46',
-    price: 250,
+    price: 350,
   },
   {
     id: 'bubbles',
@@ -165,7 +174,7 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'bubbles',
     // Near-white so the rims and glints read as light on glass.
     ink: '#f4fbff',
-    price: 265,
+    price: 375,
   },
   {
     id: 'starry',
@@ -175,7 +184,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // White, not the palette's yellow: stars in that exact yellow competed
     // with the yellow face sticker they sit beside.
     ink: '#ffffff',
-    price: 435,
+    price: 600,
   },
   {
     id: 'timber',
@@ -185,7 +194,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // painter marble would have used and read as neither.
     pattern: 'wood',
     ink: '#7d5228',
-    price: 355,
+    price: 500,
   },
   {
     id: 'frost',
@@ -193,7 +202,7 @@ export const DICE_SKINS: DiceSkin[] = [
     body: '#e8f6ff',
     pattern: 'frost',
     ink: '#9fd3f0',
-    price: 300,
+    price: 425,
   },
   {
     id: 'marble',
@@ -204,7 +213,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // a die is actually seen, and #7f8792 was still a step too pale to
     // survive a Store thumbnail.
     ink: '#6b7480',
-    price: 525,
+    price: 725,
   },
   {
     id: 'granite',
@@ -214,7 +223,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // Pale quartz. The dark flecks come from the shading side of the mask
     // rather than from a second colour.
     ink: '#eef1f4',
-    price: 680,
+    price: 975,
   },
   {
     id: 'silver',
@@ -226,7 +235,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // coolest of the four, so its glint is pure white.
     pattern: 'sheen',
     ink: '#ffffff',
-    price: 925,
+    price: 1350,
   },
 
   /*
@@ -276,21 +285,21 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'copper', name: 'Copper', body: '#cf7a41', pattern: 'sheen', ink: '#ffe6d2', unlock: 'copper-dice' },
 
   // Animals.
-  { id: 'paws', name: 'Paw Prints', body: '#b98a5e', pattern: 'paws', ink: '#4a2f16', price: 280 },
-  { id: 'cow', name: 'Cow', body: '#f7f4ee', pattern: 'patches', ink: '#2e2a26', price: 315 },
+  { id: 'paws', name: 'Paw Prints', body: '#b98a5e', pattern: 'paws', ink: '#4a2f16', price: 400 },
+  { id: 'cow', name: 'Cow', body: '#f7f4ee', pattern: 'patches', ink: '#2e2a26', price: 450 },
   // Amber bands, not true yellow: #f5c518 sat ΔLab 15.9 from the
   // yellow FACE, and pattern ink obeys the same rule shells do.
-  { id: 'bee', name: 'Bumblebee', body: '#2a2418', pattern: 'bands', ink: '#c98a2e', price: 375 },
-  { id: 'turtle', name: 'Turtle', body: '#7aa85c', pattern: 'shell', ink: '#3d5c2a', price: 455 },
-  { id: 'fish', name: 'Fish', body: '#7fb8d9', pattern: 'fish', price: 550 },
-  { id: 'snake', name: 'Snake', body: '#8fae4a', pattern: 'diamonds', ink: '#3d4a1a', price: 710 },
-  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 825 },
-  { id: 'tiger', name: 'Tiger', body: '#a85a1a', pattern: 'tigerStripes', ink: '#1d1a2e', price: 955 },
-  { id: 'giraffe', name: 'Giraffe', body: '#e8c078', pattern: 'giraffe', ink: '#a5651e', price: 1025 },
-  { id: 'peacock', name: 'Peacock', body: '#1f7a8a', pattern: 'peacock', ink: '#0a3d4a', price: 1130 },
+  { id: 'bee', name: 'Bumblebee', body: '#2a2418', pattern: 'bands', ink: '#c98a2e', price: 525 },
+  { id: 'turtle', name: 'Turtle', body: '#7aa85c', pattern: 'shell', ink: '#3d5c2a', price: 625 },
+  { id: 'fish', name: 'Fish', body: '#7fb8d9', pattern: 'fish', price: 775 },
+  { id: 'snake', name: 'Snake', body: '#8fae4a', pattern: 'diamonds', ink: '#3d4a1a', price: 1025 },
+  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 1200 },
+  { id: 'tiger', name: 'Tiger', body: '#a85a1a', pattern: 'tigerStripes', ink: '#1d1a2e', price: 1375 },
+  { id: 'giraffe', name: 'Giraffe', body: '#e8c078', pattern: 'giraffe', ink: '#a5651e', price: 1475 },
+  { id: 'peacock', name: 'Peacock', body: '#1f7a8a', pattern: 'peacock', ink: '#0a3d4a', price: 1700 },
 
   // Sports balls.
-  { id: 'golf', name: 'Golf Ball', body: '#f2f7f2', pattern: 'dimples', ink: '#ffffff', price: 335 },
+  { id: 'golf', name: 'Golf Ball', body: '#f2f7f2', pattern: 'dimples', ink: '#ffffff', price: 475 },
   // Retired 5 Nov 2026 (Marc: "Take tennis ball out the same way you did
   // with the other balls"); what it cost is in RETIRED_DICE_REFUNDS.
   { id: 'tennis', name: 'Tennis Ball', body: '#a8b83d', pattern: 'tennis', ink: '#f2f7f2', retired: true },
@@ -308,28 +317,28 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'volleyball', name: 'Volleyball', body: '#f0ede6', pattern: 'volleyball', ink: '#2a4a8a', retired: true },
 
   // Food.
-  { id: 'cookie', name: 'Cookie', body: '#d9a55c', pattern: 'cookie', ink: '#4a2f1a', price: 415 },
+  { id: 'cookie', name: 'Cookie', body: '#d9a55c', pattern: 'cookie', ink: '#4a2f1a', price: 575 },
   // Cherry-dark stripes — the same face rule that recoloured the
   // baseball stitches. On white they still read as candy at a glance.
-  { id: 'candycane', name: 'Candy Cane', body: '#ffffff', pattern: 'candyStripes', ink: '#8e2438', price: 500 },
-  { id: 'lemon', name: 'Lemon Slice', body: '#f5e69a', pattern: 'citrus', ink: '#c98a2e', price: 600 },
-  { id: 'chocolate', name: 'Chocolate', body: '#6e4226', pattern: 'chocolate', ink: '#a5764a', price: 625 },
-  { id: 'strawberry', name: 'Strawberry', body: '#e87a8a', pattern: 'strawberry', ink: '#f7e6a0', price: 765 },
-  { id: 'honeycomb', name: 'Honeycomb', body: '#c2882e', pattern: 'honeycomb', ink: '#6e4a16', price: 890 },
+  { id: 'candycane', name: 'Candy Cane', body: '#ffffff', pattern: 'candyStripes', ink: '#8e2438', price: 700 },
+  { id: 'lemon', name: 'Lemon Slice', body: '#f5e69a', pattern: 'citrus', ink: '#c98a2e', price: 850 },
+  { id: 'chocolate', name: 'Chocolate', body: '#6e4226', pattern: 'chocolate', ink: '#a5764a', price: 900 },
+  { id: 'strawberry', name: 'Strawberry', body: '#e87a8a', pattern: 'strawberry', ink: '#f7e6a0', price: 1100 },
+  { id: 'honeycomb', name: 'Honeycomb', body: '#c2882e', pattern: 'honeycomb', ink: '#6e4a16', price: 1300 },
   // The one David named. The waffle carries its own chicken.
-  { id: 'waffles', name: 'Chicken & Waffles', body: '#e8b45c', pattern: 'waffle', ink: '#8a5a1e', price: 1165 },
-  { id: 'watermelon', name: 'Watermelon', body: '#2a6a34', pattern: 'watermelon', ink: '#bfdf96', price: 1240 },
-  { id: 'pizza', name: 'Pizza', body: '#e8c078', pattern: 'pizza', ink: '#7a2a3d', price: 1320 },
-  { id: 'donut', name: 'Donut', body: '#e8a8b8', pattern: 'donut', ink: '#d9a55c', price: 1360 },
+  { id: 'waffles', name: 'Chicken & Waffles', body: '#e8b45c', pattern: 'waffle', ink: '#8a5a1e', price: 1750 },
+  { id: 'watermelon', name: 'Watermelon', body: '#2a6a34', pattern: 'watermelon', ink: '#bfdf96', price: 1850 },
+  { id: 'pizza', name: 'Pizza', body: '#e8c078', pattern: 'pizza', ink: '#7a2a3d', price: 2100 },
+  { id: 'donut', name: 'Donut', body: '#e8a8b8', pattern: 'donut', ink: '#d9a55c', price: 2200 },
 
   // Fabrics and oddities.
-  { id: 'denim', name: 'Denim', body: '#3d5a80', pattern: 'denim', ink: '#a8c0d9', price: 655 },
-  { id: 'camo', name: 'Camo', body: '#4a5c3d', pattern: 'camo', ink: '#2e3d26', price: 795 },
-  { id: 'tartan', name: 'Tartan', body: '#742533', pattern: 'tartan', ink: '#1d2438', price: 1095 },
+  { id: 'denim', name: 'Denim', body: '#3d5a80', pattern: 'denim', ink: '#a8c0d9', price: 950 },
+  { id: 'camo', name: 'Camo', body: '#4a5c3d', pattern: 'camo', ink: '#2e3d26', price: 1150 },
+  { id: 'tartan', name: 'Tartan', body: '#742533', pattern: 'tartan', ink: '#1d2438', price: 1650 },
   // Teal traces, not mint: mint sat ΔLab 15 from the green face.
-  { id: 'circuit', name: 'Circuit Board', body: '#143a2a', pattern: 'circuit', ink: '#57d0c9', price: 1205 },
-  { id: 'rainbow', name: 'Rainbow', body: '#f2f7fc', pattern: 'rainbow', ink: '#2a4a8a', price: 1280 },
-  { id: 'galaxy', name: 'Galaxy', body: '#1d1440', pattern: 'galaxy', ink: '#8a3d8f', price: 1400 },
+  { id: 'circuit', name: 'Circuit Board', body: '#143a2a', pattern: 'circuit', ink: '#57d0c9', price: 1800 },
+  { id: 'rainbow', name: 'Rainbow', body: '#f2f7fc', pattern: 'rainbow', ink: '#2a4a8a', price: 1900 },
+  { id: 'galaxy', name: 'Galaxy', body: '#1d1440', pattern: 'galaxy', ink: '#8a3d8f', price: 2250 },
 
   /*
     FIRE — the first die that does something rather than just looking
