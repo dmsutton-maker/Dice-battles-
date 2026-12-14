@@ -8,8 +8,9 @@ import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { barrierParts, tireSpots, trackGeometry, WALL_TIRE } from '../src/arena/speedwayBoard';
 import { carParts, FLAG_HAND, FLAG_REACH, FLAG_SWEEP } from '../src/arena/speedwayLife';
+import { PIT_MODES } from '../src/arena/pitShader';
 import {
-  CAR, CARS, LAMPS, lampsAt, lampsGo, LANE_POINTS, lapAt, LAP_SECONDS, LIGHTS_SECONDS, MARSHAL, MARSHAL_SCALE, TRACK, trackAt, TRACK_LENGTH,
+  CAR, CAR_LINE, CARS, LAMPS, lampsAt, lampsGo, LANE_POINTS, lapAt, LAP_SECONDS, LIGHTS_SECONDS, MARSHAL, MARSHAL_SCALE, TRACK, trackAt, TRACK_LENGTH,
   waveAt, WAVE_SECONDS,
 } from '../src/arena/speedwayPlace';
 import { fuse } from '../src/arena/fairKit';
@@ -105,6 +106,9 @@ suite(`${WHAT.name} · a coin-shop battlefield with a kit of its own`, () => {
     assert(!/[—–]/.test(t.look.words.sink), 'a long dash in the message');
     // The owner's wording, 14 Dec 2026: a player never reads the word "die"; one of them is "a dice".
     assert(!/\bdie\b/i.test(t.look.words.sink), 'the message says "die"');
+    for (const words of [t.look.words.pit, t.look.words.mound, WHAT.blurb, WHAT.name, ARENA_BLURBS[id], THEMED_ARENA_META[id].name, THEMED_ARENA_META[id].short]) {
+      assert(!/\bdie\b/i.test(words), `"${words}" says "die"`);
+    }
   });
 
   test('its line in the preview is the one agreed, and fits', () => {
@@ -189,7 +193,7 @@ suite(`${WHAT.name} · the life`, () => {
     const P = new THREE.Vector3();
     let worst = 0;
     for (let u = 0; u < 1; u += 0.001) {
-      const heading = trackAt(u, P);
+      const heading = trackAt(u, P, CAR_LINE);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
         // A corner of the car: its own x across, its own z along, turned to its heading.
         const lx = (sx * CAR.width) / 2;
@@ -201,7 +205,8 @@ suite(`${WHAT.name} · the life`, () => {
         for (const y of [-0.1, CAR.height - 0.12]) {
           const r = reach(cameras[0].camera, x, y, z);
           worst = Math.max(worst, r.x);
-          assert(r.x <= 0.94 && r.y <= 1, `a car leaves an iPhone 15's frame at lap ${u.toFixed(3)} (${r.x.toFixed(3)})`);
+          // Seven parts in a hundred of the way in from the frame's edge, all the way round (review, 14 Dec 2026).
+          assert(r.x <= 0.93 && r.y <= 1, `a car comes too near the edge of an iPhone 15's frame at lap ${u.toFixed(3)} (${r.x.toFixed(3)})`);
         }
       }
     }
@@ -217,15 +222,31 @@ suite(`${WHAT.name} · the life`, () => {
     const points = (CAR.length / 5.6) * 320;
     assert(points >= 35, `a car is ${points.toFixed(0)} points long`);
     assert(b.max.z > 0.37 && b.min.z < -0.37, 'the car is not built nose to +z');
+    // Bold, because it cannot be wide: it fills the width and the length it is allowed.
+    assert(b.max.x - b.min.x >= CAR.width - 0.01 && b.max.z - b.min.z >= CAR.length - 0.02, 'the car does not fill its own footprint');
     g.dispose();
+    // The barrier's top hides the ground beside it out to about x 3.0: no more than a sliver of a car is behind it.
+    assert(TRACK.half + CAR_LINE - CAR.width / 2 >= 2.92, 'the cars drive half hidden behind the barrier');
+    // Only the back straight is out of sight, behind the garage, and the cars are spread round the lap:
+    // three of the four are always in view.
+    const hidden = (2 * (TRACK.half - TRACK.r)) / TRACK_LENGTH;
+    for (let t = 0; t < LAP_SECONDS; t += 0.25) {
+      const out = CARS.filter((_c, i) => {
+        const u = lapAt(t, i);
+        trackAt(u, P);
+        return P.z <= TRACK.zFar + 0.001 && Math.abs(P.x) <= TRACK.half - TRACK.r;
+      }).length;
+      assert(out <= 1, `${out} cars are behind the garage at ${t}s`);
+    }
+    note(`a car is behind the garage for ${(hidden * 100).toFixed(0)}% of a lap, one at a time`);
   });
 
   test('every car faces the way it is going, at a steady slow pace, and they never touch', () => {
     const a = new THREE.Vector3();
     const b = new THREE.Vector3();
     for (let u = 0; u < 1; u += 0.0025) {
-      const heading = trackAt(u, a);
-      trackAt(u + 0.0005, b);
+      const heading = trackAt(u, a, CAR_LINE);
+      trackAt(u + 0.0005, b, CAR_LINE);
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz);
@@ -441,6 +462,14 @@ suite(`${WHAT.name} · the track`, () => {
     stack.dispose();
     const hole = buildPit(theme.look.pit);
     assertEqual(hole.live.length, 1, 'the pothole has no shaft drawn in it');
+    // A pothole of its own, not the Sun Temple's well with a sun in it: that was a pool (review, 14 Dec 2026).
+    assert(PIT_MODES.pothole !== undefined, 'no pothole mode in the pit shader');
+    assert(/pothole: \{ mode: 'pothole'/.test(code('src/arena/hazardShapes.ts')), 'the pothole is not drawn as a pothole');
+    const shader = readFileSync('src/arena/pitShader.ts', 'utf8');
+    assertEqual((shader.match(new RegExp(`#elif MODE == ${PIT_MODES.pothole}\\b`, 'g')) ?? []).length, 2, 'the pothole needs its sides AND its bottom');
+    // Earth at the bottom of it, not water: brown, and nowhere near the retreat pool's blue.
+    const earth = hex(theme.look.pit.surface);
+    assert(earth[0] > earth[2] + 40, `the bottom of the pothole is not earth: ${theme.look.pit.surface}`);
     assert(hole.group.children.length >= 8, 'the pothole is a bare frame');
     hole.dispose();
   });

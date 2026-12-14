@@ -40,14 +40,18 @@ export const GROUND = -0.12;
  * sits there, and runs back.
  */
 export const SQUIRREL = {
-  x: 3.34,
-  zNear: 0.95,
-  zFar: -4.2,
-  y: 0.46,
+  // Set in and low, and its near end kept back from the player's end of the strip, where a phone shows least:
+  // the review of 14 Dec 2026 found it at 93% of the way to an iPhone 15's edge.
+  x: 3.24,
+  zNear: -0.2,
+  zFar: -3.85,
+  y: 0.3,
   /** Nose to the end of its tail, and across, before nothing is scaled: what the tests measure. */
-  length: 0.8,
-  width: 0.34,
-  height: 0.42,
+  length: 1.04,
+  width: 0.36,
+  height: 0.76,
+  /** How much bigger than it was modelled it is drawn. */
+  scale: 1.2,
   /** One whole there-and-back, in seconds. */
   period: 26,
   /** Sitting at the near end until this, */
@@ -100,20 +104,32 @@ export function squirrelRuns(t: number): boolean {
 /* ── the bucket ───────────────────────────────────────────────────── */
 
 /**
- * The bucket on its rope: a beam stands out from the top of the left
- * railing with a pulley at its end, and the bucket is hauled up to it
- * and let down again into the leaves.
+ * The bucket on its haul line: a beam stands out from the top of the
+ * left railing with a pulley at its end, and from the pulley a line
+ * slopes down along the side of the deck to a stake on a bough. The
+ * bucket rides the line on a little wheel, hauled up to the pulley and
+ * let down again.
+ *
+ * It was first hauled straight up and down, and from a camera that
+ * looks almost straight down that hardly moved on the screen (the
+ * review of 14 Dec 2026). Sloped, it travels a length of the strip that
+ * anybody can see.
  */
 export const BUCKET = {
-  x: -3.32,
-  z: -2.3,
+  x: -3.24,
+  /** Where along the wall it is at the bottom of its travel and at the top. */
+  zLow: -1.55,
+  zHigh: -3.0,
   /** The height of the bucket's foot at the bottom of its travel and at the top. */
   low: 0.08,
-  high: 1.3,
-  /** Where the pulley is. */
-  beam: 2.02,
-  radius: 0.25,
-  height: 0.36,
+  high: 0.55,
+  /** How far above the bucket's foot the line is: the bucket, its handle and the hanger from its wheel. */
+  hang: 1.05,
+  /** Where the pulley is along the wall, and the stake the line comes down to. */
+  zPulley: -3.25,
+  zStake: -0.95,
+  radius: 0.33,
+  height: 0.44,
   period: 20,
 } as const;
 
@@ -132,6 +148,16 @@ export function bucketY(t: number): number {
   return BUCKET.low + (BUCKET.high - BUCKET.low) * bucketUp(t);
 }
 
+/** Where along the wall the bucket is. */
+export function bucketZ(t: number): number {
+  return BUCKET.zLow + (BUCKET.zHigh - BUCKET.zLow) * bucketUp(t);
+}
+
+/** How high the haul line is at a place along the wall: straight, and `hang` above the bucket's foot wherever the bucket is. */
+export function lineY(z: number): number {
+  return BUCKET.low + BUCKET.hang + ((BUCKET.high - BUCKET.low) * (z - BUCKET.zLow)) / (BUCKET.zHigh - BUCKET.zLow);
+}
+
 /* ── the bluebird ─────────────────────────────────────────────────── */
 
 /**
@@ -146,18 +172,20 @@ export const BIRD = {
   z: -7.9,
   /** The ridge of a bird house's roof. */
   perch: 1.2,
-  /** How much higher it is in the middle of a flight. */
-  arc: 0.45,
+  /** How much higher it is in the middle of a flight: a shallow arc, because higher here is nearer the title. */
+  arc: 0.25,
   /** How far away from the cubby the flight bows. */
-  bow: -0.15,
-  wingspan: 0.78,
-  length: 0.44,
+  bow: 0,
+  wingspan: 1.0,
+  length: 0.6,
+  /** How much bigger than it was modelled it is drawn. */
+  scale: 1.3,
   period: 28,
   /** Sitting on the left until this, across by this, sitting until this, back by this. */
   leave: 3,
-  arrive: 8.5,
+  arrive: 10,
   back: 17,
-  home: 22.5,
+  home: 24,
 } as const;
 
 /** How far across it is: 0 on the left perch, 1 on the right. */
@@ -204,7 +232,8 @@ export function birdAt(t: number, out: THREE.Vector3): number {
 /* ── the swing ────────────────────────────────────────────────────── */
 
 /** The tire swing: how far it has swung (radians, about the bough it hangs from) and how far it has turned. */
-export const SWING = { swing: 0.17, drop: 1.05, radius: 0.3 } as const;
+/** `tube` is how thick the tire is; `reach` is its outermost edge from its middle, tread and all. */
+export const SWING = { swing: 0.17, drop: 1.25, radius: 0.33, tube: 0.1, reach: 0.44 } as const;
 export function swingAngle(t: number): number {
   return SWING.swing * Math.sin(t * 1.15);
 }
@@ -214,12 +243,19 @@ export function swingTwist(t: number): number {
 
 /* ── for the tests ────────────────────────────────────────────────── */
 
-/** Where the life is, as [x, y, z] points with half its width, for projecting through the game's camera. */
+/**
+ * Where the life is, as [x, y, z] points with half its width, for
+ * projecting through the game's camera. The squirrel is measured where
+ * it is widest (its haunches, half its height up) and at its ears; the
+ * bucket at its rim at both ends of its travel, and its pulley.
+ */
 export const LANE_POINTS: readonly (readonly [number, number, number, number])[] = [
-  [SQUIRREL.x, SQUIRREL.y + SQUIRREL.height, SQUIRREL.zNear + SQUIRREL.length / 2, SQUIRREL.width / 2],
-  [SQUIRREL.x, SQUIRREL.y + SQUIRREL.height, SQUIRREL.zFar - SQUIRREL.length / 2, SQUIRREL.width / 2],
-  [BUCKET.x, BUCKET.low, BUCKET.z, BUCKET.radius],
-  [BUCKET.x, BUCKET.high + BUCKET.height, BUCKET.z, BUCKET.radius],
+  [SQUIRREL.x, SQUIRREL.y + SQUIRREL.height / 2, SQUIRREL.zNear + SQUIRREL.length / 2, SQUIRREL.width / 2],
+  [SQUIRREL.x, SQUIRREL.y + SQUIRREL.height / 2, SQUIRREL.zFar - SQUIRREL.length / 2, SQUIRREL.width / 2],
+  [SQUIRREL.x, SQUIRREL.y + SQUIRREL.height, SQUIRREL.zNear + SQUIRREL.length / 2, SQUIRREL.width / 3],
+  [BUCKET.x, BUCKET.low + BUCKET.height, BUCKET.zLow, BUCKET.radius],
+  [BUCKET.x, BUCKET.high + BUCKET.height, BUCKET.zHigh, BUCKET.radius],
+  [BUCKET.x, lineY(BUCKET.zPulley) + 0.2, BUCKET.zPulley, 0.1],
   [BIRD.xLeft, BIRD.perch, BIRD.z, BIRD.wingspan / 2],
   [BIRD.xRight, BIRD.perch, BIRD.z, BIRD.wingspan / 2],
   [0, BIRD.perch + BIRD.arc, BIRD.z + BIRD.bow, BIRD.wingspan / 2],

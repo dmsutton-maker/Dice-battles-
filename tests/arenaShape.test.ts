@@ -1395,7 +1395,12 @@ suite('arenas · the floor is not cut in half', () => {
       // Re-pinned the same day by its reviewer: the four corner fans taken out, so the court is a border, a ball and two starfish and no more.
       pierRail: [1686063076, 660476249],
       // Speedway (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even slate tarmac, a coral and white rumble strip round it with rounded corners, a thin white edge line, a chequered finish line across the middle, a start grid of open boxes toward it from each end and a broken line down the middle; mown grass in big squares outside.
-      tireBarrier: [1797665711, 3807262489],
+      // Re-pinned 14 Dec 2026 by its reviewer, after a look at 1x and 2x: the kerb's coral made a paler salmon (it was 27 from the Red face in Lab, now 41), and the grid boxes and the middle line worn greyer than the edge line.
+      tireBarrier: [2983034271, 3807262489],
+      // Treehouse (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: honey boards laid ring inside ring and mitred at the corners, a forest-green band with a rope along its inner edge, the club's acorn in a double ring in the middle and an oak leaf toward each end; the oak's crown outside, leaves in three layers.
+      plankRailing: [3596695702, 672053712],
+      // Campsite (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a dark plaid blanket, forest green crossed with navy, a thin cream and a thin gold thread through it, a stitched hem, a fringe at each end and a round navy patch in the middle with a cream pine tree; outside, moss with drifts of brown needles.
+      logFence: [2269486595, 1840645527],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

@@ -4,7 +4,7 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { bucketParts, HEMP, leafGeometry, WOODS } from './treehouseBoard';
-import { BIRD, birdAt, birdFlies, BUCKET, bucketY, GROUND, jit, SQUIRREL, squirrelHeading, squirrelRuns, squirrelZ } from './treehousePlace';
+import { BIRD, birdAt, birdFlies, BUCKET, bucketY, bucketZ, GROUND, jit, lineY, SQUIRREL, squirrelHeading, squirrelRuns, squirrelZ } from './treehousePlace';
 
 /**
  * The Treehouse's life (coin shop, built 14 Dec 2026): what moves in
@@ -13,8 +13,9 @@ import { BIRD, birdAt, birdFlies, BUCKET, bucketY, GROUND, jit, SQUIRREL, squirr
  * A red squirrel sits at the near end of its bough along the right of
  * the deck, turns round, runs to the far end where the basket of acorns
  * is, sits there, and runs back, nose first each way, its tail up over
- * its back. A tin bucket with the picnic in it is hauled up to a pulley
- * on a beam over the left railing and let down into the leaves again.
+ * its back. A tin bucket with the picnic in it rides a haul line that
+ * slopes along the left of the deck, up to a pulley on a beam over the
+ * railing and down again to a stake on a bough.
  * A bluebird sits on the roof of one bird house beyond the cubby, flies
  * across over the cubby's roof to the other, and comes back. Now and
  * then a leaf lets go and drifts down past the railing.
@@ -108,6 +109,7 @@ function Squirrel() {
       // It runs in bounds: up and down, and rocking nose to tail as it goes.
       const bound = runs ? Math.abs(Math.sin(t * 7)) : 0;
       g.position.set(SQUIRREL.x, SQUIRREL.y + bound * 0.06, squirrelZ(t));
+      g.scale.setScalar(SQUIRREL.scale);
       g.rotation.set(runs ? -0.18 * Math.cos(t * 7) * (Math.sin(t * 7) > 0 ? 1 : -1) * 0.5 : -0.12, squirrelHeading(t), 0);
       const b = brush.current;
       // The tail streams out behind while it runs, and stands up and flicks while it sits.
@@ -131,46 +133,61 @@ function Squirrel() {
 
 /** How far up the wall's outer edge the hoist's post stands, and where along the wall. */
 const HOIST_X = -(OUT_X - 0.1);
+/** How far above the line's top end the beam is: the pulley hangs between. */
+const BEAM_UP = 0.2;
 
 function Bucket() {
   // What stands still: a post on the railing, an arm out over the leaves with a brace under it, the pulley at
-  // its end, and the fall of the rope coming back down to a cleat on the post.
+  // its end, the haul line sloping down from the pulley along the side of the deck to a stake lashed to a
+  // bough, and the fall of the rope coming back from the pulley to a cleat on the post.
   const hoist = useBuilt(() => {
-    const y = BUCKET.beam;
-    const z = BUCKET.z;
+    const z = BUCKET.zPulley;
+    const top = lineY(z);
+    const y = top + BEAM_UP;
+    const foot = lineY(BUCKET.zStake);
     const parts: Part[] = [
       { g: box(0.11, y - WH + 0.1, 0.11), p: [HOIST_X, (y + WH + 0.1) / 2, z], c: WOODS[3] },
       { g: box(0.13, 0.03, 0.13), p: [HOIST_X, WH + 0.065, z], c: WOODS[1] },
       rod([HOIST_X + 0.12, y, z], [BUCKET.x - 0.16, y, z], 0.05, WOODS[1], 0.045, 6),
-      rod([HOIST_X, y - 0.36, z], [BUCKET.x + 0.26, y - 0.03, z], 0.03, WOODS[3], 0.03, 5),
+      rod([HOIST_X, y - 0.3, z], [BUCKET.x + 0.24, y - 0.03, z], 0.03, WOODS[3], 0.03, 5),
       // The pulley: a wooden wheel in a strap, turned to face along the wall.
-      { g: cyl(0.085, 0.085, 0.05, 14), p: [BUCKET.x, y - 0.1, z], r: [Math.PI / 2, 0, 0], c: WOODS[2] },
-      { g: cyl(0.03, 0.03, 0.07, 8), p: [BUCKET.x, y - 0.1, z], r: [Math.PI / 2, 0, 0], c: '#6b6f78' },
-      { g: box(0.03, 0.14, 0.09), p: [BUCKET.x, y - 0.05, z], c: '#6b6f78' },
+      { g: cyl(0.085, 0.085, 0.05, 14), p: [BUCKET.x, top + 0.07, z], r: [0, 0, Math.PI / 2], c: WOODS[2] },
+      { g: cyl(0.03, 0.03, 0.07, 8), p: [BUCKET.x, top + 0.07, z], r: [0, 0, Math.PI / 2], c: '#6b6f78' },
+      { g: box(0.09, 0.16, 0.03), p: [BUCKET.x, top + 0.12, z], c: '#6b6f78' },
+      // The haul line itself, and the stake it comes down to: a stout stick stood on the bough, a turn of rope
+      // round its top and a painted ball on it like the railing's posts.
+      rod([BUCKET.x, top, z], [BUCKET.x, foot, BUCKET.zStake], 0.02, HEMP, 0.02, 5),
+      rod([BUCKET.x, GROUND + 0.1, BUCKET.zStake + 0.02], [BUCKET.x, foot + 0.1, BUCKET.zStake + 0.02], 0.06, WOODS[3], 0.045, 7),
+      { g: cyl(0.062, 0.062, 0.09, 8), p: [BUCKET.x, foot, BUCKET.zStake + 0.02], c: HEMP },
+      { g: ball(0.06, 8, 6), p: [BUCKET.x, foot + 0.14, BUCKET.zStake + 0.02], c: '#b5564a' },
       // The fall of the rope, back to a cleat on the post.
-      rod([BUCKET.x + 0.085, y - 0.1, z], [HOIST_X - 0.08, WH + 0.3, z + 0.02], 0.014, HEMP, 0.014, 5),
+      rod([BUCKET.x + 0.06, top + 0.1, z], [HOIST_X - 0.08, WH + 0.3, z + 0.02], 0.014, HEMP, 0.014, 5),
       { g: box(0.05, 0.04, 0.16), p: [HOIST_X - 0.07, WH + 0.3, z], c: '#6b6f78' },
     ];
     return fuse(parts);
   });
   const pail = useBuilt(() => fuse(bucketParts()));
+  // What the bucket hangs by: a little wheel riding the line, and a hook down to the handle's grip.
+  const hanger = useBuilt(() => {
+    const grip = BUCKET.height + BUCKET.radius;
+    return fuse([
+      rod([0, grip, 0], [0, BUCKET.hang - 0.05, 0], 0.016, '#6b6f78', 0.016, 5),
+      { g: cyl(0.07, 0.07, 0.045, 12), p: [0, BUCKET.hang + 0.05, 0], r: [0, 0, Math.PI / 2], c: WOODS[2] },
+      { g: box(0.075, 0.14, 0.03), p: [0, BUCKET.hang, 0], c: '#6b6f78' },
+    ]);
+  });
   const body = useRef<THREE.Group | null>(null);
-  const rope = useRef<THREE.Mesh | null>(null);
+  const spin = useRef<THREE.Group | null>(null);
   const tick = useMemo(
     () => (t: number) => {
       const g = body.current;
       if (!g) return;
-      const y = bucketY(t);
-      // It turns a little on its rope as it goes, and sways a hair.
-      g.position.set(BUCKET.x + 0.02 * Math.sin(t * 1.3), y, BUCKET.z + 0.025 * Math.sin(t * 0.9 + 1));
-      g.rotation.set(0, 0.6 * Math.sin(t * 0.45), 0);
-      const r = rope.current;
-      if (r) {
-        const top = BUCKET.beam - 0.18;
-        const grip = y + BUCKET.height + BUCKET.radius;
-        r.position.set(BUCKET.x - 0.085, (top + grip) / 2, BUCKET.z);
-        r.scale.set(1, Math.max(0.02, top - grip), 1);
-      }
+      // Along the line and up it at once; it sways a hair across the line as it goes.
+      g.position.set(BUCKET.x, bucketY(t), bucketZ(t));
+      g.rotation.set(0, 0, 0.035 * Math.sin(t * 1.3));
+      // And turns a little on its hook.
+      const s = spin.current;
+      if (s) s.rotation.set(0, 0.6 * Math.sin(t * 0.45), 0);
     },
     [],
   );
@@ -179,12 +196,11 @@ function Bucket() {
   return (
     <group>
       <Fused geo={hoist} rough={0.85} />
-      <mesh ref={rope}>
-        <cylinderGeometry args={[0.014, 0.014, 1, 5]} />
-        <meshStandardMaterial color={HEMP} roughness={0.9} />
-      </mesh>
       <group ref={body}>
-        <Fused geo={pail} rough={0.45} />
+        <Fused geo={hanger} rough={0.7} />
+        <group ref={spin}>
+          <Fused geo={pail} rough={0.45} />
+        </group>
       </group>
     </group>
   );
@@ -215,7 +231,7 @@ export function bluebirdBody(): Part[] {
 
 /** One wing, hinged at the shoulder (the origin) and reaching toward +x: a long pointed blade, darker toward its tip. */
 export function bluebirdWing(): Part[] {
-  const reach = (BIRD.wingspan - 0.16) / 2;
+  const reach = (BIRD.wingspan / BIRD.scale - 0.14) / 2;
   const blade = (r0: number, r1: number, chord0: number, chord1: number, hue: string): Part => {
     const s = new THREE.Shape();
     s.moveTo(r0, chord0 * 0.45);
@@ -248,6 +264,7 @@ function Bluebird() {
       // Sitting, it looks about and bobs; flying, it banks a little into its turn.
       g.position.set(P.x, P.y + (flies ? 0 : 0.012 * Math.max(0, Math.sin(t * 5.1)) * Math.max(0, Math.sin(t * 0.8))), P.z);
       g.rotation.set(0, flies ? heading : 0.6 * Math.sin(t * 0.9), 0);
+      g.scale.setScalar(BIRD.scale);
       // Wings: beating when it flies, folded back along its sides when it sits.
       const beat = flies ? 0.1 + 0.55 * Math.sin(t * 12) : -0.1;
       const fold = flies ? 0 : 1.25;
@@ -286,7 +303,7 @@ export function fallColumn(i: number, out: THREE.Vector3): THREE.Vector3 {
   const far = i % 4 === 3;
   if (far) return out.set((jit(i, 71) - 0.5) * 6.4, 0, -7.3 - jit(i, 72) * 1.2);
   const side = i % 2 === 0 ? -1 : 1;
-  return out.set(side * (3.2 + jit(i, 73) * 0.45), 0, -5.6 + jit(i, 74) * 9.4);
+  return out.set(side * (3.15 + jit(i, 73) * 0.3), 0, -5.6 + jit(i, 74) * 7.4);
 }
 
 const Q = new THREE.Quaternion();

@@ -40,6 +40,8 @@ import { CircusBall, HoopStack, JugglingPins, PopcornCart, RingStand, StarTub, T
 import { BalloonBunch, Deckchairs, FlossStall, IceCreamKiosk, PierLamp, RowBoat } from './seasidefairBoard';
 import { ConeCluster, FlagPole, Grandstand, PitBoard, StrawBales, TireHeap, WinnersPodium } from './speedwayBoard';
 import { AcornBasket, BirdHouse, BirdNest, BirdTable, RopeBridge, TireSwing } from './treehouseBoard';
+import { CampChairs, CampCooler, CampJetty, CampLantern, LogStack, OwlStump, PackPile, PicnicTable, TallPine } from './campsiteBoard';
+import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } from './minigolfBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1015,14 +1017,29 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'coneCluster': return <ConeCluster seed={p.x * 13 + p.z * 7} />;
       case 'tireHeap': return <TireHeap seed={p.x * 13 + p.z * 7} />;
       case 'flagPole': return <FlagPole color={p.color} seed={p.x * 13 + p.z * 7} />;
-      case 'winnersPodium': return <WinnersPodium />;
+      case 'winnersPodium': return <WinnersPodium side={p.x < 0 ? -1 : 1} />;
       case 'strawBales': return <StrawBales seed={p.x * 13 + p.z * 7} />;
       // The Treehouse (coin shop, 14 Dec 2026).
-      case 'tireSwing': return <TireSwing seed={p.x * 13 + p.z * 7} />;
+      case 'tireSwing': return <TireSwing seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
       case 'birdNest': return <BirdNest seed={p.x * 13 + p.z * 7} />;
       case 'birdHouse': return <BirdHouse color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'ropeBridge': return <RopeBridge />;
       case 'acornBasket': return <AcornBasket seed={p.x * 13 + p.z * 7} />;
+      // The Campsite (coin shop, 14 Dec 2026).
+      case 'tallPine': return <TallPine seed={p.x * 13 + p.z * 7} />;
+      case 'picnicTable': return <PicnicTable seed={p.x * 13 + p.z * 7} />;
+      case 'campCooler': return <CampCooler color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'logStack': return <LogStack seed={p.x * 13 + p.z * 7} />;
+      case 'owlStump': return <OwlStump seed={p.x * 13 + p.z * 7} />;
+      case 'campChairs': return <CampChairs color={p.color} seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
+      case 'packPile': return <PackPile seed={p.x * 13 + p.z * 7} />;
+      case 'campJetty': return <CampJetty seed={p.x * 13 + p.z * 7} />;
+      // Mini Golf (coin shop, 14 Dec 2026).
+      case 'flowerTub': return <FlowerTub color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'parkBench': return <ParkBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
+      case 'golfCastle': return <GolfCastle />;
+      case 'fountainPond': return <FountainPond seed={p.x * 13 + p.z * 7} />;
+      case 'scoreFlag': return <ScoreFlag color={p.color} seed={p.x * 13 + p.z * 7} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1402,6 +1419,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'plankRailing':
       // The Treehouse: a bird table on a bracket, a flat tray of seed with a bird at it.
       return <BirdTable theme={theme} />;
+    case 'logFence':
+      // The Campsite: a big camp lantern seen from above, a round cap with a ring of lit glass round it.
+      return <CampLantern theme={theme} />;
+    case 'brickKerb':
+      // Mini Golf: a pail of golf balls seen from above, a ring of painted tin heaped with balls.
+      return <BallPail theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1657,6 +1680,10 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'tireBarrier':
     // Coin shop (14 Dec 2026): the Treehouse.
     case 'plankRailing':
+    // Coin shop (14 Dec 2026): the Campsite.
+    case 'logFence':
+    // Coin shop (14 Dec 2026): Mini Golf.
+    case 'brickKerb':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1718,6 +1745,8 @@ function ThemedCorners({
       case 'pierRail':
       case 'tireBarrier':
       case 'plankRailing':
+      case 'logFence':
+      case 'brickKerb':
       default:
         return <StoreCorner theme={theme} />;
     }

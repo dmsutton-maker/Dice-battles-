@@ -91,6 +91,8 @@ export type PropKind =
   | 'balloonBunch' | 'pierLamp' | 'deckchairs' | 'flossStall' | 'rowBoat' // seaside fair (Big Top & Boardwalk)
   | 'grandstand' | 'coneCluster' | 'tireHeap' | 'flagPole' | 'winnersPodium' | 'strawBales' // speedway (coin shop, 14 Dec 2026)
   | 'tireSwing' | 'birdNest' | 'birdHouse' | 'ropeBridge' | 'acornBasket' // treehouse (coin shop, 14 Dec 2026)
+  | 'tallPine' | 'picnicTable' | 'campCooler' | 'logStack' | 'owlStump' | 'campChairs' | 'packPile' | 'campJetty' // campsite (coin shop, 14 Dec 2026)
+  | 'flowerTub' | 'parkBench' | 'golfCastle' | 'fountainPond' | 'scoreFlag' // mini golf (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -170,6 +172,8 @@ export type ArenaStructure =
   | 'pierRail' // seaside fair: a boarded wall painted like a row of beach huts, its top in bays of cream, coral and aqua, a white hand rail on turned posts along it, lifebelts leaned on the rail, bunting strung outside, a helter-skelter on each far corner
   | 'tireBarrier' // speedway: a white concrete crash barrier, its faces in painted panels of coral, teal and navy, a row of tires laid flat along its top, a start-light gantry on one far corner and a timing tower on the other
   | 'plankRailing' // treehouse: a railing of mismatched painted planks, a board cap along its top, a rope hand rail on posts, sprigs of oak leaves poking through, a lookout hut on one far corner and a crow's nest on the other
+  | 'logFence' // campsite: a fence of split logs, two rails laid along its top and lashed to a post at every joint, a camp lantern lit on every other post, a ridge tent on one far corner and a dome tent on the other, both glowing from inside
+  | 'brickKerb' // mini golf: a kerb of terracotta brick laid in courses, a cream bumper board along its foot, cream coping stones along its top with a soldier course of bricks outside them and a little plain flag on every third stone, a toy windmill on one far corner and a striped lighthouse on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -239,6 +243,8 @@ export type ThemedArenaId =
   | 'seasidefair'
   | 'speedway'
   | 'treehouse'
+  | 'campsite'
+  | 'minigolf'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2152,25 +2158,28 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     retreat: { padA: '#f1eee4', padB: '#dcdfe2', post: '#394150', canopy: '#e2725b', pool: '#3f93b4' },
     sky: { sun: { color: '#fff4c8', size: 1.6 }, stars: false, body: null },
     props: [
-      // Outside the track, on the grass. A phone shows grass beyond the kerb only in the far half of each strip.
-      { kind: 'tireHeap', x: -3.76, z: -4.5, scale: 0.9 },
-      { kind: 'coneCluster', x: -3.76, z: -3.0, scale: 0.9 },
-      { kind: 'strawBales', x: -3.9, z: -6.35, scale: 0.9 },
-      { kind: 'coneCluster', x: 3.72, z: -4.3, scale: 0.9 },
-      { kind: 'tireHeap', x: 3.76, z: -2.8, scale: 0.9 },
-      { kind: 'strawBales', x: 3.9, z: -6.2, scale: 0.9 },
-      // Beyond the track's far corners: a stand of benches each side, full of people.
-      { kind: 'grandstand', x: -3.4, z: -8.65, scale: 1.0, color: '#2f9c95' },
-      { kind: 'grandstand', x: 3.4, z: -8.65, scale: 1.0, color: '#e2725b' },
-      // The band beyond the pit garage: the winners' steps, a flag either side.
-      { kind: 'flagPole', x: -1.3, z: -9.0, scale: 0.85, color: '#e2725b' },
-      { kind: 'winnersPodium', x: 0.0, z: -8.95, scale: 1.0 },
-      { kind: 'flagPole', x: 1.3, z: -9.0, scale: 0.85, color: '#2f9c95' },
+      // Outside the track, on the grass. A phone shows grass beyond the kerb only in the far half of each strip,
+      // and only half a unit of it: room for tires, cones, bales and the winners' steps, not for a stand.
+      { kind: 'strawBales', x: -3.85, z: -5.9, scale: 0.9 },
+      { kind: 'tireHeap', x: -3.76, z: -4.3, scale: 0.9 },
+      { kind: 'coneCluster', x: -3.74, z: -3.0, scale: 0.9 },
+      { kind: 'strawBales', x: 3.85, z: -5.9, scale: 0.9 },
+      { kind: 'tireHeap', x: 3.76, z: -4.5, scale: 0.85 },
+      { kind: 'winnersPodium', x: 3.87, z: -3.2, scale: 0.85 },
+      // Beyond the track's far corners: a stand of benches each side, full of people. As near as the track's
+      // corner lets them come, which keeps the top of each below the band the title lies over in a battle
+      // (the middle of that band, beyond the garage, is hidden behind the garage or under the title).
+      { kind: 'grandstand', x: -3.5, z: -8.3, scale: 0.95, color: '#2f9c95' },
+      { kind: 'grandstand', x: 3.5, z: -8.3, scale: 0.95, color: '#e2725b' },
+      // The band beyond the pit garage, under the title in a battle: flags and cones, nothing that matters.
+      { kind: 'flagPole', x: -1.5, z: -9.0, scale: 0.85, color: '#e2725b' },
+      { kind: 'coneCluster', x: 0.0, z: -8.9, scale: 0.9 },
+      { kind: 'flagPole', x: 1.5, z: -9.0, scale: 0.85, color: '#2f9c95' },
     ],
     look: look(
       { kind: 'tireStack', color: '#343a46', roughness: 0.85, metalness: 0 },
-      { kind: 'pothole', depths: '#1d2028', surface: '#3f7896', surfaceOpacity: 1, surfaceRoughness: 1,
-        edge: '#cfe9f4', border: { kind: 'stone', color: '#727986' } },
+      { kind: 'pothole', depths: '#3a414e', surface: '#8f6a48', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#a9c4d0', border: { kind: 'stone', color: '#727986' } },
       'pothole', 'tire stack', 'Clunk! A dice dropped into the pothole!',
     ),
     lighting: DAY,
@@ -2195,12 +2204,14 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
 
       Outside the railing there is no ground: it is the oak's crown
       seen from above (treehouseBoard.tsx), big boughs running out
-      from under the deck, leaves in layers over them with the dark
-      of the tree between, a rope bridge off one side, nests, bird
-      houses, a tire swing and jam-jar lanterns. The life is
-      treehouseLife.tsx: a squirrel runs along a bough and back, a
-      bucket is hauled up and down a rope, the swing turns, a bluebird
-      crosses behind the cubby, leaves drift down. All on timers.
+      from under the deck, leaves in clumps over them with the dark of
+      the tree between, a rope bridge off one side, nests, bird
+      houses, baskets of acorns, a tire swing, a porch for the
+      retreat's pads and a string of lights along the near railing.
+      The life is treehouseLife.tsx: a squirrel runs along a bough and
+      back, a bucket rides up and down a sloping haul line, the swing
+      swings, a bluebird flies from one bird house to another beyond
+      the cubby, leaves drift down. All on timers.
 
       No lettering anywhere: the club's sign is its acorn badge.
     */
@@ -2213,26 +2224,156 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     retreat: { padA: '#e9dcb8', padB: '#d3c193', post: '#6f4c2c', canopy: '#5a8f8a', pool: '#4f9fb8' },
     sky: { sun: { color: '#fff1c4', size: 1.5 }, stars: false, body: null },
     props: [
-      // The left of the tree: a nest on a bough, the rope bridge to the next tree, a bird house.
-      { kind: 'birdNest', x: -3.5, z: -4.4, scale: 1.0 },
+      // The left of the tree: the tire swing, the rope bridge to the next tree, a basket of acorns. (The bucket's hoist is between: treehouseLife.tsx.)
+      { kind: 'tireSwing', x: -3.47, z: -4.45, scale: 1.0 },
       { kind: 'ropeBridge', x: -3.62, z: 1.2, scale: 1.0 },
-      { kind: 'birdHouse', x: -3.4, z: 3.5, scale: 0.9, color: '#b5564a' },
-      // The right: the squirrel's stash at the far end of its bough (treehouseLife.tsx), the tire swing, a nest.
-      { kind: 'acornBasket', x: 3.42, z: -4.9, scale: 1.0 },
-      { kind: 'tireSwing', x: 3.42, z: 2.6, scale: 1.0 },
-      { kind: 'birdNest', x: 3.38, z: 4.3, scale: 0.85 },
-      // Beyond the cubby.
-      { kind: 'birdHouse', x: -2.3, z: -8.85, scale: 1.0, color: '#5a8f8a' },
-      { kind: 'acornBasket', x: -0.5, z: -8.9, scale: 1.0 },
-      { kind: 'birdHouse', x: 2.3, z: -8.85, scale: 1.0, color: '#e2bd5a' },
+      { kind: 'acornBasket', x: -3.36, z: 3.5, scale: 0.9 },
+      // The right: the squirrel's basket at the far end of its bough (treehouseLife.tsx), and a nest.
+      { kind: 'acornBasket', x: 3.3, z: -5.0, scale: 1.0 },
+      { kind: 'birdNest', x: 3.32, z: 3.4, scale: 0.9 },
+      // Beyond the cubby: the bluebird's two perches (treehousePlace.ts, BIRD), a nest, another house.
+      { kind: 'birdHouse', x: -3.1, z: -7.9, scale: 1.0, color: '#5a8f8a' },
+      { kind: 'birdHouse', x: 3.1, z: -7.9, scale: 1.0, color: '#e2bd5a' },
+      { kind: 'birdNest', x: -1.3, z: -8.95, scale: 1.0 },
+      { kind: 'birdHouse', x: 1.4, z: -8.95, scale: 1.0, color: '#b5564a' },
       { kind: 'birdNest', x: -3.95, z: -9.15, scale: 1.0 },
-      { kind: 'birdHouse', x: 3.95, z: -9.15, scale: 1.0, color: '#b5564a' },
+      { kind: 'acornBasket', x: 3.95, z: -9.15, scale: 1.0 },
     ],
     look: look(
-      { kind: 'cushionPile', color: '#e6d5b0', roughness: 0.95, metalness: 0 },
+      { kind: 'cushionPile', color: '#d9bd8c', roughness: 0.95, metalness: 0 },
       { kind: 'ladderHatch', depths: '#22381f', surface: '#4f8f3f', surfaceOpacity: 1, surfaceRoughness: 1,
         edge: '#e8d9a8', border: { kind: 'hull', color: '#7a5632' } },
       'trapdoor', 'cushion pile', 'Whoops! A dice fell through the trapdoor!',
+    ),
+    lighting: DAY,
+  },
+  campsite: {
+    /*
+      The Campsite, a coin-shop battlefield (built 14 Dec 2026; David:
+      "Make another 10 dice and 4 arenas for the shop"). A family
+      campsite by a lake at dusk. The board is the camp blanket spread
+      on the ground: a dark plaid of forest green crossed with navy, a
+      thin cream line through it, a cream whipstitched hem along the
+      sides and a fringe at each end, and a round patch sewn in the
+      middle with a pine tree on it. The walls are a fence of split
+      logs with a lantern on every other post. A little ridge tent
+      stands on one far corner and a dome tent on the other, both lit
+      from inside. The jail is the family's camper van, its roof
+      popping up and down; the bump is the campfire in its ring of
+      stones, marshmallows on sticks round it, and the pit is a fishing
+      hole.
+
+      Outside the fence is the forest floor: pines seen from above, a
+      picnic table, a cooler, camp chairs, a stack of firewood. Beyond
+      the van the lake comes in, with a soft sandy shore, and round
+      into a bay on the right, where a jetty goes out with a canoe tied
+      to it (campsiteBoard.tsx). campsiteLife.tsx: an owl on a stump
+      turns its head, a raccoon trots out from under the picnic table
+      to sniff at the cooler and back, somebody paddles a canoe across
+      the lake, and fireflies blink. All of it on a timer: scenery is
+      told nothing about the game.
+
+      It is dusk by the COLOUR of the light, not by the lack of it: a
+      warm low key and a cool fill, as bright as any daytime board.
+    */
+    structure: 'logFence',
+    meadow: '#3f6f5b', hill: '#6e5c48', mountain: '#b08a58', cloud: null,
+    floor: { a: '#34684f', b: '#2b4470' },
+    wall: { color: '#6a4a33', cap: '#d9c49c' },
+    tower: { body: '#d6a13c', roof: '#3f8f9c' },
+    jail: { platform: '#7d6a55', bars: '#3f8f9c' },
+    retreat: { padA: '#eadcc0', padB: '#d8c8a6', post: '#5a4030', canopy: '#d6a13c', pool: '#3a6f9a' },
+    sky: { sun: null, stars: true, body: null },
+    props: [
+      // The left: a pine, the picnic table the raccoon keeps under, the cooler it comes out to sniff at, firewood.
+      { kind: 'tallPine', x: -3.3, z: -4.8, scale: 0.9 },
+      { kind: 'picnicTable', x: -3.3, z: -2.55, scale: 1.0 },
+      { kind: 'campCooler', x: -3.22, z: -0.55, scale: 1.0, color: '#3f8f9c' },
+      { kind: 'logStack', x: -3.12, z: 1.7, scale: 0.9 },
+      // Beside the van on the left: the stump the owl sits on (campsiteLife.tsx), and two pines by the water.
+      { kind: 'owlStump', x: -3.4, z: -6.35, scale: 1.0 },
+      { kind: 'tallPine', x: -3.75, z: -8.5, scale: 1.0 },
+      { kind: 'tallPine', x: -2.95, z: -8.9, scale: 0.85 },
+      // The right: a pine, two camp chairs, firewood, the family's backpacks.
+      { kind: 'tallPine', x: 3.3, z: -3.75, scale: 0.9 },
+      { kind: 'campChairs', x: 3.2, z: -1.7, scale: 1.0, color: '#d6a13c' },
+      { kind: 'logStack', x: 3.12, z: 0.45, scale: 0.9 },
+      { kind: 'packPile', x: 3.14, z: 2.5, scale: 0.9 },
+      // The bay on the right: the jetty, a canoe tied to it.
+      { kind: 'campJetty', x: 3.55, z: -6.3, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'fireRing', color: '#8f8c84', roughness: 0.95, metalness: 0 },
+      { kind: 'fishingHole', water: true, depths: '#123a56', surface: '#3f86a8', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
+        edge: '#dff0f4', border: { kind: 'stone', color: '#9a9488' } },
+      'fishing hole', 'campfire', 'Plop! A dice fell in the fishing hole!',
+    ),
+    // Dusk: a low warm sun off to the right and toward the player, the blue of the evening filling the shade.
+    lighting: {
+      hemisphere: { sky: '#ffe2c4', ground: '#5a6c80', intensity: 1.05 },
+      key: { position: [5, 11, 6], intensity: 2.3, color: '#ffd6a6' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#aab8e8' },
+    },
+  },
+  minigolf: {
+    /*
+      Mini Golf, a coin-shop battlefield (built 14 Dec 2026; David:
+      "Make another 10 dice and 4 arenas for the shop"). A cheerful
+      crazy-golf course on a sunny afternoon. The board is one hole's
+      putting green: smooth deep-green felt inside a crisp kerb of
+      cream brick, an inlay of big diamonds in a second, closer green,
+      a dark rubber tee mat at the near end and a worn dotted putting
+      line curving from it to a painted target ring at the far end.
+      The walls are a kerb of terracotta brick with cream coping
+      stones, a bumper board along the foot and little plain flags
+      along the top. A toy windmill stands on one far corner, its
+      sails turning, and a striped lighthouse on the other. The jail
+      is the clubhouse kiosk, its scorecard hatch open and the putters
+      in their rack; the bump is a giant golf ball on a tee and the
+      pit is the cup, oversized, with its flag beside it.
+
+      Outside the walls is crazy paving, and the course goes on: the
+      next hole runs down each strip (minigolfBoard.tsx), a ribbon of
+      felt in a brick kerb with a golfer at its tee. Each putts on a
+      timer (minigolfLife.tsx): the ball rolls toward the player,
+      through a hollow log on the left and through a big toy frog on
+      the right, whose mouth opens to let it out, and drops into the
+      cup. Beyond the kiosk are the castle hole and a pond with a
+      fountain; tubs of flowers, benches and strings of bulbs stand
+      about (minigolfPlace.ts says where everything is).
+
+      No lettering and no numbers anywhere: every flag is a plain
+      color.
+    */
+    structure: 'brickKerb',
+    meadow: '#c2a078', hill: '#b08c64', mountain: '#7f9460', cloud: '#ffffff',
+    floor: { a: '#22704c', b: '#1a5e40' },
+    wall: { color: '#b96f52', cap: '#f3ecd8' },
+    tower: { body: '#fbf8ee', roof: '#e8806a' },
+    jail: { platform: '#c9b594', bars: '#3f8f8a' },
+    retreat: { padA: '#f6f0de', padB: '#e9e0c8', post: '#8a5a40', canopy: '#e8806a', pool: '#4f9fc0' },
+    sky: { sun: { color: '#fff4c8', size: 1.6 }, stars: false, body: null },
+    props: [
+      // The left: flowers out beyond the windmill, and a tub and a bench beyond the hole's cup.
+      { kind: 'flowerTub', x: -3.72, z: -6.5, scale: 1.0, color: '#f2cc5c' },
+      { kind: 'flowerTub', x: -3.36, z: 3.25, scale: 0.85, color: '#e8806a' },
+      { kind: 'parkBench', x: -3.36, z: 4.2, scale: 0.9 },
+      // The right: flowers out beyond the lighthouse, and a bench and a tub beyond the hole's cup.
+      { kind: 'flowerTub', x: 3.72, z: -6.5, scale: 1.0, color: '#fbf8ee' },
+      { kind: 'parkBench', x: 3.36, z: 2.75, scale: 0.9 },
+      { kind: 'flowerTub', x: 3.3, z: 4.0, scale: 0.9, color: '#b79ad6' },
+      // Beyond the kiosk: the castle hole on the left and the pond with its fountain on the right, flags between.
+      { kind: 'golfCastle', x: -3.3, z: -8.3, scale: 1.0 },
+      { kind: 'scoreFlag', x: -1.35, z: -8.9, scale: 0.9, color: '#4aa3b0' },
+      { kind: 'flowerTub', x: 0.0, z: -8.95, scale: 0.9, color: '#f2cc5c' },
+      { kind: 'scoreFlag', x: 1.35, z: -8.9, scale: 0.9, color: '#e8806a' },
+      { kind: 'fountainPond', x: 3.3, z: -8.25, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'golfBall', color: '#f4f1e8', roughness: 0.38, metalness: 0 },
+      { kind: 'golfCup', depths: '#15201c', surface: '#1f6646', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#f3ecd8', border: { kind: 'stone', color: '#f3ecd8' } },
+      'cup', 'giant golf ball', 'Plop! A dice rolled into the cup!',
     ),
     lighting: DAY,
   },
@@ -2326,4 +2467,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   speedway: { name: 'Speedway', short: 'Speedway', skyColor: '#a4d6f2', price: 2600 },
   // Bought in the Store with coins (built 14 Dec 2026): a clubhouse high in a big oak.
   treehouse: { name: 'Treehouse', short: 'Treehouse', skyColor: '#a9d8ee', price: 2200 },
+  // Bought in the Store with coins (built 14 Dec 2026): a family campsite by a lake at dusk.
+  campsite: { name: 'Campsite', short: 'Camp', skyColor: '#7f7fb8', price: 1800 },
+  // Bought in the Store with coins (built 14 Dec 2026): a cheerful crazy-golf course.
+  minigolf: { name: 'Mini Golf', short: 'Golf', skyColor: '#a6daf2', price: 1500 },
 };

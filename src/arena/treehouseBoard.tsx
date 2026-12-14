@@ -140,14 +140,14 @@ export function leafGeometry(tint = '#ffffff'): THREE.BufferGeometry {
 }
 
 /** A sprig: a twig with a few oak leaves along it, growing from `from` toward `to`. */
-function sprig(from: V3, to: V3, seed: number, leaves = 4, size = 0.3): Part[] {
+function sprig(from: V3, to: V3, seed: number, leaves = 4, size = 0.3, tipLeaf = true): Part[] {
   const parts: Part[] = [rod(from, to, 0.016, BARK, 0.01, 5)];
   const dx = to[0] - from[0];
   const dz = to[2] - from[2];
   const yaw = Math.atan2(dx, dz);
   for (let i = 0; i < leaves; i++) {
     const k = (i + 1) / leaves;
-    const side = i === leaves - 1 ? 0 : i % 2 === 0 ? 1 : -1;
+    const side = i === leaves - 1 && tipLeaf ? 0 : i % 2 === 0 ? 1 : -1;
     const turn = yaw + side * (0.75 + jit(seed, i) * 0.4);
     const s = size * (0.85 + jit(seed, i + 10) * 0.35);
     const at: V3 = [from[0] + dx * k, from[1] + (to[1] - from[1]) * k + 0.012, from[2] + dz * k];
@@ -219,12 +219,14 @@ export function railingParts(): Part[] {
       const q = run.id * 100 + k * 7.3;
       const out = 0.03 + jit(q, 1) * 0.085;
       const th = 0.042 + jit(q, 2) * 0.014;
-      const painted = jit(q, 4) > 0.6;
+      // One board in five is painted, and its paint is worn half back to the wood: the cap frames the calm
+      // deck and must not be busier than the dice on it (it was two in five, at full strength).
+      const painted = jit(q, 4) > 0.8;
       parts.push({
         g: box(cw - 0.014, th, T + 0.004 + out),
         p: on(run, from + (k + 0.5) * cw, (out - 0.004) / 2, WH + th / 2),
         r: [0, yaw + (jit(q, 6) - 0.5) * 0.035, 0],
-        c: painted ? paint(q) : wood(q),
+        c: painted ? blend(paint(q), WOODS[2], 0.45) : wood(q),
       });
     }
     // The planks, upright, on both faces.
@@ -271,7 +273,8 @@ export function railingParts(): Part[] {
         if ((k + run.id) % 2 === 0) {
           const mid = (s + s1) / 2 + (jit(q, 8) - 0.5) * 0.3;
           const lean = (jit(q, 9) - 0.5) * 0.5;
-          parts.push(...sprig(on(run, mid - lean, T / 2 + 0.34, WH - 0.12), on(run, mid + lean, 0.02, WH + 0.14), q, 4, 0.3));
+          // No leaf at its tip: the tip points in at the deck, and nothing of the railing's hangs over the deck.
+          parts.push(...sprig(on(run, mid - lean, T / 2 + 0.34, WH - 0.12), on(run, mid + lean, 0.1, WH + 0.14), q, 4, 0.27, false));
         }
       }
     }
@@ -281,10 +284,11 @@ export function railingParts(): Part[] {
   for (const side of [-1, 1]) {
     const y = WH + 0.27;
     // Its top boarded over: four short boards and a dark edge.
-    parts.push({ g: box(0.7, 0.03, 0.7), p: [side * CX, WH + 0.25, CZ], c: WOODS[3] });
-    for (let i = 0; i < 4; i++) parts.push({ g: box(0.158, 0.02, 0.66), p: [side * CX + (i - 1.5) * 0.166, WH + 0.262, CZ], c: wood(i * 3 + side + 30) });
-    for (let i = 0; i < 3; i++) parts.push({ g: hoop(0.2 - i * 0.065, 0.034, 20, 6), p: [side * CX, y + 0.034, CZ], c: tone(HEMP, i + side, 0.06) });
-    parts.push(rod([side * CX + 0.2, y + 0.034, CZ], [side * CX + 0.34, y + 0.02, CZ + 0.2], 0.03, HEMP, 0.03, 5));
+    const px = side * OUT_X;
+    parts.push({ g: box(0.8, 0.03, 0.8), p: [px, WH + 0.25, OUT_Z], c: WOODS[3] });
+    for (let i = 0; i < 4; i++) parts.push({ g: box(0.182, 0.02, 0.76), p: [px + (i - 1.5) * 0.19, WH + 0.262, OUT_Z], c: wood(i * 3 + side + 30) });
+    for (let i = 0; i < 3; i++) parts.push({ g: hoop(0.24 - i * 0.075, 0.038, 20, 6), p: [px, y + 0.038, OUT_Z], c: tone(HEMP, i + side, 0.06) });
+    parts.push(rod([px + 0.24, y + 0.038, OUT_Z], [px + 0.33, y + 0.02, OUT_Z + 0.3], 0.03, HEMP, 0.03, 5));
   }
   return parts;
 }
@@ -294,10 +298,10 @@ export function railingParts(): Part[] {
 /** The boughs: from, to, how thick at each end. They run out from under the deck. */
 const BOUGHS: readonly (readonly [V3, V3, number, number])[] = [
   // The squirrel's bough, along the right of the deck: its top is at SQUIRREL.y.
-  [[SQUIRREL.x - 0.02, SQUIRREL.y - 0.15, 1.9], [SQUIRREL.x, SQUIRREL.y - 0.13, -5.5], 0.16, 0.13],
+  [[SQUIRREL.x - 0.02, SQUIRREL.y - 0.15, 1.35], [SQUIRREL.x, SQUIRREL.y - 0.13, -5.5], 0.16, 0.13],
   [[SQUIRREL.x, SQUIRREL.y - 0.13, -5.5], [3.9, 0.2, -7.0], 0.13, 0.08],
-  [[SQUIRREL.x, 0.28, -2.2], [4.5, 0.1, -3.1], 0.07, 0.035],
-  [[SQUIRREL.x, 0.28, 0.2], [4.4, 0.08, 0.9], 0.07, 0.035],
+  [[SQUIRREL.x, 0.2, -2.2], [4.5, 0.1, -3.1], 0.07, 0.035],
+  [[SQUIRREL.x, 0.2, 0.2], [4.4, 0.08, 0.9], 0.07, 0.035],
   [[2.9, 0.0, 3.4], [4.6, 0.12, 5.3], 0.12, 0.05],
   // The left: one from under the hoist, one toward the far corner, one near.
   [[-2.9, 0.02, -0.6], [-4.7, 0.16, -2.2], 0.14, 0.06],
@@ -321,8 +325,11 @@ export function boughParts(): Part[] {
     parts.push({ g: ball(r0 * 1.02, 8, 6), p: a, c: tone(BARK, i, 0.06) });
   });
   // A sawn stub on the squirrel's bough: the pale ring of a cut branch.
-  parts.push({ g: cyl(0.085, 0.1, 0.16, 10), p: [SQUIRREL.x + 0.14, SQUIRREL.y - 0.06, 1.55], r: [0, 0, -1.0], c: BARK });
-  parts.push({ g: cyl(0.07, 0.07, 0.012, 10), p: [SQUIRREL.x + 0.21, SQUIRREL.y - 0.015, 1.55], r: [0, 0, -1.0], c: '#d9bb86' });
+  parts.push({ g: cyl(0.085, 0.1, 0.16, 10), p: [SQUIRREL.x + 0.14, SQUIRREL.y - 0.06, 1.0], r: [0, 0, -1.0], c: BARK });
+  parts.push({ g: cyl(0.07, 0.07, 0.012, 10), p: [SQUIRREL.x + 0.21, SQUIRREL.y - 0.015, 1.0], r: [0, 0, -1.0], c: '#d9bb86' });
+  // The sawn end of the bough itself, toward the player: the rings of the wood.
+  parts.push({ g: cyl(0.15, 0.15, 0.012, 14), p: [SQUIRREL.x - 0.02, SQUIRREL.y - 0.15, 1.356], r: [Math.PI / 2, 0, 0], c: '#d9bb86' });
+  parts.push({ g: cyl(0.085, 0.085, 0.014, 12), p: [SQUIRREL.x - 0.02, SQUIRREL.y - 0.15, 1.357], r: [Math.PI / 2, 0, 0], c: '#c09c66' });
   return parts;
 }
 
@@ -355,8 +362,9 @@ function leafRoom(x: number, z: number, keep: readonly (readonly [number, number
   if (Math.hypot(x + 3.3, z - 7.9) < 1.5) return 0;
   if (Math.hypot(x - 3.3, z - 7.9) < 0.75 || Math.hypot(x, z - 8.0) < 0.75) return 0;
   for (const [kx, kz, kr] of keep) if (Math.hypot(x - kx, z - kz) < kr) return 0;
-  if (Math.abs(x - SQUIRREL.x) < 0.42 && z < 2.0 && z > -5.6) return 0;
-  if (Math.abs(x - BUCKET.x) < 0.42 && Math.abs(z - BUCKET.z) < 0.42) return 0;
+  if (Math.abs(x - SQUIRREL.x) < 0.42 && z < 1.5 && z > -5.6) return 0;
+  // The bucket's lane: the whole length of its haul line, pulley to stake.
+  if (Math.abs(x - BUCKET.x) < BUCKET.radius + 0.2 && z > BUCKET.zPulley - 0.3 && z < BUCKET.zStake + 0.15) return 0;
   // Low beside the walls, so that nothing leans in over the cap; higher further out.
   return z > OUT_Z ? 0.2 : 0.5;
 }
@@ -389,7 +397,7 @@ export function crownLeaves(keep: readonly (readonly [number, number, number])[]
       // Higher near a bough (the leaves grow on its twigs), lower in the gaps between.
       const reach = Math.max(0, 1 - nearBough(x, z) / 1.3);
       const height = (0.15 + 0.85 * jit(n, 4)) * (0.35 + 0.65 * reach) * room;
-      const y = GROUND + 0.05 + height;
+      const y = GROUND + 0.1 + height;
       const count = 5 + Math.floor(jit(n, 5) * 3);
       const turn0 = jit(n, 6) * 6.283;
       // Its green: by how high it is, and a little by chance.
@@ -436,8 +444,8 @@ export function porchParts(): Part[] {
 /** Where the bulbs of the string lights hang: a string along the outside of the near railing, sagging between three hooks. */
 export function bulbSpots(): { p: V3; c: string }[] {
   const out: { p: V3; c: string }[] = [];
-  const hues = ['#ffe9a8', '#ffc98a', '#fff6d8', '#bfe8d2', '#ffd6c2'];
-  const z = OUT_Z + 0.09;
+  const hues = ['#ffe08a', '#ffb878', '#fff2c4', '#a8e0c4', '#ffc4b0'];
+  const z = OUT_Z + STRING_OUT;
   const N = 21;
   for (let i = 0; i < N; i++) {
     const x = -2.42 + (4.84 * i) / (N - 1);
@@ -445,6 +453,8 @@ export function bulbSpots(): { p: V3; c: string }[] {
   }
   return out;
 }
+/** How far outside the near railing the string of lights hangs. */
+const STRING_OUT = 0.13;
 /** How high the string of lights is at x: two swags, hooked at each end and in the middle. */
 function stringY(x: number): number {
   const u = (Math.abs(x) / 2.5) * 2 - 1;
@@ -461,7 +471,7 @@ export function PlankRailing() {
   const geo = useBuilt(() => {
     const parts: Part[] = [...railingParts(), ...boughParts(), ...porchParts()];
     // The flex of the string lights.
-    const z = OUT_Z + 0.09;
+    const z = OUT_Z + STRING_OUT;
     for (let i = 0; i < 20; i++) {
       const x0 = -2.5 + i * 0.25;
       parts.push(rod([x0, stringY(x0), z], [x0 + 0.25, stringY(x0 + 0.25), z], 0.008, '#4a4038', 0.008, 4));
@@ -507,7 +517,7 @@ export function PlankRailing() {
         <meshStandardMaterial vertexColors roughness={0.75} side={THREE.DoubleSide} />
       </instancedMesh>
       <instancedMesh ref={bulbRef} args={[undefined, undefined, bulbs.length]} frustumCulled={false}>
-        <sphereGeometry args={[0.05, 8, 6]} />
+        <sphereGeometry args={[0.062, 8, 6]} />
         <meshBasicMaterial color="#ffffff" toneMapped={false} />
       </instancedMesh>
     </group>
@@ -787,11 +797,12 @@ export function BirdHouse({ color = BARN, seed }: { color?: string; seed: number
     const W = 0.36;
     const H = 0.3;
     const y0 = top - RISE - H;
-    const roof = color === CREAM ? TEAL : CREAM;
+    const roof = color;
+    const walls = CREAM;
     const parts: Part[] = [
       { g: cyl(0.035, 0.045, y0 - GROUND, 7), p: [0, (y0 + GROUND) / 2, 0], c: WOODS[3] },
       { g: box(W + 0.08, 0.03, W + 0.08), p: [0, y0 - 0.015, 0], c: WOODS[2] },
-      { g: box(W, H, W), p: [0, y0 + H / 2, 0], c: color },
+      { g: box(W, H, W), p: [0, y0 + H / 2, 0], c: walls },
       { g: cyl(0.06, 0.06, 0.012, 12), p: [0, y0 + H * 0.6, W / 2 + 0.002], r: [Math.PI / 2, 0, 0], c: '#33261c' },
       rod([0, y0 + H * 0.28, W / 2], [0, y0 + H * 0.28, W / 2 + 0.11], 0.012, WOODS[2], 0.012, 5),
     ];
@@ -804,7 +815,7 @@ export function BirdHouse({ color = BARN, seed }: { color?: string; seed: number
       g.moveTo(-W / 2, 0);
       g.lineTo(W / 2, 0);
       g.lineTo(0, RISE * 0.85);
-      parts.push({ g: new THREE.ShapeGeometry(g), p: [0, y0 + H, s * (W / 2 + 0.002)], c: color });
+      parts.push({ g: new THREE.ShapeGeometry(g), p: [0, y0 + H, s * (W / 2 + 0.002)], c: walls });
     }
     parts.push({ g: box(0.045, 0.03, W + 0.18), p: [0, top - 0.008, 0], c: blend(roof, '#6b4c30', 0.35) });
     parts.push(...sprig([0.1, y0 - 0.3, -0.1], [0.42, y0 - 0.12, -0.34], seed + 2, 3, 0.32));
@@ -896,9 +907,10 @@ export function RopeBridge() {
  * The tire swing: a short bough of the oak overhead, and under it an
  * old tire hung flat on three ropes, a cushion lashed in the middle of
  * it for a seat. It swings gently along the wall and turns a little as
- * it goes, on the scenery clock.
+ * it goes, on the scenery clock. Built for the right of the deck, its
+ * bough coming in from outside; `out` -1 turns it over for the left.
  */
-export function TireSwing({ seed }: { seed: number }) {
+export function TireSwing({ seed, out = 1 }: { seed: number; out?: number }) {
   const HANG = 1.62;
   const X = -0.2;
   const bough = useBuilt(() =>
@@ -914,7 +926,7 @@ export function TireSwing({ seed }: { seed: number }) {
   );
   const swing = useBuilt(() => {
     const R = SWING.radius;
-    const tube = 0.095;
+    const tube = SWING.tube;
     const tire = new THREE.TorusGeometry(R, tube, 9, 26);
     tire.rotateX(Math.PI / 2);
     const parts: Part[] = [
@@ -946,7 +958,7 @@ export function TireSwing({ seed }: { seed: number }) {
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (
-    <group>
+    <group scale={[out, 1, 1]}>
       <Fused geo={bough} rough={0.9} />
       <group ref={ref} position={[X, HANG, 0]}>
         <Fused geo={swing} rough={0.8} />

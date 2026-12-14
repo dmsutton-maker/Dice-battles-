@@ -58,6 +58,8 @@ export type JailKind =
   | 'pitGarage'     // speedway: the pit garage, three roller doors along the back under a striped fascia, one of them rolling up and down, tire stacks and a tool chest at the ends
   | 'coconutShy'    // seaside fair: the coconut shy, a striped canvas back under a scalloped awning, coconuts on their cups along the back, a tub of wooden balls, one coconut rocking
   | 'clubCubby'     // treehouse: the club's cubby, a back wall of mismatched painted planks under a shingled eave, a round window, the club's acorn badge on a board, a plank door at one end swinging on its hinges, jam-jar lanterns
+  | 'camperVan'     // campsite: the family's camper van parked along the back, teal below and cream above, lit windows, a roof that pops up and down, a striped awning rolled out, firewood and a lantern at the ends
+  | 'clubKiosk'     // mini golf: the clubhouse kiosk, a weatherboard back wall under a shingled roof with a striped awning over the scorecard hatch, shutters folded back, putters in a rack at one end and a basket of balls at the other, a round sign swinging on its bracket
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -105,4 +107,6 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   seasidefair: 'coconutShy',
   speedway: 'pitGarage',
   treehouse: 'clubCubby',
+  campsite: 'camperVan',
+  minigolf: 'clubKiosk',
 };

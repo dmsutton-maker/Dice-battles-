@@ -2,8 +2,8 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
-import { chequer, CORAL, NAVY, RUBBER, STEEL, WHITE } from './speedwayBoard';
-import { CARS, lapAt, MARSHAL, MARSHAL_SCALE, trackAt, waveAt } from './speedwayPlace';
+import { chequer, CORAL, NAVY, WHITE } from './speedwayBoard';
+import { CAR_LINE, CARS, lapAt, MARSHAL, MARSHAL_SCALE, trackAt, waveAt } from './speedwayPlace';
 
 /**
  * The Speedway's life (coin shop, built 14 Dec 2026): four little race
@@ -12,7 +12,7 @@ import { CARS, lapAt, MARSHAL, MARSHAL_SCALE, trackAt, waveAt } from './speedway
  * The cars lap the ribbon of track that runs round the outside of the
  * tray (speedwayBoard.tsx draws it; speedwayPlace.ts is the one sum both
  * use), nose first, all the same way and at the same steady pace, a lap
- * in about half a minute. Each is painted its own colour: coral, teal,
+ * in about half a minute. Each is painted its own colour: navy, teal,
  * butter and periwinkle, with a stripe over the top and a helmet in the
  * cockpit; no numbers. Behind the pit garage they are out of sight for
  * a moment. They never touch: they are spaced round the lap and nobody
@@ -46,42 +46,52 @@ function Fused({ geo, rough = 0.5 }: { geo: THREE.BufferGeometry; rough?: number
 /* ── the cars ─────────────────────────────────────────────────────── */
 
 /**
- * A toy race car standing on the origin, its nose toward +z: 0.8 long
+ * A toy race car standing on the origin, its nose toward +z: 0.84 long
  * and 0.36 wide over the wheels (speedwayPlace.ts, CAR).
+ *
+ * It is drawn about twenty points wide on a phone and cannot be wider
+ * (speedwayPlace.ts, CAR_LINE), so it is built bold instead of fine: a
+ * fat body that fills the whole of that width between the axles, four
+ * big black wheels at the corners, a pointed nose with a wing across
+ * the very front, a tall wing across the back, one broad stripe from
+ * nose to tail and a big round helmet. From overhead: an arrow of
+ * colour between four black blocks, a dot on it.
  */
 export function carParts(body: string, trim: string, helmet: string): Part[] {
   const parts: Part[] = [];
-  const WHEEL = 0.078;
+  const WHEEL = 0.088;
+  const TREAD = 0.104;
+  const AX = 0.13;
+  const FRONT = 0.215;
+  const BACK = -0.235;
   // Four fat wheels, a hub cap on the outside of each.
   for (const sx of [-1, 1]) {
-    for (const z of [0.235, -0.245]) {
-      parts.push({ g: cyl(WHEEL, WHEEL, 0.088, 14), p: [sx * 0.137, WHEEL, z], r: [0, 0, Math.PI / 2], c: RUBBER });
-      parts.push({ g: cyl(WHEEL * 0.8, WHEEL * 0.8, 0.089, 14), p: [sx * 0.137, WHEEL, z], r: [0, 0, Math.PI / 2], c: '#4a515e' });
-      parts.push({ g: cyl(0.034, 0.034, 0.09, 10), p: [sx * 0.137, WHEEL, z], r: [0, 0, Math.PI / 2], c: trim });
+    for (const z of [FRONT, BACK]) {
+      parts.push({ g: cyl(WHEEL, WHEEL, TREAD, 14), p: [sx * AX, WHEEL, z], r: [0, 0, Math.PI / 2], c: '#23272f' });
+      parts.push({ g: cyl(0.04, 0.04, TREAD + 0.002, 10), p: [sx * AX, WHEEL, z], r: [0, 0, Math.PI / 2], c: trim });
     }
   }
-  // The axles.
-  for (const z of [0.235, -0.245]) parts.push({ g: cyl(0.014, 0.014, 0.26, 6), p: [0, WHEEL, z], r: [0, 0, Math.PI / 2], c: STEEL });
-  // The body: a long rounded hull, a nose, and a belly between the wheels.
-  parts.push({ g: ball(0.5, 16, 10), p: [0, 0.125, -0.03], s: [0.235, 0.2, 0.62], c: body });
-  parts.push({ g: ball(0.5, 14, 8), p: [0, 0.105, 0.24], s: [0.12, 0.13, 0.34], c: body });
-  parts.push({ g: ball(0.5, 14, 8), p: [0, 0.1, -0.005], s: [0.3, 0.14, 0.27], c: body });
-  // A stripe over the top of it, nose to tail.
-  parts.push({ g: ball(0.5, 12, 10), p: [0, 0.128, -0.03], s: [0.06, 0.2, 0.62], c: trim });
-  parts.push({ g: ball(0.5, 10, 8), p: [0, 0.108, 0.24], s: [0.05, 0.13, 0.34], c: trim });
-  // The front wing and its end plates.
-  parts.push({ g: box(0.34, 0.022, 0.085), p: [0, 0.055, 0.358], c: trim });
-  for (const s of [-1, 1]) parts.push({ g: box(0.022, 0.06, 0.1), p: [s * 0.16, 0.065, 0.355], c: body });
-  // The rear wing, up on two struts.
-  parts.push({ g: box(0.34, 0.024, 0.11), p: [0, 0.235, -0.345], c: trim });
+  // The body: a long hull, a fat middle as wide as the car between the wheels, and a pointed nose.
+  parts.push({ g: ball(0.5, 16, 10), p: [0, 0.135, -0.04], s: [0.22, 0.2, 0.7], c: body });
+  parts.push({ g: ball(0.5, 16, 10), p: [0, 0.115, -0.01], s: [0.35, 0.17, 0.34], c: body });
+  parts.push({ g: ball(0.5, 14, 8), p: [0, 0.11, 0.23], s: [0.15, 0.14, 0.38], c: body });
+  // One broad stripe over the top of it, nose to tail.
+  // (Each a clear finger proud of the hull under it, so the two never fight for the same pixels.)
+  parts.push({ g: ball(0.5, 12, 10), p: [0, 0.137, -0.04], s: [0.085, 0.222, 0.704], c: trim });
+  parts.push({ g: ball(0.5, 10, 8), p: [0, 0.112, 0.23], s: [0.07, 0.158, 0.384], c: trim });
+  // The front wing, right across the nose, and its end plates.
+  parts.push({ g: box(0.36, 0.028, 0.085), p: [0, 0.06, 0.375], c: trim });
+  for (const s of [-1, 1]) parts.push({ g: box(0.03, 0.07, 0.09), p: [s * 0.167, 0.07, 0.375], c: body });
+  // The rear wing: a slab across the back, up on two struts, an end plate each side.
+  parts.push({ g: box(0.36, 0.03, 0.14), p: [0, 0.262, -0.348], c: trim });
   for (const s of [-1, 1]) {
-    parts.push({ g: box(0.02, 0.13, 0.07), p: [s * 0.07, 0.17, -0.335], c: body });
-    parts.push({ g: box(0.022, 0.07, 0.13), p: [s * 0.165, 0.225, -0.345], c: body });
+    parts.push({ g: box(0.024, 0.14, 0.07), p: [s * 0.07, 0.19, -0.335], c: body });
+    parts.push({ g: box(0.03, 0.085, 0.142), p: [s * 0.167, 0.25, -0.348], c: body });
   }
   // The cockpit, and the driver's helmet looking out of it, a dark visor across the front.
-  parts.push({ g: ball(0.5, 12, 8), p: [0, 0.2, -0.05], s: [0.13, 0.07, 0.2], c: '#262a34' });
-  parts.push({ g: ball(0.052, 12, 9), p: [0, 0.252, -0.06], c: helmet });
-  parts.push({ g: box(0.07, 0.022, 0.03), p: [0, 0.258, -0.018], c: '#1e222a' });
+  parts.push({ g: ball(0.5, 12, 8), p: [0, 0.2, -0.05], s: [0.17, 0.08, 0.24], c: '#262a34' });
+  parts.push({ g: ball(0.066, 12, 9), p: [0, 0.236, -0.075], c: helmet });
+  parts.push({ g: box(0.09, 0.026, 0.03), p: [0, 0.244, -0.02], c: '#1e222a' });
   return parts;
 }
 
@@ -93,7 +103,7 @@ function Car({ index }: { index: number }) {
     () => (t: number) => {
       const g = ref.current;
       if (!g) return;
-      const heading = trackAt(lapAt(t, index), P);
+      const heading = trackAt(lapAt(t, index), P, CAR_LINE);
       // A toy on a track: it rocks a little on its wheels as it goes.
       g.position.set(P.x, GROUND + 0.016 + 0.004 * Math.sin(t * 5 + index * 2), P.z);
       g.rotation.set(0, heading, 0.02 * Math.sin(t * 2.3 + index));

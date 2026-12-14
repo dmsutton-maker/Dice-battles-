@@ -51,11 +51,22 @@ export const TRACK_LENGTH =
 export const LAP_SECONDS = 34;
 
 /** A car, before it is scaled: how long, how wide and how tall. */
-export const CAR = { length: 0.82, width: 0.364, height: 0.3 } as const;
+export const CAR = { length: 0.84, width: 0.364, height: 0.3 } as const;
+
+/**
+ * The line the cars take: a finger inside the middle of the track, the
+ * way a racing driver hugs the inside. It is what keeps the whole of a
+ * car 7% of the way in from the edge of an iPhone 15's frame at the two
+ * near corners, where the strip is narrowest. A car cannot be made any
+ * wider than it is: between the barrier's top, which hides the ground
+ * out to x 3.0, and that margin, the strip at the near end shows 0.4.
+ */
+export const CAR_LINE = -0.04;
 
 /** The cars: where on the lap each starts (0..1) and what it is painted. Never level, so they never touch. */
 export const CARS: readonly { at: number; body: string; trim: string; helmet: string }[] = [
-  { at: 0.02, body: '#e2725b', trim: '#f6f3ea', helmet: '#27375e' },
+  // Navy, not coral: a coral car beside a coral kerb and coral tires was the one nobody could find.
+  { at: 0.02, body: '#27375e', trim: '#f6f3ea', helmet: '#e2725b' },
   { at: 0.25, body: '#2f9c95', trim: '#f6f3ea', helmet: '#f2c94c' },
   { at: 0.53, body: '#f2c94c', trim: '#27375e', helmet: '#e2725b' },
   { at: 0.77, body: '#6f7fd6', trim: '#f6f3ea', helmet: '#f6f3ea' },
@@ -140,12 +151,12 @@ export function lampsGo(t: number): boolean {
 
 /** The points the life reaches, for the test that holds them inside both phone frames: x and z of the track's outer edge. */
 export const LANE_POINTS: readonly (readonly [number, number])[] = [
-  [TRACK.half + CAR.width / 2, TRACK.zNear - TRACK.r],
-  [-TRACK.half - CAR.width / 2, TRACK.zNear - TRACK.r],
-  [TRACK.half + CAR.width / 2, 0],
-  [-TRACK.half - CAR.width / 2, 0],
-  [TRACK.half + CAR.width / 2, TRACK.zFar + TRACK.r],
-  [-TRACK.half - CAR.width / 2, TRACK.zFar + TRACK.r],
-  [TRACK.half - TRACK.r, TRACK.zNear + CAR.width / 2],
-  [-TRACK.half + TRACK.r, TRACK.zNear + CAR.width / 2],
+  [TRACK.half + CAR_LINE + CAR.width / 2, TRACK.zNear - TRACK.r],
+  [-TRACK.half - CAR_LINE - CAR.width / 2, TRACK.zNear - TRACK.r],
+  [TRACK.half + CAR_LINE + CAR.width / 2, 0],
+  [-TRACK.half - CAR_LINE - CAR.width / 2, 0],
+  [TRACK.half + CAR_LINE + CAR.width / 2, TRACK.zFar + TRACK.r],
+  [-TRACK.half - CAR_LINE - CAR.width / 2, TRACK.zFar + TRACK.r],
+  [TRACK.half - TRACK.r, TRACK.zNear + CAR_LINE + CAR.width / 2],
+  [-TRACK.half + TRACK.r, TRACK.zNear + CAR_LINE + CAR.width / 2],
 ];

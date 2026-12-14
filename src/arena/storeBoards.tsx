@@ -15,6 +15,8 @@ import { DrumPodium, RingKerb } from './bigtopBoard';
 import { HelterSkelter, PierRail } from './seasidefairBoard';
 import { SpeedwayCorner, TireBarrier } from './speedwayBoard';
 import { PlankRailing, TreehouseCorner } from './treehouseBoard';
+import { CampBackdrop, CampCorner, LogFence } from './campsiteBoard';
+import { BrickKerb, MinigolfCorner } from './minigolfBoard';
 import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
@@ -3009,6 +3011,8 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'pierRail': return <PierRail />;
     case 'tireBarrier': return <TireBarrier />;
     case 'plankRailing': return <PlankRailing />;
+    case 'logFence': return <LogFence />;
+    case 'brickKerb': return <BrickKerb />;
     case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
@@ -3041,6 +3045,8 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'pierRail': return <HelterSkelter theme={theme} />;
     case 'tireBarrier': return <SpeedwayCorner theme={theme} />;
     case 'plankRailing': return <TreehouseCorner theme={theme} />;
+    case 'logFence': return <CampCorner theme={theme} />;
+    case 'brickKerb': return <MinigolfCorner theme={theme} />;
     case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }
@@ -3062,6 +3068,8 @@ export function StoreBackdrop({ theme }: { theme: ArenaTheme }) {
     case 'lanternWall': return <Fireflies colors={['#dfe8ff', '#ffe9b0']} />;
     // Lotus Pond (11 Dec 2026): the landing at the near end, the light on the water.
     case 'lacquerRail': return <PondBackdrop />;
+    // The Campsite (coin shop, 14 Dec 2026): the lake beyond the camper van, its sandy shore, the strings of bulbs.
+    case 'logFence': return <CampBackdrop />;
     default: return null;
   }
 }

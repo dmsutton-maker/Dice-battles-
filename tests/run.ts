@@ -50,6 +50,8 @@ async function main(): Promise<void> {
   await import('./seasidefair.test');
   await import('./speedway.test');
   await import('./treehouse.test');
+  await import('./campsite.test');
+  await import('./minigolf.test');
   await import('./diceCircus.test');
   await import('./diceCarousel.test');
   await import('./bigTopBoardwalk.test');

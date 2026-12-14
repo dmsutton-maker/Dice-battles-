@@ -51,7 +51,8 @@ export const RUBBER = '#2d323c';
 export const STEEL = '#b9c0c9';
 export const TARMAC = '#7b838f';
 export const GOLD = '#d9b04a';
-const CAP = '#c2c6ca';
+/** The top of the barrier: a mid grey, so that a white tire lying on it is as plain as a black one. */
+const CAP = '#959ba5';
 
 const tmpColor = new THREE.Color();
 /** A colour a shade lighter or darker, by a hash: no two panels are painted quite alike. */
@@ -171,7 +172,7 @@ export function barrierParts(): Part[] {
       parts.push({ g: box(pl - 0.03, 0.05, T + 0.008), p: on(run, mid, 0, WH + 0.025), r: [0, yaw, 0], c: tone(CAP, q, 0.03) });
       for (const o of [-1, 1]) parts.push({ g: box(pl - 0.03, 0.02, 0.05), p: on(run, mid, o * (T / 2 - 0.021), WH + 0.056), r: [0, yaw, 0], c: WHITE });
       // The joint between one panel and the next: a dark line across the cap.
-      if (k > 0) parts.push({ g: box(0.03, 0.052, T + 0.01), p: on(run, s0, 0, WH + 0.025), r: [0, yaw, 0], c: '#8a8f98' });
+      if (k > 0) parts.push({ g: box(0.03, 0.052, T + 0.01), p: on(run, s0, 0, WH + 0.025), r: [0, yaw, 0], c: '#737984' });
       for (const face of [-1, 1]) {
         const o = face * (T / 2 + 0.002);
         // The painted panel, its skirting, and the stripe across it.
@@ -191,8 +192,11 @@ export function barrierParts(): Part[] {
   // because these are right under the camera.
   for (const side of [-1, 1]) {
     const top = WH + 0.25;
-    parts.push({ g: box(0.66, 0.02, 0.66), p: [side * CX, top + 0.01, CZ], c: NAVY });
-    parts.push({ g: chequer(0.56, 0.56, 4, 4, WHITE, NAVY), p: [side * CX, top + 0.024, CZ] });
+    // On the post, which stands on the tray's outer corner (ThemedArena.tsx), not on the middle of the wall
+    // top: there they hung off the post's inner corner, over the end of the tire wall.
+    const px = side * (halfW + wallThickness);
+    parts.push({ g: box(0.66, 0.02, 0.66), p: [px, top + 0.01, OUT_Z], c: NAVY });
+    parts.push({ g: chequer(0.56, 0.56, 4, 4, WHITE, NAVY), p: [px, top + 0.024, OUT_Z] });
   }
   // Bunting along the outside of the near wall, from corner post to corner post: a sagging string and a
   // little flag every hand's width, blown out toward the player so that each is a triangle from overhead.
@@ -400,7 +404,7 @@ function cornerBlock(): Part[] {
 }
 
 /** Where the start lamps are on the gantry's board, measured from the corner: a row of five, tipped back to face the camera. */
-const BOARD = { y: WH + 0.52, z: 0.0, tilt: -1.0, w: 0.88, h: 0.3, dx: 0.19, gap: 0.165, lamp: 0.058 } as const;
+const BOARD = { y: WH + 0.52, z: 0.0, tilt: -1.0, w: 0.88, h: 0.3, dx: 0.19, gap: 0.168, lamp: 0.066 } as const;
 const LAMP_LIT = new THREE.Color('#ffcf6a');
 const LAMP_GO = new THREE.Color('#8ef0a8');
 const LAMP_OFF = new THREE.Color('#4a4038');
@@ -529,7 +533,9 @@ const WHEEL_SIZE = 0.8;
  * two are the things nearest the camera, so each is a wheel seen from
  * straight above and nothing taller. Black rubber, a steel rim with
  * five round holes in it and a coloured cap in the middle (coral on the
- * left, teal on the right), a wheel brace left across one of them.
+ * left, teal on the right). Nothing lies across it and the post's own
+ * top is plain steel: at the edge of the frame a thin wheel brace was a
+ * white scratch and a coloured cap on the post a stray dot.
  */
 export function PitBoard({ theme }: { theme: ArenaTheme }) {
   const [ref, left] = useLeft();
@@ -549,11 +555,6 @@ function SpareWheel({ hub, left }: { hub: string; left: boolean }) {
       const a = (i / 5) * Math.PI * 2 + 0.3;
       parts.push({ g: cyl(0.04, 0.04, 0.008, 10), p: [Math.cos(a) * 0.14, 0.128, Math.sin(a) * 0.14], c: '#39404c' });
     }
-    if (left) {
-      // The wheel brace, left lying across the tire.
-      parts.push(rod([-0.3, 0.18, 0.22], [0.26, 0.18, 0.32], 0.014, '#d5dae0', 0.014, 6));
-      parts.push(rod([-0.05, 0.18, 0.0], [0.0, 0.18, 0.52], 0.014, '#d5dae0', 0.014, 6));
-    }
     const wheel = fuse(parts);
     // The retreat's posts stand at the very edge of what a phone shows, and anything lifted this high is
     // pushed further out still. So the wheel is small, and is carried on a bracket in toward the board.
@@ -563,7 +564,7 @@ function SpareWheel({ hub, left }: { hub: string; left: boolean }) {
     return fuse([
       { g: wheel },
       rod([0, 1.18, 0], [dx, 1.3, WHEEL_FORE], 0.03, STEEL, 0.03, 6),
-      { g: cyl(0.085, 0.085, 0.03, 12), p: [0, 1.415, 0], c: hub },
+      { g: cyl(0.085, 0.085, 0.03, 12), p: [0, 1.415, 0], c: STEEL },
     ]);
   }, [hub, left]);
   return <Fused geo={geo} rough={0.6} />;
@@ -708,9 +709,10 @@ export function FlagPole({ color = CORAL, seed }: { color?: string; seed: number
  * tallest, each with a painted front and a painted top (butter in the
  * middle, coral and teal either side: colour, never a number), a gold
  * cup with two handles on the top step and a wreath laid on each of
- * the others.
+ * the others. `side` (-1 left, 1 right) turns it to face the board
+ * from the grass beside the track.
  */
-export function WinnersPodium() {
+export function WinnersPodium({ side = 0 }: { side?: number }) {
   const geo = useBuilt(() => {
     const steps: [number, number, string][] = [[-0.34, 0.22, CORAL], [0, 0.36, BUTTER], [0.34, 0.15, TEAL]];
     const parts: Part[] = [{ g: box(1.14, 0.03, 0.5), p: [0, 0.015, 0], c: '#b9bec6' }];
@@ -735,8 +737,10 @@ export function WinnersPodium() {
       g.rotateZ(s > 0 ? -Math.PI / 2 : Math.PI / 2);
       parts.push({ g, p: [s * 0.085, top + 0.175, 0], r: [0.9, 0, 0], c: GOLD });
     }
-    return fuse(parts);
-  });
+    const g = fuse(parts);
+    g.rotateY(-side * (Math.PI / 2));
+    return g;
+  }, [side]);
   return <Fused geo={geo} rough={0.55} />;
 }
 

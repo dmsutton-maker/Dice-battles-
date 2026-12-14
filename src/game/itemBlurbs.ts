@@ -139,6 +139,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   seasidefair: 'A Ferris wheel and a carousel on a pier.',
   speedway: 'Little race cars zoom around the track.',
   treehouse: 'A clubhouse hideout high in the leaves.',
+  campsite: 'A cozy lakeside camp under the first stars.',
+  minigolf: 'Putt past a windmill and a hungry frog.',
 };
 
 export function dieBlurb(id: string): string {

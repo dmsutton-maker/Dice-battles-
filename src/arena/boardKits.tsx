@@ -24,6 +24,8 @@ import { KiteLife } from './kiteLife';
 import { CircusLife } from './circusLife';
 import { SpeedwayLife } from './speedwayLife';
 import { TreehouseLife } from './treehouseLife';
+import { CampsiteLife } from './campsiteLife';
+import { MinigolfLife } from './minigolfLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1609,6 +1611,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'tireBarrier' && <SpeedwayLife />}
       {/* Coin shop (14 Dec 2026): a squirrel running along a bough of the Treehouse's oak, a bucket hauled up and down a rope, a tire swing, a bluebird, drifting leaves. */}
       {theme.structure === 'plankRailing' && <TreehouseLife />}
+      {/* Coin shop (14 Dec 2026): an owl turning its head on a stump at the Campsite, a raccoon trotting out from under the picnic table, a canoe on the lake, fireflies. */}
+      {theme.structure === 'logFence' && <CampsiteLife />}
+      {/* Coin shop (14 Dec 2026): two golfers putting on the holes beside Mini Golf's board, a ball through a log and a ball through a frog whose mouth opens, a fountain. */}
+      {theme.structure === 'brickKerb' && <MinigolfLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );
