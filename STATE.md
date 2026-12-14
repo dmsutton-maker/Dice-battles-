@@ -289,6 +289,32 @@ into it first.
   after the prices rose. If a product description in App Store Connect
   or Google Play states a coin amount, it must be changed there by hand;
   that cannot be read from this repo.
+- **v1.200.0 shipped** (update group
+  `590744b3-ede0-4034-b609-6cdd08d3c2c2`), built overnight on David's
+  word ("another 20 dice and 10 arenas ... do whatever you need to do to
+  make the game better", then "make some special event or holiday themed
+  dice"): ten coin-shop battlefields (Bakery, Skate Park, Hedge Maze,
+  Aquarium, Swimming Pool, Train Station, Construction Site, Bowling
+  Alley, Arcade, Ice Rink), fifteen coin-shop dice, six holiday dice
+  (Fireworks, Sweetheart, Lucky Clover, Easter Egg, Stars, Pumpkin) sold
+  only in their holiday window from a LIMITED TIME shelf
+  (`src/game/holidays.ts`, `docs/holiday-items.md`), and nine Shop fixes
+  from a read-through. Coin shop: 60 dice, 22 battlefields, 143,800 to
+  buy outright. Checked: tsc, full suite 2906/0, both Metro exports.
+  NOT seen on a phone, and David had not seen the pictures when it went
+  out. No news post. OPEN FOR DAVID: (1) the battlefield ladder test
+  ("every step bigger than the last") with 22 rungs made eleven existing
+  battlefields change price (several cheaper, Toy Room 7,025) and five
+  Legendary; relaxing it to "steps never shrink" would restore the old
+  prices; (2) the coin packs are now a fifteenth of the shop at most;
+  (3) Gold Boxes alone are about 3% cheaper than buying everything;
+  (4) holiday dates and words, the Lucky Clover's lost horseshoe, the
+  red stars on Stars; (5) Construction Site's machines are small, a
+  bigger truck needs a new road; (6) store consoles and
+  `store/iap-review-screenshot.png` still show old pack sizes;
+  (7) a News post about all this needs his or Marc's yes.
+  Build worktree: scratchpad `season-wt`, branch `season-build`, now
+  level with dev (a true merge this time, not `-s ours`).
 
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
