@@ -2,7 +2,7 @@ import './storageMock';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, assertEqual, suite, test } from './harness';
-import { COIN_ITEM_HOW, hiddenFutureItem, itemIndex } from '../src/game/inventoryRules';
+import { COIN_ITEM_HOW, hiddenFutureItem, isFutureSeasonItem, itemIndex } from '../src/game/inventoryRules';
 import { ARENA_ORDER, INVENTORY_SKIN_ORDER, isArenaUnlocked, isSkinUnlocked } from '../src/game/loadout';
 import { RETIRED_SKINS } from '../src/game/diceSkins';
 import { resetWalletForTests } from '../src/game/currency';
@@ -35,12 +35,14 @@ suite('index · every item in the game, once', () => {
     assertEqual(new Set(dice).size, dice.length, 'a die is listed twice');
     assertEqual(new Set(arenas).size, arenas.length, 'a battlefield is listed twice');
     for (const skin of INVENTORY_SKIN_ORDER) {
-      const expected = !hiddenFutureItem('dice', skin.id, DEC) && !skin.retired;
+      // Not a season still to come: not even one that ran once before
+      // (Fire & Ice), for a player who earned none of it.
+      const expected = !hiddenFutureItem('dice', skin.id, DEC) && !isFutureSeasonItem('dice', skin.id, DEC) && !skin.retired;
       assertEqual(dice.includes(skin.id), expected, `${skin.id} dice`);
     }
     for (const id of ARENA_ORDER) {
       // Dino Valley's product is hidden: only whoever has it sees it.
-      const expected = !hiddenFutureItem('arena', id, DEC) && id !== 'dino';
+      const expected = !hiddenFutureItem('arena', id, DEC) && !isFutureSeasonItem('arena', id, DEC) && id !== 'dino';
       assertEqual(arenas.includes(id), expected, `${id}`);
     }
     assert(index.dice.every((e) => e.kind === 'dice') && index.arenas.every((e) => e.kind === 'arena'), 'the two groups are mixed');

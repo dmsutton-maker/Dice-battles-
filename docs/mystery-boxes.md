@@ -147,11 +147,11 @@ box and per coin.
 | | Wooden Box | Silver Box | Golden Box |
 | --- | --- | --- | --- |
 | **Price** | 400 | 1,000 | 2,000 |
-| Common die or battlefield | 30% | 33% | 26% |
+| Common dice or battlefield | 30% | 33% | 26% |
 | Rare | 7.5% | 24% | 25% |
 | Epic | 2% | 9% | 21% |
 | Legendary | 0.5% | 2.5% | 12% |
-| *Any die or battlefield* | *40%* | *68.5%* | *84%* |
+| *Any dice or battlefield* | *40%* | *68.5%* | *84%* |
 | Coins | 100: 28% | 250: 14% | 600: 5% |
 | | 200: 17% | 500: 7% | 1,200: 2.5% |
 | | 400: 6% | 1,000: 3% | 2,500: 2% |
@@ -212,10 +212,14 @@ or a battlefield.
   slide at all.
 - Its sounds are ones the game has: the purchase sound on Confirm and
   the equip sound when it stops. Both follow the sound-effects slider.
-- **The other cards are honest.** They are drawn by opening the same box
-  with its real odds, so a Legendary slides past about as often as the
-  box holds one, and nothing is placed beside the stopping point to look
-  like a near miss. A test holds that.
+- **The other cards are honest.** Each is a separate opening of the same
+  box with its real chances, for the player's own cupboard as it stood
+  when the box was bought: nothing already owned slides past, and a
+  rarity owned in full slides past as the coins it pays. No card is ever
+  drawn a second time. (The first version drew again when a card matched
+  its neighbor or the prize; measured, that put an Epic or Legendary
+  beside the pointer 30% more often than the Wooden Box's list says. A
+  test now holds the cards beside the pointer to the list.)
 - The result card has no "open another" button.
 
 ## Today's Six
@@ -248,9 +252,57 @@ prize", "$0.99", "Starter pack". Every card opens the usual preview.
 Left out, as the cupboard and its count already do:
 
 - **A season that has not started**, shown or counted, until its month
-  (`hiddenFutureItem`). Admin mode does not see them early either.
+  (`hiddenFutureItem`). Admin mode does not see them early either. That
+  includes a season that ran once and comes round again: Fire & Ice
+  (October 2026, back in January 2027) is not in the Index in December
+  for anybody who did not earn its items the first time. Whoever did
+  sees theirs, owned. (The Records tab's "of N" still counts those four
+  for everybody, as it has since November; see the review notes.)
 - A retired die, unless admin mode can use it.
 - Dino Valley, unless it was bought, because its product is hidden.
+
+## The list of chances, as drawn
+
+"What's inside" has three groups: **DICE OR A BATTLEFIELD** (one line a
+rarity, rarest first, with "3 of 4 left to find" or "You own all 4: pays
+2,200 coins" under it), **COINS** and **TROPHIES** (two to a line). All
+ten chances are on screen at once on an iPhone SE; as ten full lines the
+last three were below the edge of the list, and iOS hides the scroll
+bar. Under them: "You never get dice or a battlefield you already own.
+Within a rarity, each one you do not own yet is equally likely. The
+chances add up to 100%. The Index in your Inventory shows them all."
+
+The game never shows the word "die" (David, 14 Dec 2026): every line a
+player reads says "dice". A test reads the new screens for it.
+
+## Reviewed, 14 Dec 2026
+
+An independent review (tests/boxesReview.test.ts) walked every one of
+the 1,000 places of each box's roll in 32 cupboards (shown = real, to
+the tenth of a percent), filled 1,200 cupboards from empty through the
+real wallet (every box settles exactly; nothing twice, nothing lost),
+and fixed: the strip's filler (above), Fire & Ice in the Index before
+January, the list of chances not fitting a small phone, the Index
+building a hundred cards in one go, and grayed pictures too faint to
+tell apart.
+
+Left as they are, for David:
+
+- **The Golden Box is the worst deal per coin.** Owning nothing, a
+  Wooden Box holds about 480 coins' worth for 400 and a Golden about
+  1,520 for 2,000; a quarter of Golden Boxes hold a Common worth 725 on
+  average. Suggested: Golden at 1,500, or Common 26% down to 12% with
+  Rare 30%, Epic 26%, Legendary 13% and the rest on coins.
+- **Money can buy a little rank.** Coins are sold; boxes hold trophies.
+  It is about one trophy a dollar (a Hard win is 70), so it buys no
+  place worth having, but it is not nothing. Taking trophies out of the
+  boxes would make it nothing.
+- **A phone's clock chooses the six.** Setting the date forward shows
+  that day's six, so a patient child can find the day a Legendary is on
+  sale. Prices are the ordinary ones, so nothing is got cheaply.
+- **A box can be taken back by reinstalling** before the backup uploads
+  (the free chest has the same property). It costs a reinstall each
+  time and needs the phone offline.
 
 ## What Apple and Google will ask
 

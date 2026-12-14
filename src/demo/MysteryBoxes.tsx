@@ -360,7 +360,7 @@ export function MysteryBoxFlow({
                 {box.price.toLocaleString('en-US')}
               </CoinLabel>
               <Text style={styles.sheetBody} maxFontSizeMultiplier={1.3}>
-                One surprise inside: a die, a battlefield, coins or trophies. {box.blurb}
+                One surprise inside: dice, a battlefield, coins or trophies. {box.blurb}
               </Text>
               <Pressable
                 style={({ pressed }) => [styles.inside, pressed && styles.pressed]}
@@ -416,9 +416,9 @@ export function MysteryBoxFlow({
               </Text>
               <ScrollView
                 ref={oddsList}
-                // Tall enough for all ten lines on an iPhone SE, and on a
-                // 4-inch phone for everything but the small print.
-                style={{ maxHeight: Math.max(200, windowH - 216) }}
+                // Tall enough for all ten chances on an iPhone SE and on a
+                // 4-inch phone; only the small print under them scrolls.
+                style={{ maxHeight: Math.max(200, windowH - 200) }}
                 contentContainerStyle={styles.oddsList}
                 // With big text the list is longer than its window, and
                 // every chance has to be findable: the bar is shown, and
@@ -428,9 +428,8 @@ export function MysteryBoxFlow({
               >
                 <OddsList rows={boxOdds(box, { owned })} />
                 <Text style={styles.oddsFoot} maxFontSizeMultiplier={1.3}>
-                  You never get a die or battlefield you already own. Within a rarity, each one you do not own yet
-                  is equally likely. The chances add up to 100%. The Index in your Inventory shows every die and
-                  battlefield.
+                  You never get dice or a battlefield you already own. Within a rarity, each one you do not own yet
+                  is equally likely. The chances add up to 100%. The Index in your Inventory shows them all.
                 </Text>
               </ScrollView>
               <Pressable
@@ -572,7 +571,7 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
   return (
     <>
       <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
-        A DIE OR BATTLEFIELD
+        DICE OR A BATTLEFIELD
       </Text>
       {items.map((row) =>
         row.kind !== 'item' ? null : (
@@ -580,7 +579,7 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
             key={row.rarity}
             style={styles.oddsRow}
             accessible
-            accessibilityLabel={`${RARITY_INFO[row.rarity].name} die or battlefield: ${percentLabel(row.percent)}. ${oddsSub(row)}.`}
+            accessibilityLabel={`${RARITY_INFO[row.rarity].name} dice or battlefield: ${percentLabel(row.percent)}. ${oddsSub(row)}.`}
           >
             <View style={styles.oddsWhat}>
               <View style={styles.oddsTagRow}>
@@ -609,7 +608,7 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
               accessibilityLabel={`${row.amount} coins: ${percentLabel(row.percent)}.`}
             >
               <GoldCoin size={16} />
-              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3}>
                 {row.amount.toLocaleString('en-US')}
               </Text>
               <Text style={styles.oddsChipChance} maxFontSizeMultiplier={1.3}>
@@ -632,7 +631,7 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
               accessibilityLabel={`${row.amount} trophies: ${percentLabel(row.percent)}.`}
             >
               <TrophyIcon size={16} />
-              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3}>
                 {row.amount}
               </Text>
               <Text style={styles.oddsChipChance} maxFontSizeMultiplier={1.3}>
@@ -650,7 +649,7 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
 function oddsSub(row: Extract<OddsRow, { kind: 'item' }>): string {
   return row.instead === null
     ? `${row.left} of ${row.total} left to find`
-    : `You own all ${row.total}: pays ${row.instead.toLocaleString('en-US')} coins instead`;
+    : `You own all ${row.total}: pays ${row.instead.toLocaleString('en-US')} coins`;
 }
 
 /** One card of the sliding strip. Never changes once drawn. */
@@ -817,7 +816,7 @@ const styles = StyleSheet.create({
     color: THEME.ink,
     fontSize: 16,
     fontWeight: '900',
-    minWidth: 54,
+    minWidth: 50,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
@@ -829,13 +828,21 @@ const styles = StyleSheet.create({
     width: '49%',
     minHeight: 32,
     paddingVertical: 4,
-    paddingHorizontal: 8,
-    gap: 5,
+    paddingHorizontal: 6,
+    gap: 4,
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.tile,
   },
-  oddsAmount: { color: THEME.ink, fontSize: 13.5, fontWeight: '800', flex: 1 },
-  oddsChipChance: { color: THEME.ink, fontSize: 14.5, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  // Never cut short: "2,500" with its end missing is a wrong number. On
+  // a 320-wide phone the two fit a chip with a few points to spare.
+  oddsAmount: { color: THEME.ink, fontSize: 13, fontWeight: '800', flexShrink: 0 },
+  oddsChipChance: {
+    color: THEME.ink,
+    fontSize: 13.5,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+    marginLeft: 'auto',
+  },
   oddsFoot: {
     color: THEME.inkSoft,
     fontSize: 11.5,

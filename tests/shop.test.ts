@@ -76,8 +76,8 @@ suite('shop · opening a box', () => {
     assert(/<OddsList rows=\{boxOdds\(box, \{ owned \}\)\} \/>/.test(sheet), 'the list is not drawn from the box\'s own table');
     assert(sheet.indexOf("What's inside") < sheet.indexOf('onPress={confirm}'), '"What\'s inside" comes after Confirm');
     assert(/percentLabel\(row\.percent\)/.test(flow), 'a row does not print its chance');
-    assert(/You own all \$\{row\.total\}: pays \$\{row\.instead\.toLocaleString\('en-US'\)\} coins instead/.test(flow), 'a rarity owned in full does not say what it pays instead');
-    assert(/You never get a die or battlefield you already own/.test(flow), 'the list does not say owned items never come up');
+    assert(/You own all \$\{row\.total\}: pays \$\{row\.instead\.toLocaleString\('en-US'\)\} coins`/.test(flow), 'a rarity owned in full does not say what it pays instead');
+    assert(/You never get dice or a battlefield you already own/.test(flow), 'the list does not say owned items never come up');
   });
 
   test('paid for and saved first: the box is opened in one place, before anything slides', () => {

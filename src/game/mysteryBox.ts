@@ -322,7 +322,7 @@ export function prizeNote(prize: BoxPrize): string {
   if (prize.kind === 'dice' || prize.kind === 'arena') return 'It is in your Inventory now.';
   if (prize.kind === 'coins') {
     return prize.instead
-      ? `You own every ${RARITY_INFO[prize.instead].name} die and battlefield, so this box paid coins.`
+      ? `You own all the ${RARITY_INFO[prize.instead].name} dice and battlefields, so this box paid coins.`
       : 'Added to your coins.';
   }
   return 'Added to your trophies.';
