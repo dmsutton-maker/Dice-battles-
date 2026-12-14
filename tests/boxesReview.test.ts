@@ -21,7 +21,15 @@ import { getProgress, resetProgressForTests } from '../src/game/progress';
 import { dailySix } from '../src/game/dailySix';
 import { DICE_SKINS } from '../src/game/diceSkins';
 import { THEMED_ARENA_META, ThemedArenaId } from '../src/arena/themeData';
-import { hiddenFutureItem, isFutureSeasonItem, itemIndex } from '../src/game/inventoryRules';
+import {
+  hiddenFutureItem,
+  inventoryArenas,
+  inventoryDice,
+  isFutureSeasonItem,
+  itemIndex,
+  obtainableArenaCount,
+  obtainableDiceCount,
+} from '../src/game/inventoryRules';
 import { resetPurchasesForTest } from '../src/game/purchases';
 import { SEASONS } from '../src/game/seasonPass';
 
@@ -419,5 +427,72 @@ suite('boxes review · the new Shop says dice, never die', () => {
       });
     }
     assertEqual(bad.join(', '), '', 'a screen still says "die"');
+  });
+});
+
+suite('boxes review · what a box is worth to a new player', () => {
+  /** The shelf price of what a box holds on average, owning nothing, plus its coins. */
+  const worth = (box: (typeof BOXES)[number]) => {
+    const mean = (r: Rarity) => {
+      const of = COIN_ITEMS.filter((c) => c.rarity === r);
+      return of.reduce((sum, c) => sum + c.price, 0) / of.length;
+    };
+    return RARITIES.reduce((sum, r) => sum + (box.items[r].chance / CHANCE_TOTAL) * mean(r), 0) + averageCoinsBack(box, { owned: [] });
+  };
+
+  test('no box holds much less than it costs, and the Golden Box is no longer the one that disappoints', () => {
+    // Before the retune of 14 Dec 2026 the Golden Box held about 1,520
+    // coins' worth for 2,000 (76%), a Common one time in four.
+    for (const box of BOXES) {
+      note(`${box.name}: about ${Math.round(worth(box)).toLocaleString('en-US')} coins' worth for ${box.price.toLocaleString('en-US')} (${((worth(box) / box.price) * 100).toFixed(0)}%)`);
+      assert(worth(box) >= box.price * 0.89, `${box.name} holds ${worth(box).toFixed(0)} coins' worth for ${box.price}`);
+    }
+    const golden = BOXES[2];
+    assert(golden.price === 2000, 'the Golden Box changed price');
+    assert(golden.items.common.chance <= 130, 'the Golden Box is mostly Commons again');
+    assert(
+      golden.items.rare.chance > golden.items.epic.chance && golden.items.epic.chance > golden.items.legendary.chance,
+      'Rare, Epic, Legendary are out of order in the Golden Box',
+    );
+    assert(golden.items.legendary.chance >= BOXES[1].items.legendary.chance * 4, "Legendary is not clearly better than the Silver Box's");
+  });
+});
+
+suite('boxes review · the Records "of N" counts what the Index lists', () => {
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 17);
+  const fresh = (owned: string[] = []) => {
+    resetProgressForTests();
+    resetWalletForTests({ coins: 0, owned });
+    resetPurchasesForTest({ owned: [] });
+  };
+
+  test('on six dates, with and without October\'s Fire dice: the two totals are the same, and nobody has more than there are', () => {
+    for (const owned of [[], ['fire'], ['fire', 'ice', 'arena:snow', 'arena:volcano']]) {
+      for (const now of [at(2026, 11, 20), at(2026, 12, 14), at(2026, 12, 31), at(2027, 1, 2), at(2027, 3, 15), at(2027, 7, 4)]) {
+        for (const trophies of [0, 3000]) {
+          fresh(owned);
+          const index = itemIndex(trophies, now);
+          const dice = obtainableDiceCount(now, trophies);
+          const boards = obtainableArenaCount(trophies, now);
+          assertEqual(dice, index.dice.length, `dice, owning ${owned.length}, ${new Date(now).toISOString().slice(0, 10)}`);
+          assertEqual(boards, index.arenas.length, `battlefields, owning ${owned.length}, ${new Date(now).toISOString().slice(0, 10)}`);
+          assert(inventoryDice(trophies, now).length <= dice, 'more dice in the cupboard than the total');
+          assert(inventoryArenas(trophies, now).length <= boards, 'more battlefields in the cupboard than the total');
+        }
+      }
+    }
+  });
+
+  test('in December the four Fire & Ice items are counted only for a player who has them, and for everybody on 1 January', () => {
+    fresh();
+    const dec = at(2026, 12, 14);
+    const jan = at(2027, 1, 2);
+    const without = obtainableDiceCount(dec, 0);
+    assertEqual(obtainableDiceCount(jan, 0), without + 2, 'Fire and Ice dice do not arrive in January');
+    assertEqual(obtainableArenaCount(0, jan), obtainableArenaCount(0, dec) + 2, 'Snowy Hollow and Volcano Rim do not arrive in January');
+    fresh(['fire']);
+    assertEqual(obtainableDiceCount(dec, 0), without + 1, 'the Fire dice somebody won in October are not counted for them');
+    const records = code('src/demo/LeaderboardScreen.tsx');
+    assert(/obtainableDiceCount\(now, trophies\)/.test(records), 'Records counts dice without asking what the player owns');
   });
 });

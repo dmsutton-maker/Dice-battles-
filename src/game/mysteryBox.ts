@@ -37,9 +37,11 @@ import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
  *     (`instead` below), and the list says so.
  *   - IN EVERY BOX A RARER ITEM IS LESS LIKELY than a commoner one:
  *     Common, Rare, Epic, Legendary, each row smaller than the last.
+ *     The one exception is the Golden Box's Common row, cut to 12% so
+ *     the dearest box is not mostly Commons (see its entry below).
  *   - A DEARER BOX HAS BETTER ODDS of the rarer items, both for each box
  *     and for each coin spent: Legendary is 1 box in 200 from the Wooden
- *     Box, 1 in 40 from the Silver, about 1 in 8 from the Golden.
+ *     Box, 1 in 40 from the Silver, about 1 in 5 from the Golden.
  *   - NOT A COIN MACHINE. The coins a box pays back are on average well
  *     under what it costs, in every state of the cupboard, including
  *     owning everything (at most 60%; a test holds it under 70%).
@@ -125,11 +127,26 @@ export const BOXES: readonly BoxDef[] = [
     name: 'Golden Box',
     blurb: 'The best chance of Epic and Legendary.',
     price: 2000,
+    /*
+      RETUNED 14 Dec 2026, the day it was built. As 26 / 25 / 21 / 12 it
+      was the worst deal of the three: about 1,520 coins' worth of dice
+      and battlefields for 2,000, with one box in four a Common worth
+      725. The dearest box should not be the one that disappoints. So
+      Common is 12% here and the rest went up the table, and a new
+      player's Golden Box holds about 1,790 coins' worth.
+
+      This is the ONE row in the three boxes where a commoner thing is
+      less likely than a rarer one, on purpose: nobody saves 2,000 coins
+      for a Common. Rare, Epic, Legendary still go down in that order.
+      What Epic and Legendary pay once owned in full came down a little
+      (1,400 to 1,200, 2,200 to 2,000) so that a full cupboard still gets
+      under 60% of the price back.
+    */
     items: {
-      common: { chance: 260, instead: 600 },
-      rare: { chance: 250, instead: 1000 },
-      epic: { chance: 210, instead: 1400 },
-      legendary: { chance: 120, instead: 2200 },
+      common: { chance: 120, instead: 600 },
+      rare: { chance: 260, instead: 1000 },
+      epic: { chance: 250, instead: 1200 },
+      legendary: { chance: 210, instead: 2000 },
     },
     coins: [
       { amount: 600, chance: 50 },

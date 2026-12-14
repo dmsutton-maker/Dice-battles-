@@ -146,11 +146,12 @@ export function onlyStarters(ids: readonly string[], starting: readonly string[]
  * tab's cupboard counts — a total that quietly included June's dice
  * would be counting something the player is not to be shown.
  */
-export function obtainableDiceCount(now: number = Date.now()): number {
+export function obtainableDiceCount(now: number = Date.now(), trophies: number = 0): number {
   // A retired die (Baseball, 4 Nov 2026) is nobody's to get, so it is not
   // in the "of N" either — tester mode sees it, but it is not counted.
-  return INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !hiddenFutureItem('dice', s.id, now))
-    .length;
+  return INVENTORY_SKIN_ORDER.filter(
+    (s) => !s.retired && !notOutYet('dice', s.id, isSkinUnlocked(s.id, trophies), now),
+  ).length;
 }
 
 export function obtainableArenaCount(trophies: number, now: number = Date.now()): number {
@@ -158,7 +159,28 @@ export function obtainableArenaCount(trophies: number, now: number = Date.now())
   // is nobody's to get, so it is counted only for whoever already has it.
   const hiddenOnly = (id: ArenaId) =>
     PRODUCTS.some((p) => p.hidden && (p.grants ?? []).includes(id)) && !isArenaUnlocked(id, trophies);
-  return ARENA_ORDER.filter((id) => !hiddenFutureItem('arena', id, now) && !hiddenOnly(id)).length;
+  return ARENA_ORDER.filter(
+    (id) => !notOutYet('arena', id, isArenaUnlocked(id, trophies), now) && !hiddenOnly(id),
+  ).length;
+}
+
+/**
+ * Whether an item is one of a season that has not started, FOR THIS
+ * PLAYER: the one rule every list and every count of "everything there
+ * is" asks (the Index, and the "of N" on the Records tab).
+ *
+ * David's rule is that a season still to come is viewable nowhere, and
+ * being counted is being shown: "12 of 75" says there are four things
+ * more than "12 of 71" does. So a future season's item is out for
+ * everybody, with one exception, the player who already OWNS it because
+ * its season ran once before (Fire & Ice, October 2026, back in January
+ * 2027). Theirs is in their cupboard, so it has to be in their total, or
+ * they would have 59 of 58. Until 14 Dec 2026 the counts let those four
+ * through for every player.
+ */
+export function notOutYet(kind: 'dice' | 'arena', id: string, owned: boolean, now: number = Date.now()): boolean {
+  if (hiddenFutureItem(kind, id, now)) return true;
+  return !owned && isFutureSeasonItem(kind, id, now);
 }
 
 /**
@@ -173,7 +195,8 @@ export function obtainableArenaCount(trophies: number, now: number = Date.now())
  *
  *   - A season still to come is NOT here, shown or counted, until its
  *     month (hiddenFutureItem above; David has asked for that more than
- *     once). STRICTER THAN THE CUPBOARD'S COUNT in one case: a season
+ *     once; `notOutYet`, which the Records tab's "of N" asks too, so
+ *     the two always agree). That includes a season
  *     that ran once and is coming round again (Fire & Ice, October 2026
  *     and then January 2027) is hidden here from everybody who did not
  *     earn its items the first time. The first version listed Fire, Ice,
@@ -220,9 +243,8 @@ function byRarityThenName(a: IndexEntry, b: IndexEntry): number {
 export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex {
   const dice: IndexEntry[] = [];
   for (const skin of INVENTORY_SKIN_ORDER) {
-    if (hiddenFutureItem('dice', skin.id, now)) continue;
     const owned = isSkinUnlocked(skin.id, trophies);
-    if (!owned && isFutureSeasonItem('dice', skin.id, now)) continue;
+    if (notOutYet('dice', skin.id, owned, now)) continue;
     if (skin.retired && !owned) continue;
     const how = owned
       ? ''
@@ -240,9 +262,8 @@ export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex
   const hiddenOnly = (id: ArenaId) => PRODUCTS.some((p) => p.hidden && (p.grants ?? []).includes(id));
   const arenas: IndexEntry[] = [];
   for (const id of ARENA_ORDER) {
-    if (hiddenFutureItem('arena', id, now)) continue;
     const owned = isArenaUnlocked(id, trophies);
-    if (!owned && isFutureSeasonItem('arena', id, now)) continue;
+    if (notOutYet('arena', id, owned, now)) continue;
     if (hiddenOnly(id) && !owned) continue;
     const place = passInfo('arena', id, now);
     const tier = TIERS.find((t) => t.id === ARENA_UNLOCKS[id]);

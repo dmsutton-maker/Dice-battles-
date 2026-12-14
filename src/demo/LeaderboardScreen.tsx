@@ -179,7 +179,7 @@ export function LeaderboardScreen({
   const boards = inventoryArenas(trophies, now).length;
   const dice = inventoryDice(trophies, now).length;
   const boardsOf = obtainableArenaCount(trophies, now);
-  const diceOf = obtainableDiceCount(now);
+  const diceOf = obtainableDiceCount(now, trophies);
 
   // Your league is the highest rung of the ladder you have reached.
   const reached = TIERS.filter((t) => trophies >= t.at);

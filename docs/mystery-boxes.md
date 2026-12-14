@@ -141,16 +141,21 @@ Checked against the rest of the economy:
 
 Each box holds exactly one prize. Chances are whole tenths of a percent
 and add up to 100.0%. In every box a rarer item is less likely than a
-commoner one, and a dearer box is better for Epic and Legendary both per
-box and per coin.
+commoner one, with one exception made on purpose: the Golden Box's
+Common row is 12%, so the dearest box is not mostly Commons (its Rare,
+Epic and Legendary still go down in that order). A dearer box is better
+for Epic and Legendary both per box and per coin.
+
+The Golden Box was retuned the day it was built. As 26 / 25 / 21 / 12 it
+held about 1,520 coins' worth for 2,000, the worst deal of the three.
 
 | | Wooden Box | Silver Box | Golden Box |
 | --- | --- | --- | --- |
 | **Price** | 400 | 1,000 | 2,000 |
-| Common dice or battlefield | 30% | 33% | 26% |
-| Rare | 7.5% | 24% | 25% |
-| Epic | 2% | 9% | 21% |
-| Legendary | 0.5% | 2.5% | 12% |
+| Common dice or battlefield | 30% | 33% | 12% |
+| Rare | 7.5% | 24% | 26% |
+| Epic | 2% | 9% | 25% |
+| Legendary | 0.5% | 2.5% | 21% |
 | *Any dice or battlefield* | *40%* | *68.5%* | *84%* |
 | Coins | 100: 28% | 250: 14% | 600: 5% |
 | | 200: 17% | 500: 7% | 1,200: 2.5% |
@@ -161,8 +166,8 @@ box and per coin.
 | **Owning every item of a rarity pays instead** | | | |
 | Common | 250 | 400 | 600 |
 | Rare | 500 | 600 | 1,000 |
-| Epic | 1,000 | 1,000 | 1,400 |
-| Legendary | 2,000 | 2,000 | 2,200 |
+| Epic | 1,000 | 1,000 | 1,200 |
+| Legendary | 2,000 | 2,000 | 2,000 |
 
 Within a rarity, every die and battlefield the player does not own yet
 is equally likely. `tests/mysteryBox.test.ts` opens each box 200,000
@@ -174,15 +179,15 @@ list shown.
 
 - **Coins back, on average:** Wooden 96 of 400 owning nothing and 239
   (60%) owning everything; Silver 113 and 529 (53%); Golden 140 and
-  1,104 (55%). A test holds every box under 70% in all sixteen
+  1,192 (60%). A test holds every box under 70% in all sixteen
   combinations of rarities owned in full. Nobody makes coins by opening
   boxes.
 - **Worth of what is inside**, at the new prices, for a player who owns
   nothing: a Wooden Box holds about 480 coins' worth for 400, a Silver
-  about 970 for 1,000, a Golden about 1,520 for 2,000. The Wooden Box is
-  the good deal for Commons; the dearer two are what Epic and Legendary
-  cost.
-- **Collecting all 43 coin items from boxes alone** costs about 83,000
+  about 970 for 1,000, a Golden about 1,790 for 2,000 (120%, 97%, 90%).
+  The Wooden Box is the good deal for Commons; the dearer two are what
+  Epic and Legendary cost. A test holds every box to at least 89%.
+- **Collecting all 43 coin items from boxes alone** costs about 71,000
   coins playing sensibly (Wooden, then Silver, then Golden), against
   61,550 buying each one in Today's Six and 41,600 before today. Boxes
   are quicker for a new cupboard and dearer for the last few items; the
@@ -256,8 +261,8 @@ Left out, as the cupboard and its count already do:
   includes a season that ran once and comes round again: Fire & Ice
   (October 2026, back in January 2027) is not in the Index in December
   for anybody who did not earn its items the first time. Whoever did
-  sees theirs, owned. (The Records tab's "of N" still counts those four
-  for everybody, as it has since November; see the review notes.)
+  sees theirs, owned. The Records tab's "of N" asks the same rule
+  (`notOutYet`), so the two totals always agree.
 - A retired die, unless admin mode can use it.
 - Dino Valley, unless it was bought, because its product is hidden.
 
@@ -265,7 +270,7 @@ Left out, as the cupboard and its count already do:
 
 "What's inside" has three groups: **DICE OR A BATTLEFIELD** (one line a
 rarity, rarest first, with "3 of 4 left to find" or "You own all 4: pays
-2,200 coins" under it), **COINS** and **TROPHIES** (two to a line). All
+2,000 coins" under it), **COINS** and **TROPHIES** (two to a line). All
 ten chances are on screen at once on an iPhone SE; as ten full lines the
 last three were below the edge of the list, and iOS hides the scroll
 bar. Under them: "You never get dice or a battlefield you already own.
@@ -288,11 +293,10 @@ tell apart.
 
 Left as they are, for David:
 
-- **The Golden Box is the worst deal per coin.** Owning nothing, a
-  Wooden Box holds about 480 coins' worth for 400 and a Golden about
-  1,520 for 2,000; a quarter of Golden Boxes hold a Common worth 725 on
-  average. Suggested: Golden at 1,500, or Common 26% down to 12% with
-  Rare 30%, Epic 26%, Legendary 13% and the rest on coins.
+- **The Golden Box was retuned** (above) on the review's advice. It
+  still holds a little less per coin than the Silver Box (90% against
+  97%): with Rare, Epic and Legendary kept in order and the price at
+  2,000, about 91% is the most it can hold.
 - **Money can buy a little rank.** Coins are sold; boxes hold trophies.
   It is about one trophy a dollar (a Hard win is 70), so it buys no
   place worth having, but it is not nothing. Taking trophies out of the
