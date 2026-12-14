@@ -26,3 +26,13 @@ during real games: no added captions, frames or art. Keep it that way:
 the store pictures are screens from the game, fitted to size and nothing
 more. The iPad set (also Play's tablet set) is six screens from a real
 iPad, 2048 × 2732, unchanged.
+
+**14 Dec 2026: pictures 04, 05 and 06 replaced** (David: "grab new screen
+shots of the new look and change them in the app stores", then "upload").
+01-03 are still David's battle captures. 04 Home, 05 Shop and 06 (phone:
+a Gold Box landing on a prize; tablet: the Index) are the game's real
+screens drawn by the repo's preview tools at device size, not captured on
+a phone; the tools are in the session scratchpad's `store-new/tools/`.
+If Apple or Google objects that they do not show the app in use, replace
+them with captures from a phone. The App Store set in `../screenshots/`
+was updated the same way but only reaches Apple with a new version.
