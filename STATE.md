@@ -271,23 +271,29 @@ into it first.
 - **v1.197.0 shipped** (update group `a6c9a184-e23f-48c9-836b-196a010cca7f`):
   players never see the word "die"; it is "a dice" (David's rule, now in
   AGENTS.md and held by `tests/launchFixes.test.ts`).
-- **New Shop**, branch `mystery-boxes` (scratchpad `boxes-wt`, built at
-  `69d3d8f`, under independent review): four rarities on every item,
-  three mystery boxes with odds shown, Today's Six, coin prices raised
-  40 to 60%, and an Index sub-tab in the inventory. Design and every
-  number: `docs/mystery-boxes.md` on that branch. David's decisions:
-  odds shown; only coin items in boxes and the six; never land on an
-  owned item; unreleased seasons not viewable anywhere. BEFORE IT SHIPS:
-  David must answer Yes to "random items for purchase" on Apple's
-  age-rating form and Google Play's content rating, see the pictures,
-  and approve any News post; it also needs the "never say die" wording.
-- **Ten new shop dice and four shop battlefields** (David: "Make another
-  10 dice and 4 arenas for the shop"), built in `season-wt` (leveled with
-  v1.196.0): Ladybug, Dalmatian, Panda, Cactus, Checkered Flag built;
-  Sprinkles, Popcorn, Sushi, Patchwork, Treasure Map and Speedway in
-  build; Treehouse, Campsite, Mini Golf to start. Themes were Claude's
-  picks. They need review, then prices and rarities on the new Shop's
-  scale when the two branches meet.
+- **New Shop WITH the new items**, branch `mystery-boxes` at `6a8f585`
+  (scratchpad `boxes-wt`; it merged `season-build` `8572bf0`): four
+  rarities on every item, three mystery boxes with odds shown, Today's
+  Six, raised coin prices, an Index sub-tab in the inventory, and ten new
+  shop dice (Ladybug, Dalmatian, Panda, Cactus, Checkered Flag,
+  Sprinkles, Popcorn, Sushi, Patchwork, Treasure Map) plus four shop
+  battlefields (Speedway, Treehouse, Campsite, Mini Golf), each built and
+  independently reviewed (David: "Make another 10 dice and 4 arenas for
+  the shop"; themes were Claude's picks). 57 coin items (45 dice, 12
+  battlefields), rarities 23/18/11/5. Design and every number:
+  `docs/mystery-boxes.md` on that branch. Checked there: tsc clean, full
+  suite 2462 passed 0 failed. NOT run there: the Metro exports; nothing
+  seen on a phone. The battlefield ladder was repriced to fit twelve
+  rungs, so Treasure Beach, Candy Meadow and Glow Glade rose less than
+  the others (24 to 35%); David may prefer raising Sunny Farm instead.
+  David's decisions: odds shown; only coin items in boxes and the six;
+  never land on an owned item; unreleased seasons not viewable anywhere.
+  BEFORE IT SHIPS: David must answer Yes to "random items for purchase"
+  on Apple's age-rating form and Google Play's content rating, say yes
+  to the pictures, and approve any News post. Bring it home with
+  `git checkout mystery-boxes -- src assets tests docs tools` (the branch
+  is recorded on dev by `merge -s ours`, so do not `git merge` it), then
+  bump to v1.198.0.
 
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
