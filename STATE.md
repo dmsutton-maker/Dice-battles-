@@ -310,8 +310,15 @@ into it first.
   (3) Gold Boxes alone are about 3% cheaper than buying everything;
   (4) holiday dates and words, the Lucky Clover's lost horseshoe, the
   red stars on Stars; (5) Construction Site's machines are small, a
-  bigger truck needs a new road; (6) store consoles and
-  `store/iap-review-screenshot.png` still show old pack sizes;
+  bigger truck needs a new road; (6) Google Play's product descriptions were updated to the new pack
+  sizes on 14 Dec (workflow run 49398819945, action `products`); App
+  Store Connect's four (coins_pouch, coins_chest, coins_vault,
+  starter_pack) still say 500 / 3,000 / 7,000 / "1,500 coins and the
+  Supporter die": the API answers 409 "Cannot edit
+  InAppPurchaseLocalization when it is in ACTIVE state", so they need
+  editing on the App Store Connect website (new text is in
+  `src/game/products.ts`); `store/iap-review-screenshot.png` still
+  shows the old Shop;
   (7) a News post about all this needs his or Marc's yes.
   Build worktree: scratchpad `season-wt`, branch `season-build`, now
   level with dev (a true merge this time, not `-s ours`).
