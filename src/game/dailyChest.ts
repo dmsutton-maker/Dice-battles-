@@ -51,6 +51,26 @@ export const CHEST_PRIZES: readonly { coins: number; chance: number }[] = [
   { coins: 250, chance: 1 },
 ];
 
+/** The most a chest can hold: the last and rarest prize of the table. */
+export const CHEST_MAX = Math.max(...CHEST_PRIZES.map((p) => p.coins));
+
+/**
+ * The line over the open chest.
+ *
+ * David, 14 Dec 2026: "The free chest should say jackpot if you get the
+ * max payout." So "JACKPOT!" is for the biggest prize of the table and
+ * for nothing else, read from the table (`max`) rather than from a
+ * number written here: a chest retuned to hold more keeps the word on
+ * its new top prize, and the old one gets an ordinary cheer.
+ */
+export function chestCheer(won: number, max: number = CHEST_MAX): string {
+  if (won >= max) return 'JACKPOT!';
+  if (won >= 100) return 'Big win!';
+  if (won >= 75) return 'Great one!';
+  if (won >= 50) return 'Nice one!';
+  return 'Nice!';
+}
+
 /** What a chest holds, for a roll between 0 and 1. */
 export function rollChest(rand: () => number = Math.random): number {
   const total = CHEST_PRIZES.reduce((sum, p) => sum + p.chance, 0);

@@ -4519,31 +4519,16 @@ export function DiceDemoScreen() {
       {/*
         A Mystery Box, opened from the Shop. The coins are taken and the
         prize is in the save the moment Confirm is pressed (openBox), so
-        the pills, the cupboard and the ladder are told to look then; the
-        sliding strip that follows is only the show.
+        the coin pill and the cupboard are told to look then; the sliding
+        strip that follows is only the show. A box never holds trophies.
       */}
       {boxUp !== null && phase === 'pick' && (
         <MysteryBoxFlow
           boxId={boxUp}
           coins={wallet.coins}
           owned={wallet.owned}
-          onOpened={(result) => {
+          onOpened={() => {
             setWallet({ ...getWallet() });
-            if (result.prize.kind !== 'trophies') return;
-            setTrophies(getProgress().trophies);
-            // A rung of the ladder crossed by the trophies in the box:
-            // its popup waits under this screen until it is closed.
-            if (result.unlocked.length > 0) {
-              setRewards((queue) => [
-                ...queue,
-                ...result.unlocked.map((tier) => ({
-                  picture: { kind: 'tier' as const, id: tier.id },
-                  name: tier.name,
-                  kicker: 'NEW REWARD UNLOCKED',
-                  note: "It's in your Inventory. Use it anytime.",
-                })),
-              ]);
-            }
           }}
           onUse={(prize) =>
             setLoadout(

@@ -1,5 +1,4 @@
 import { getWallet, settleBox } from './currency';
-import { awardTrophies, Tier } from './progress';
 import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
 
 /**
@@ -17,6 +16,15 @@ import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
  * tests/mysteryBox.test.ts opens each box 200,000 times to hold them to
  * each other. The show is src/demo/MysteryBoxes.tsx.
  *
+ * NO TROPHIES, since the day it was built. David, 14 Dec 2026, on seeing
+ * the first version: "Boxes should not give trophies. Box names should
+ * be: wood box, silver box, and gold box, or something like those." The
+ * first version held 5 to 30 trophies in 6% to 8% of boxes. Trophies are
+ * the skill ranking; coins are sold for money; so a box that paid
+ * trophies sold a little rank. Now a box holds dice, a battlefield or
+ * coins and nothing else, and the share the trophies had went to the
+ * prizes that were already there (see each box below).
+ *
  * WHAT WAS DECIDED, and why:
  *
  *   - THE CHANCES ARE SHOWN, before buying. Boxes are bought with coins
@@ -25,7 +33,7 @@ import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
  *     prize have to be on screen before the purchase. Every box has a
  *     "What's inside" list, and it is this file's own table.
  *   - ONE PRIZE A BOX, exactly one of: a die, a battlefield, a set
- *     amount of coins, a set amount of trophies.
+ *     amount of coins. Never trophies.
  *   - ONLY COIN ITEMS are inside (rarity.ts COIN_ITEMS): the dice and
  *     battlefields that coins can already buy. Trophy items, season pass
  *     items, the Amethyst die, Neon, Supporter and Dino Valley never
@@ -39,17 +47,16 @@ import { COIN_ITEMS, CoinItem, RARITIES, RARITY_INFO, Rarity } from './rarity';
  *     Common, Rare, Epic, Legendary, each row smaller than the last.
  *     No exception, in any box: a test holds it.
  *   - A DEARER BOX HAS BETTER ODDS of the rarer items, both for each box
- *     and for each coin spent: Legendary is 1 box in 200 from the Wooden
- *     Box, 1 in 40 from the Silver, about 1 in 7 from the Golden.
+ *     and for each coin spent: Legendary is 1 box in 200 from the Wood
+ *     Box, 3 in 100 from the Silver, about 1 in 7 from the Gold. And it
+ *     is never WORSE for any rarity, Common included: Common is 33% in
+ *     all three.
  *   - NOT A COIN MACHINE. The coins a box pays back are on average well
  *     under what it costs, in every state of the cupboard, including
- *     owning everything (at most 60%; a test holds it under 70%).
- *   - TROPHIES ARE SMALL. Trophies are the skill ranking and open the
- *     trophy ladder, so a box holds 5 to 30 and no more: the biggest is
- *     under half an average Hard win (55 to 85), and a Golden Box holds
- *     1.2 trophies on average. Nobody climbs the board by buying boxes.
+ *     owning everything (under 60% in every box; a test holds it).
  *   - THREE BOXES, named for what they are made of so the order is
- *     plain to a five-year-old: Wooden, Silver, Golden.
+ *     plain to a five-year-old: Wood, Silver, Gold. (The ids are still
+ *     'wooden' and 'golden': they name pictures and are never read.)
  *
  * Chances are whole TENTHS OF A PERCENT, so each box's table adds up to
  * exactly 1,000 (100.0%) and the list can print them without rounding.
@@ -72,31 +79,34 @@ export interface BoxDef {
   items: Record<Rarity, { chance: number; instead: number }>;
   /** Set amounts of coins, each with its chance in tenths of a percent. */
   coins: readonly { amount: number; chance: number }[];
-  /** Set amounts of trophies, the same way. */
-  trophies: readonly { amount: number; chance: number }[];
 }
 
 export const BOXES: readonly BoxDef[] = [
   {
     id: 'wooden',
-    name: 'Wooden Box',
+    name: 'Wood Box',
     blurb: 'Mostly coins and Common finds.',
     price: 400,
+    /*
+      Its trophies were 8% of boxes. 3% went to Common (30% to 33%) and
+      5% to the 100-coin prize (28% to 33%). Putting any of it on coins
+      or on Common as they stood would have taken what a full cupboard
+      gets back past 60% of the price (it was 59.6% already), so what a
+      full shelf of Commons pays came down from 250 to 200, half the
+      price of the box: 58.6% now. Common stops at 33% because no dearer
+      box has more.
+    */
     items: {
-      common: { chance: 300, instead: 250 },
+      common: { chance: 330, instead: 200 },
       rare: { chance: 75, instead: 500 },
       epic: { chance: 20, instead: 1000 },
       legendary: { chance: 5, instead: 2000 },
     },
     coins: [
-      { amount: 100, chance: 280 },
+      { amount: 100, chance: 330 },
       { amount: 200, chance: 170 },
       { amount: 400, chance: 60 },
       { amount: 1000, chance: 10 },
-    ],
-    trophies: [
-      { amount: 5, chance: 60 },
-      { amount: 10, chance: 20 },
     ],
   },
   {
@@ -104,26 +114,27 @@ export const BOXES: readonly BoxDef[] = [
     name: 'Silver Box',
     blurb: 'A better chance of Rare and Epic.',
     price: 1000,
+    /*
+      Its trophies were 7% of boxes. 1% went to Epic (9% to 10%), 0.5%
+      to Legendary (2.5% to 3%) and 5.5% to the 250-coin prize (14% to
+      19.5%). Rare stays 24%, the same as the Gold Box's.
+    */
     items: {
       common: { chance: 330, instead: 400 },
       rare: { chance: 240, instead: 600 },
-      epic: { chance: 90, instead: 1000 },
-      legendary: { chance: 25, instead: 2000 },
+      epic: { chance: 100, instead: 1000 },
+      legendary: { chance: 30, instead: 2000 },
     },
     coins: [
-      { amount: 250, chance: 140 },
+      { amount: 250, chance: 195 },
       { amount: 500, chance: 70 },
       { amount: 1000, chance: 30 },
       { amount: 2500, chance: 5 },
     ],
-    trophies: [
-      { amount: 10, chance: 50 },
-      { amount: 20, chance: 20 },
-    ],
   },
   {
     id: 'golden',
-    name: 'Golden Box',
+    name: 'Gold Box',
     blurb: 'The best chance of Epic and Legendary.',
     /*
       1,500, NOT 2,000, since the day it was built (14 Dec 2026). At
@@ -137,23 +148,25 @@ export const BOXES: readonly BoxDef[] = [
       worth for 1,500. Its coin prizes and what a rarity owned in full
       pays came down with it, so a full cupboard still gets back well
       under 60% of the price.
+
+      Its trophies were 6% of boxes. All of it went to Common, and 2%
+      of its coins with it (25% to 33%), so that this box is no worse
+      for a Common than the two cheaper ones: its coin prizes are the
+      same four amounts, 8% of boxes where they were 10%. About 1,600
+      coins' worth for 1,500 now.
     */
     price: 1500,
     items: {
-      common: { chance: 250, instead: 450 },
+      common: { chance: 330, instead: 450 },
       rare: { chance: 240, instead: 750 },
       epic: { chance: 210, instead: 1000 },
       legendary: { chance: 140, instead: 1500 },
     },
     coins: [
-      { amount: 450, chance: 50 },
-      { amount: 900, chance: 25 },
-      { amount: 2000, chance: 20 },
+      { amount: 450, chance: 40 },
+      { amount: 900, chance: 20 },
+      { amount: 2000, chance: 15 },
       { amount: 4500, chance: 5 },
-    ],
-    trophies: [
-      { amount: 15, chance: 40 },
-      { amount: 30, chance: 20 },
     ],
   },
 ];
@@ -164,9 +177,6 @@ export const CHANCE_TOTAL = 1000;
 export function boxById(id: string): BoxDef | undefined {
   return BOXES.find((b) => b.id === id);
 }
-
-/** The biggest trophy prize in any box. */
-export const MAX_BOX_TROPHIES = Math.max(...BOXES.flatMap((b) => b.trophies.map((t) => t.amount)));
 
 /** Just the part of a wallet the rules read: what is owned. */
 export type Cupboard = { owned: readonly string[] };
@@ -194,12 +204,11 @@ export type OddsRow =
        */
       instead: number | null;
     }
-  | { kind: 'coins'; amount: number; percent: number }
-  | { kind: 'trophies'; amount: number; percent: number };
+  | { kind: 'coins'; amount: number; percent: number };
 
 /**
  * What a box's "What's inside" shows this player: every kind of prize
- * and its exact chance, rarest items first, then coins, then trophies.
+ * and its exact chance, rarest items first, then coins.
  * The chances never depend on the cupboard; what a row PAYS does, once
  * every item of its rarity is owned.
  */
@@ -214,9 +223,6 @@ export function boxOdds(box: BoxDef, cupboard: Cupboard): OddsRow[] {
   for (const c of [...box.coins].sort((a, b) => b.amount - a.amount)) {
     rows.push({ kind: 'coins', amount: c.amount, percent: c.chance / 10 });
   }
-  for (const t of [...box.trophies].sort((a, b) => b.amount - a.amount)) {
-    rows.push({ kind: 'trophies', amount: t.amount, percent: t.chance / 10 });
-  }
   return rows;
 }
 
@@ -230,8 +236,7 @@ export type BoxPrize =
   | { kind: 'dice'; id: string; name: string; key: string; rarity: Rarity }
   | { kind: 'arena'; id: string; name: string; key: string; rarity: Rarity }
   /** `instead` is set when these coins stand in for a rarity owned in full. */
-  | { kind: 'coins'; amount: number; instead?: Rarity }
-  | { kind: 'trophies'; amount: number };
+  | { kind: 'coins'; amount: number; instead?: Rarity };
 
 /** A roll kept inside [0, 1), whatever the generator hands back. */
 function unit(rng: () => number): number {
@@ -262,10 +267,6 @@ export function rollBox(box: BoxDef, cupboard: Cupboard, rng: () => number = Mat
     if (at < c.chance) return { kind: 'coins', amount: c.amount };
     at -= c.chance;
   }
-  for (const t of box.trophies) {
-    if (at < t.chance) return { kind: 'trophies', amount: t.amount };
-    at -= t.chance;
-  }
   // Unreachable while the table adds up to CHANCE_TOTAL, which a test holds.
   return { kind: 'coins', amount: box.coins[0].amount };
 }
@@ -283,19 +284,7 @@ export function averageCoinsBack(box: BoxDef, cupboard: Cupboard): number {
   return sum / CHANCE_TOTAL;
 }
 
-/** The trophies a box holds on average. */
-export function averageTrophies(box: BoxDef): number {
-  return box.trophies.reduce((s, t) => s + t.amount * t.chance, 0) / CHANCE_TOTAL;
-}
-
-export type OpenResult =
-  | {
-      ok: true;
-      prize: BoxPrize;
-      /** Rungs of the trophy ladder a trophy prize carried the player over. */
-      unlocked: Tier[];
-    }
-  | { ok: false; reason: 'too-expensive' };
+export type OpenResult = { ok: true; prize: BoxPrize } | { ok: false; reason: 'too-expensive' };
 
 /**
  * Buy a box and open it: take the coins, decide the prize, and put the
@@ -305,41 +294,32 @@ export type OpenResult =
  * a show of something that has already happened, exactly like the free
  * chest's lid (dailyChest.ts openChest): closing the game half way
  * through it loses nothing and wins nothing twice.
+ *
+ * Trophies are never touched here: a box holds none.
  */
 export function openBox(box: BoxDef, rng: () => number = Math.random): OpenResult {
   const wallet = getWallet();
   if (wallet.coins < box.price) return { ok: false, reason: 'too-expensive' };
   const prize = rollBox(box, wallet, rng);
   const settled =
-    prize.kind === 'coins'
-      ? settleBox(box.price, { coins: prize.amount })
-      : prize.kind === 'trophies'
-        ? settleBox(box.price, {})
-        : settleBox(box.price, { item: prize.key });
+    prize.kind === 'coins' ? settleBox(box.price, { coins: prize.amount }) : settleBox(box.price, { item: prize.key });
   if (!settled) return { ok: false, reason: 'too-expensive' };
-  // Trophies WON, not typed in: awardTrophies, which does not mark the
-  // save the way the trophy code does (progress.ts).
-  const unlocked = prize.kind === 'trophies' ? awardTrophies(prize.amount).newUnlocks : [];
-  return { ok: true, prize, unlocked };
+  return { ok: true, prize };
 }
 
-/** What to call a prize: "Zebra dice", "Pirate Cove", "200 coins", "10 trophies". */
+/** What to call a prize: "Zebra dice", "Pirate Cove", "200 coins". */
 export function prizeName(prize: BoxPrize): string {
   if (prize.kind === 'dice') return `${prize.name} dice`;
   if (prize.kind === 'arena') return prize.name;
-  if (prize.kind === 'coins') return `${prize.amount.toLocaleString('en-US')} coins`;
-  return `${prize.amount} trophies`;
+  return `${prize.amount.toLocaleString('en-US')} coins`;
 }
 
 /** The line under a prize on the card that says what was won. */
 export function prizeNote(prize: BoxPrize): string {
   if (prize.kind === 'dice' || prize.kind === 'arena') return 'It is in your Inventory now.';
-  if (prize.kind === 'coins') {
-    return prize.instead
-      ? `You own all the ${RARITY_INFO[prize.instead].name} dice and battlefields, so this box paid coins.`
-      : 'Added to your coins.';
-  }
-  return 'Added to your trophies.';
+  return prize.instead
+    ? `You own all the ${RARITY_INFO[prize.instead].name} dice and battlefields, so this box paid coins.`
+    : 'Added to your coins.';
 }
 
 /** How many cards slide past, and which one the strip stops on. */
@@ -360,7 +340,7 @@ export const REEL_STOP = 29;
  * NOTHING IS ARRANGED, not even to stop a card showing twice in a row.
  * An earlier version drew a card again when it matched its neighbor or
  * the prize; measured over 40,000 strips, that put an Epic or Legendary
- * beside the pointer 30% more often than the Wooden Box's list says
+ * beside the pointer 30% more often than the Wood Box's list says
  * (3.7% against 2.8%), because the prize is usually a common thing and
  * drawing "not that" again leans rare. That is a near miss made by
  * arithmetic rather than on purpose, and it is still one. The cards have

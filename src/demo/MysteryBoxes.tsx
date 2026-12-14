@@ -38,7 +38,6 @@ import { CoinItem, RARITY_INFO } from '../game/rarity';
 import { getWallet } from '../game/currency';
 import { BoxArt } from '../ui/BoxArt';
 import { Card } from '../ui/Card';
-import { TrophyIcon } from '../ui/Icon';
 import { GROUND_NOTE, MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { DiceSwatch } from './DiceSwatch';
 import { CoinLabel, GoldCoin } from './GoldCoin';
@@ -220,7 +219,7 @@ export const BoxShelf = memo(function BoxShelf({
 function pictureOf(prize: BoxPrize): ItemPicture {
   if (prize.kind === 'dice') return { kind: 'die', id: prize.id };
   if (prize.kind === 'arena') return { kind: 'arena', id: prize.id as ArenaId };
-  return prize.kind === 'coins' ? { kind: 'coins' } : { kind: 'trophy' };
+  return { kind: 'coins' };
 }
 
 /** The reel's card, and the gap between two. */
@@ -360,7 +359,7 @@ export function MysteryBoxFlow({
                 {box.price.toLocaleString('en-US')}
               </CoinLabel>
               <Text style={styles.sheetBody} maxFontSizeMultiplier={1.3}>
-                One surprise inside: dice, a battlefield, coins or trophies. {box.blurb}
+                One surprise inside: dice, a battlefield or coins. {box.blurb}
               </Text>
               <Pressable
                 style={({ pressed }) => [styles.inside, pressed && styles.pressed]}
@@ -555,19 +554,21 @@ export function MysteryBoxFlow({
 }
 
 /**
- * "What's inside": every kind of prize and its chance, in three groups.
+ * "What's inside": every kind of prize and its chance, in two groups.
  *
  * A die or battlefield of each rarity is a full line, because it has
  * something to say under it (how many are left, or what it pays once
- * they are all owned). Coins and trophies are short, so they sit two to
- * a line under their own heading. That is what lets all ten chances be
- * seen at once on an iPhone SE: as ten full lines, the last three were
- * below the edge of the list with nothing to say they were there.
+ * they are all owned). Coins are short, so they sit two to a line under
+ * their own heading. That is what lets every chance be seen at once on
+ * an iPhone SE: as full lines, the last ones were below the edge of the
+ * list with nothing to say they were there.
+ *
+ * There was a third group, TROPHIES, until David took trophies out of
+ * the boxes (14 Dec 2026).
  */
 function OddsList({ rows }: { rows: OddsRow[] }) {
   const items = rows.filter((row) => row.kind === 'item');
   const coins = rows.filter((row) => row.kind === 'coins');
-  const trophies = rows.filter((row) => row.kind === 'trophies');
   return (
     <>
       <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
@@ -618,29 +619,6 @@ function OddsList({ rows }: { rows: OddsRow[] }) {
           ),
         )}
       </View>
-      <Text style={styles.oddsHead} maxFontSizeMultiplier={1.3}>
-        TROPHIES
-      </Text>
-      <View style={styles.oddsPairs}>
-        {trophies.map((row) =>
-          row.kind !== 'trophies' ? null : (
-            <View
-              key={row.amount}
-              style={styles.oddsChip}
-              accessible
-              accessibilityLabel={`${row.amount} trophies: ${percentLabel(row.percent)}.`}
-            >
-              <TrophyIcon size={16} />
-              <Text style={styles.oddsAmount} maxFontSizeMultiplier={1.3}>
-                {row.amount}
-              </Text>
-              <Text style={styles.oddsChipChance} maxFontSizeMultiplier={1.3}>
-                {percentLabel(row.percent)}
-              </Text>
-            </View>
-          ),
-        )}
-      </View>
     </>
   );
 }
@@ -666,9 +644,7 @@ const ReelCard = memo(function ReelCard({ prize }: { prize: BoxPrize }) {
       <Text style={styles.reelName} numberOfLines={1} allowFontScaling={false}>
         {prize.kind === 'dice' || prize.kind === 'arena'
           ? prize.name
-          : prize.kind === 'coins'
-            ? `${prize.amount.toLocaleString('en-US')} coins`
-            : `${prize.amount} trophies`}
+          : `${prize.amount.toLocaleString('en-US')} coins`}
       </Text>
       {isItem ? (
         <RarityTag rarity={(prize as { rarity: CoinItem['rarity'] }).rarity} />
@@ -785,8 +761,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   oddsList: { alignSelf: 'stretch', paddingBottom: 2 },
-  // The heading of a group: what the lines under it are. Coins and
-  // trophies are told apart by this word as well as by their picture.
+  // The heading of a group: what the lines under it are.
   oddsHead: {
     color: THEME.inkSoft,
     fontSize: 10.5,

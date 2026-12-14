@@ -100,9 +100,14 @@ const prizes: Record<string, any> = {
   die: { kind: 'dice', id: 'tiger', name: 'Tiger', key: 'tiger', rarity: 'rare' },
   arena: { kind: 'arena', id: 'toybox', name: 'Toy Room', key: 'arena:toybox', rarity: 'legendary' },
   coins: { kind: 'coins', amount: 500 },
-  trophies: { kind: 'trophies', amount: 10 },
 };
 const prizeForLook = prizes[params.get('prize') ?? 'die'];
+// ?roll=0.995 fixes the free chest's roll (chestpop, tapped three times
+// with CLICK): 0.995 is the 250-coin prize, 0.6 is 50 coins.
+if (params.get('roll') !== null) {
+  const roll = Number(params.get('roll'));
+  Math.random = () => roll;
+}
 const boxFlow = (stage: any, progress?: number) => (
   <>
     <StoreScreen wallet={{ coins: coinsForLook, owned: ownedForLook }} onPreview={no} onPreviewArena={no as any} onPreviewItem={no} />

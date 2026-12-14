@@ -22,6 +22,18 @@ and, the same day:
 > called Index and it shows you every item in the game, and the ones you
 > don't own are grayed out.
 
+and, the same day, on seeing the first version:
+
+> Boxes should not give trophies. Box names should be: wood box, silver
+> box, and gold box, or something like those. The free chest should say
+> jackpot if you get the max payout.
+
+So the boxes are the **Wood Box**, the **Silver Box** and the **Gold
+Box**, and they hold dice, a battlefield or coins: no trophies. See
+"Trophies taken out" below for where their share of each box went. (In
+the code the ids are still `wooden`, `silver`, `golden`; they name
+pictures and nobody reads them.)
+
 His three decisions when asked:
 
 1. Boxes are bought with coins and coins are sold for money, so the
@@ -52,7 +64,7 @@ over-the-air update.
 | Tests | `tests/rarity.test.ts`, `mysteryBox.test.ts`, `dailySix.test.ts`, `shop.test.ts`, `itemIndex.test.ts` |
 
 Nothing new is stored. A box's prize goes into the wallet (`owned`,
-`coins`) or the trophies, both already saved on the phone and in the
+`coins`), already saved on the phone and in the
 server backup (`cloudSave.ts`), and Today's Six is worked out from the
 date. So old saves load unchanged and there is nothing to migrate.
 
@@ -134,11 +146,11 @@ Checked against the rest of the economy:
 - The first die is still ten Medium wins away, the limit an old test
   sets (`currency.test.ts`).
 - The free daily chest holds 45.5 coins on average: about nine days of
-  chests for a Wooden Box.
-- Weekly cups pay 350 to 2,000 coins: the easiest cup is about a Wooden
-  Box, the hardest a Golden one and a Wooden one besides.
+  chests for a Wood Box.
+- Weekly cups pay 350 to 2,000 coins: the easiest cup is about a Wood
+  Box, the hardest a Gold one and a Wood one besides.
 - Coin packs for money are 500, 3,000 and 7,000 coins: 1, 7 and 17
-  Wooden Boxes, or 4 Golden Boxes from the biggest.
+  Wood Boxes, or 4 Gold Boxes from the biggest.
 - Winning something already owned on a cup or a pass pays its coin
   price, so those payouts rose with the prices (`prizes.ts`). A test
   that had Treasure Beach's old price in it was updated.
@@ -208,44 +220,89 @@ Coral Reef is +53% and Rooftop City +60%, where they were +48% and +51%.
 **For David to look at:** if those three should not have come down, the
 other way to make room is to raise Sunny Farm, the cheapest battlefield.
 
-The boxes did not change at all: not their prices, their chances, their
-coin prizes or what a rarity owned in full pays. A box's chance of each
-rarity is fixed by its table, so more items in a rarity only means each
-one is a smaller share of the same chance, and what a box pays back in
-coins does not depend on the pool (the most is still 59.6%, 52.9% and
-54.7% of the price; the test now holds every box under 60%).
+The boxes did not change for these fourteen: not their prices, their
+chances, their coin prizes or what a rarity owned in full pays. A box's
+chance of each rarity is fixed by its table, so more items in a rarity
+only means each one is a smaller share of the same chance, and what a
+box pays back in coins does not depend on the pool (the test holds every
+box under 60% of its price).
 
 ## The three boxes
 
-Each box holds exactly one prize. Chances are whole tenths of a percent
-and add up to 100.0%. In every box, with no exception, a rarer item is
-less likely than a commoner one, and a dearer box is better for Epic and
-Legendary both per box and per coin.
+Each box holds exactly one prize: dice, a battlefield, or a set amount
+of coins. Chances are whole halves of a percent and add up to 100.0%.
+In every box, with no exception, a rarer item is less likely than a
+commoner one. A dearer box is never worse than a cheaper one for any
+rarity, and is better for Epic and Legendary both per box and per coin.
 
-The Golden Box cost 2,000 as first built and was the worst deal of the
+The Gold Box cost 2,000 as first built and was the worst deal of the
 three (about 1,520 coins' worth for 2,000). Its price came down to 1,500
 the same day, with its coin prizes scaled to match; the order of its
 rows was kept.
 
-| | Wooden Box | Silver Box | Golden Box |
+| | Wood Box | Silver Box | Gold Box |
 | --- | --- | --- | --- |
 | **Price** | 400 | 1,000 | 1,500 |
-| Common dice or battlefield | 30% | 33% | 25% |
+| Common dice or battlefield | 33% | 33% | 33% |
 | Rare | 7.5% | 24% | 24% |
-| Epic | 2% | 9% | 21% |
-| Legendary | 0.5% | 2.5% | 14% |
-| *Any dice or battlefield* | *40%* | *68.5%* | *84%* |
-| Coins | 100: 28% | 250: 14% | 450: 5% |
-| | 200: 17% | 500: 7% | 900: 2.5% |
-| | 400: 6% | 1,000: 3% | 2,000: 2% |
+| Epic | 2% | 10% | 21% |
+| Legendary | 0.5% | 3% | 14% |
+| *Any dice or battlefield* | *43%* | *70%* | *92%* |
+| Coins | 100: 33% | 250: 19.5% | 450: 4% |
+| | 200: 17% | 500: 7% | 900: 2% |
+| | 400: 6% | 1,000: 3% | 2,000: 1.5% |
 | | 1,000: 1% | 2,500: 0.5% | 4,500: 0.5% |
-| Trophies | 5: 6% | 10: 5% | 15: 4% |
-| | 10: 2% | 20: 2% | 30: 2% |
+| *Any coins* | *57%* | *30%* | *8%* |
 | **Owning every item of a rarity pays instead** | | | |
-| Common | 250 | 400 | 450 |
+| Common | 200 | 400 | 450 |
 | Rare | 500 | 600 | 750 |
 | Epic | 1,000 | 1,000 | 1,000 |
 | Legendary | 2,000 | 2,000 | 1,500 |
+
+### Trophies taken out (14 Dec 2026)
+
+David, the day the boxes were built: "Boxes should not give trophies."
+As first built 8% of Wood Boxes, 7% of Silver and 6% of Gold held 5 to
+30 trophies. That share went to prizes each box already had:
+
+| | Was | Now | What moved |
+| --- | --- | --- | --- |
+| **Wood Box** | | | trophies 8% |
+| Common | 30% | 33% | +3 |
+| 100 coins | 28% | 33% | +5 |
+| A full shelf of Commons pays | 250 | 200 | |
+| **Silver Box** | | | trophies 7% |
+| Epic | 9% | 10% | +1 |
+| Legendary | 2.5% | 3% | +0.5 |
+| 250 coins | 14% | 19.5% | +5.5 |
+| **Gold Box** | | | trophies 6% |
+| Common | 25% | 33% | +8 |
+| 450 coins | 5% | 4% | -1 |
+| 900 coins | 2.5% | 2% | -0.5 |
+| 2,000 coins | 2% | 1.5% | -0.5 |
+
+Why those lines:
+
+- **No item chance went down, in any box.** The only prizes that got
+  rarer are three of the Gold Box's coin amounts, by 2% between them,
+  and that 2% is on its Common.
+- **Common is 33% in all three**, so a dearer box is now never worse
+  for any rarity. Before, the Gold Box was the worst of the three for a
+  Common (25% against 30% and 33%). The Wood Box stops at 33% for the
+  same reason; the rest of its share is on its smallest coin prize.
+- **The Wood Box was already paying a full cupboard 59.6% of its price
+  back**, against a limit of 60%, so its 8% could not go on anything
+  without something coming down. What a full shelf of Commons pays came
+  down from 250 to 200 (half the box's price); nothing else did. It
+  only matters to a player who owns all 23 Commons. The other way was
+  to cut its 200 and 400 coin prizes, which every player would feel.
+- Silver's Rare stays 24%, the same as the Gold Box's; Silver's Epic
+  and Legendary could not rise further without the Gold Box stopping
+  being clearly better for them (a test wants twice the Epic and four
+  times the Legendary).
+- The trophy ladder, the Records and the rankings are untouched by
+  boxes now: `openBox` cannot reach them (a test reads the file for it,
+  and opens every place of every box to see that they do not move).
 
 Within a rarity, every die and battlefield the player does not own yet
 is equally likely. `tests/mysteryBox.test.ts` opens each box 200,000
@@ -255,29 +312,26 @@ list shown.
 
 ### The coin economy of a box
 
-- **Coins back, on average:** Wooden 96 of 400 owning nothing and 239
-  (60%) owning everything; Silver 113 and 529 (53%); Golden 108 and
-  820 (55%). A test holds every box under 60% in all sixteen
+- **Coins back, on average:** Wood 101 of 400 owning nothing and 234.5
+  (58.6%) owning everything; Silver 126 and 562 (56.2%); Gold 88.5 and
+  837 (55.8%). A test holds every box under 60% in all sixteen
   combinations of rarities owned in full. Nobody makes coins by opening
-  boxes.
+  boxes. (With trophies in them it was 96 and 59.6%, 113 and 52.9%, 108
+  and 54.7%.)
 - **Worth of what is inside**, at the new prices, for a player who owns
-  nothing: a Wooden Box holds about 490 coins' worth for 400, a Silver
-  about 1,000 for 1,000, a Golden about 1,560 for 1,500 (123%, 100%, 104%).
-  The Wooden Box is the good deal for Commons; the dearer two are what
-  Epic and Legendary cost. A test holds every box to at least 96%, and
-  the Golden to no worse than the Silver.
-- **Collecting all 57 coin items from boxes alone** costs about 94,000
-  coins playing sensibly (Wooden, then Silver, then Golden), against
-  84,650 buying each one in Today's Six and 57,365 before today. Boxes
-  are quicker for a new cupboard and dearer for the last few items; the
-  six is how a cupboard is finished.
-- **Trophies:** 5 to 30, set amounts. The biggest, 30, is under half an
-  average Hard win (70) and about one Medium win (35). A Golden Box
-  holds 1.2 trophies on average, so the biggest coin pack sold (7,000
-  coins) is about six trophies. The ladder runs to 8,000. Box trophies
-  are earned trophies (`awardTrophies`): they do not mark a save the
-  way a typed-in number does, and a rung they carry a player over opens
-  with its usual popup.
+  nothing: a Wood Box holds about 520 coins' worth for 400, a Silver
+  about 1,050 for 1,000, a Gold about 1,600 for 1,500 (130%, 105%,
+  107%; with trophies it was 123%, 100%, 104%, not counting the
+  trophies). The Wood Box is the good deal for Commons; the dearer two
+  are what Epic and Legendary cost. A test holds every box to at least
+  96%, and the Gold to no worse than the Silver.
+- **Collecting all 57 coin items from boxes alone** costs about 90,000
+  coins playing sensibly (Wood, then Silver, then Gold; 155 boxes),
+  against 84,650 buying each one in Today's Six and 57,365 before
+  today. Gold Boxes alone, about 97,500; Silver alone, about 117,500.
+  Boxes are quicker for a new cupboard and dearer for the last few
+  items; the six is how a cupboard is finished.
+- **Trophies:** none. A box cannot move them.
 
 ## Buying a box
 
@@ -302,7 +356,7 @@ or a battlefield.
   rarity owned in full slides past as the coins it pays. No card is ever
   drawn a second time. (The first version drew again when a card matched
   its neighbor or the prize; measured, that put an Epic or Legendary
-  beside the pointer 30% more often than the Wooden Box's list says. A
+  beside the pointer 30% more often than the Wood Box's list says. A
   test now holds the cards beside the pointer to the list.)
 - The result card has no "open another" button.
 
@@ -350,12 +404,13 @@ Left out, as the cupboard and its count already do:
 
 ## The list of chances, as drawn
 
-"What's inside" has three groups: **DICE OR A BATTLEFIELD** (one line a
-rarity, rarest first, with "3 of 4 left to find" or "You own all 4: pays
-1,500 coins" under it), **COINS** and **TROPHIES** (two to a line). All
-ten chances are on screen at once on an iPhone SE; as ten full lines the
-last three were below the edge of the list, and iOS hides the scroll
-bar. Under them: "You never get dice or a battlefield you already own.
+"What's inside" has two groups: **DICE OR A BATTLEFIELD** (one line a
+rarity, rarest first, with "3 of 4 left to find" or "You own all 5: pays
+1,500 coins" under it) and **COINS** (two to a line). All eight chances
+are on screen at once on an iPhone SE; as full lines the last ones were
+below the edge of the list, and iOS hides the scroll bar. (There was a
+third group, TROPHIES, and ten chances, until trophies came out.)
+Under them: "You never get dice or a battlefield you already own.
 Within a rarity, each one you do not own yet is equally likely. The
 chances add up to 100%. The Index in your Inventory shows them all."
 
@@ -375,10 +430,9 @@ tell apart.
 
 Left as they are, for David:
 
-- **Money can buy a little rank.** Coins are sold; boxes hold trophies.
-  It is about one trophy a dollar (a Hard win is 70), so it buys no
-  place worth having, but it is not nothing. Taking trophies out of the
-  boxes would make it nothing.
+- ~~Money can buy a little rank.~~ **Settled the same day:** David took
+  trophies out of the boxes, so coins bought for money buy no rank at
+  all.
 - **A phone's clock chooses the six.** Setting the date forward shows
   that day's six, so a patient child can find the day a Legendary is on
   sale. Prices are the ordinary ones, so nothing is got cheaply.
@@ -417,5 +471,10 @@ change, and only David can fill them in:
   release, and a news post needs David's or Marc's yes first.
 - The App Store description (`store/description.txt`) does not mention
   the Shop at all, so nothing in it became untrue.
-- The free chest still cheers "JACKPOT!" for its 250-coin prize. The new
-  Shop avoids that word; whether the chest should too is David's call.
+- The free chest cheers "JACKPOT!" for its 250-coin prize, and David
+  has now said that it should (14 Dec 2026: "The free chest should say
+  jackpot if you get the max payout"). It says it for the biggest prize
+  of its table and no other (`chestCheer` in `dailyChest.ts`, read from
+  the table, with a test for both): 25 "Nice!", 50 "Nice one!", 75
+  "Great one!", 100 "Big win!", 250 "JACKPOT!". The paid boxes still
+  never use the word, and a test holds that.

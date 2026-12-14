@@ -42,7 +42,7 @@ inside the lid, so they are not cut.
 
 ## The three Mystery Boxes
 
-`boxes.ts` builds the Wooden, Silver and Golden boxes the Shop sells
+`boxes.ts` builds the Wood, Silver and Gold boxes the Shop sells
 (`src/demo/MysteryBoxes.tsx`, 14 Dec 2026) the same way, under the
 chest's own light, one picture each in `assets/boxes/`:
 

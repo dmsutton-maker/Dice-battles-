@@ -2,13 +2,11 @@ import { store } from './storageMock';
 import { assert, assertEqual, note, suite, test } from './harness';
 import {
   averageCoinsBack,
-  averageTrophies,
   BOXES,
   boxOdds,
   BoxPrize,
   CHANCE_TOTAL,
   Cupboard,
-  MAX_BOX_TROPHIES,
   missingOf,
   openBox,
   percentLabel,
@@ -21,8 +19,9 @@ import {
 import { COIN_ITEMS, RARITIES, Rarity } from '../src/game/rarity';
 import { clearPurchases, getWallet, resetWalletForTests } from '../src/game/currency';
 import { coinShopItemIds, isSkinUnlocked } from '../src/game/loadout';
-import { getProgress, resetProgressForTests, setUnlockAll, TROPHY_STAKES } from '../src/game/progress';
-import { averageOf } from '../src/game/rewards';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getProgress, resetProgressForTests, setUnlockAll } from '../src/game/progress';
 import { collectSnapshot } from '../src/game/cloudSave';
 import { DICE_SKINS } from '../src/game/diceSkins';
 import { ARENAS } from '../src/arena/arenas';
@@ -32,6 +31,11 @@ import { ARENAS } from '../src/arena/arenas';
   coins and trophies of set varying amounts. The higher rarities should
   be more rare in the mystery boxes. There should be multiple mystery
   boxes with more expensive ones having increased odds."
+
+  And, the same day, on seeing them: "Boxes should not give trophies.
+  Box names should be: wood box, silver box, and gold box, or something
+  like those." So a box holds dice, a battlefield or coins, and nothing
+  else; the trophies of the first sentence are gone.
 */
 
 /** A seeded generator, so 200,000 openings are the same 200,000 every run. */
@@ -57,11 +61,13 @@ const CUPBOARDS: [string, Cupboard][] = [
   ['owns everything', { owned: EVERYTHING }],
 ];
 
+/** A seed from a price, for the strip. */
+const place0 = (price: number) => price * 7 + 1;
+
 /** The row of the odds list a prize belongs to. */
 function rowOf(prize: BoxPrize): string {
   if (prize.kind === 'dice' || prize.kind === 'arena') return `item:${prize.rarity}`;
-  if (prize.kind === 'coins') return prize.instead ? `item:${prize.instead}` : `coins:${prize.amount}`;
-  return `trophies:${prize.amount}`;
+  return prize.instead ? `item:${prize.instead}` : `coins:${prize.amount}`;
 }
 
 suite('mystery boxes · the table', () => {
@@ -69,24 +75,36 @@ suite('mystery boxes · the table', () => {
     assertEqual(BOXES.length, 3, 'how many boxes');
     for (let i = 0; i < BOXES.length; i++) {
       const box = BOXES[i];
-      const total =
-        RARITIES.reduce((s, r) => s + box.items[r].chance, 0) +
-        box.coins.reduce((s, c) => s + c.chance, 0) +
-        box.trophies.reduce((s, t) => s + t.chance, 0);
+      const total = RARITIES.reduce((s, r) => s + box.items[r].chance, 0) + box.coins.reduce((s, c) => s + c.chance, 0);
       assertEqual(total, CHANCE_TOTAL, `${box.name} adds up to ${total / 10}%`);
       const shown = boxOdds(box, { owned: [] }).reduce((s, row) => s + Math.round(row.percent * 10), 0);
       assertEqual(shown, CHANCE_TOTAL, `${box.name}: the list shown adds up to ${shown / 10}%`);
       if (i > 0) assert(box.price > BOXES[i - 1].price, `${box.name} is not dearer than ${BOXES[i - 1].name}`);
-      for (const part of [...Object.values(box.items), ...box.coins, ...box.trophies]) {
+      for (const part of [...Object.values(box.items), ...box.coins]) {
         assert(Number.isInteger(part.chance) && part.chance > 0, `${box.name} has a chance that is not a whole tenth of a percent`);
+        // Tidy numbers on the list: halves of a percent at the finest.
+        assert(part.chance % 5 === 0, `${box.name} has a chance of ${part.chance / 10}%, finer than half a percent`);
       }
+    }
+  });
+
+  test('they are the Wood Box, the Silver Box and the Gold Box, for 400, 1,000 and 1,500', () => {
+    // David, 14 Dec 2026: "Box names should be: wood box, silver box,
+    // and gold box, or something like those."
+    assertEqual(BOXES.map((b) => b.name).join(', '), 'Wood Box, Silver Box, Gold Box', 'the names');
+    assertEqual(BOXES.map((b) => b.price).join(' / '), '400 / 1000 / 1500', 'the prices');
+    const read = (file: string) => readFileSync(join(__dirname, '..', file), 'utf8');
+    for (const file of ['src/demo/MysteryBoxes.tsx', 'src/demo/StoreScreen.tsx', 'src/game/mysteryBox.ts', 'src/ui/BoxArt.tsx']) {
+      assert(!/Wooden Box|Golden Box/.test(read(file)), `${file} still has an old box name`);
     }
   });
 
   test('a dearer box has clearly better odds of the rarer items, per box and per coin', () => {
     for (let i = 1; i < BOXES.length; i++) {
       const [cheap, dear] = [BOXES[i - 1], BOXES[i]];
-      for (const rarity of ['rare', 'epic', 'legendary'] as const) {
+      // Never worse for ANY rarity, Common included (it was 30 / 33 / 25
+      // while the boxes held trophies; it is 33 / 33 / 33 now).
+      for (const rarity of RARITIES) {
         assert(
           dear.items[rarity].chance >= cheap.items[rarity].chance,
           `${dear.name} is less likely than ${cheap.name} to hold a ${rarity}`,
@@ -229,15 +247,34 @@ suite('mystery boxes · the coin economy', () => {
     }
   });
 
-  test('trophies are small set amounts: nobody climbs the board by buying boxes', () => {
-    const hardWin = averageOf(TROPHY_STAKES.hard.win);
-    assert(MAX_BOX_TROPHIES <= hardWin / 2, `the biggest trophy prize (${MAX_BOX_TROPHIES}) is over half a Hard win (${hardWin})`);
+  test('no box holds trophies: not in the table, the list, any place of the roll, or the strip', () => {
+    // David, 14 Dec 2026: "Boxes should not give trophies."
     for (const box of BOXES) {
-      note(`${box.name}: ${averageTrophies(box).toFixed(1)} trophies a box on average, ${Math.max(...box.trophies.map((t) => t.amount))} at most`);
-      assert(averageTrophies(box) <= 2, `${box.name} holds ${averageTrophies(box)} trophies on average`);
-      // 10,000 coins of boxes are worth less than one Medium win.
-      assert((averageTrophies(box) / box.price) * 10_000 <= averageOf(TROPHY_STAKES.medium.win), `${box.name}: trophies for coins is too good`);
+      assert(!('trophies' in box), `${box.name} has a trophy table`);
+      for (const [, cupboard] of CUPBOARDS) {
+        for (const row of boxOdds(box, cupboard)) {
+          assert(row.kind === 'item' || row.kind === 'coins', `${box.name}: the list shows a row of ${row.kind}`);
+        }
+        // Every one of the thousand places the first roll can land on.
+        for (let place = 0; place < CHANCE_TOTAL; place++) {
+          let calls = 0;
+          const prize = rollBox(box, cupboard, () => (calls++ === 0 ? (place + 0.5) / CHANCE_TOTAL : 0.5));
+          assert(['dice', 'arena', 'coins'].includes(prize.kind), `${box.name}, place ${place}: a prize of ${prize.kind}`);
+          assert(!/troph/i.test(prizeName(prize)), `${box.name}: a prize called "${prizeName(prize)}"`);
+        }
+        for (const card of reelStrip(box, { kind: 'coins', amount: box.coins[0].amount }, cupboard, seeded(place0(box.price)))) {
+          assert(['dice', 'arena', 'coins'].includes(card.kind), `${box.name}: a ${card.kind} card slides past`);
+        }
+      }
     }
+    // And nothing a player reads about a box says the word.
+    const read = (file: string) => readFileSync(join(__dirname, '..', file), 'utf8');
+    const flow = read('src/demo/MysteryBoxes.tsx');
+    const drawn = flow.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert(!/troph/i.test(drawn), 'the box screens still draw or name trophies');
+    assert(/One surprise inside: dice, a battlefield or coins\./.test(flow), 'the sheet does not say what is inside');
+    const rules = read('src/game/mysteryBox.ts');
+    assert(!/awardTrophies|from '\.\/progress'/.test(rules), 'the box rules can still reach the trophies');
   });
 });
 
@@ -283,16 +320,24 @@ suite('mystery boxes · opening one for real', () => {
     assertEqual(getWallet().owned.length, 0, 'something was put in the cupboard');
   });
 
-  test('trophies: earned, not typed in, and the ladder hears about a rung crossed', () => {
-    resetProgressForTests({ trophies: 38, best: 38 });
-    resetWalletForTests({ coins: 5000, owned: [] });
-    const result = openBox(golden, () => 0.9999); // the last row: the biggest trophy prize
-    assert(result.ok && result.prize.kind === 'trophies', 'not a trophy prize');
-    if (!result.ok || result.prize.kind !== 'trophies') return;
-    assertEqual(getProgress().trophies, 38 + result.prize.amount, 'the trophies were not added');
-    assert(!getProgress().cheated, 'trophies from a box marked the save as typed in');
-    assert(result.unlocked.some((t) => t.id === 'golden-dice'), 'crossing 40 trophies was not reported');
-    assertEqual(getWallet().coins, 5000 - golden.price, 'the price was not taken');
+  test('trophies never move: every place of every box, opened for real, leaves them where they were', () => {
+    for (const box of BOXES) {
+      for (let place = 0; place < CHANCE_TOTAL; place += 1) {
+        // 38 trophies: two short of a rung of the ladder, which a box used to be able to cross.
+        resetProgressForTests({ trophies: 38, best: 38 });
+        resetWalletForTests({ coins: 5000, owned: [] });
+        let calls = 0;
+        const result = openBox(box, () => (calls++ === 0 ? (place + 0.5) / CHANCE_TOTAL : 0.5));
+        assert(result.ok, 'a box that could be paid for did not open');
+        if (!result.ok) return;
+        assertEqual(getProgress().trophies, 38, `${box.name}, place ${place}: the trophies moved`);
+        assertEqual(getProgress().best, 38, `${box.name}, place ${place}: the best moved`);
+        assert(!('unlocked' in result), 'a box still reports rungs of the trophy ladder');
+        const gain = result.prize.kind === 'coins' ? result.prize.amount : 0;
+        assertEqual(getWallet().coins, 5000 - box.price + gain, `${box.name}, place ${place}: the coins`);
+        assertEqual(getWallet().owned.length, result.prize.kind === 'coins' ? 0 : 1, `${box.name}, place ${place}: the cupboard`);
+      }
+    }
     resetProgressForTests();
   });
 
@@ -320,7 +365,7 @@ suite('mystery boxes · opening one for real', () => {
     const rng = seeded(5);
     for (let i = 0; i < 30; i++) openBox(golden, rng);
     const won = getWallet().owned.filter((k) => k !== 'amethyst');
-    assert(won.length > 5, 'thirty Golden Boxes held almost nothing');
+    assert(won.length > 5, 'thirty Gold Boxes held almost nothing');
     assertEqual(clearPurchases(coinShopItemIds()), won.length, 'RESET did not clear exactly what the boxes gave');
     assertEqual(getWallet().owned.join(','), 'amethyst', 'RESET took a cup prize, or left a box item');
     // Admin mode lends everything without owning it, so a box can still hold it.

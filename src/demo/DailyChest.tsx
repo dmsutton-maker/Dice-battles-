@@ -4,7 +4,9 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { playClack, playClick, playPurchase } from '../audio/sounds';
 import {
+  CHEST_MAX,
   CHEST_TAPS,
+  chestCheer,
   chestWait,
   getChest,
   openChest,
@@ -110,19 +112,11 @@ export function DailyChestCard({
 
 /** How many coins fly out, by how big the win was. */
 function coinsFor(won: number): number {
-  if (won >= 250) return 26;
+  if (won >= CHEST_MAX) return 26;
   if (won >= 100) return 18;
   if (won >= 75) return 14;
   if (won >= 50) return 11;
   return 8;
-}
-
-function cheerFor(won: number): string {
-  if (won >= 250) return 'JACKPOT!';
-  if (won >= 100) return 'Big win!';
-  if (won >= 75) return 'Great one!';
-  if (won >= 50) return 'Nice one!';
-  return 'Nice!';
 }
 
 /** The side of the chest's picture on its own screen, and on the Shop card. */
@@ -244,7 +238,7 @@ export function DailyChestPopup({
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
       <Text style={styles.prompt} maxFontSizeMultiplier={1.3}>
-        {won === null ? PROMPTS[taps] : cheerFor(won)}
+        {won === null ? PROMPTS[taps] : chestCheer(won)}
       </Text>
 
       <View style={styles.stage}>

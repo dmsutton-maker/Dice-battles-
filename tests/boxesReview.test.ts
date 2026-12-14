@@ -73,11 +73,9 @@ function cupboards(): string[][] {
 const rowOf = (p: ReturnType<typeof rollBox>): string =>
   p.kind === 'dice' || p.kind === 'arena'
     ? `item:${p.rarity}`
-    : p.kind === 'coins'
-      ? p.instead
-        ? `item:${p.instead}`
-        : `coins:${p.amount}`
-      : `trophies:${p.amount}`;
+    : p.instead
+      ? `item:${p.instead}`
+      : `coins:${p.amount}`;
 
 suite('boxes review · the list shown is exactly what happens', () => {
   test('walking every one of the 1,000 places of the roll, in 32 cupboards, each box: shown = real, to the tenth of a percent', () => {
@@ -117,7 +115,7 @@ suite('boxes review · the list shown is exactly what happens', () => {
     for (const box of BOXES) {
       for (const bad of [0, 1, 1.5, -1, Number.NaN, 0.9999999999999999]) {
         const prize = rollBox(box, { owned: [] }, () => bad);
-        assert(['dice', 'arena', 'coins', 'trophies'].includes(prize.kind), `${box.id} with ${bad}`);
+        assert(['dice', 'arena', 'coins'].includes(prize.kind), `${box.id} with ${bad}`);
         if (prize.kind === 'dice' || prize.kind === 'arena') assert(COIN_ITEMS.some((c) => c.key === prize.key), 'not a coin item');
       }
     }
@@ -178,7 +176,8 @@ suite('boxes review · coins and items through the real wallet', () => {
             assertEqual(after.owned.length, before.owned.length, 'the cupboard changed without an item');
           }
           assertEqual(new Set(after.owned).size, after.owned.length, 'something is owned twice');
-          assertEqual(getProgress().trophies - before.trophies, prize.kind === 'trophies' ? prize.amount : 0, 'the trophies');
+          // David, 14 Dec 2026: "Boxes should not give trophies."
+          assertEqual(getProgress().trophies - before.trophies, 0, 'the trophies');
           net += before.coins - after.coins;
           boxes++;
         }
@@ -186,8 +185,8 @@ suite('boxes review · coins and items through the real wallet', () => {
         assertEqual(getWallet().owned.filter((k) => coinKeys.has(k)).length, COIN_ITEMS.length, 'the cupboard is not full');
       }
       note(`${plan}: all ${COIN_ITEMS.length} coin items take ${Math.round(boxes / runs)} boxes, ${Math.round(net / runs).toLocaleString('en-US')} coins net and bring ${(trophies / runs).toFixed(0)} trophies, on average`);
-      // A whole cupboard of boxes is worth about one and a half Hard wins of trophies.
-      assert(trophies / runs < 200, `${plan}: boxes hand out ${trophies / runs} trophies on the way to a full cupboard`);
+      // A whole cupboard of boxes brings not one trophy.
+      assertEqual(trophies, 0, `${plan}: boxes hand out ${trophies / runs} trophies on the way to a full cupboard`);
     }
     resetProgressForTests();
   });
@@ -244,7 +243,7 @@ suite('boxes review · the sliding strip shows nothing the box could not hold', 
     // The first version drew a card again when it matched its neighbor
     // or the prize. With a common prize that leaned the two cards beside
     // the pointer toward the rare ones: 3.7% Epic or Legendary there
-    // against 2.8% elsewhere in a Wooden Box.
+    // against 2.8% elsewhere in a Wood Box.
     const rng = lcg(5);
     for (const box of BOXES) {
       const prize = { kind: 'coins' as const, amount: box.coins[0].amount };
@@ -271,7 +270,7 @@ suite('boxes review · the sliding strip shows nothing the box could not hold', 
     for (const box of BOXES) {
       let instead = 0;
       for (let i = 0; i < 400; i++) {
-        const strip = reelStrip(box, { kind: 'trophies', amount: box.trophies[0].amount }, { owned }, rng);
+        const strip = reelStrip(box, { kind: 'coins', amount: box.coins[0].amount }, { owned }, rng);
         assertEqual(strip.length, REEL_LENGTH, 'the length of the strip');
         strip.forEach((card, at) => {
           if (at === REEL_STOP) return;
@@ -340,18 +339,24 @@ suite('boxes review · a season that has not started is nowhere in the Index', (
 suite('boxes review · the list of chances fits a small phone', () => {
   const flow = code('src/demo/MysteryBoxes.tsx');
 
-  test('coins and trophies sit two to a line under their own heading, so ten chances fit an iPhone SE', () => {
+  test('coins sit two to a line under their own heading, so all eight chances fit an iPhone SE', () => {
     // As ten full lines the list was 480 tall in a window of 337 on an
     // iPhone SE, and iOS hides the scroll bar: the last three chances
     // could not be seen and nothing said they were there.
-    assert(/oddsPairs: \{[^}]*flexWrap: 'wrap'/.test(flow) && /oddsChip: \{[\s\S]*?width: '49%'/.test(flow), 'coins and trophies are full lines again');
-    for (const head of ['DICE OR A BATTLEFIELD', 'COINS', 'TROPHIES']) assert(flow.includes(`        ${head}\n`), `no "${head}" heading`);
+    assert(/oddsPairs: \{[^}]*flexWrap: 'wrap'/.test(flow) && /oddsChip: \{[\s\S]*?width: '49%'/.test(flow), 'coins are full lines again');
+    for (const head of ['DICE OR A BATTLEFIELD', 'COINS']) assert(flow.includes(`        ${head}\n`), `no "${head}" heading`);
+    // Trophies came out of the boxes on 14 Dec 2026, and their heading with them.
+    assert(!flow.includes('        TROPHIES\n'), 'the list still has a TROPHIES heading');
+    for (const box of BOXES) {
+      assertEqual(boxOdds(box, { owned: [] }).length, 8, `${box.name}: how many chances are listed`);
+      assertEqual(box.coins.length, 4, `${box.name}: how many coin prizes (two lines of two)`);
+    }
     // Heights, from the styles: four rarity lines, two lines of coin
-    // pairs, one of trophies, three headings.
-    const list = 4 * (2 + 4 + 17 + 3 + 15 + 5 + 4) + 2 * 32 + 4 + 32 + 3 * (6 + 13 + 3);
+    // pairs, two headings.
+    const list = 4 * (2 + 4 + 17 + 3 + 15 + 5 + 4) + 2 * 32 + 4 + 2 * (6 + 13 + 3);
     const window = (h: number) => Math.max(200, h - 200);
     assert(/maxHeight: Math\.max\(200, windowH - 200\)/.test(flow), 'the window of the list changed: measure it again');
-    note(`the ten chances are about ${list} tall; the list's window is ${window(667)} on an iPhone SE and ${window(568)} on a 4-inch phone`);
+    note(`the eight chances are about ${list} tall; the list's window is ${window(667)} on an iPhone SE and ${window(568)} on a 4-inch phone`);
     assert(list <= window(667), 'the chances do not fit an iPhone SE');
     assert(list <= window(568), 'the chances do not fit a 4-inch phone');
   });
@@ -390,7 +395,7 @@ suite('boxes review · the new Shop says dice, never die', () => {
         for (const r of RARITIES) said.push(prizeNote({ kind: 'coins', amount: 1, instead: r }));
       }
     }
-    said.push(prizeNote({ kind: 'dice', id: 'zebra', name: 'Zebra', key: 'zebra', rarity: 'common' }), prizeNote({ kind: 'trophies', amount: 5 }));
+    said.push(prizeNote({ kind: 'dice', id: 'zebra', name: 'Zebra', key: 'zebra', rarity: 'common' }), prizeNote({ kind: 'coins', amount: 100 }));
     for (const r of RARITIES) said.push(RARITY_INFO[r].name);
     resetProgressForTests();
     resetWalletForTests();
@@ -440,8 +445,8 @@ suite('boxes review · what a box is worth to a new player', () => {
     return RARITIES.reduce((sum, r) => sum + (box.items[r].chance / CHANCE_TOTAL) * mean(r), 0) + averageCoinsBack(box, { owned: [] });
   };
 
-  test('no box holds much less than it costs, and the Golden Box is as good a deal as the Silver', () => {
-    // As first built the Golden Box held about 1,520 coins' worth for
+  test('no box holds much less than it costs, and the Gold Box is as good a deal as the Silver', () => {
+    // As first built the Gold Box held about 1,520 coins' worth for
     // 2,000 (76%). Its price is 1,500 now; the order of its rows did
     // not change.
     for (const box of BOXES) {
@@ -449,7 +454,7 @@ suite('boxes review · what a box is worth to a new player', () => {
       assert(worth(box) >= box.price * 0.96, `${box.name} holds ${worth(box).toFixed(0)} coins' worth for ${box.price}`);
     }
     const [wooden, silver, golden] = BOXES;
-    assert(worth(golden) / golden.price >= worth(silver) / silver.price, 'the Golden Box is a worse deal than the Silver Box');
+    assert(worth(golden) / golden.price >= worth(silver) / silver.price, 'the Gold Box is a worse deal than the Silver Box');
     assertEqual([wooden.price, silver.price, golden.price].join(' / '), '400 / 1000 / 1500', 'the three prices');
     assert(golden.items.legendary.chance >= silver.items.legendary.chance * 4, "Legendary is not clearly better than the Silver Box's");
   });

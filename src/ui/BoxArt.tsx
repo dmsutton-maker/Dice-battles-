@@ -6,7 +6,7 @@ import type { BoxId } from '../game/mysteryBox';
  * A Mystery Box: a real 3D model, photographed, like the free chest
  * (ChestArt.tsx). Built in tools/chest-art/boxes.ts and drawn to one
  * picture each in assets/boxes/, under the chest's own light so the two
- * sit on one table. Wooden, Silver, Golden: told apart by what they are
+ * sit on one table. Wood, Silver, Gold: told apart by what they are
  * made of, not by a color alone.
  */
 const PICTURES: Record<BoxId, number> = {
