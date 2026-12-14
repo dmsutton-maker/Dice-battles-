@@ -319,6 +319,10 @@ into it first.
   editing on the App Store Connect website (new text is in
   `src/game/products.ts`); `store/iap-review-screenshot.png` still
   shows the old Shop;
+  Google Play's screenshots 04-06 (phone and tablets) now show the new
+  Home, Shop and Mystery Box/Index (run 49408683414, action `listing`,
+  14 Dec); the App Store set in `store/screenshots/` is updated in the
+  repo but reaches Apple only with a new version;
   (7) a News post about all this needs his or Marc's yes.
   Build worktree: scratchpad `season-wt`, branch `season-build`, now
   level with dev (a true merge this time, not `-s ours`).
