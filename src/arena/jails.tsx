@@ -2628,6 +2628,397 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.5 * Math.exp(-since * 0.7) * Math.sin(since * 6);
     },
   },
+  /*
+    The Speedway, coin shop (14 Dec 2026): the pit garage. A low white
+    garage seen from the front: three bays, a coral pillar between each
+    and the next, a steel roller door in every bay rolled part of the
+    way up with the dark of the garage under it, and a navy fascia along
+    the top with a chequered band on it. The middle door rolls slowly up
+    and down. A stack of spare tires stands at one end of the apron and
+    a tool chest at the other, and the pit lane's line is painted along
+    the front. The figures stand on the apron in front of the doors.
+  */
+  pitGarage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      steel: { color: p.bars, rough: 0.45, metal: 0.3 },
+      white: { color: '#f4f1e6', rough: 0.8 },
+      coral: { color: '#e2725b', rough: 0.65 },
+      navy: { color: '#27375e', rough: 0.7 },
+      dark: { color: '#262a34', rough: 1 },
+      rubber: { color: '#2d323c', rough: 0.9 },
+      teal: { color: '#2f9c95', rough: 0.7 },
+      lamp: { color: '#ffd98a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The pit lane's line along the front of the apron: white, a coral dash on it at every bay.
+      k.box('white', [PLATFORM_W - 0.1, 0.012, 0.07], [0, 0.006, 0.86]);
+      for (const x of [-1.5, 0, 1.5]) k.box('coral', [0.5, 0.014, 0.07], [x, 0.007, 0.86]);
+      k.box('white', [PLATFORM_W - 0.1, 0.012, 0.03], [0, 0.006, 0.7]);
+
+      // The garage: its back wall, the dark inside each bay, and the pillars between them.
+      k.box('white', [4.74, 1.06, 0.08], [0, 0.53, -0.84]);
+      const bays = [-1.5, 0, 1.5];
+      for (const x of bays) k.box('dark', [1.26, 0.92, 0.03], [x, 0.46, -0.79]);
+      for (const x of [-2.3, -0.75, 0.75, 2.3]) {
+        k.box('coral', [0.18, 1.06, 0.14], [x, 0.53, -0.76]);
+        k.box('white', [0.2, 0.07, 0.16], [x, 0.3, -0.76]);
+      }
+      // The fascia along the top, a chequered band on its face: two rows of squares, every other one white.
+      k.box('navy', [4.78, 0.2, 0.16], [0, 1.14, -0.76]);
+      const SQ = 0.085;
+      for (let i = 0; i < 54; i++) {
+        const x = (i - 26.5) * SQ;
+        k.box('white', [SQ, SQ, 0.012], [x, 1.14 + (i % 2 === 0 ? SQ / 2 : -SQ / 2), -0.676]);
+      }
+      // The roof behind it: teal sheeting, a white rib every so often, so that it is a ribbed roof from above.
+      k.box('teal', [4.82, 0.05, 0.3], [0, 1.23, -0.95]);
+      span(-2.2, 2.2, 9).forEach((x) => k.box('white', [0.05, 0.018, 0.3], [x, 1.262, -0.95]));
+      // A warning lamp over the middle bay.
+      k.cyl('steel', 0.06, 0.07, 0.03, 10, [0, 1.255, -0.74]);
+      k.ball('lamp', 0.05, [0, 1.29, -0.74], [1, 0.9, 1], 10);
+
+      // The two outer doors, rolled half way up: slats, and the heavy bottom bar.
+      const door = (drop: number, x = 0, y = 0, z = 0) => {
+        const n = Math.round(drop / 0.085);
+        for (let i = 0; i < n; i++) k.box('steel', [1.24, 0.07, 0.035], [x, y - 0.04 - i * 0.085, z]);
+        k.box('white', [1.26, 0.05, 0.05], [x, y - 0.04 - n * 0.085 + 0.01, z + 0.005]);
+      };
+      door(0.42, -1.5, 1.0, -0.755);
+      door(0.6, 1.5, 1.0, -0.755);
+      // The spare tires at the left end of the apron: three in a stack, the top one painted white.
+      for (let i = 0; i < 3; i++) k.ring(i === 2 ? 'white' : 'rubber', 0.1, 0.05, [-2.26, 0.05 + i * 0.098, 0.52], [PI / 2, 0, 0], PI * 2, 14);
+      k.ring('rubber', 0.1, 0.05, [-2.27, 0.05, 0.22], [PI / 2, 0, 0], PI * 2, 14);
+      // The tool chest at the right end: coral drawers with steel handles, a white top, a wheel brace left on it.
+      k.box('coral', [0.3, 0.3, 0.26], [2.27, 0.17, 0.5]);
+      k.box('white', [0.32, 0.03, 0.28], [2.27, 0.335, 0.5]);
+      for (const y of [0.1, 0.19, 0.27]) k.box('steel', [0.2, 0.018, 0.012], [2.27, y, 0.636]);
+      k.box('steel', [0.2, 0.018, 0.03], [2.27, 0.358, 0.5], [0, 0.5, 0]);
+      k.box('steel', [0.03, 0.018, 0.2], [2.27, 0.358, 0.5], [0, 0.5, 0]);
+      for (const x of [2.16, 2.38]) k.cyl('rubber', 0.03, 0.03, 0.03, 8, [x, 0.03, 0.56], [PI / 2, 0, 0]);
+
+      // The middle door, which rolls: hung from the top of its bay.
+      k.in('door', [0, 1.0, -0.755]);
+      door(0.5);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.door;
+      // Up, a pause, down, a pause: eleven seconds or so, never a jump.
+      if (l) l.scale.y = 1.05 + 0.6 * Math.sin(t * 0.55);
+    },
+  },
+  /*
+    The Treehouse, coin shop (14 Dec 2026): the club's cubby. A back
+    wall of planks nobody measured, every one its own height and half
+    of them painted, under a lean-to eave of teal shingles; a round
+    window in the middle; the club's badge on a cream board (an acorn:
+    no lettering); jam-jar lanterns hung under the eave; and at the
+    right-hand end the plank door, a Z of battens across it, standing
+    open and swinging a little on its hinges. A crate of comics and a
+    lantern stand at the other end. The figures stand on the boards in
+    front of the wall.
+  */
+  clubCubby: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      wood: { color: '#b98a54', rough: 0.85 },
+      bars: { color: p.bars, rough: 0.9 },
+      teal: { color: '#5a8f8a', rough: 0.8 },
+      barn: { color: '#b5564a', rough: 0.8 },
+      cream: { color: '#efe3c2', rough: 0.8 },
+      dark: { color: '#2e231b', rough: 1 },
+      lamp: { color: '#ffe09a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The edge of the boards along the front, and a rope laid along it.
+      k.box('bars', [PLATFORM_W, 0.05, 0.05], [0, -0.03, PLATFORM_D / 2 + 0.02]);
+      k.cyl('cream', 0.028, 0.028, PLATFORM_W - 0.3, 6, [0, 0.028, PLATFORM_D / 2 - 0.06], [0, 0, PI / 2]);
+
+      // The back wall: fourteen planks, no two the same height, bare or painted as they came.
+      const hues = ['wood', 'teal', 'wood', 'cream', 'bars', 'wood', 'barn', 'wood', 'cream', 'wood', 'teal', 'bars', 'wood', 'barn'];
+      const N = hues.length;
+      const pw = 4.5 / N;
+      for (let i = 0; i < N; i++) {
+        const h = 0.86 + jit(i + 900) * 0.16;
+        k.box(hues[i], [pw - 0.02, h, 0.06], [-2.25 + (i + 0.5) * pw, h / 2, -0.84], [0, 0, (jit(i + 920) - 0.5) * 0.03]);
+      }
+      // Two battens across them, and a post at each end.
+      for (const y of [0.24, 0.74]) k.box('bars', [4.56, 0.07, 0.03], [0, y, -0.8]);
+      for (const x of [-2.32, 2.32]) k.box('bars', [0.11, 1.16, 0.11], [x, 0.58, -0.84]);
+
+      // The eave: three rows of shingles leaning out from the top of the wall, each row a shade of its own.
+      const rows = ['teal', 'cream', 'teal'];
+      rows.forEach((mat, r) => {
+        const n = 16 + (r % 2);
+        const w = 4.86 / n;
+        for (let i = 0; i < n; i++) {
+          if (mat === 'cream' && i % 4 !== 1) continue;
+          k.box(mat, [w - 0.015, 0.03, 0.17], [-2.43 + (i + 0.5) * w, 1.19 - r * 0.062 + (mat === 'cream' ? 0.003 : 0), -0.93 + r * 0.14], [0.42, 0, 0]);
+        }
+        if (mat === 'cream') k.box('teal', [4.86, 0.028, 0.17], [0, 1.19 - r * 0.062, -0.93 + r * 0.14], [0.42, 0, 0]);
+      });
+      k.box('bars', [4.9, 0.05, 0.05], [0, 1.235, -1.0]);
+
+      // The round window: a cream frame, the dark inside, a cross of glazing bars.
+      k.cyl('cream', 0.21, 0.21, 0.03, 18, [0, 0.56, -0.8], [PI / 2, 0, 0]);
+      k.cyl('dark', 0.165, 0.165, 0.034, 18, [0, 0.56, -0.799], [PI / 2, 0, 0]);
+      k.box('cream', [0.34, 0.025, 0.04], [0, 0.56, -0.796]);
+      k.box('cream', [0.025, 0.34, 0.04], [0, 0.56, -0.796]);
+
+      // The club's badge, on a board hung a little crooked: an acorn, its cup dark and its nut honey.
+      const badge = (x: number) => {
+        k.box('cream', [0.4, 0.4, 0.03], [x, 0.56, -0.795], [0, 0, 0.06]);
+        k.ball('wood', 0.1, [x, 0.5, -0.775], [0.82, 1.1, 0.4], 10);
+        k.ball('bars', 0.1, [x + 0.004, 0.6, -0.775], [1.0, 0.62, 0.42], 10);
+        k.box('bars', [0.025, 0.07, 0.02], [x + 0.01, 0.68, -0.775], [0, 0, -0.3]);
+      };
+      badge(-1.44);
+      badge(1.44);
+
+      // Jam-jar lanterns hung under the eave, between the figures' places.
+      for (const x of [-2.16, -0.72, 0.72]) {
+        k.box('dark', [0.012, 0.16, 0.012], [x, 0.99, -0.58]);
+        k.cyl('lamp', 0.05, 0.05, 0.1, 8, [x, 0.87, -0.58]);
+        k.cyl('bars', 0.054, 0.054, 0.025, 8, [x, 0.93, -0.58]);
+      }
+
+      // The crate of comics at the left end, a lantern stood on it.
+      k.box('wood', [0.32, 0.22, 0.3], [-2.27, 0.11, 0.5], [0, 0.2, 0]);
+      k.box('bars', [0.34, 0.03, 0.05], [-2.27, 0.12, 0.655], [0, 0.2, 0]);
+      k.box('barn', [0.2, 0.025, 0.24], [-2.29, 0.233, 0.5], [0, 0.5, 0]);
+      k.box('teal', [0.19, 0.022, 0.23], [-2.25, 0.256, 0.5], [0, -0.1, 0]);
+      k.cyl('lamp', 0.045, 0.045, 0.09, 8, [-2.26, 0.312, 0.5]);
+      k.cyl('bars', 0.05, 0.05, 0.022, 8, [-2.26, 0.368, 0.5]);
+
+      // The door, hinged on the right-hand post: it stands open toward the board and swings.
+      k.in('door', [2.36, 0, -0.76]);
+      const DW = 0.72;
+      for (let i = 0; i < 4; i++) k.box(i === 1 ? 'cream' : 'barn', [0.045, 0.9 - (i % 2) * 0.03, DW / 4 - 0.012], [0, 0.47, (i + 0.5) * (DW / 4)]);
+      for (const y of [0.16, 0.78]) k.box('bars', [0.065, 0.07, DW], [0, y, DW / 2]);
+      k.box('bars', [0.065, 0.07, 0.9], [0, 0.47, DW / 2], [Math.atan2(0.62, DW), 0, 0]);
+      // Its top edge, which is what the camera sees: a cap along it, and the latch.
+      k.box('cream', [0.07, 0.03, DW], [0, 0.935, DW / 2]);
+      k.box('bars', [0.085, 0.05, 0.1], [0, 0.5, DW - 0.07]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.door;
+      // Out, and back, and out: never across the figures' end of the boards.
+      if (l) l.rotation.y = 0.34 + 0.26 * Math.sin(t * 0.7);
+    },
+  },
+  /*
+    The Campsite, coin shop (14 Dec 2026): the family's camper van,
+    parked along the back with its side to the board. Teal below and
+    cream above with a bright trim between, four lit windows, a sliding
+    door, two fat wheels with pale hubs, and a roof rack at the back
+    with the bedding rolled up on it. The front half of the roof is a
+    pop-top: it lifts slowly on its canvas and settles again. The
+    awning is rolled up along the roof's edge in mustard and cream; a
+    lantern hangs on a post at each end of the pitch, with the firewood
+    at one end and a cooler at the other, and a log lies along the
+    front. The figures stand in front of the van.
+  */
+  camperVan: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      teal: { color: p.bars, rough: 0.5 },
+      cream: { color: '#efe4c8', rough: 0.6 },
+      glass: { color: '#ffe2a0', unlit: true },
+      dark: { color: '#2e3236', rough: 0.9 },
+      chrome: { color: '#c9ced2', rough: 0.35, metal: 0.3 },
+      wood: { color: '#8a6a48', rough: 0.9 },
+      mustard: { color: '#d6a13c', rough: 0.8 },
+      lamp: { color: '#ffd98a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      const Z = -0.76;
+      const NEAR = Z + 0.28;
+      // The wheels: a fat tire, a cream hub and a bright cap, and the dark of the arch behind each.
+      for (const x of [-1.05, 1.0]) {
+        k.cyl('dark', 0.21, 0.21, 0.14, 16, [x, 0.21, NEAR - 0.06], [PI / 2, 0, 0]);
+        k.cyl('cream', 0.115, 0.115, 0.15, 14, [x, 0.21, NEAR - 0.058], [PI / 2, 0, 0]);
+        k.cyl('chrome', 0.05, 0.05, 0.16, 10, [x, 0.21, NEAR - 0.056], [PI / 2, 0, 0]);
+      }
+      // The body: teal below, a bright trim, cream above, and the roof with its edge turned down.
+      k.box('teal', [3.3, 0.44, 0.56], [0, 0.42, Z]);
+      k.box('dark', [3.1, 0.08, 0.5], [0, 0.17, Z]);
+      k.box('chrome', [3.33, 0.045, 0.585], [0, 0.655, Z]);
+      k.box('cream', [3.22, 0.36, 0.54], [0, 0.85, Z]);
+      k.box('cream', [3.3, 0.05, 0.6], [0, 1.05, Z]);
+      // The nose, at the right: a rounded front, the bumpers, a headlamp.
+      k.cyl('teal', 0.28, 0.28, 0.44, 14, [1.63, 0.42, Z]);
+      k.cyl('cream', 0.26, 0.26, 0.36, 14, [1.6, 0.85, Z]);
+      for (const x of [-1.69, 1.9]) k.box('chrome', [0.07, 0.08, 0.62], [x, 0.25, Z]);
+      k.ball('lamp', 0.07, [1.84, 0.5, NEAR - 0.1], [0.6, 1, 1], 10);
+      // The windows along the side, lit from inside, a cream frame round each; and the cab's.
+      for (const [x, w] of [[-1.25, 0.5], [-0.62, 0.5], [0.42, 0.5], [1.12, 0.46]] as const) {
+        k.box('chrome', [w + 0.05, 0.27, 0.012], [x, 0.86, NEAR - 0.004]);
+        k.box('glass', [w, 0.22, 0.016], [x, 0.86, NEAR]);
+      }
+      // The sliding door, between the second window and the third: its seams, its handle, a step under it.
+      for (const x of [-0.3, 0.12]) k.box('dark', [0.016, 0.74, 0.012], [x, 0.63, NEAR + 0.002]);
+      k.box('cream', [0.38, 0.3, 0.014], [-0.09, 0.44, NEAR + 0.002]);
+      k.box('chrome', [0.1, 0.03, 0.03], [0.02, 0.6, NEAR + 0.012]);
+      k.box('wood', [0.5, 0.05, 0.16], [-0.09, 0.1, NEAR + 0.07]);
+      // The awning, rolled up along the edge of the roof: mustard and cream by turns.
+      for (let i = 0; i < 12; i++) k.cyl(i % 2 ? 'cream' : 'mustard', 0.06, 0.06, 0.262, 8, [-1.44 + i * 0.262, 1.045, NEAR + 0.07], [0, 0, PI / 2]);
+      // The roof rack over the back half: two rails, the bedding rolled on it and a case.
+      for (const z of [Z - 0.2, Z + 0.2]) k.box('wood', [1.4, 0.03, 0.03], [-0.9, 1.1, z]);
+      for (const x of [-1.5, -0.9, -0.3]) k.box('wood', [0.03, 0.03, 0.46], [x, 1.1, Z]);
+      k.cyl('mustard', 0.09, 0.09, 0.4, 10, [-1.2, 1.2, Z], [PI / 2, 0, 0]);
+      k.cyl('teal', 0.085, 0.085, 0.4, 10, [-0.98, 1.195, Z], [PI / 2, 0, 0]);
+      k.box('dark', [0.4, 0.13, 0.3], [-0.55, 1.18, Z]);
+      k.box('chrome', [0.42, 0.02, 0.04], [-0.55, 1.25, Z]);
+
+      // A post at each end of the pitch, a lantern hung on it.
+      for (const s of [-1, 1]) {
+        k.cyl('wood', 0.05, 0.06, 0.95, 8, [s * 2.3, 0.475, -0.72]);
+        k.box('wood', [0.22, 0.035, 0.035], [s * 2.3 - s * 0.09, 0.9, -0.72]);
+        k.cyl('dark', 0.03, 0.06, 0.04, 8, [s * 2.3 - s * 0.17, 0.83, -0.72]);
+        k.cyl('lamp', 0.04, 0.062, 0.11, 8, [s * 2.3 - s * 0.17, 0.75, -0.72]);
+        k.cyl('dark', 0.062, 0.062, 0.02, 8, [s * 2.3 - s * 0.17, 0.69, -0.72]);
+      }
+      // The firewood at the left end, and the cooler at the right with a mug on it.
+      for (let i = 0; i < 3; i++) k.cyl('wood', 0.07, 0.07, 0.4, 8, [-2.24 + (i - 1) * 0.145, 0.07, 0.4], [PI / 2, 0, 0]);
+      for (let i = 0; i < 2; i++) k.cyl('wood', 0.07, 0.07, 0.4, 8, [-2.24 + (i - 0.5) * 0.145, 0.19, 0.4], [PI / 2, 0, 0]);
+      for (let i = 0; i < 5; i++) k.cyl('cream', 0.05, 0.05, 0.402, 8, [-2.24 + (i < 3 ? (i - 1) * 0.145 : (i - 3.5) * 0.145), i < 3 ? 0.07 : 0.19, 0.4], [PI / 2, 0, 0]);
+      k.box('teal', [0.34, 0.24, 0.26], [2.25, 0.12, 0.42]);
+      k.box('cream', [0.36, 0.05, 0.28], [2.25, 0.265, 0.42]);
+      k.cyl('mustard', 0.04, 0.035, 0.07, 8, [2.2, 0.325, 0.42]);
+      // The log along the front of the pitch.
+      k.cyl('wood', 0.055, 0.06, 3.9, 8, [0, 0.055, 0.74], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.cyl('cream', 0.05, 0.05, 0.012, 8, [s * 1.955, 0.055, 0.74], [0, 0, PI / 2]);
+
+      // The pop-top: the front half of the roof, hinged where it meets the rack, lifting on a skirt of canvas.
+      k.in('poptop', [-0.12, 1.085, Z]);
+      k.box('mustard', [1.36, 0.3, 0.46], [0.78, -0.17, 0]);
+      k.box('cream', [1.56, 0.05, 0.56], [0.8, 0.0, 0]);
+      k.box('chrome', [0.5, 0.012, 0.26], [1.0, 0.03, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.poptop;
+      // Up, a pause at the top, down: eleven seconds or so, never a jump.
+      if (l) l.rotation.z = 0.085 + 0.075 * Math.sin(t * 0.55);
+    },
+  },
+  /*
+    Mini Golf, coin shop (14 Dec 2026): the clubhouse kiosk. A little
+    weatherboard hut seen from the front: cream boards under a coral
+    shingle roof, a wide scorecard hatch in the middle with its
+    shutters folded back and a coral and white awning out over it, the
+    counter under it with scorecards, a pot of pencils and a bell, a
+    rack of putters at one end of the deck with their grips up, a wire
+    basket of balls at the other, and a round sign hung from a bracket
+    (a flag in a hole: no lettering) that swings a little. The
+    figures stand on the deck in front of the hatch.
+  */
+  clubKiosk: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      board: { color: '#f3ecd8', rough: 0.85 },
+      trim: { color: p.bars, rough: 0.7 },
+      dark: { color: '#27302d', rough: 1 },
+      roof: { color: '#dd735c', rough: 0.8 },
+      wood: { color: '#9a6a44', rough: 0.85 },
+      steel: { color: '#b9c0c9', rough: 0.4, metal: 0.35 },
+      white: { color: '#fbf8ee', rough: 0.45 },
+      butter: { color: '#f2cc5c', rough: 0.5 },
+    }),
+    build(k) {
+      platform(k);
+      // The edge of the deck: a board along the front, a teal line on it.
+      k.box('board', [PLATFORM_W - 0.1, 0.012, 0.09], [0, 0.006, 0.86]);
+      k.box('trim', [PLATFORM_W - 0.1, 0.014, 0.03], [0, 0.007, 0.86]);
+
+      // The hut: its back wall of cream weatherboards, a shadow line under each.
+      k.box('board', [4.74, 1.0, 0.08], [0, 0.5, -0.84]);
+      for (const y of [0.2, 0.4, 0.6, 0.8]) k.box('wood', [4.74, 0.014, 0.012], [0, y, -0.796]);
+      for (const x of [-2.3, 2.3]) k.box('trim', [0.14, 1.04, 0.14], [x, 0.52, -0.8]);
+      // The hatch: the dark inside, its frame, and the counter under it.
+      k.box('dark', [1.9, 0.46, 0.03], [0, 0.62, -0.79]);
+      k.box('trim', [2.0, 0.05, 0.05], [0, 0.87, -0.78]);
+      for (const x of [-0.97, 0.97]) k.box('trim', [0.05, 0.5, 0.05], [x, 0.62, -0.78]);
+      k.box('wood', [2.1, 0.05, 0.24], [0, 0.375, -0.7]);
+      // On the counter, between where the figures stand: scorecards, a pot of pencils, a bell.
+      for (const [x, turn] of [[-0.72, 0.2], [-0.66, -0.15], [0.74, 0.1]] as const) k.box('white', [0.13, 0.012, 0.18], [x, 0.408, -0.69], [0, turn, 0]);
+      k.cyl('trim', 0.04, 0.035, 0.08, 10, [0.66, 0.44, -0.73]);
+      for (const [dx, lean] of [[-0.012, 0.2], [0.014, -0.15], [0, 0.05]] as const) k.cyl('butter', 0.007, 0.007, 0.12, 5, [0.66 + dx, 0.5, -0.73], [lean, 0, lean]);
+      k.ball('butter', 0.05, [0, 0.41, -0.7], [1, 0.7, 1], 10);
+      k.ball('steel', 0.014, [0, 0.45, -0.7]);
+      // The shutters, folded back against the wall either side: teal, louvred.
+      for (const s of [-1, 1]) {
+        k.box('trim', [0.44, 0.5, 0.03], [s * 1.24, 0.62, -0.785]);
+        for (const y of [0.46, 0.54, 0.62, 0.7, 0.78]) k.box('board', [0.36, 0.014, 0.012], [s * 1.24, y, -0.767]);
+        // A window in the wall beyond each shutter, a box of flowers under it.
+        k.box('dark', [0.4, 0.3, 0.03], [s * 1.88, 0.66, -0.79]);
+        k.box('white', [0.46, 0.03, 0.04], [s * 1.88, 0.66, -0.776]);
+        k.box('white', [0.03, 0.36, 0.04], [s * 1.88, 0.66, -0.776]);
+        k.box('wood', [0.48, 0.08, 0.1], [s * 1.88, 0.45, -0.75]);
+        for (const dx of [-0.16, -0.05, 0.06, 0.17]) k.ball(dx * s > 0 ? 'roof' : 'butter', 0.04, [s * 1.88 + dx, 0.51, -0.74], [1, 0.7, 1]);
+      }
+      // The awning over the hatch: coral and white stripes, sloping out and down, a scalloped edge.
+      const stripes = 9;
+      for (let i = 0; i < stripes; i++) {
+        const x = (i - (stripes - 1) / 2) * (2.16 / stripes);
+        const mat = i % 2 ? 'white' : 'roof';
+        k.box(mat, [2.16 / stripes, 0.02, 0.4], [x, 1.0, -0.6], [0.5, 0, 0]);
+        k.cyl(mat, 0.118, 0.118, 0.016, 12, [x, 0.9, -0.425], [PI / 2, 0, 0]);
+      }
+      // The roof: coral shingles in three courses, a cream ridge, a teal fascia under its edge, a ball for a finial.
+      k.box('trim', [4.86, 0.07, 0.05], [0, 1.03, -0.77]);
+      for (let row = 0; row < 3; row++) {
+        const z = -0.8 - row * 0.085;
+        const y = 1.08 + row * 0.035;
+        span(-2.31, 2.31, 22).forEach((x, i) => k.box('roof', [0.2, 0.03, 0.11], [x + (row % 2 ? 0.105 : 0), y, z], [0.3, 0, (jit(i + row * 31) - 0.5) * 0.05]));
+      }
+      k.box('board', [4.9, 0.045, 0.07], [0, 1.2, -1.0]);
+      k.ball('white', 0.065, [0, 1.27, -1.0], undefined, 12);
+      k.cyl('butter', 0.03, 0.045, 0.03, 8, [0, 1.215, -1.0]);
+
+      // The rack of putters at the left end of the deck: two rails on feet, five putters stood in it, grips up.
+      for (const y of [0.16, 0.5]) k.box('wood', [0.07, 0.04, 0.78], [-2.3, y, 0.28]);
+      for (const z of [-0.08, 0.64]) k.box('wood', [0.07, 0.54, 0.05], [-2.3, 0.27, z]);
+      k.box('wood', [0.2, 0.03, 0.8], [-2.3, 0.015, 0.28]);
+      [0.0, 0.14, 0.28, 0.42, 0.56].forEach((z, i) => {
+        k.cyl('steel', 0.011, 0.011, 0.6, 6, [-2.24, 0.34, z], [0, 0, 0.1]);
+        k.cyl(i % 2 ? 'trim' : 'roof', 0.02, 0.018, 0.2, 8, [-2.278, 0.72, z], [0, 0, 0.1]);
+        k.box('dark', [0.1, 0.04, 0.045], [-2.18, 0.045, z]);
+      });
+      // The basket of balls at the right end: wire hoops, balls heaped in it, two got away.
+      k.cyl('steel', 0.17, 0.14, 0.03, 14, [2.24, 0.015, 0.5]);
+      for (const y of [0.07, 0.14, 0.2]) k.ring('steel', 0.15 + y * 0.12, 0.01, [2.24, y, 0.5], [PI / 2, 0, 0], PI * 2, 16);
+      for (let i = 0; i < 8; i++) k.cyl('steel', 0.006, 0.006, 0.2, 4, [2.24 + Math.cos((i / 8) * PI * 2) * 0.158, 0.1, 0.5 + Math.sin((i / 8) * PI * 2) * 0.158]);
+      for (let i = 0; i < 6; i++) k.ball(i % 3 === 1 ? 'butter' : i % 3 === 2 ? 'roof' : 'white', 0.05, [2.24 + Math.cos(i * 1.05) * 0.085, 0.17, 0.5 + Math.sin(i * 1.05) * 0.085], undefined, 10);
+      k.ball('white', 0.05, [2.24, 0.23, 0.5], undefined, 10);
+      k.ball('white', 0.05, [2.32, 0.05, 0.22], undefined, 10);
+      k.ball('butter', 0.05, [2.14, 0.05, 0.78], undefined, 10);
+
+      // The bracket for the sign, out from the right-hand post.
+      k.box('trim', [0.04, 0.04, 0.5], [2.3, 1.02, -0.52]);
+      // The sign, which swings: hung from the bracket, measured from where it hangs.
+      k.in('sign', [2.3, 1.0, -0.36]);
+      for (const x of [-0.08, 0.08]) k.cyl('white', 0.007, 0.007, 0.1, 4, [x, -0.05, 0]);
+      k.cyl('trim', 0.17, 0.17, 0.03, 18, [0, -0.26, 0], [PI / 2, 0, 0]);
+      // A flag in a hole, on both faces of it: a pole, a pennant, a little ring for the cup.
+      for (const f of [-1, 1]) {
+        k.box('white', [0.022, 0.2, 0.012], [-0.045, -0.25, f * 0.02]);
+        k.cone('white', 0.07, 0.14, 3, [0.03, -0.2, f * 0.02], [0, 0, -PI / 2], [1, 1, 0.12]);
+        k.box('white', [0.12, 0.02, 0.012], [-0.03, -0.36, f * 0.02]);
+      }
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.sign;
+      // It swings in the breeze, slowly.
+      if (l) l.rotation.z = 0.14 * Math.sin(t * 1.3);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

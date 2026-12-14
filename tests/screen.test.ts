@@ -486,8 +486,8 @@ suite('screen · inventory', () => {
   });
 
   test('the battlefield shelf climbs by a widening step', () => {
-    // The dice shelf has forty-two rungs in it and its steps grow slowly;
-    // the eight battlefields are far enough apart to demand it outright.
+    // The dice shelf has forty-five rungs in it and its steps grow slowly;
+    // the twelve battlefields are far enough apart to demand it outright.
     // They used to be a flat 200 coins apart the whole way, then 400 for
     // the last one, which is a list with a jump at the end, not a ladder.
     const prices = STORE_ARENAS.map((id) => ARENA_PRICES[id]!);

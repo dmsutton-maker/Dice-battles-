@@ -3161,7 +3161,774 @@ function pierCourt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   return c;
 }
 
+/**
+ * The Speedway's floor (coin shop, built 14 Dec 2026): the start
+ * straight of a toy race track, seen from above. Smooth slate tarmac in
+ * one even tone; a rumble strip of coral and white blocks all the way
+ * round it, wider in the corners, where the track's edge is rounded; a
+ * thin white line a pace inside that; a chequered finish line across
+ * the middle; a start grid painted toward the line from each end (open
+ * boxes in two staggered columns), and a broken white line down the
+ * middle between them.
+ *
+ * Every shape is ruled, with a clean, slightly soft edge, and the
+ * tarmac is texture, not pattern: a fine even grain. It is a good deal
+ * darker than the dice's ivory and has almost no colour of its own, so
+ * all six face colours read on it; the only strong colour is the
+ * kerb's coral, and that is under the walls' feet.
+ *
+ * Outside the tray: the infield's grass, mown in big squares of two
+ * close greens, the blades lying one way in one square and the other
+ * way in the next.
+ */
+function speedwayTarmac(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Squares 32 units across: the 128-unit tile holds four each way and wraps.
+    const iu = Math.floor(x / 32);
+    const iv = Math.floor(y / 32);
+    const odd = (((iu + iv) % 2) + 2) % 2 === 1;
+    const fu = x / 32 - iu - 0.5;
+    const fv = y / 32 - iv - 0.5;
+    // The mower's passes: soft bands four units wide, along the square's own way, and the blades themselves.
+    const across = odd ? x : y;
+    const along = odd ? y : x;
+    const pass = Math.sin((across / 4) * Math.PI * 2) * 0.5 + 0.5;
+    const blade = hash(Math.floor(across * 2.5) + 11, Math.floor(along / 2.5) + 5);
+    const nap = noise(x * 1.5 + 3, y * 1.5 + 9, SIZE * 1.5);
+    let c = odd ? p.b : p.a;
+    c = shade(c, 0.95 + pass * 0.05 + blade * 0.04 + nap * 0.035);
+    // Where one square meets the next the mower turned: a slightly deeper line.
+    const edge = (0.5 - Math.max(Math.abs(fu), Math.abs(fv))) * 32;
+    c = mix(c, shade(p.b, 0.86), smoothstep(1.1, 0.3, edge) * 0.45);
+    SIDE.h = 0.5 + (pass - 0.5) * 0.04 + (blade - 0.5) * 0.03;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  // The track's edge: the playable board with its corners rounded. Negative inside.
+  const CORNER = 9;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, CORNER);
+  const WHITE = p.accent;
+  // The kerb's paint is a salmon, paler and pinker than the coral of the tires: this is the one colour on
+  // the floor a dice lies beside, and the tires' coral is only 27 from the Red face in Lab. This is 41 and 49
+  // from Red and Orange.
+  const CORAL: Rgb = [232, 143, 123];
+  // The grid and the middle line are old paint, worn greyer than the edge line and the finish line: twelve
+  // bright boxes the size of a dice were the busiest thing on the board, and the colour of a dice.
+  const WORN = 0.7;
+
+  // Tarmac: one tone, a fine even grain in it.
+  const grain = noise(x * 2.3 + 11, y * 2.3 + 5, 512);
+  const fine = hash(Math.floor(x * 2) + 3, Math.floor(y * 2) + 8);
+  let c = shade(p.a, 0.965 + grain * 0.045 + fine * 0.025);
+  let h = 0.5 + (grain - 0.5) * 0.03 + (fine - 0.5) * 0.012;
+
+  // The finish line: two rows of squares right across, a thin white line either side of it.
+  const SQ = (HX * 2) / 20;
+  if (ay < SQ + 1.6 && inner < -8.2) {
+    const col = Math.floor((dx + HX) / SQ);
+    const row = dy < 0 ? 0 : 1;
+    const light = (col + row) % 2 === 0;
+    const cx = (dx + HX) / SQ - col - 0.5;
+    const cy = ay / SQ - 0.5;
+    const inSquare = smoothstep(0.5, 0.46, Math.max(Math.abs(cx), Math.abs(cy)));
+    const band = smoothstep(SQ + 0.15, SQ - 0.15, ay);
+    const dark = shade(p.b, 0.72);
+    c = mix(c, light ? mix(dark, WHITE, 0.25 + 0.67 * inSquare) : dark, band);
+    c = mix(c, WHITE, smoothstep(0.55, 0.25, Math.abs(ay - SQ - 0.75)) * 0.94);
+    h += band * (light ? 0.03 : 0.012);
+  }
+
+  // The start grid: open boxes, their closed end toward the line, in two staggered columns; turned round for the far half.
+  const side = dy < 0 ? -dx : dx;
+  const column = side < 0 ? -15 : 15;
+  const first = side < 0 ? 21 : 31;
+  const k = Math.floor((ay - first + 6) / 20);
+  if (k >= 0 && k < 3) {
+    const d0 = first + k * 20;
+    const u = Math.abs(side - column);
+    const v = ay - d0;
+    const bar = smoothstep(0.85, 0.5, Math.abs(v)) * smoothstep(9.3, 9.0, u);
+    const leg = smoothstep(0.85, 0.5, Math.abs(u - 8.4)) * smoothstep(-0.6, -0.3, v) * smoothstep(7.6, 7.2, v);
+    const line = Math.max(bar, leg);
+    c = mix(c, WHITE, line * WORN);
+    h += line * 0.03;
+  }
+  // The broken line down the middle, between the boxes and well short of the finish line.
+  if (ax < 1.4 && ay > 13 && ay < 80) {
+    const dash = ((ay - 13) % 12) / 12;
+    const line = smoothstep(0.75, 0.42, ax) * smoothstep(0.0, 0.03, dash) * smoothstep(0.55, 0.52, dash);
+    c = mix(c, WHITE, line * (WORN - 0.12));
+    h += line * 0.025;
+  }
+
+  // The thin white line along the track's edge.
+  const edgeLine = smoothstep(0.7, 0.36, Math.abs(inner + 8.6));
+  c = mix(c, WHITE, edgeLine * 0.93);
+  h += edgeLine * 0.03;
+
+  // The rumble strip: coral and white blocks by turns, counted round the track from the middle of each side.
+  if (inner > -6.2) {
+    const kx = ax - (HX - CORNER);
+    const ky = ay - (HY - CORNER);
+    const ARC = 9;
+    let s: number;
+    if (ky <= 0) s = ay;
+    else if (kx <= 0) s = HY - CORNER + ARC + (HX - CORNER - ax);
+    else s = HY - CORNER + (Math.atan2(ky, kx) / (Math.PI / 2)) * ARC;
+    const LEN = 6;
+    const t = (s + LEN / 2) / LEN;
+    const block = Math.floor(t);
+    const f = t - block;
+    // A dark seam between one block and the next, and each block a little domed: it is a rumble strip.
+    const seam = smoothstep(0.045, 0.0, Math.min(f, 1 - f));
+    const kerb = smoothstep(-5.6, -5.2, inner);
+    let paint = block % 2 === 0 ? CORAL : WHITE;
+    paint = shade(paint, 0.955 + grain * 0.05 + Math.sin(f * Math.PI) * 0.04);
+    paint = mix(paint, shade(paint, 0.72), seam * 0.6);
+    // A dark line where the strip meets the tarmac.
+    c = mix(c, shade(p.b, 0.7), smoothstep(-6.2, -5.7, inner) * 0.7);
+    c = mix(c, paint, kerb);
+    h += kerb * (0.05 + Math.sin(f * Math.PI) * 0.05 - seam * 0.05);
+    // Under the walls themselves: the darker tarmac the barriers stand on.
+    const under = smoothstep(0.3, 0.9, inner);
+    c = mix(c, shade(p.b, 0.93 + grain * 0.06), under);
+    h = h * (1 - under) + 0.5 * under;
+  }
+
+  // The barrier's shadow along its foot.
+  c = mix(c, shade(c, 0.8), smoothstep(-3.0, 0, inner) * (1 - smoothstep(0.3, 0.9, inner)) * 0.45);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Treehouse's floor (coin shop, built 14 Dec 2026): the deck of a
+ * clubhouse built round the trunk of a big oak. Honey boards laid ring
+ * inside ring, each ring running along the wall it is nearest and
+ * mitred where two meet, so the joints make one clean line from every
+ * corner in to the middle; no other deck in the game is laid that way
+ * (the Lighthouse's planks go straight across under a navy border, the
+ * Lotus Pond's teak runs the length of the board, the Seaside Fair's
+ * is herringbone under paint). A band of forest-green paint goes round
+ * the edge with a rope laid along the inside of it, and the club's
+ * badge is painted in the middle in cream and the same green: an acorn
+ * (its cup green, its nut a paler stain of the wood with a cream line
+ * round it) in a double ring, with one oak leaf toward each end.
+ *
+ * The boards differ from one another only a little and only in value,
+ * every seam is a thin ruled line, and the wood is a deep honey: a
+ * good deal darker than the dice's ivory, browner and duller than the
+ * Orange and Yellow faces. The green is far darker than the Green face.
+ *
+ * Outside the tray there is no ground at all: it is the crown of the
+ * oak from above. Leaves lie in three layers, each leaf a pointed blade
+ * with a midrib and a lit and a shaded half, the lower layers darker
+ * and bluer, with the dark of the tree showing between them and a soft
+ * dapple of sun over the lot.
+ */
+function clubDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const sun = noise(x / 20 + 3, y / 20 + 7, SIZE / 20);
+    const deep = noise(x / 5 + 1, y / 5 + 4, SIZE / 5);
+    // The dark of the tree, down between the leaves.
+    let c: Rgb = shade(p.b, 0.34 + deep * 0.14);
+    let h = 0.3;
+    const CELL = 8;
+    const N = SIZE / CELL;
+    for (let layer = 0; layer < 3; layer++) {
+      // Each layer's grid is slid over from the one below, so the leaves do not line up.
+      const ox = x + layer * 2.9 + 1.3;
+      const oy = y + layer * 4.7 + 2.1;
+      const ix = Math.floor(ox / CELL);
+      const iy = Math.floor(oy / CELL);
+      const keep = layer === 0 ? 0.04 : layer === 1 ? 0.14 : 0.36;
+      for (let gy = -1; gy <= 1; gy++) {
+        for (let gx = -1; gx <= 1; gx++) {
+          const cx = ix + gx;
+          const cy = iy + gy;
+          const wx = ((cx % N) + N) % N;
+          const wy = ((cy % N) + N) % N;
+          const id = hash(wx + layer * 37 + 5, wy + layer * 19 + 11);
+          if (id < keep) continue;
+          const px = ox - (cx + 0.5 + (hash(wx + 71, wy + layer * 7 + 3) - 0.5) * 0.7) * CELL;
+          const py = oy - (cy + 0.5 + (hash(wx + layer * 13 + 9, wy + 53) - 0.5) * 0.7) * CELL;
+          const half = 4.5 + hash(wx + 23, wy + layer * 5 + 61) * 1.5;
+          if (Math.abs(px) > half + 1.6 || Math.abs(py) > half + 1.6) continue;
+          const turn = hash(wx + layer * 3 + 41, wy + 29) * Math.PI * 2;
+          const cs = Math.cos(turn);
+          const sn = Math.sin(turn);
+          const u = (px * cs + py * sn) / half;
+          const v = -px * sn + py * cs;
+          if (u < -1.3 || u > 1.3) continue;
+          // A pointed blade, fatter toward its stalk.
+          const wide = half * 0.46 * (1 - u * u) * (1 - 0.22 * u);
+          const out = Math.abs(v) - Math.max(wide, 0);
+          const inU = Math.abs(u) < 1 ? 1 : 0;
+          // What it shades: everything under it, for a finger's width round it.
+          const halo = smoothstep(1.5, 0, out + (1 - inU) * 3);
+          c = shade(c, 1 - halo * 0.42);
+          if (out > 0.25 || !inU) continue;
+          const on = smoothstep(0.25, -0.15, out);
+          // Its own green: the lower the layer the darker and bluer; one in six on top is a yellower new leaf.
+          const tone = hash(wx + 7, wy + layer * 29 + 2);
+          let leaf: Rgb = layer === 0 ? mix(p.b, p.a, 0.15 + tone * 0.4) : layer === 1 ? mix(p.b, p.a, 0.5 + tone * 0.5) : mix(p.a, p.accent, 0.12 + tone * 0.5);
+          if (layer === 2 && tone > 0.84) leaf = mix(p.accent, [196, 204, 96], 0.5);
+          if (layer === 0) leaf = mix(leaf, [30, 74, 66], 0.25);
+          // The half that faces the light is brighter than the other, and the midrib is a pale line.
+          const facing = -sn * LIGHT_X + cs * LIGHT_Y;
+          const lit = (v > 0 ? facing : -facing) * 0.11;
+          const rib = smoothstep(0.34, 0.1, Math.abs(v)) * smoothstep(1, 0.8, Math.abs(u));
+          const veins = smoothstep(0.75, 1, Math.abs(Math.sin((u * 3.2 - Math.abs(v) / half * 2.4) * Math.PI))) * 0.05;
+          leaf = shade(leaf, 0.93 + lit + 0.1 * sun - veins - smoothstep(-0.6, 0.2, out) * 0.16);
+          leaf = mix(leaf, lift(leaf, 0.3), rib * 0.55);
+          c = mix(c, leaf, on);
+          h = h * (1 - on) + (0.42 + layer * 0.12 + rib * 0.05 + lit * 0.4) * on;
+        }
+      }
+    }
+    // The dapple: where the sun gets through, everything is a little warmer and brighter.
+    c = mix(shade(c, 0.9), mix(c, [236, 226, 140], 0.1), smoothstep(0.35, 0.75, sun));
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 2.5);
+  const GREEN: Rgb = [44, 88, 60];
+  const CREAM = p.accent;
+
+  // The boards: ring inside ring. `e` is how far in from the wall; a board runs along `s`.
+  const ex = HX - ax;
+  const ey = HY - ay;
+  const along = ex < ey;
+  const e = along ? ex : ey;
+  const PW = HX / 8;
+  const ring = Math.floor(e / PW);
+  const v = e - ring * PW;
+  const side = along ? (dx < 0 ? 0 : 1) : dy < 0 ? 2 : 3;
+  const s = along ? dy : dx;
+  // Each ring cuts its boards at its own places.
+  const len = 34 + hash(ring + 3, side * 7 + 1) * 18;
+  const start = s + 400 + hash(ring * 5 + 11, side + 2) * len;
+  const k = Math.floor(start / len);
+  const u = start - k * len;
+  const id = hash(ring * 7 + k * 13 + side * 3, ring * 3 - k * 5 + side * 17);
+  let c: Rgb = mix(p.a, p.b, 0.22 + 0.56 * id);
+  let h = 0.52;
+
+  // Grain, running the length of the board, and a knot in one board in six.
+  const gu = along ? y : x;
+  const gv = along ? x : y;
+  const grain = noise(gu * 0.13 + id * 37, gv * 1.7 + id * 11 + side * 5, 64);
+  const fine = noise(gu * 0.5 + id * 9, gv * 4.1 + 3, 64);
+  let wood = 0.95 + grain * 0.085 + fine * 0.025;
+  if (hash(k + 3 + side, ring + 41) > 0.84) {
+    const ku = len * (0.2 + 0.6 * hash(k + 8, ring + 2 + side));
+    const kv = PW * (0.36 + 0.28 * hash(k + 1, ring + 9));
+    const d = Math.hypot((u - ku) / 1.5, (v - kv) / 0.9);
+    wood -= smoothstep(1, 0.4, d) * 0.16;
+  }
+
+  // The paint. It sits a little differently on each board, never patchy.
+  const coat = 0.84 + 0.12 * id;
+  // The band round the edge, and the club's badge in the middle.
+  const band = smoothstep(-6.5, -6.1, inner) - smoothstep(-2.6, -2.2, inner);
+  c = mix(c, GREEN, band * coat);
+  const r = Math.hypot(dx, dy);
+  let paint = band * 0.4;
+  if (r < 25) {
+    // Two rings.
+    const ringOut = smoothstep(1.0, 0.6, Math.abs(r - 22.4));
+    const ringIn = smoothstep(0.5, 0.2, Math.abs(r - 19.6));
+    c = mix(c, GREEN, ringOut * coat);
+    c = mix(c, CREAM, ringIn * coat * 0.92);
+    // The acorn: its cup toward the far end, its point toward the player.
+    const nutD = Math.hypot(dx / 6.9, (dy + 3.4) / 9.6);
+    const tip = Math.hypot(dx, dy + 12.9) < 1.1 ? 1 : 0;
+    const nut = Math.max(smoothstep(1.03, 0.97, nutD) * (dy < 3 ? 1 : 0), tip);
+    const cupD = Math.hypot(dx / 8.5, (dy - 2.2) / 6.6);
+    const cup = smoothstep(1.03, 0.97, cupD) * smoothstep(1.5, 1.9, dy);
+    const stem = smoothstep(1.15, 0.8, Math.abs(dx - (dy - 8.4) * 0.22)) * smoothstep(8.0, 8.4, dy) * smoothstep(12.6, 12.2, dy);
+    // The cup is cut in scales: a lattice of fine cream lines.
+    const lattice = Math.min(Math.abs(((dx + dy) / 2.3 % 1 + 1) % 1 - 0.5), Math.abs(((dx - dy) / 2.3 % 1 + 1) % 1 - 0.5));
+    // A soft shine down the nut's left shoulder, in the wood's own colour.
+    const shine = smoothstep(1, 0.3, Math.hypot((dx + 2.9) / 1.2, (dy + 2.4) / 4.6));
+    // The nut is a stain, not a coat of cream: a paler honey than the boards, so a dice lying on it still reads.
+    c = mix(c, mix(lift(p.a, 0.12), CREAM, 0.2), nut * coat);
+    c = mix(c, CREAM, nut * shine * 0.5);
+    c = mix(c, GREEN, Math.max(cup, stem) * coat);
+    c = mix(c, CREAM, cup * smoothstep(0.1, 0.03, lattice) * smoothstep(0.98, 0.9, cupD) * 0.62);
+    // A thin green line round the nut, so it holds its shape on the wood.
+    c = mix(c, CREAM, smoothstep(0.075, 0.035, Math.abs(nutD - 0.955)) * (dy < 2.4 ? 1 : 0) * coat * 0.9);
+    paint = Math.max(paint, ringOut * 0.4, nut, cup);
+  }
+  // An oak leaf toward each end, its stalk toward the badge: lobed, with a midrib left in bare wood.
+  const ly = ay - 54;
+  if (Math.abs(ly) < 16 && ax < 11) {
+    // Tipped a little, the far one one way and the near one the other.
+    const far = dy > 0 ? 1 : -1;
+    const lx = dx * 0.966 + far * ly * 0.259;
+    const lt = (ly * 0.966 - far * dx * 0.259 + 10) / 23;
+    if (lt > 0 && lt < 1) {
+      const lobes = 0.74 + 0.26 * Math.cos(lt * Math.PI * 7);
+      const wide = 6.6 * Math.pow(Math.sin(Math.PI * Math.pow(lt, 0.8)), 0.7) * lobes + 0.5;
+      const leaf = smoothstep(0.25, -0.2, Math.abs(lx) - wide);
+      const rib = smoothstep(0.55, 0.3, Math.abs(lx)) * smoothstep(0.96, 0.9, lt);
+      const vein = smoothstep(0.4, 0.2, Math.abs(((lt * 3.5 - Math.abs(lx) * 0.075) % 1 + 1) % 1 - 0.5) * 2.6) * smoothstep(wide, wide - 1.4, Math.abs(lx));
+      c = mix(c, GREEN, leaf * (1 - rib) * (1 - vein * 0.55) * coat);
+      paint = Math.max(paint, leaf * 0.5);
+    } else if (lt > -0.17 && lt <= 0) {
+      // Its stalk.
+      c = mix(c, GREEN, smoothstep(0.55, 0.3, Math.abs(lx)) * coat);
+    }
+  }
+  c = shade(c, wood);
+  h += paint * 0.02;
+
+  // The seams: a thin dark line between one ring and the next, a finer one where two boards butt, and the mitres.
+  const seam = Math.min(v, PW - v);
+  const line = smoothstep(0.34, 0.1, seam);
+  const butt = smoothstep(0.26, 0.08, Math.min(u, len - u));
+  const mitre = smoothstep(0.3, 0.1, Math.abs(ex - ey) * 0.7071) * (Math.min(ex, ey) < HX ? 1 : 0);
+  const gap = Math.max(line, butt * 0.8, mitre);
+  c = mix(c, shade(p.b, 0.5), gap * 0.72);
+  // The edge of each board that faces the light is a hair brighter.
+  c = shade(c, 1 + smoothstep(0.9, 0.4, seam) * (1 - line) * 0.035);
+  h -= gap * 0.2;
+  // Nails: a pair at every butt end.
+  const endD = Math.min(u - 1.4, len - 1.4 - u);
+  const across = Math.min(Math.abs(v - PW * 0.27), Math.abs(v - PW * 0.73));
+  const nail = smoothstep(0.42, 0.22, Math.hypot(endD, across));
+  c = mix(c, shade(p.b, 0.55), nail * 0.5);
+
+  // The rope, laid along the inner edge of the band: pale hemp, twisted, a shadow under it.
+  const rd = inner + 8.1;
+  const ropeS = inner > -HX ? (ex < ey ? dy * (dx < 0 ? 1 : -1) : dx * (dy < 0 ? -1 : 1)) : 0;
+  const lay = Math.sin((ropeS + rd * 0.9) * 2.6);
+  const rope = smoothstep(0.95, 0.7, Math.abs(rd));
+  c = mix(c, shade(c, 0.68), smoothstep(1.7, 0.9, Math.abs(rd + 0.35)) * (1 - rope) * 0.6);
+  const hemp: Rgb = shade([222, 202, 150], 0.86 + 0.14 * (lay * 0.5 + 0.5) - 0.1 * Math.abs(rd) + 0.05 * (rd < 0 ? 1 : -1));
+  c = mix(c, hemp, rope);
+  c = mix(c, shade(hemp, 0.7), rope * smoothstep(0.75, 1, -lay) * 0.5);
+  h += rope * (0.1 + 0.04 * lay) * (1 - Math.abs(rd) * 0.6);
+
+  // Under the railing: its dark sill; and the railing's shadow along its foot.
+  const under = smoothstep(0.2, 0.8, inner);
+  c = mix(c, shade(p.b, 0.62 + grain * 0.08), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.78), smoothstep(-2.6, 0, inner) * (1 - under) * 0.5);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Campsite's floor (coin shop, built 14 Dec 2026): the camp blanket,
+ * spread on the ground. A dark woven plaid, forest green crossed with
+ * navy the way a Black Watch blanket is, so that where a green band
+ * crosses a green band it is green, navy on navy is navy and the rest
+ * is the two woven together; one thin cream thread down the middle of
+ * every green band and one of old gold down every navy one. A hem all
+ * the way round with a cream blanket stitch along it, a fringe of
+ * cream tassels at each end, and a round navy patch sewn in the
+ * middle with a pine tree on it and two stars.
+ *
+ * It is a dark, quiet cloth: the two colours of the plaid are close in
+ * value, the threads through it are a pencil line, and nothing in the
+ * field is paler than mid grey, so ivory dice and all six face colours
+ * stand off it. The green is far darker and duller than the Green
+ * face and the navy far darker than the Blue one. (The Tartan dice are
+ * claret with ink lines; this has no red in it at all.)
+ *
+ * Outside the tray: the forest floor at dusk. Moss in two close
+ * greens, and lying on it sprays of dry pine needles, flat stones lit
+ * on the side that faces the light, rosettes of clover and the odd
+ * pine cone, each in its own square so that none is cut by another.
+ */
+function campBlanket(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const CREAM: Rgb = [236, 224, 196];
+  if (!tray) {
+    // Big soft shapes only: the ground is painted far more coarsely than the board, and anything small on it
+    // is a smudge. What is small and crisp out here is built, not painted (campsiteBoard.tsx, floorParts).
+    const broad = fbm(x, y, SIZE);
+    const drift = noise(x / 16 + 7, y / 16 + 2, SIZE / 16);
+    const fine = noise(x / 2 + 5, y / 2 + 3, SIZE / 2);
+    const grain = hash(Math.floor(x * 1.5) + 7, Math.floor(y * 1.5) + 13);
+    // Moss, and where the needles have drifted under the pines a carpet of them, warm and brown.
+    // Soft edged and never the whole way to brown: at a harder edge and full strength the carpet read as
+    // patches of mud from the game's camera (review, 14 Dec 2026).
+    const carpet = smoothstep(0.44, 0.8, broad * 0.5 + drift * 0.5) * 0.55;
+    let c = mix(p.a, p.b, carpet);
+    // Cushions of paler moss in the green, eight units or so across, soft edged.
+    const CELL = 16;
+    const N = SIZE / CELL;
+    const ix = ((Math.floor(x / CELL) % N) + N) % N;
+    const iy = ((Math.floor(y / CELL) % N) + N) % N;
+    const lx = x - Math.floor(x / CELL) * CELL - (8 + (hash(ix + 31, iy + 7) - 0.5) * 6);
+    const ly = y - Math.floor(y / CELL) * CELL - (8 + (hash(ix + 5, iy + 43) - 0.5) * 6);
+    const size = 3.2 + hash(ix + 19, iy + 29) * 1.8;
+    const cushion = hash(ix * 3 + 11, iy * 5 + 17) < 0.55 ? smoothstep(size, size * 0.45, Math.hypot(lx, ly * 1.25)) : 0;
+    c = mix(c, lift(mix(p.a, [104, 158, 110], 0.55), 0.04), cushion * (1 - carpet) * 0.6);
+    // The needles lie every way: a fine streak in the carpet, in the accent the theme gives.
+    const streak = hash(Math.floor((x + y) * 0.9) + 3, Math.floor((x - y) * 0.35) + 11);
+    c = mix(c, p.accent, carpet * streak * 0.22);
+    c = shade(c, 0.94 + fine * 0.09 + grain * 0.03);
+    SIDE.h = 0.5 + (fine - 0.5) * 0.05 + cushion * (1 - carpet) * 0.05;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  /** How far in from the foot of the long walls and of the end walls. */
+  const ex = HX - ax;
+  const ey = HY - ay;
+  const wool = noise(x * 1.7 + 3, y * 1.7 + 9, 512);
+  const nub = hash(Math.floor(x * 2) + 5, Math.floor(y * 2) + 2);
+
+  // The ground the blanket lies on, which shows under the walls, along the sides and between the tassels.
+  const earth = shade(mix(shade(p.a, 0.5), [78, 60, 44], 0.55), 0.9 + wool * 0.16);
+  /** Where the cloth itself stops: a finger short of the long walls, and well short of the end walls, where the fringe is. */
+  const SIDE_GAP = 1.3;
+  const END_GAP = 5.4;
+  const cloth = Math.min(ex - SIDE_GAP, ey - END_GAP);
+
+  let c: Rgb = earth;
+  let h = 0.44 + (wool - 0.5) * 0.04;
+
+  // The fringe at each end: a knot at the hem and a tassel hanging out from it, every unit and a half.
+  if (ey < END_GAP + 0.4 && ey > 0.4 && ex > SIDE_GAP + 0.3) {
+    const PITCH = 1.6;
+    const k = Math.floor((dx + HX) / PITCH);
+    const f = (dx + HX) / PITCH - k - 0.5;
+    const len = 3.5 + hash(k + 3, dy < 0 ? 17 : 41) * 0.9;
+    const out = END_GAP - ey;
+    const sway = (hash(k + 11, dy < 0 ? 5 : 9) - 0.5) * 0.16 * out;
+    const strand = smoothstep(0.31, 0.2, Math.abs(f * PITCH - sway) / PITCH) * smoothstep(len, len - 0.5, out) * smoothstep(-0.4, 0.0, out);
+    const tone = 0.86 + hash(k + 29, 3) * 0.14 - (out / len) * 0.06;
+    c = mix(c, shade(c, 0.62), smoothstep(0.42, 0.25, Math.abs(f * PITCH - sway - 0.22) / PITCH) * smoothstep(len, len - 0.5, out) * smoothstep(-0.2, 0.2, out) * 0.5);
+    c = mix(c, shade(CREAM, tone), strand);
+    h += strand * 0.05;
+  }
+
+  if (cloth > 0) {
+    // The plaid. A sett of twenty-six units: a wide green band, a narrow navy, a narrow green, a wide navy.
+    const SETT = 26;
+    const band = (t: number): number => {
+      const s = ((t % SETT) + SETT) % SETT;
+      // 1 is green, 0 is navy; each edge a third of a unit soft, which is one thread.
+      return smoothstep(0, 0.35, s) * smoothstep(9.35, 9, s) + smoothstep(13, 13.35, s) * smoothstep(17.35, 17, s);
+    };
+    const pin = (t: number, at: number, w: number): number => {
+      const s = ((t % SETT) + SETT) % SETT;
+      return smoothstep(w, w * 0.45, Math.abs(s - at));
+    };
+    // Counted from the middle of the board both ways, so the cloth is the same at both sides and both ends.
+    const tu = ax + 4.5;
+    const tv = ay + 4.5;
+    const gu = band(tu);
+    const gv = band(tv);
+    const NAVY = mix(p.b, p.a, 0.1);
+    const GREEN = p.a;
+    const GOLD: Rgb = [176, 142, 78];
+    const warp = mix(NAVY, GREEN, gu);
+    const weft = mix(NAVY, GREEN, gv);
+    // Twill: the warp shows, then the weft, along a diagonal three units from rib to rib.
+    const rib = Math.sin(((x + y) / 3) * Math.PI * 2);
+    c = mix(warp, weft, 0.5 + rib * 0.16);
+    // The fine threads: one of cream down the middle of every green band and one of old gold down every navy
+    // one. Where two cross they are no brighter than either: a pencil line, never a dot.
+    const cream = Math.max(pin(tu, 4.5, 0.5), pin(tv, 4.5, 0.5));
+    c = mix(c, GOLD, Math.max(pin(tu, 21.5, 0.45), pin(tv, 21.5, 0.45)) * 0.36 * (1 - cream));
+    c = mix(c, CREAM, cream * 0.17);
+    c = shade(c, 0.95 + wool * 0.07 + nub * 0.025);
+    h = 0.52 + rib * 0.012 + (wool - 0.5) * 0.02;
+
+    // The hem: a plain green border three units wide, and the blanket stitch along it in cream, a line and its teeth.
+    const HEM = 3.4;
+    if (cloth < HEM + 0.4) {
+      const hem = smoothstep(HEM + 0.2, HEM - 0.15, cloth);
+      c = mix(c, shade(mix(p.a, p.b, 0.25), (0.8 + wool * 0.08) * (1 + rib * 0.03)), hem);
+      // Which edge this is the hem of, and how far along it.
+      const sideEdge = ex - SIDE_GAP < ey - END_GAP;
+      const along = sideEdge ? dy : dx;
+      const TOOTH = 2.3;
+      const f = along / TOOTH - Math.floor(along / TOOTH) - 0.5;
+      const line = smoothstep(0.52, 0.24, Math.abs(cloth - 2.25));
+      const tooth = smoothstep(0.2, 0.11, Math.abs(f)) * smoothstep(2.4, 2.2, cloth) * smoothstep(0.1, 0.3, cloth);
+      const stitch = Math.max(line, tooth);
+      c = mix(c, shade(CREAM, 0.93 + nub * 0.07), stitch * 0.92);
+      h += stitch * 0.035;
+      // The turned edge of the cloth: a darker line at the very edge, where it rounds over.
+      c = mix(c, shade(c, 0.7), smoothstep(0.32, 0.05, cloth) * 0.55);
+      // And a thin dark line where the hem is sewn down on to the plaid.
+      c = mix(c, shade(c, 0.72), smoothstep(0.3, 0.1, Math.abs(cloth - HEM)) * 0.5);
+    }
+
+    // The patch in the middle: a navy disc sewn on, a ring of cream running stitch inside its edge.
+    const r = Math.hypot(dx, dy);
+    const PATCH = 17.5;
+    if (r < PATCH + 1.6) {
+      const disc = smoothstep(PATCH, PATCH - 0.35, r);
+      c = mix(c, shade(c, 0.68), smoothstep(PATCH + 1.5, PATCH, r) * (1 - disc) * 0.6);
+      const field = shade(p.b, (0.74 + wool * 0.07) * (1 + rib * 0.035));
+      c = mix(c, field, disc);
+      h += disc * 0.03;
+      const border = smoothstep(0.5, 0.25, Math.abs(r - (PATCH - 0.55)));
+      c = mix(c, shade(CREAM, 0.95), border * 0.9);
+      const angle = Math.atan2(dy, dx);
+      const dash = angle / (Math.PI * 2) * 30;
+      const run = smoothstep(0.36, 0.18, Math.abs(r - (PATCH - 2.6))) * smoothstep(0.34, 0.26, Math.abs(dash - Math.floor(dash) - 0.5));
+      c = mix(c, shade(CREAM, 0.92), run * 0.88);
+      h += Math.max(border, run) * 0.03;
+
+      // The pine tree: three tiers, each wider than the one above, on a short trunk. Its top is toward the far end.
+      let tree = 0;
+      let tierShade = 0;
+      const tiers: [number, number, number][] = [[-7.5, 1.5, 8.6], [-2.2, 6.2, 6.6], [3, 11.4, 4.6]];
+      for (const [base, apex, half] of tiers) {
+        if (dy < base - 0.4 || dy > apex + 0.4) continue;
+        const w = (half * (apex - dy)) / (apex - base);
+        const inside = Math.min(smoothstep(-0.05, 0.4, w - ax), smoothstep(-0.2, 0.2, dy - base));
+        if (inside > tree) {
+          tree = inside;
+          tierShade = (dy - base) / (apex - base);
+        }
+      }
+      const trunk = smoothstep(1.5, 1.15, ax) * smoothstep(-11.3, -10.9, dy) * smoothstep(-7.2, -7.6, dy);
+      const sage = mix(CREAM, p.a, 0.2);
+      // Each tier is a little deeper toward its foot, where the one above lies over it.
+      c = mix(c, shade(sage, 0.84 + tierShade * 0.14 + nub * 0.04), tree * 0.95);
+      c = mix(c, shade([186, 150, 104], 0.92 + nub * 0.06), trunk * (1 - tree) * 0.95);
+      // Two stars beside it: four points each.
+      const star = (sx: number, sy: number, size: number): number => {
+        const u = Math.abs(dx - sx);
+        const v = Math.abs(dy - sy);
+        return smoothstep(size, size - 0.35, Math.min(u * 3.2 + v, u + v * 3.2));
+      };
+      const stars = Math.max(star(-10.4, 6.4, 2.6), star(10.2, -1.2, 2.1));
+      c = mix(c, shade(CREAM, 0.96), stars * 0.92);
+      h += Math.max(tree, trunk, stars) * 0.025;
+    }
+  }
+
+  // Under the walls themselves, and their shadow along the foot.
+  const inner = Math.max(-ex, -ey);
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(earth, 0.8), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.78), smoothstep(-2.8, 0, inner) * (1 - under) * 0.45);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * Mini Golf's floor (coin shop, built 14 Dec 2026): one hole's putting
+ * green, seen from above. Smooth deep-green felt in one even tone; a
+ * crisp kerb of cream brick all the way round it; inside a thin inlaid
+ * line, a panel of big diamonds in a second, closer green (three across
+ * and six down, like the pattern on a golfer's sweater), a thin line of
+ * stitching through the middle of each; a dark rubber tee mat at the
+ * near end; a worn dotted putting line curving from the tee to a
+ * painted target ring at the far end.
+ *
+ * It is felt and brick, tidy and man-made: nothing is mown, nothing
+ * grows. The Jousting Field's turf is a brighter grass with sand lanes
+ * down it and Kite Hill's lawn is yellower with a kite mown into it;
+ * this is darker and bluer than either, a long way darker and duller
+ * than the Green face, and far from the dice's ivory. Every shape is
+ * ruled with a clean, slightly soft edge and the paint on it is worn
+ * to a pale green, not white.
+ *
+ * Outside the tray: crazy paving. Flat stones of buff and sand, every
+ * one its own shape and shade, fitted together with moss in the joints.
+ */
+function puttingFelt(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // A jittered Voronoi that wraps: ten cells each way across the 128-unit tile.
+    const CELL = 12.8;
+    const N = SIZE / CELL;
+    const gx = Math.floor(x / CELL);
+    const gy = Math.floor(y / CELL);
+    let d1 = 1e9;
+    let d2 = 1e9;
+    let id = 0;
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        const q = gx + ox;
+        const r = gy + oy;
+        const wq = ((q % N) + N) % N;
+        const wr = ((r % N) + N) % N;
+        const sx = (q + 0.18 + hash(wq + 3, wr + 71) * 0.64) * CELL;
+        const sy = (r + 0.18 + hash(wq + 37, wr + 11) * 0.64) * CELL;
+        const d = Math.hypot(x - sx, y - sy);
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+          id = wq * 17 + wr * 5;
+        } else if (d < d2) d2 = d;
+      }
+    }
+    const edge = d2 - d1;
+    const tone = hash(id + 1, id * 3 + 7);
+    const grain = noise(x * 1.7 + 5, y * 1.7 + 9, SIZE * 1.7);
+    // The stone: buff or sand, a fine grain in it. Close tones: it is a floor to stand things on.
+    let c = mix(p.a, p.b, tone * 0.75);
+    c = shade(c, 0.97 + grain * 0.04);
+    // The joint: a soft line of sandy earth, moss in some of it. Soft, because the ground is drawn coarse.
+    const joint = smoothstep(2.6, 0.7, edge);
+    const moss = smoothstep(0.4, 0.65, noise(x * 0.3 + 2, y * 0.3 + 6, SIZE * 0.3));
+    c = mix(c, mix(shade(p.b, 0.72), p.accent, 0.25 + 0.4 * moss), joint * 0.85);
+    SIDE.h = 0.5 + 0.07 * smoothstep(0.9, 2.8, edge) + (grain - 0.5) * 0.02;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The green's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 3);
+  // Paint on felt wears to a pale green: never white, and never bright.
+  const PAINT = mix(p.a, p.accent, 0.62);
+
+  // Felt: one tone, the finest nap in it.
+  const nap = noise(x * 2.1 + 7, y * 2.1 + 3, 512);
+  const fine = hash(Math.floor(x * 2) + 5, Math.floor(y * 2) + 13);
+  let c = shade(p.a, 0.972 + nap * 0.04 + fine * 0.016);
+  let h = 0.5 + (nap - 0.5) * 0.02;
+
+  // The panel of diamonds, and the thin inlaid line round it.
+  const PX = 34.5;
+  const PY = 80;
+  const panel = Math.max(ax - PX, ay - PY);
+  if (panel < 1.5) {
+    const DW = 23;
+    const DH = (PY * 2) / 6;
+    const u = dx / DW + 0.5;
+    const v = dy / DH;
+    const a = u + v;
+    const b = u - v;
+    const ia = Math.floor(a);
+    const ib = Math.floor(b);
+    const fa = a - ia;
+    const fb = b - ib;
+    const odd = (((ia + ib) % 2) + 2) % 2 === 1;
+    // How far from the diamond's edge, in board units.
+    const SCALE = (DW * DH) / Math.hypot(DW, DH);
+    const e = Math.min(fa, 1 - fa, fb, 1 - fb) * SCALE;
+    const inPanel = smoothstep(0.25, -0.25, panel);
+    const second = shade(p.b, 0.975 + nap * 0.04 + fine * 0.016);
+    const crisp = smoothstep(0.0, 0.45, e);
+    if (odd) c = mix(c, second, inPanel * (0.5 + 0.5 * crisp));
+    else c = mix(c, second, inPanel * 0.5 * (1 - crisp));
+    // The stitching: a dashed line through the middle of every diamond, both ways. The dashes are counted
+    // out from where the two lines cross, so every crossing is the same clean gap.
+    const DASH = 2.9;
+    const da = (Math.abs(fb - 0.5) * SCALE) / DASH;
+    const db = (Math.abs(fa - 0.5) * SCALE) / DASH;
+    const dashA = smoothstep(0.3, 0.38, da - Math.floor(da)) * smoothstep(0.92, 0.84, da - Math.floor(da));
+    const dashB = smoothstep(0.3, 0.38, db - Math.floor(db)) * smoothstep(0.92, 0.84, db - Math.floor(db));
+    const stitchA = smoothstep(0.55, 0.25, Math.abs(fa - 0.5) * SCALE) * dashA;
+    const stitchB = smoothstep(0.55, 0.25, Math.abs(fb - 0.5) * SCALE) * dashB;
+    const stitch = Math.max(stitchA, stitchB) * inPanel * smoothstep(1.2, 2.2, -panel);
+    c = mix(c, PAINT, stitch * 0.3);
+    // The inlaid line.
+    const line = smoothstep(0.75, 0.4, Math.abs(panel));
+    c = mix(c, PAINT, line * 0.62);
+    h += line * 0.02;
+  }
+
+  // The tee mat, at the near end: dark ribbed rubber with a pale edge and three tee marks.
+  const TEE_Y = -71.5;
+  const mat = roundRect(dx, dy - TEE_Y, 13, 6.5, 2);
+  if (mat < 1) {
+    const rib = 0.5 + 0.5 * Math.sin((dy - TEE_Y) * 2.6);
+    const rubber: Rgb = [38 + rib * 7, 52 + rib * 8, 47 + rib * 7];
+    const on = smoothstep(0.25, -0.25, mat);
+    c = mix(c, rubber, on);
+    c = mix(c, PAINT, smoothstep(0.55, 0.25, Math.abs(mat + 1.1)) * 0.5);
+    for (const tx of [-7, 0, 7]) {
+      c = mix(c, PAINT, smoothstep(1.05, 0.7, Math.hypot(dx - tx, dy - TEE_Y)) * 0.7);
+    }
+    h += on * (0.03 + (rib - 0.5) * 0.02);
+  }
+
+  // The putting line: dots, curving out to the right and back to the target.
+  const FROM = TEE_Y + 10;
+  const TARGET_Y = 68;
+  const STEP = 6.2;
+  const k = Math.round((dy - FROM) / STEP);
+  const dotY = FROM + k * STEP;
+  if (dotY >= FROM - 0.1 && dotY <= TARGET_Y - 8) {
+    const dotX = 12 * Math.sin((Math.PI * (dotY - FROM)) / (TARGET_Y - FROM));
+    const dot = smoothstep(1.45, 0.95, Math.hypot(dx - dotX, dy - dotY));
+    c = mix(c, PAINT, dot * 0.56);
+    h += dot * 0.015;
+  }
+
+  // The target: a painted ring, a darker green inside it, a dot in the middle.
+  const tr = Math.hypot(dx, dy - TARGET_Y);
+  if (tr < 7.5) {
+    c = mix(c, shade(p.b, 0.8), smoothstep(5.0, 4.6, tr) * 0.85);
+    const ring = smoothstep(0.65, 0.32, Math.abs(tr - 5.3));
+    c = mix(c, PAINT, ring * 0.66);
+    c = mix(c, PAINT, smoothstep(1.0, 0.65, tr) * 0.6);
+    h += ring * 0.02;
+  }
+
+  // The kerb: cream bricks laid end on, a joint between each and the next, a dark line where it meets the felt.
+  if (inner > -7) {
+    const endWall = HY - ay < HX - ax;
+    const s = endWall ? dx : dy;
+    const LEN = 7.6;
+    const t = s / LEN + 0.5;
+    const block = Math.floor(t);
+    const f = t - block;
+    const seam = smoothstep(0.07, 0.02, Math.min(f, 1 - f));
+    const kerb = smoothstep(-4.3, -3.9, inner);
+    let brick = shade(p.accent, 0.86 + hash(block + (endWall ? 91 : 7), dx * dy > 0 ? 3 : 5) * 0.07 + nap * 0.03);
+    brick = mix(brick, shade(p.accent, 0.62), seam * 0.75);
+    // The dark line along the felt's edge.
+    c = mix(c, shade(p.b, 0.62), smoothstep(-5.2, -4.6, inner) * 0.8);
+    c = mix(c, brick, kerb);
+    h += kerb * (0.07 - seam * 0.06);
+    // Under the walls themselves: the brick they stand on.
+    const under = smoothstep(0.3, 0.9, inner);
+    c = mix(c, shade(p.accent, 0.7), under);
+    h = h * (1 - under) + 0.5 * under;
+  }
+
+  // The kerb's shadow along its foot.
+  c = mix(c, shade(c, 0.8), smoothstep(-3.0, 0, inner) * (1 - smoothstep(0.3, 0.9, inner)) * 0.4);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Coin shop (14 Dec 2026): Mini Golf.
+  brickKerb: puttingFelt,
+  // Coin shop (14 Dec 2026): the Campsite.
+  logFence: campBlanket,
+  // Coin shop (14 Dec 2026): the Treehouse.
+  plankRailing: clubDeck,
+  // Coin shop (14 Dec 2026): the Speedway.
+  tireBarrier: speedwayTarmac,
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair.
   pierRail: pierCourt,
   // Big Top & Boardwalk (13 Dec 2026): the Big Top.
@@ -4311,6 +5078,14 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Coin shop (14 Dec 2026): Mini Golf's brick kerb stands proud of the felt with a joint between every brick; the paving outside is stones with joints between; nothing glows.
+  brickKerb: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Campsite's blanket has a stitched hem, a fringe and a patch sewn on; the stones outside stand up off the moss; nothing glows.
+  logFence: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Treehouse's boards have a seam between every ring and a rope laid on them; the leaves outside lie in layers; nothing glows.
+  plankRailing: { bump: true, glow: false },
+  // Coin shop (14 Dec 2026): the Speedway's rumble strip stands proud of the tarmac and its paint a coat proud; nothing glows.
+  tireBarrier: { bump: true, glow: false },
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's herringbone has a seam between every board; nothing glows.
   pierRail: { bump: true, glow: false },
   // Big Top & Boardwalk (13 Dec 2026): the Big Top's painted rings stand a coat of paint proud of the sawdust; nothing glows.

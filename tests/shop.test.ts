@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, assertEqual, note, suite, test } from './harness';
 import { BOXES } from '../src/game/mysteryBox';
-import { COIN_ITEMS, RARITIES } from '../src/game/rarity';
+import { COIN_ITEMS, RARITIES, Rarity, rarityCounts } from '../src/game/rarity';
 import { COIN_REWARDS } from '../src/game/currency';
 import { averageOf } from '../src/game/rewards';
 import { CHEST_PRIZES } from '../src/game/dailyChest';
@@ -176,6 +176,13 @@ suite('shop · where a coin item comes from, said truthfully', () => {
 suite('shop · the prices, raised', () => {
   test('every coin price is a tidy number, and what wins buy is written down', () => {
     for (const item of COIN_ITEMS) assert(item.price % 25 === 0, `${item.key} costs ${item.price}`);
+    // No two things in the game cost the same, a dice and a battlefield
+    // included: a price names one item.
+    const byPrice = new Map<number, string>();
+    for (const item of COIN_ITEMS) {
+      assert(!byPrice.has(item.price), `${item.key} and ${byPrice.get(item.price)} both cost ${item.price}`);
+      byPrice.set(item.price, item.key);
+    }
     const dice = COIN_ITEMS.filter((i) => i.kind === 'dice');
     const arenas = COIN_ITEMS.filter((i) => i.kind === 'arena');
     assertEqual(Math.min(...dice.map((i) => i.price)), 350, 'the cheapest die');
@@ -199,5 +206,36 @@ suite('shop · the prices, raised', () => {
     // The free chest cannot pay for a box by itself in under a week.
     const chest = CHEST_PRIZES.reduce((s, p) => s + p.coins * p.chance, 0) / 100;
     assert(BOXES[0].price / chest >= 7, 'the free chest buys a box too often');
+  });
+
+  test('the fourteen that joined the shelf on 14 Dec 2026 are on the raised scale, by the same rule', () => {
+    // Ten dice and four battlefields, built at the old prices and raised
+    // like the rest. Their rarity is read off the price, as every coin
+    // item's is: nothing here is a second way of deciding it.
+    const joined: Record<string, [number, Rarity]> = {
+      dalmatian: [550, 'common'],
+      checkered: [650, 'common'],
+      patchwork: [675, 'common'],
+      ladybug: [800, 'common'],
+      popcorn: [1075, 'rare'],
+      cactus: [1225, 'rare'],
+      sprinkles: [1275, 'rare'],
+      panda: [1425, 'rare'],
+      sushi: [1600, 'epic'],
+      treasuremap: [2050, 'legendary'],
+      'arena:minigolf': [1925, 'common'],
+      'arena:campsite': [2550, 'rare'],
+      'arena:treehouse': [3275, 'epic'],
+      'arena:speedway': [4100, 'epic'],
+    };
+    for (const [key, [price, rarity]] of Object.entries(joined)) {
+      const item = COIN_ITEMS.find((i) => i.key === key);
+      assert(!!item, `${key} is not a coin item`);
+      assertEqual(item!.price, price, `${key} has another price`);
+      assertEqual(item!.rarity, rarity, `${key} has another rarity`);
+    }
+    assertEqual(COIN_ITEMS.length, 57, 'the coin shelf is not 45 dice and 12 battlefields');
+    assertEqual(COIN_ITEMS.filter((i) => i.kind === 'dice').length, 45, 'the dice on the shelf');
+    assertEqual(rarityCounts(COIN_ITEMS).join(', '), '23, 18, 11, 5', 'the coin items by rarity');
   });
 });

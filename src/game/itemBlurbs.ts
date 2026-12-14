@@ -86,6 +86,16 @@ export const DIE_BLURBS: Record<string, string> = {
   kite: 'Kite panels with fluttering ribbons.',
   circus: 'Circus stripes and a confetti pop.',
   carousel: 'Carousel lights that chase as it rolls.',
+  ladybug: 'Red wings, black spots, good luck.',
+  dalmatian: 'A white coat with a hundred and one spots.',
+  panda: 'Black and white, with bamboo for lunch.',
+  cactus: 'Prickly ribs with a pink flower on top.',
+  checkered: 'The race flag, waving at the finish.',
+  sprinkles: 'Swirled frosting with sprinkles on top.',
+  popcorn: 'A striped box spilling over with popcorn.',
+  sushi: 'Rice, seaweed, salmon and roe.',
+  patchwork: 'A cozy quilt stitched from fabric scraps.',
+  treasuremap: 'An old map. X marks the spot.',
   amethyst: 'A deep purple gem.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
@@ -127,6 +137,10 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   kitehill: 'Kites swooping over a windy hill.',
   bigtop: 'Acrobats and clowns under the big top.',
   seasidefair: 'A Ferris wheel and a carousel on a pier.',
+  speedway: 'Little race cars zoom around the track.',
+  treehouse: 'A clubhouse hideout high in the leaves.',
+  campsite: 'A cozy lakeside camp under the first stars.',
+  minigolf: 'Putt past a windmill and a hungry frog.',
 };
 
 export function dieBlurb(id: string): string {

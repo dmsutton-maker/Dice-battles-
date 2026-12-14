@@ -207,7 +207,9 @@ suite('mystery boxes · the coin economy', () => {
         worst = Math.max(worst, averageCoinsBack(box, { owned }));
       }
       note(`${box.name} (${box.price}): pays back ${averageCoinsBack(box, { owned: [] }).toFixed(0)} coins on average owning nothing, ${worst.toFixed(0)} at most (${((worst / box.price) * 100).toFixed(0)}%)`);
-      assert(worst <= box.price * 0.7, `${box.name} pays back ${worst.toFixed(0)} of ${box.price} coins on average`);
+      // Under 60%, however many items the pool holds: what a box pays in
+      // coins does not depend on the size of the pool, only on its table.
+      assert(worst < box.price * 0.6, `${box.name} pays back ${worst.toFixed(0)} of ${box.price} coins on average`);
       assertEqual(worst, averageCoinsBack(box, { owned: EVERYTHING }), 'owning everything is not the most a box pays back');
     }
   });

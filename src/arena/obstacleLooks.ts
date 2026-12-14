@@ -63,6 +63,14 @@ export type MoundKind =
   | 'circusCannon'
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's sandcastle, a heap of sand tipped out of a pail and patted round, shells pressed into it, a paper windmill stuck in the top.
   | 'pailCastle'
+  // Coin shop (14 Dec 2026): the Speedway's stack of tires, painted rings one on another, a traffic cone stood in the top.
+  | 'tireStack'
+  // Coin shop (14 Dec 2026): the Treehouse's pile of cushions, a patchwork quilt heaped over pillows with a teddy bear sat on top.
+  | 'cushionPile'
+  // Coin shop (14 Dec 2026): the Campsite's campfire, a ring of stones round split logs and a low flame, marshmallows on sticks leaned in over it.
+  | 'fireRing'
+  // Coin shop (14 Dec 2026): Mini Golf's giant golf ball, white and dimpled all over, sat in the cup of a coral tee.
+  | 'golfBall'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -100,6 +108,14 @@ export type PitKind =
   | 'trapDoor'
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's gap in the boards, broken planks round a hole in the pier with the sea below, a striped trestle put across the end of it.
   | 'pierGap'
+  // Coin shop (14 Dec 2026): the Speedway's pothole, a hole in the tarmac with a puddle at the bottom, roadworks boards and cones round it.
+  | 'pothole'
+  // Coin shop (14 Dec 2026): the Treehouse's open hatch, the trapdoor in the deck thrown back on its hinges, a rope ladder going down through the leaves.
+  | 'ladderHatch'
+  // Coin shop (14 Dec 2026): the Campsite's fishing hole, river stones round a pool, a rod left across them with its float on the water, a pail beside it.
+  | 'fishingHole'
+  // Coin shop (14 Dec 2026): Mini Golf's cup, the hole itself made oversized: a round white cup sunk in a dished square of felt, a ball at the bottom, its flag stood beside it.
+  | 'golfCup'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

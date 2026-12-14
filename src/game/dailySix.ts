@@ -110,7 +110,7 @@ export function dailySix(day: number): CoinItem[] {
     const six = draw(day, attempt);
     if (!sameSix(six, before) && !sameSix(six, after)) return six;
   }
-  // Sixty-four draws all matching a neighbor cannot happen with 43 items.
+  // Sixty-four draws all matching a neighbor cannot happen with 57 items.
   return draw(day, 0);
 }
 
