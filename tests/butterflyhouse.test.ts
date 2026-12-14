@@ -56,7 +56,7 @@ const WHAT = {
   pit: 'lilyPool',
   /** The pit is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'lily pool', mound: 'flower bed', sink: 'Splash! A die fell in the lily pool!' },
+  words: { pit: 'lily pool', mound: 'flower bed', sink: 'Splash! A dice fell in the lily pool!' },
   /**
    * The plan's line is "A glasshouse full of butterflies." Glasshouse is
    * the British word; what a player reads is American (the plan's

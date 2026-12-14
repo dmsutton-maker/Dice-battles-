@@ -33,7 +33,7 @@ const WHAT = {
   mound: 'goldHeap',
   pit: 'treasureHole',
   water: false,
-  words: { pit: 'treasure hole', mound: 'gold heap', sink: "Clink! A die fell in the dragon's treasure!" },
+  words: { pit: 'treasure hole', mound: 'gold heap', sink: "Clink! A dice fell in the dragon's treasure!" },
   blurb: 'A sleepy dragon guards its gold.',
   lifeFile: 'src/arena/dragonLife.tsx',
   lifeComponent: 'DragonLife',

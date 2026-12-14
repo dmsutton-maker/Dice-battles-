@@ -27,7 +27,7 @@ const WHAT = {
   pit: 'koiPond',
   /** True when the pit is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'koi pond', mound: 'stepping stones', sink: 'Splash! A die fell in with the koi!' },
+  words: { pit: 'koi pond', mound: 'stepping stones', sink: 'Splash! A dice fell in with the koi!' },
   blurb: 'Koi, lanterns and a pond at dusk.',
   /** The life file, and the component boardKits.tsx mounts from it. */
   lifeFile: 'src/arena/lotusLife.tsx',

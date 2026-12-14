@@ -327,7 +327,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'snowman', color: '#eef5fa', roughness: 0.6, metalness: 0 },
       { kind: 'frozenPond', depths: '#6aa8cc', surface: '#bfe2f2', surfaceOpacity: 0.8, surfaceRoughness: 0.05,
         edge: '#f6fbff', border: { kind: 'bank', color: '#dae7f0' } },
-      'frozen pond', 'snowman', 'Crack! A die slid into the frozen pond!',
+      'frozen pond', 'snowman', 'Crack! A dice slid into the frozen pond!',
     ),
     lighting: DAY,
   },
@@ -376,7 +376,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'dune', color: '#d9b268', roughness: 1, metalness: 0 },
       { kind: 'quicksand', depths: '#7a5a2e', surface: '#d4b073', surfaceOpacity: 0.9, surfaceRoughness: 0.9,
         edge: '#f4e4bc', border: null },
-      'quicksand pit', 'sand dune', 'Floomp! A die sank in the quicksand!',
+      'quicksand pit', 'sand dune', 'Floomp! A dice sank in the quicksand!',
     ),
     lighting: DAY,
   },
@@ -445,7 +445,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'smokingRock', color: '#4a3a3a', roughness: 1, metalness: 0 },
       { kind: 'lava', depths: '#3a0c00', surface: '#ff7a2a', surfaceOpacity: 0.85, surfaceRoughness: 0.3,
         edge: '#ffd23f', border: { kind: 'stone', color: '#4a3336' } },
-      'lava pool', 'smoking rock', 'Sssss! A die fell in the lava!',
+      'lava pool', 'smoking rock', 'Sssss! A dice fell in the lava!',
     ),
     lighting: night('#9e4a54', '#5c3038', '#ffb070'),
   },
@@ -499,7 +499,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'leafPile', color: '#a5772f', roughness: 1, metalness: 0 },
       { kind: 'puddle', water: true, depths: '#1e2a2a', surface: '#7b97a6', surfaceOpacity: 0.75, surfaceRoughness: 0.1,
         edge: '#dfe8ea', border: { kind: 'bank', color: '#6e4a28' } },
-      'puddle', 'leaf pile', 'Splash! A die fell in the puddle!',
+      'puddle', 'leaf pile', 'Splash! A dice fell in the puddle!',
     ),
     lighting: DAY,
   },
@@ -568,7 +568,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'iceBoulder', color: '#a9d3e0', roughness: 0.7, metalness: 0 },
       { kind: 'iceHole', water: true, depths: '#04141a', surface: '#1d5a6e', surfaceOpacity: 0.7, surfaceRoughness: 0.1,
         edge: '#7fe8c0', border: { kind: 'bank', color: '#93b8c4' } },
-      'fishing hole', 'frozen boulder', 'Brrr! A die fell through the ice!',
+      'fishing hole', 'frozen boulder', 'Brrr! A dice fell through the ice!',
     ),
     lighting: night('#5a9aa0', '#8aabb8', '#dff8ec'),
   },
@@ -629,7 +629,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'crystals', color: '#5e5075', roughness: 0.9, metalness: 0 },
       { kind: 'chasm', depths: '#08050e', surface: '#5f4fa8', surfaceOpacity: 0.5, surfaceRoughness: 0.2,
         edge: '#c98aff', border: { kind: 'stone', color: '#4e4263' } },
-      'glowing chasm', 'crystal cluster', 'Whoosh! A die fell down the chasm!',
+      'glowing chasm', 'crystal cluster', 'Whoosh! A dice fell down the chasm!',
     ),
     lighting: night('#7d5eb8', '#3f3054', '#e0c8ff'),
   },
@@ -700,7 +700,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'cloud', color: '#e9f3fa', roughness: 0.8, metalness: 0 },
       { kind: 'cloudGap', depths: '#5a8fc0', surface: '#cfe8fa', surfaceOpacity: 0.55, surfaceRoughness: 0.3,
         edge: '#ffffff', border: null },
-      'cloud gap', 'puffy cloud', 'Wheee! A die fell through the clouds!',
+      'cloud gap', 'puffy cloud', 'Wheee! A dice fell through the clouds!',
     ),
     lighting: DAY,
   },
@@ -755,7 +755,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'boulder', color: '#b3b7c0', roughness: 1, metalness: 0 },
       { kind: 'crater', depths: '#14161d', surface: '#9a9ea8', surfaceOpacity: 0.35, surfaceRoughness: 0.9,
         edge: '#e4e6ec', border: { kind: 'bank', color: '#a3a7b1' } },
-      'crater', 'moon boulder', 'Gone! A die fell into the crater!',
+      'crater', 'moon boulder', 'Gone! A dice fell into the crater!',
     ),
     lighting: night('#3d445f', '#2a2e3a', '#f2f4fa'),
   },
@@ -814,7 +814,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'sandcastle', color: '#e6d090', roughness: 1, metalness: 0 },
       { kind: 'tidePool', water: true, depths: '#0a4a52', surface: '#3fc9c2', surfaceOpacity: 0.65, surfaceRoughness: 0.1,
         edge: '#fff3d0', border: null },
-      'tide pool', 'sandcastle', 'Splash! A die fell in the tide pool!',
+      'tide pool', 'sandcastle', 'Splash! A dice fell in the tide pool!',
     ),
     lighting: DAY,
   },
@@ -868,7 +868,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'gumdrop', color: '#e2609a', roughness: 0.35, metalness: 0 },
       { kind: 'chocolate', depths: '#3a1d12', surface: '#7a4428', surfaceOpacity: 0.7, surfaceRoughness: 0.2,
         edge: '#e8c9a8', border: { kind: 'stone', color: '#e88ab4' } },
-      'chocolate pool', 'gumdrop', 'Gloop! A die fell in the chocolate!',
+      'chocolate pool', 'gumdrop', 'Gloop! A dice fell in the chocolate!',
     ),
     lighting: DAY,
   },
@@ -944,7 +944,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'mushroom', color: '#3a7f86', roughness: 0.6, metalness: 0 },
       { kind: 'spring', water: true, depths: '#0a2418', surface: '#2fb8a0', surfaceOpacity: 0.7, surfaceRoughness: 0.15,
         edge: '#8ff5e0', border: { kind: 'bank', color: '#33684a' } },
-      'glowing spring', 'glowing mushroom', 'Ploop! A die fell in the glowing spring!',
+      'glowing spring', 'glowing mushroom', 'Ploop! A dice fell in the glowing spring!',
     ),
     lighting: night('#4a9a7e', '#2c5a44', '#b8f0e0'),
   },
@@ -994,7 +994,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'treasure', color: '#d9a845', roughness: 0.35, metalness: 0.7 },
       { kind: 'cargoHatch', depths: '#0b3550', surface: '#7a5a3a', surfaceOpacity: 0.7, surfaceRoughness: 0.12,
         edge: '#3f8fb0', border: { kind: 'hull', color: '#6e4a2a' } },
-      'cargo hatch', 'treasure pile', 'Splash! A die fell through the cargo hatch!',
+      'cargo hatch', 'treasure pile', 'Splash! A dice fell through the cargo hatch!',
     ),
     lighting: DAY,
   },
@@ -1053,7 +1053,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'haystack', color: '#d9b45a', roughness: 1, metalness: 0 },
       { kind: 'mud', depths: '#3d2a16', surface: '#7a5634', surfaceOpacity: 0.85, surfaceRoughness: 0.7,
         edge: '#d9c799', border: { kind: 'bank', color: '#6e5433' } },
-      'mud puddle', 'haystack', 'Squelch! A die fell in the mud!',
+      'mud puddle', 'haystack', 'Squelch! A dice fell in the mud!',
     ),
     lighting: DAY,
   },
@@ -1066,7 +1066,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       — brain domes, table plates, staghorn, tube sponges, anemones — not
       one repeated blob, and the floor is open sea-floor sand with light
       moving over it (storeBoards.tsx). The tray was teal water-on-teal;
-      sand is what a reef stands on and what a die is easy to see on.
+      sand is what a reef stands on and what a dice is easy to see on.
 
       Palette: base the pale sand, surface the violet live rock, accent
       the coral, glow the caustic light, shadow the deep water beyond.
@@ -1110,7 +1110,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'anemone', color: '#5c5a7a', roughness: 0.8, metalness: 0 },
       { kind: 'whirlpool', water: true, depths: '#041e24', surface: '#1a7a8a', surfaceOpacity: 0.6, surfaceRoughness: 0.3,
         edge: '#bff4fa', border: { kind: 'stone', color: '#125460' } },
-      'whirlpool', 'sea anemone', 'Swoosh! A die got sucked into the whirlpool!',
+      'whirlpool', 'sea anemone', 'Swoosh! A dice got sucked into the whirlpool!',
     ),
     // The key is a paler sea-light than it was (#9fe0f0), so the sand reads
     // as sand and the coral keeps its warm colours under the water.
@@ -1185,7 +1185,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'acUnit', color: '#9aa0b8', roughness: 0.5, metalness: 0.3 },
       { kind: 'skylight', depths: '#b0743e', surface: '#f0d9a8', surfaceOpacity: 0.4, surfaceRoughness: 0.6,
         edge: '#ffc95c', border: { kind: 'hull', color: '#717691' } },
-      'skylight', 'rooftop air conditioner', 'Clang! A die fell through the skylight!',
+      'skylight', 'rooftop air conditioner', 'Clang! A dice fell through the skylight!',
     ),
     lighting: night('#7d8ac4', '#363a56', '#ffd39a'),
   },
@@ -1253,7 +1253,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'beachBall', color: '#3fa35c', roughness: 0.5, metalness: 0 },
       { kind: 'toyBox', depths: '#e8d6b0', surface: '#f2c98a', surfaceOpacity: 0.8, surfaceRoughness: 0.5,
         edge: '#f2c14e', border: { kind: 'stone', color: '#b8403a' } },
-      'toy box', 'beach ball', 'Boing! A die fell in the toy box!',
+      'toy box', 'beach ball', 'Boing! A dice fell in the toy box!',
     ),
     lighting: DAY,
   },
@@ -1298,7 +1298,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'eggNest', color: '#a07a48', roughness: 1, metalness: 0 },
       { kind: 'tarPit', depths: '#0b0908', surface: '#2a221e', surfaceOpacity: 0.95, surfaceRoughness: 0.1,
         edge: '#9fb0b8', border: { kind: 'bank', color: '#5a4a3a' } },
-      'tar pit', 'nest of eggs', 'Gloop! A die sank in the tar pit!',
+      'tar pit', 'nest of eggs', 'Gloop! A dice sank in the tar pit!',
     ),
     lighting: DAY,
   },
@@ -1354,7 +1354,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'sunAltar', color: '#d9b878', roughness: 0.85, metalness: 0 },
       { kind: 'sunWell', depths: '#3a2a10', surface: '#d4a85a', surfaceOpacity: 0.9, surfaceRoughness: 0.6,
         edge: '#fff0b0', border: { kind: 'stone', color: '#c8a264' } },
-      'sun well', 'sun altar', 'Splash! A die fell down the sun well!',
+      'sun well', 'sun altar', 'Splash! A dice fell down the sun well!',
     ),
     // Golden hour: a low warm sun off to one side, cool skylight filling.
     lighting: {
@@ -1401,7 +1401,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'moonLantern', color: '#4f6a4a', roughness: 0.95, metalness: 0 },
       { kind: 'moonPond', water: true, depths: '#0c1428', surface: '#3f6f9a', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#dfe8ff', border: { kind: 'stone', color: '#6c758c' } },
-      'moon pond', 'stone lantern', 'Splash! A die fell in the moon pond!',
+      'moon pond', 'stone lantern', 'Splash! A dice fell in the moon pond!',
     ),
     lighting: night('#4a5a90', '#1e2240', '#dfe8ff'),
   },
@@ -1447,7 +1447,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'sugarDrift', color: '#fbf8f2', roughness: 0.9, metalness: 0 },
       { kind: 'cocoaPond', depths: '#3a1d12', surface: '#6b3a22', surfaceOpacity: 0.85, surfaceRoughness: 0.25,
         edge: '#f4e6d0', border: { kind: 'stone', color: '#c98a4b' } },
-      'cocoa pond', 'sugar drift', 'Splash! A die fell in the cocoa pond!',
+      'cocoa pond', 'sugar drift', 'Splash! A dice fell in the cocoa pond!',
     ),
     // A soft white winter morning: cool skylight, a warm bounce off the biscuit.
     lighting: {
@@ -1499,7 +1499,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'parcelPile', color: '#e8edf5', roughness: 0.9, metalness: 0 },
       { kind: 'skatingPond', water: true, depths: '#1a2c4a', surface: '#5a86b8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#e8f2ff', border: { kind: 'stone', color: '#dfe6f0' } },
-      'skating pond', 'parcel pile', 'Whoosh! A die slid into the skating pond!',
+      'skating pond', 'parcel pile', 'Whoosh! A dice slid into the skating pond!',
     ),
     lighting: night('#4a5a90', '#202640', '#ffe6c0'),
   },
@@ -1553,7 +1553,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'flowerBed', color: '#6b4a34', roughness: 0.95, metalness: 0 },
       { kind: 'lilyPool', water: true, depths: '#1f4a4a', surface: '#5fb0a8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#eaf6ee', border: { kind: 'stone', color: '#e9e4d6' } },
-      'lily pool', 'flower bed', 'Splash! A die fell in the lily pool!',
+      'lily pool', 'flower bed', 'Splash! A dice fell in the lily pool!',
     ),
     // Soft, bright, diffused glasshouse light: a strong pale sky, a gentle key.
     lighting: {
@@ -1607,7 +1607,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'ropePile', color: '#dcc792', roughness: 0.95, metalness: 0 },
       { kind: 'rockPool', water: true, depths: '#10262e', surface: '#3f7582', surfaceOpacity: 0.9, surfaceRoughness: 0.1,
         edge: '#eef6f4', border: { kind: 'stone', color: '#5f666c' } },
-      'rock pool', 'rope pile', 'Splash! A die washed into the rock pool!',
+      'rock pool', 'rope pile', 'Splash! A dice washed into the rock pool!',
     ),
     // A cool grey light from high overhead: a storm sky, but a bright one.
     lighting: {
@@ -1669,7 +1669,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'mossyLog', color: '#6f9a48', roughness: 0.95, metalness: 0 },
       { kind: 'plungePool', water: true, depths: '#163f3c', surface: '#4fa6a0', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#f2fbf6', border: { kind: 'stone', color: '#6f756a' } },
-      'plunge pool', 'mossy log', 'Splash! A die went over the waterfall!',
+      'plunge pool', 'mossy log', 'Splash! A dice went over the waterfall!',
     ),
     // Soft daylight that has come down through leaves: a pale green sky, a warm sun.
     lighting: {
@@ -1731,7 +1731,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'bambooLeaves', color: '#a9b06a', roughness: 0.9, metalness: 0 },
       { kind: 'brook', water: true, depths: '#1f4a44', surface: '#62b3a6', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#f0faf4', border: { kind: 'stone', color: '#8f948c' } },
-      'stream', 'leaf pile', 'Splash! A die fell in the stream!',
+      'stream', 'leaf pile', 'Splash! A dice fell in the stream!',
     ),
     // Soft misty morning light: a pale green-white sky all round, a gentle warm sun.
     lighting: {
@@ -1790,7 +1790,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'steppingStones', color: '#bdbfb0', roughness: 0.95, metalness: 0 },
       { kind: 'koiPond', water: true, depths: '#123a3f', surface: '#4a9a96', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#f0f8f2', border: { kind: 'stone', color: '#9a9a8c' } },
-      'koi pond', 'stepping stones', 'Splash! A die fell in with the koi!',
+      'koi pond', 'stepping stones', 'Splash! A dice fell in with the koi!',
     ),
     // A warm dusk key light on a peach sky, a cool violet fill from the other side.
     lighting: {
@@ -1851,7 +1851,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'hayPile', color: '#d6b45e', roughness: 1, metalness: 0 },
       { kind: 'horseTrough', water: true, depths: '#1d4560', surface: '#5aa0c8', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
         edge: '#e8f4ff', border: { kind: 'hull', color: '#8a6440' } },
-      'horse trough', 'hay pile', 'Splash! A die fell in the horse trough!',
+      'horse trough', 'hay pile', 'Splash! A dice fell in the horse trough!',
     ),
     // Clear, bright midday sun: the shared daylight rig.
     lighting: DAY,
@@ -1901,7 +1901,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'goldHeap', color: '#e2b23c', roughness: 0.4, metalness: 0.5 },
       { kind: 'treasureHole', depths: '#2c2630', surface: '#e2b23c', surfaceOpacity: 1, surfaceRoughness: 0.4,
         edge: '#fff0b0', border: { kind: 'stone', color: '#7d7080' } },
-      'treasure hole', 'gold heap', "Clink! A die fell in the dragon's treasure!",
+      'treasure hole', 'gold heap', "Clink! A dice fell in the dragon's treasure!",
     ),
     // Sunset on a mountain: a low warm sun off to one side, cool purple in the shade.
     lighting: {
@@ -1962,7 +1962,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'molehill', color: '#6b4a32', roughness: 1, metalness: 0 },
       { kind: 'rabbitHole', depths: '#2a1c12', surface: '#8a6a48', surfaceOpacity: 1, surfaceRoughness: 1,
         edge: '#f4efe6', border: { kind: 'bank', color: '#7a5a3c' } },
-      'rabbit hole', 'molehill', 'Whoops! A die fell down a rabbit hole!',
+      'rabbit hole', 'molehill', 'Whoops! A dice fell down a rabbit hole!',
     ),
     // Bright spring sun, high and a little to one side; a clear blue sky filling the shade.
     lighting: {
@@ -2027,7 +2027,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'circusCannon', color: '#a01e64', roughness: 0.6, metalness: 0 },
       { kind: 'trapDoor', depths: '#2a1e3a', surface: '#efe6cf', surfaceOpacity: 1, surfaceRoughness: 1,
         edge: '#c9a23d', border: { kind: 'hull', color: '#8a6440' } },
-      'trap door', 'cannon', 'Ta-da! A die vanished through the trap door!',
+      'trap door', 'cannon', 'Ta-da! A dice vanished through the trap door!',
     ),
     // The inside of the tent is dark, but the ring is under the spotlights: as bright as a day board, the
     // light warm, the shade filled with a little of the tent's plum.
@@ -2101,7 +2101,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       // the shade under the deck.
       { kind: 'pierGap', water: true, depths: '#0f5a8c', surface: '#1a94bc', surfaceOpacity: 0.92, surfaceRoughness: 0.08,
         edge: '#0f587c', border: { kind: 'hull', color: '#8a7458' } },
-      'gap in the boards', 'sandcastle', 'Splash! A die fell through the pier!',
+      'gap in the boards', 'sandcastle', 'Splash! A dice fell through the pier!',
     ),
     // Bright warm summer sun, high and a little to the right, the shade filled with sky.
     lighting: {

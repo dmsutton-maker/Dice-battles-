@@ -172,7 +172,7 @@ const CASTLE_DAY: ObstacleLook = {
   words: {
     pit: 'pond',
     mound: 'hill',
-    sink: 'Splash! A die fell in the pond!',
+    sink: 'Splash! A dice fell in the pond!',
   },
 };
 
@@ -201,7 +201,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'reflecting pool',
       mound: 'rubble heap',
-      sink: 'Splash! A die fell in the reflecting pool!',
+      sink: 'Splash! A dice fell in the reflecting pool!',
     },
   },
 
@@ -224,7 +224,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'lake',
       mound: 'mossy stump',
-      sink: 'Splash! A die fell in the lake!',
+      sink: 'Splash! A dice fell in the lake!',
     },
   },
 
@@ -247,7 +247,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'hatch',
       mound: 'bulkhead dome',
-      sink: 'Gone! A die fell through the hatch!',
+      sink: 'Gone! A dice fell through the hatch!',
     },
   },
 };

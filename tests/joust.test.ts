@@ -30,7 +30,7 @@ const WHAT = {
   pit: 'horseTrough',
   /** True when the pit is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'horse trough', mound: 'hay pile', sink: 'Splash! A die fell in the horse trough!' },
+  words: { pit: 'horse trough', mound: 'hay pile', sink: 'Splash! A dice fell in the horse trough!' },
   blurb: 'Knights on hobby horses at a joust.',
   /** The life file, and the component boardKits.tsx mounts from it. */
   lifeFile: 'src/arena/joustLife.tsx',

@@ -32,7 +32,7 @@ const WHAT = {
   pit: 'pierGap',
   /** True when the pit is real water (WATER_PITS + `water: true` on the theme). */
   water: true,
-  words: { pit: 'gap in the boards', mound: 'sandcastle', sink: 'Splash! A die fell through the pier!' },
+  words: { pit: 'gap in the boards', mound: 'sandcastle', sink: 'Splash! A dice fell through the pier!' },
   blurb: 'A Ferris wheel and a carousel on a pier.',
   /** The life file, and the component boardKits.tsx mounts from it. */
   lifeFile: 'src/arena/fairLife.tsx',

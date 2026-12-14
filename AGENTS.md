@@ -22,6 +22,9 @@ before writing any code — Expo APIs change between SDK versions.
 - All dice-feel constants belong in `src/game/tuning.ts` — never scatter
   magic physics numbers through components.
 - Dice faces are COLORS (see `src/game/colors.ts`), never pips/numbers.
+- **Never show players the word "die"** (David, 14 Dec 2026: it "sounds
+  too much like die as in death"). One of them is "a dice" on screen.
+  Code and comments may say die; a test checks the words players read.
 - Family-friendly, ages 5+. No analytics, no accounts, no data collection
   beyond what advertising requires.
 - **Advertising, as of 24 Aug 2026.** David asked for ads in 1.0 rather
