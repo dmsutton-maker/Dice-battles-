@@ -1,1 +1,1 @@
-kids,colour,match,split,screen,colorblind,offline,party,grandparent,easy,simple,learn,friends,two
+kids,board,colorblind,jail,break,prisoner,race,match,grandparents,grandkids,2,player,offline,party

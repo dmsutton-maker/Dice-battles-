@@ -9,9 +9,9 @@ import { faqList, getSiteContent, highlightList, labelList, sectionList, text } 
 
 // Editable in the admin, with the copy below as the default.
 export const generateMetadata = pageMetadata('dice_battles', {
-  title: 'Dice Battles: Color Rush — Paper Ship Studio',
+  title: 'Dice Battles: Color Rush — a free family dice game for all ages',
   description:
-    'Two dice, six colors, six prisoners to set free. Roll both dice — match the colors and a prisoner runs free. First to free all six wins. Nothing to read and nothing to count, so a five-year-old and a grandparent can play the same game at the same table.',
+    'A free family dice game for iPhone, iPad and Android. Two dice, six colors, six prisoners to set free. Roll both dice — match the colors and a prisoner runs free. First to free all six wins. Nothing to read and nothing to count, so a five-year-old and a grandparent can play the same game at the same table.',
   path: '/apps/dice-battles-color-rush',
 });
 
