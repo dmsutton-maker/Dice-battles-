@@ -53,14 +53,15 @@ suite('launch fixes · typed names', () => {
 });
 
 suite('launch fixes · the Shop', () => {
-  test('the real-money shelf stays last, below the dice and battlefields', () => {
+  test('the real-money shelf stays last, below the boxes and the six', () => {
     // v1.192.0 moved it under the chest; David moved it back the same day
     // ("it feels like we're being money hungry").
     const shop = read('src/demo/StoreScreen.tsx');
     const chest = shop.indexOf('<DailyChestCard');
     const money = shop.indexOf('>WITH REAL MONEY<');
-    const dice = shop.indexOf('>PATTERNED DICE<');
-    const fields = shop.indexOf('>BATTLEFIELDS<');
+    // The coin shelves are Mystery Boxes and Today's Six since 14 Dec 2026.
+    const dice = shop.indexOf('>MYSTERY BOXES<');
+    const fields = shop.indexOf(">TODAY'S SIX<");
     assert(chest > 0 && money > 0 && dice > 0 && fields > 0, 'a section is missing');
     assert(money > dice && money > fields, 'the real-money shelf is above the coin shelves again');
   });

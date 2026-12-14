@@ -48,9 +48,15 @@ async function main(): Promise<void> {
   await import('./bambooBlossom.test');
   await import('./bigtop.test');
   await import('./seasidefair.test');
+  await import('./speedway.test');
+  await import('./treehouse.test');
+  await import('./campsite.test');
+  await import('./minigolf.test');
   await import('./diceCircus.test');
   await import('./diceCarousel.test');
   await import('./bigTopBoardwalk.test');
+  await import('./shopDiceA.test');
+  await import('./shopDiceB.test');
   await import('./downloadSize.test');
   await import('./duoDesign.test');
   await import('./scoreboardFit.test');
@@ -141,6 +147,13 @@ async function main(): Promise<void> {
   await import('./memory.test');
   await import('./moreFromStudio.test');
   await import('./android.test');
+  await import('./rarity.test');
+  await import('./mysteryBox.test');
+  await import('./dailySix.test');
+  await import('./shop.test');
+  await import('./itemIndex.test');
+  await import('./boxesReview.test');
+  await import('./shopShow.test');
   process.exit(await runAll());
 }
 

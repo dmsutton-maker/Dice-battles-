@@ -2,15 +2,29 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { playClack, playClick, playPurchase } from '../audio/sounds';
+import { playChestOpen, playClack, playClick } from '../audio/sounds';
 import {
+  CHEST_MAX,
   CHEST_TAPS,
+  chestCheer,
   chestWait,
   getChest,
   openChest,
   waitLabel,
 } from '../game/dailyChest';
+import {
+  CHEST_BURST,
+  CHEST_CARD_GLOW,
+  CHEST_COINS_MS,
+  CHEST_LID_STEP_MS,
+  CHEST_LIGHT_COLOR,
+  CHEST_PRIZE_DELAY_MS,
+  CHEST_TAP_GLOW,
+  CHEST_TAP_GLOW_MS,
+  chestGlows,
+} from '../game/shopShow';
 import { CHEST_BODY, CHEST_MOUTH, CHEST_OPEN, ChestArt } from '../ui/ChestArt';
+import { GlowArt, PulsingGlow, useGlowPulse } from '../ui/Glow';
 import { MIN_TAP, SHAPE, THEME } from '../ui/theme';
 import { GoldCoin } from './GoldCoin';
 
@@ -22,6 +36,16 @@ import { GoldCoin } from './GoldCoin';
  * tap the chest a few times to open it and then it pops out with the
  * coins. The tapping should shake it and then on the third tap it opens
  * and spews out the amount of coins that you won."
+ *
+ * David, 14 Dec 2026: "The free chest should have an animation and sound
+ * effect and it should have a slight glow to it." The tapping, the lid
+ * and the coins were here already. What that added: a soft glow behind
+ * the chest on its card while it is ready (none once it is opened), a
+ * light behind it on its own screen that brightens with each tap and
+ * bursts into rays as the lid comes up, and a sound of its own (latch,
+ * lid, coins; a brighter one for the biggest prize) in place of the
+ * purchase sound it borrowed. Every time and strength is in
+ * src/game/shopShow.ts.
  */
 
 /** The card in the Shop: a chest to tap, or how long until the next one. */
@@ -45,6 +69,10 @@ export function DailyChestCard({
 
   const wait = chestWait(getChest(), Date.now());
   const ready = wait === 0;
+  // The glow: only on a chest that can be opened, and only while the
+  // Shop is on screen.
+  const glows = chestGlows(wait);
+  const pulse = useGlowPulse(glows && !hidden);
 
   // A ready chest rocks a little every few seconds, so it reads as
   // something to tap rather than as a picture.
@@ -76,6 +104,13 @@ export function DailyChestCard({
       }
       style={[styles.card, ready && styles.cardReady]}
     >
+      {glows && (
+        // Cut to the card's own shape: the card is lit from behind the
+        // chest and nothing spills onto the page.
+        <View style={styles.cardLight} pointerEvents="none">
+          <PulsingGlow look={CHEST_CARD_GLOW} size={CARD_GLOW} pulse={pulse} style={styles.cardGlow} />
+        </View>
+      )}
       <Animated.View
         style={{
           transform: [{ rotate: rock.interpolate({ inputRange: [-1, 1], outputRange: ['-6deg', '6deg'] }) }],
@@ -110,27 +145,23 @@ export function DailyChestCard({
 
 /** How many coins fly out, by how big the win was. */
 function coinsFor(won: number): number {
-  if (won >= 250) return 26;
+  if (won >= CHEST_MAX) return 26;
   if (won >= 100) return 18;
   if (won >= 75) return 14;
   if (won >= 50) return 11;
   return 8;
 }
 
-function cheerFor(won: number): string {
-  if (won >= 250) return 'JACKPOT!';
-  if (won >= 100) return 'Big win!';
-  if (won >= 75) return 'Great one!';
-  if (won >= 50) return 'Nice one!';
-  return 'Nice!';
-}
-
 /** The side of the chest's picture on its own screen, and on the Shop card. */
 const BIG = 284;
 const CARD_PICTURE = 92;
 const CARD_SLOT = 70;
-/** One step of the lid, in millis: the four steps take under a quarter of a second. */
-const STEP_MS = 55;
+/** The side of the glow's picture on the card: the light is gone well inside it. */
+const CARD_GLOW = 230;
+/** The side of the soft light behind the big chest. */
+const BIG_GLOW = BIG * 1.25;
+/** One step of the lid, in millis (shopShow.ts). */
+const STEP_MS = CHEST_LID_STEP_MS;
 const PROMPTS = ['Tap the chest!', 'Again!', 'One more!'];
 
 /**
@@ -156,6 +187,22 @@ export function DailyChestPopup({
   useEffect(() => () => steps.current.forEach(clearTimeout), []);
   const burst = useRef(new Animated.Value(0)).current;
   const prize = useRef(new Animated.Value(0)).current;
+  /*
+    The light. A soft glow behind the shut chest that breathes and steps
+    up with each tap (`glow`), and the rays that burst out as the lid
+    comes up, settle and turn slowly behind the open chest (`rays`,
+    `turn`). All opacity and transform, all on the native driver.
+  */
+  const pulse = useGlowPulse(won === null);
+  const glow = useRef(new Animated.Value(CHEST_TAP_GLOW[0])).current;
+  const rays = useRef(new Animated.Value(0)).current;
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(
+    () => () => {
+      turn.stopAnimation();
+    },
+    [turn],
+  );
 
   /*
     Where each coin goes: up and out in a fan, then down past the chest.
@@ -189,6 +236,11 @@ export function DailyChestPopup({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       // The second shake is harder than the first: it is giving way.
       const hard = next === 1 ? 0.7 : 1;
+      Animated.timing(glow, {
+        toValue: CHEST_TAP_GLOW[next] ?? 1,
+        duration: CHEST_TAP_GLOW_MS,
+        useNativeDriver: true,
+      }).start();
       Animated.parallel([
         Animated.sequence(
           [1, -1, 0.7, -0.7, 0.35, 0].map((to) =>
@@ -212,7 +264,8 @@ export function DailyChestPopup({
     setTaps(next);
     setWon(coins);
     onOpened(coins);
-    playPurchase();
+    // Its own sound, and a brighter one for the most it can hold.
+    playChestOpen(coins >= CHEST_MAX);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     // The lid goes up a picture at a time, then the chest gives a jump.
     for (let i = 1; i <= CHEST_OPEN; i++) {
@@ -229,25 +282,68 @@ export function DailyChestPopup({
         Animated.delay(2 * STEP_MS),
         Animated.timing(burst, {
           toValue: 1,
-          duration: 1100,
+          duration: CHEST_COINS_MS,
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
       ]),
       Animated.sequence([
-        Animated.delay(260),
+        Animated.delay(CHEST_PRIZE_DELAY_MS),
         Animated.spring(prize, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
       ]),
+      // The light: a flare as the lid clears, settling behind the chest.
+      Animated.sequence([
+        Animated.delay(CHEST_BURST.delayMs),
+        Animated.timing(rays, {
+          toValue: 1,
+          duration: CHEST_BURST.inMs,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(rays, { toValue: 2, duration: CHEST_BURST.settleMs, useNativeDriver: true }),
+      ]),
     ]).start();
+    // And it turns, slowly, for as long as the chest is on screen.
+    Animated.loop(
+      Animated.timing(turn, { toValue: 1, duration: CHEST_BURST.turnMs, easing: Easing.linear, useNativeDriver: true }),
+    ).start();
   };
+
+  // The biggest prize of the table gets the bigger, brighter burst.
+  const light = won !== null && won >= CHEST_MAX ? CHEST_BURST.big : CHEST_BURST.ordinary;
 
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
       <Text style={styles.prompt} maxFontSizeMultiplier={1.3}>
-        {won === null ? PROMPTS[taps] : cheerFor(won)}
+        {won === null ? PROMPTS[taps] : chestCheer(won)}
       </Text>
 
       <View style={styles.stage}>
+        {/* The light, behind the chest and never in the way of a tap. */}
+        <View style={styles.light} pointerEvents="none">
+          {won === null ? (
+            <Animated.View style={[styles.lightArt, { left: -BIG_GLOW / 2, top: -BIG_GLOW / 2, opacity: glow }]}>
+              <PulsingGlow look={{ color: CHEST_LIGHT_COLOR, strength: 1 }} size={BIG_GLOW} pulse={pulse} />
+            </Animated.View>
+          ) : (
+            <Animated.View
+              style={[
+                styles.lightArt,
+                {
+                  left: (-BIG * light.size) / 2,
+                  top: (-BIG * light.size) / 2,
+                  opacity: rays.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, light.rest] }),
+                  transform: [
+                    { scale: rays.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1.08, 1] }) },
+                    { rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
+                  ],
+                },
+              ]}
+            >
+              <GlowArt size={BIG * light.size} color={CHEST_LIGHT_COLOR} rays />
+            </Animated.View>
+          )}
+        </View>
         <Pressable
           onPress={tap}
           disabled={won !== null}
@@ -382,6 +478,14 @@ const styles = StyleSheet.create({
     borderColor: THEME.goldLip,
   },
   cardArt: { width: CARD_SLOT, height: CARD_SLOT },
+  cardLight: { ...StyleSheet.absoluteFillObject, borderRadius: SHAPE.radius, overflow: 'hidden' },
+  // Centered on the chest in its slot (the card's padding, then half the slot).
+  cardGlow: {
+    position: 'absolute',
+    left: 14 + CARD_SLOT / 2 - CARD_GLOW / 2,
+    top: '50%',
+    marginTop: CARD_SLOT * 0.18 - CARD_GLOW / 2,
+  },
   cardPicture: {
     position: 'absolute',
     left: CARD_SLOT / 2 - CARD_PICTURE * CHEST_BODY.x,
@@ -426,6 +530,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /**
+   * Where the light sits: a point at the middle of the shut chest, with
+   * the picture centered on it however big it is.
+   */
+  light: {
+    position: 'absolute',
+    left: BIG * CHEST_BODY.x,
+    top: BIG * (CHEST_BODY.y + CHEST_MOUTH.y) / 2,
+    width: 0,
+    height: 0,
+  },
+  lightArt: { position: 'absolute' },
   /** The open mouth of the chest, where the coins come from. */
   mouth: {
     position: 'absolute',

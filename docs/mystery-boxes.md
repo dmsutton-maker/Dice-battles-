@@ -1,0 +1,557 @@
+# Mystery Boxes, Today's Six, rarities and the Index
+
+Built 14 Dec 2026, on David's request of that day:
+
+> I have an idea for the shop. I want the dice and arenas to be gotten
+> from mystery boxes. Give every item in the game different rarities
+> depending on the difficulty level to obtain them or price to buy them,
+> and there should obviously be less items per rarity for the higher
+> rarities. The mystery boxes should include dice, arenas, and coins and
+> trophies of set varying amounts. The higher rarities should be more
+> rare in the mystery boxes. There should be multiple mystery boxes with
+> more expensive ones having increased odds. When you click confirm to
+> buy, it should put you through an animation where it slides through
+> items and then lands on the one you got. There should also be 6 random
+> dice/arenas available in the shop every day and the prices should all
+> be raised a decent bit. The more rare items should obviously appear
+> less often.
+
+and, the same day:
+
+> In the inventory tab there should be a sub-tab you can click at the top
+> called Index and it shows you every item in the game, and the ones you
+> don't own are grayed out.
+
+and, the same day, on seeing the first version:
+
+> Boxes should not give trophies. Box names should be: wood box, silver
+> box, and gold box, or something like those. The free chest should say
+> jackpot if you get the max payout.
+
+So the boxes are the **Wood Box**, the **Silver Box** and the **Gold
+Box**, and they hold dice, a battlefield or coins: no trophies. See
+"Trophies taken out" below for where their share of each box went. (In
+the code the ids are still `wooden`, `silver`, `golden`; they name
+pictures and nobody reads them.)
+
+His three decisions when asked:
+
+1. Boxes are bought with coins and coins are sold for money, so the
+   chances are shown: every box has a "What's inside" list, reachable
+   before buying.
+2. Only the coin items are in boxes and in Today's Six. Trophy items,
+   season pass items, Amethyst, Neon, Supporter and Dino Valley stay as
+   they are.
+3. A box never lands on something already owned. A rarity owned in full
+   pays coins instead, and the list says so.
+
+Everything else below is a choice made while building it. Each is one
+number or one line in the file named, and can be changed any day with an
+over-the-air update.
+
+## Where things are
+
+| What | File |
+| --- | --- |
+| Rarity of every item, the four colors, the coin item list | `src/game/rarity.ts` |
+| The three boxes, their odds, `boxOdds`, `rollBox`, `openBox`, the strip | `src/game/mysteryBox.ts` |
+| Today's Six | `src/game/dailySix.ts` |
+| The Index's list | `src/game/inventoryRules.ts` (`itemIndex`) |
+| The box shelf, the six, the sheet, the sliding strip, the result | `src/demo/MysteryBoxes.tsx` |
+| The Shop page | `src/demo/StoreScreen.tsx` |
+| The Inventory with Mine and Index | `src/demo/InventoryScreen.tsx` |
+| The box pictures and how they are made | `assets/boxes/`, `tools/chest-art/boxes.ts` |
+| Every time and strength of the glows and the openings | `src/game/shopShow.ts` |
+| The glow itself, and its two pictures | `src/ui/Glow.tsx`, `assets/ui/glow-*.png`, `tools/glow-art/make-glow.js` |
+| The opening sounds | `assets/sounds/chest-open.m4a`, `chest-big.m4a`, `box-open.m4a`, `tools/music/openings.py` |
+| Tests | `tests/rarity.test.ts`, `mysteryBox.test.ts`, `dailySix.test.ts`, `shop.test.ts`, `itemIndex.test.ts`, `shopShow.test.ts` |
+
+Nothing new is stored. A box's prize goes into the wallet (`owned`,
+`coins`), already saved on the phone and in the
+server backup (`cloudSave.ts`), and Today's Six is worked out from the
+date. So old saves load unchanged and there is nothing to migrate.
+
+## Rarities
+
+Four tiers. The word is always on the tag; the color is a second cue.
+None is a die face color (a test measures each against all six).
+
+| Rarity | Tag | All items | Coin items |
+| --- | --- | --- | --- |
+| Common | stone gray `#6b645c`, white word | 46 | 23 |
+| Rare | teal `#0b7480`, white word | 34 | 18 |
+| Epic | berry `#b81f74`, white word | 25 | 11 |
+| Legendary | ink `#1d1a2e`, gold word | 16 | 5 |
+
+121 items in all, 57 of them for coins (45 dice and 12 battlefields).
+These counts include the fourteen that joined the shelf the same day
+(see "Fourteen more for the shelf" below); before them it was 41, 29,
+22, 15 and 18, 13, 8, 4.
+
+The rule, by the one way each item is got:
+
+- **Coins:** by price, dice and battlefields each on their own scale.
+  Dice: under 900 Common, under 1,600 Rare, under 2,000 Epic, the rest
+  Legendary. Battlefields: under 2,000, under 3,000, under 5,000. One
+  scale for both would have made every battlefield Epic or Legendary.
+- **Trophies:** by what the rung needs. Under 1,000 Common (8), under
+  4,000 Rare (7), under 7,000 Epic (4), the rest Legendary (Sky Kingdom
+  and Moon Base).
+- **Season pass:** by level. Every season hands its four over at levels
+  6, 12, 20 and 30: Common, Rare, Epic, Legendary. Eight seasons, eight
+  of each.
+- **Amethyst** (the hardest cup): Legendary. **Neon** and **Dino
+  Valley** (real money): Epic. **Supporter** (Starter pack): Rare.
+- **Retired dice** (seven, admin mode only): Common.
+
+Examples. Common: Ivory, Gold, Zebra, Cow, Sunny Farm, Castle Courtyard,
+Gingerbread Village. Rare: Midnight, Ruby, Tiger, Silver, Pirate Cove,
+Desert Dunes, Fire dice. Epic: Rainbow, Chicken & Waffles, Copper, Neon,
+Coral Reef, Crystal Cavern, Snow Globe dice. Legendary: Pizza, Donut,
+Galaxy, Amethyst, Toy Room, Moon Base, Twinkle Market.
+
+**For David to look at:** a Gold Pass battlefield at level 6 reads
+"Common". That is what keeps the pyramid a pyramid (32 season items have
+to go somewhere), and it is the easiest thing on a pass, but if a paid
+pass item should never say Common, the level steps are one line
+(`PASS_LEVEL_STEPS`).
+
+## Prices
+
+Every coin price went up, more for the rarer: Common about +40%, Rare
++45%, Epic +50%, Legendary +60%, rounded to 25s (50s for the dear ones).
+
+| | Before | Now |
+| --- | --- | --- |
+| Dice | 250 to 1,400 | 350 to 2,250 |
+| Battlefields | 900 to 3,350 | 1,250 to 5,400 |
+| All 45 dice | 33,665 | 49,675 |
+| All 12 battlefields | 23,700 | 34,975 |
+| Everything | 57,365 | 84,650 (+48%) |
+
+("Before" counts the fourteen new items at the prices they were built
+with. The first 35 dice and 8 battlefields alone were 41,600 before
+and 61,550 after, and are 61,475 now the battlefield shelf has been
+respaced.)
+
+What that is in wins (an Easy win pays 15 coins on average, a Hard win
+67.5; a loss still pays):
+
+| | Before | Now |
+| --- | --- | --- |
+| Cheapest Common (Zebra dice) | 250: 17 Easy or 4 Hard wins | 350: 24 Easy or 6 Hard |
+| Dearest Common die (Lemon Slice) | 600: 40 Easy or 9 Hard | 850: 57 Easy or 13 Hard |
+| Legendary die (Galaxy) | 1,400: 94 Easy or 21 Hard | 2,250: 150 Easy or 34 Hard |
+| Legendary battlefield (Toy Room) | 3,350: 224 Easy or 50 Hard | 5,400: 360 Easy or 80 Hard |
+
+Checked against the rest of the economy:
+
+- The first die is still ten Medium wins away, the limit an old test
+  sets (`currency.test.ts`).
+- The free daily chest holds 45.5 coins on average: about nine days of
+  chests for a Wood Box.
+- Weekly cups pay 350 to 2,000 coins: the easiest cup is about a Wood
+  Box, the hardest a Gold one and a Wood one besides.
+- Coin packs for money are 500, 3,000 and 7,000 coins: 1, 7 and 17
+  Wood Boxes, or 4 Gold Boxes from the biggest.
+- Winning something already owned on a cup or a pass pays its coin
+  price, so those payouts rose with the prices (`prizes.ts`). A test
+  that had Treasure Beach's old price in it was updated.
+- What a retired die was bought for is what is paid back
+  (`RETIRED_DICE_REFUNDS`), so that table did not move.
+- Battlefield prices still climb by a widening step, which an old test
+  holds; two were nudged by 50 to keep it, and the whole shelf was
+  respaced when four more joined it (below).
+- No two coin items cost the same, a dice and a battlefield included
+  (`tests/shop.test.ts`). Candy Meadow and the Rainbow dice were both
+  1,900 for a few hours.
+
+## Fourteen more for the shelf
+
+Ten dice and four battlefields, built the same day at the old prices
+(David: "Make another 10 dice and 4 arenas for the shop") and raised
+like everything else. Rarity is read off the price by the rule above;
+nothing was added to `rarity.ts`.
+
+| Name | Kind | Built at | Now | Rise | Rarity |
+| --- | --- | --- | --- | --- | --- |
+| Dalmatian | Dice | 345 | 550 | +59% | Common |
+| Checkered Flag | Dice | 470 | 650 | +38% | Common |
+| Patchwork | Dice | 485 | 675 | +39% | Common |
+| Ladybug | Dice | 575 | 800 | +39% | Common |
+| Popcorn | Dice | 735 | 1,075 | +46% | Rare |
+| Cactus | Dice | 845 | 1,225 | +45% | Rare |
+| Sprinkles | Dice | 860 | 1,275 | +48% | Rare |
+| Panda | Dice | 990 | 1,425 | +44% | Rare |
+| Sushi | Dice | 1,060 | 1,600 | +51% | Epic |
+| Treasure Map | Dice | 1,300 | 2,050 | +58% | Legendary |
+| Mini Golf | Battlefield | 1,500 | 1,925 | +28% | Common |
+| Campsite | Battlefield | 1,800 | 2,550 | +42% | Rare |
+| Treehouse | Battlefield | 2,200 | 3,275 | +49% | Epic |
+| Speedway | Battlefield | 2,600 | 4,100 | +58% | Epic |
+
+Five Common, five Rare, three Epic, one Legendary. Each sits where its
+built price put it among the older items, so nothing older changed
+rarity. The Dalmatian rose the most because every 25 between 350 and
+525 was taken; Mini Golf rose the least because it is the dearest
+Common battlefield and 2,000 would have made it Rare.
+
+**The battlefield shelf, respaced.** Twelve prices between 1,250 and
+5,400 cannot each be a wider step than the last where the eight were
+(the old steps began at 300), so five of the eight moved. The order did
+not, and neither did any rarity:
+
+| Battlefield | Was | Now | Rarity |
+| --- | --- | --- | --- |
+| Sunny Farm | 1,250 | 1,250 | Common |
+| Treasure Beach | 1,550 | 1,450 | Common |
+| Candy Meadow | 1,900 | 1,675 | Common |
+| Mini Golf | new | 1,925 | Common |
+| Glow Glade | 2,350 | 2,225 | Rare |
+| Campsite | new | 2,550 | Rare |
+| Pirate Cove | 2,900 | 2,900 | Rare |
+| Treehouse | new | 3,275 | Epic |
+| Coral Reef | 3,550 | 3,675 | Epic |
+| Speedway | new | 4,100 | Epic |
+| Rooftop City | 4,300 | 4,550 | Epic |
+| Toy Room | 5,400 | 5,400 | Legendary |
+
+The steps are 200, 225, 250, 300, 325, 350, 375, 400, 425, 450 and 850.
+Against the prices before 14 Dec, Treasure Beach is now +32%, Candy
+Meadow +24% and Glow Glade +35%, where they were +41%, +41% and +42%;
+Coral Reef is +53% and Rooftop City +60%, where they were +48% and +51%.
+**For David to look at:** if those three should not have come down, the
+other way to make room is to raise Sunny Farm, the cheapest battlefield.
+
+The boxes did not change for these fourteen: not their prices, their
+chances, their coin prizes or what a rarity owned in full pays. A box's
+chance of each rarity is fixed by its table, so more items in a rarity
+only means each one is a smaller share of the same chance, and what a
+box pays back in coins does not depend on the pool (the test holds every
+box under 60% of its price).
+
+## The three boxes
+
+Each box holds exactly one prize: dice, a battlefield, or a set amount
+of coins. Chances are whole halves of a percent and add up to 100.0%.
+In every box, with no exception, a rarer item is less likely than a
+commoner one. A dearer box is never worse than a cheaper one for any
+rarity, and is better for Epic and Legendary both per box and per coin.
+
+The Gold Box cost 2,000 as first built and was the worst deal of the
+three (about 1,520 coins' worth for 2,000). Its price came down to 1,500
+the same day, with its coin prizes scaled to match; the order of its
+rows was kept.
+
+| | Wood Box | Silver Box | Gold Box |
+| --- | --- | --- | --- |
+| **Price** | 400 | 1,000 | 1,500 |
+| Common dice or battlefield | 33% | 33% | 33% |
+| Rare | 7.5% | 24% | 24% |
+| Epic | 2% | 10% | 21% |
+| Legendary | 0.5% | 3% | 14% |
+| *Any dice or battlefield* | *43%* | *70%* | *92%* |
+| Coins | 100: 33% | 250: 19.5% | 450: 4% |
+| | 200: 17% | 500: 7% | 900: 2% |
+| | 400: 6% | 1,000: 3% | 2,000: 1.5% |
+| | 1,000: 1% | 2,500: 0.5% | 4,500: 0.5% |
+| *Any coins* | *57%* | *30%* | *8%* |
+| **Owning every item of a rarity pays instead** | | | |
+| Common | 200 | 400 | 450 |
+| Rare | 500 | 600 | 750 |
+| Epic | 1,000 | 1,000 | 1,000 |
+| Legendary | 2,000 | 2,000 | 1,500 |
+
+### Trophies taken out (14 Dec 2026)
+
+David, the day the boxes were built: "Boxes should not give trophies."
+As first built 8% of Wood Boxes, 7% of Silver and 6% of Gold held 5 to
+30 trophies. That share went to prizes each box already had:
+
+| | Was | Now | What moved |
+| --- | --- | --- | --- |
+| **Wood Box** | | | trophies 8% |
+| Common | 30% | 33% | +3 |
+| 100 coins | 28% | 33% | +5 |
+| A full shelf of Commons pays | 250 | 200 | |
+| **Silver Box** | | | trophies 7% |
+| Epic | 9% | 10% | +1 |
+| Legendary | 2.5% | 3% | +0.5 |
+| 250 coins | 14% | 19.5% | +5.5 |
+| **Gold Box** | | | trophies 6% |
+| Common | 25% | 33% | +8 |
+| 450 coins | 5% | 4% | -1 |
+| 900 coins | 2.5% | 2% | -0.5 |
+| 2,000 coins | 2% | 1.5% | -0.5 |
+
+Why those lines:
+
+- **No item chance went down, in any box.** The only prizes that got
+  rarer are three of the Gold Box's coin amounts, by 2% between them,
+  and that 2% is on its Common.
+- **Common is 33% in all three**, so a dearer box is now never worse
+  for any rarity. Before, the Gold Box was the worst of the three for a
+  Common (25% against 30% and 33%). The Wood Box stops at 33% for the
+  same reason; the rest of its share is on its smallest coin prize.
+- **The Wood Box was already paying a full cupboard 59.6% of its price
+  back**, against a limit of 60%, so its 8% could not go on anything
+  without something coming down. What a full shelf of Commons pays came
+  down from 250 to 200 (half the box's price); nothing else did. It
+  only matters to a player who owns all 23 Commons. The other way was
+  to cut its 200 and 400 coin prizes, which every player would feel.
+- Silver's Rare stays 24%, the same as the Gold Box's; Silver's Epic
+  and Legendary could not rise further without the Gold Box stopping
+  being clearly better for them (a test wants twice the Epic and four
+  times the Legendary).
+- The trophy ladder, the Records and the rankings are untouched by
+  boxes now: `openBox` cannot reach them (a test reads the file for it,
+  and opens every place of every box to see that they do not move).
+
+Within a rarity, every die and battlefield the player does not own yet
+is equally likely. `tests/mysteryBox.test.ts` opens each box 200,000
+times for five different cupboards (owning nothing, a few, every Common
+and Legendary, all but one, everything) and holds the counts to the
+list shown.
+
+### The coin economy of a box
+
+- **Coins back, on average:** Wood 101 of 400 owning nothing and 234.5
+  (58.6%) owning everything; Silver 126 and 562 (56.2%); Gold 88.5 and
+  837 (55.8%). A test holds every box under 60% in all sixteen
+  combinations of rarities owned in full. Nobody makes coins by opening
+  boxes. (With trophies in them it was 96 and 59.6%, 113 and 52.9%, 108
+  and 54.7%.)
+- **Worth of what is inside**, at the new prices, for a player who owns
+  nothing: a Wood Box holds about 520 coins' worth for 400, a Silver
+  about 1,050 for 1,000, a Gold about 1,600 for 1,500 (130%, 105%,
+  107%; with trophies it was 123%, 100%, 104%, not counting the
+  trophies). The Wood Box is the good deal for Commons; the dearer two
+  are what Epic and Legendary cost. A test holds every box to at least
+  96%, and the Gold to no worse than the Silver.
+- **Collecting all 57 coin items from boxes alone** costs about 90,000
+  coins playing sensibly (Wood, then Silver, then Gold; 155 boxes),
+  against 84,650 buying each one in Today's Six and 57,365 before
+  today. Gold Boxes alone, about 97,500; Silver alone, about 117,500.
+  Boxes are quicker for a new cupboard and dearer for the last few
+  items; the six is how a cupboard is finished.
+- **Trophies:** none. A box cannot move them.
+
+## Buying a box
+
+Tap a box: a sheet with its picture, price, a line about it, **What's
+inside**, and **Confirm**. With too few coins, Confirm is replaced by
+"N more coins to go", the same words a die that costs too much has.
+
+On Confirm, `openBox` takes the coins, decides the prize and puts it
+away, all in one step and one write, before anything moves. Then a strip
+of cards slides, fast and then slower, and stops with the prize under
+the pointer; then a card says "YOU GOT", with **Use this one** for a die
+or a battlefield.
+
+- The strip is one transform on the native driver; no state changes
+  while it slides. A tap skips it. With Reduce Motion on it does not
+  slide at all.
+- Its sounds: the box's own opening sound on Confirm (the purchase
+  sound until 14 Dec 2026, and still with Reduce Motion; see "The glow
+  and the openings") and the equip sound when the strip stops. Both
+  follow the sound-effects slider.
+- **The other cards are honest.** Each is a separate opening of the same
+  box with its real chances, for the player's own cupboard as it stood
+  when the box was bought: nothing already owned slides past, and a
+  rarity owned in full slides past as the coins it pays. No card is ever
+  drawn a second time. (The first version drew again when a card matched
+  its neighbor or the prize; measured, that put an Epic or Legendary
+  beside the pointer 30% more often than the Wood Box's list says. A
+  test now holds the cards beside the pointer to the list.)
+- The result card has no "open another" button.
+
+## The glow and the openings
+
+David, 14 Dec 2026, on seeing the Shop:
+
+> The free chest should have an animation and sound effect and it should
+> have a slight glow to it. The mystery boxes should have a glow to them
+> also and they should have an opening animation.
+
+**What was there already.** The chest had its animation: three taps, two
+that shake it, the lid going up in four pictures, coins flying out, the
+cheer and the amount. It rocked a little on its Shop card when ready. Its
+sounds were borrowed: the dice clack on a tap and the purchase sound when
+it opened. Nothing glowed. A box had one picture, shut; Confirm went
+straight to the sliding strip, with the purchase sound on Confirm and the
+equip sound when the strip stopped.
+
+**What was added.** Every number is in `src/game/shopShow.ts`.
+
+- **A glow is a picture.** Two small white pictures with soft edges
+  (`assets/ui/glow-soft.png`, `glow-rays.png`, drawn by
+  `tools/glow-art/make-glow.js`), colored by `tintColor` and scaled and
+  faded on the native driver (`src/ui/Glow.tsx`). No shadows and no blur:
+  an animated shadow is redrawn every frame on iOS and is a gray drop
+  shadow on Android. It breathes once every 3.4 s, never below 55% of its
+  strength, holds still with Reduce Motion, and stops while the Shop is
+  hidden.
+- **The chest's card** glows amber behind the chest while it is ready,
+  and not at all once it has been opened (`chestGlows`).
+- **Each box's card** glows behind the box, cut to the card: warm for
+  wood (strength 0.5), cool for silver (0.62), gold for gold (0.95). One
+  animation breathes all three. The box on its sheet glows too.
+- **The chest's own screen** has a soft light behind the shut chest that
+  steps up with each tap, and rays that burst out as the lid comes up,
+  settle, and turn slowly behind the open chest. The biggest prize gets a
+  bigger, brighter burst. The taps, lid, coins and amount keep their
+  times: nothing was made longer.
+- **A box opens before the strip.** Each box has a second picture, its
+  lid popped and a light inside (`box-<id>-open.png`, the same model from
+  the same view). After Confirm the box shakes with four knocks from
+  inside, each harder (560 ms), the lid pops and rays come out (240 ms),
+  and it clears (200 ms) as the strip fades in: one second,
+  `BOX_OPEN_MS`, and a test holds it under 1.2 s. It is one native-driven
+  number with every part a curve over it, so no state changes while it
+  plays. A tap skips it (to the strip; a second tap skips the strip).
+  With Reduce Motion on it does not play, as the strip does not.
+- **Three sounds of our own** (`tools/music/openings.py`, the purchase
+  sound's instrument, no samples): `chest-open` (latch, lid, seven
+  coins, 0.95 s), `chest-big` for the 250 (the same with more coins and a
+  run up to a bell, 1.18 s) and `box-open` (the four knocks, the pop, four
+  bells, 1.10 s). The chest's replaces the purchase sound it borrowed.
+  The box's replaces the purchase sound on Confirm, so the two are never
+  heard together; with Reduce Motion, where there is no opening, Confirm
+  keeps the purchase sound. All three go through `src/audio/sounds.ts`
+  and the sound-effects slider.
+
+The prize is still decided and saved before any of it: `openBox` and
+`openChest` return before a sound is asked for or a picture moves, and
+`tests/shopShow.test.ts` holds the order.
+
+**"No lights, no sound of its own."** The first version of the box flow
+said so in its header, to keep it from looking like a slot machine, and
+a test held it to three borrowed sounds. David has now asked for a glow
+and an opening, so it has one light and one sound: a single burst as the
+lid comes off, and the opening's own sound. Still true: one strip that
+slides once, no rows of flashing lights, nothing staged as a near miss,
+honest filler, no "again" button, and the paid boxes never say JACKPOT.
+
+**For David to judge on a phone** (none of this can be judged from
+pictures): whether the glow is slight enough or too slight, whether the
+second of opening feels right before the strip or should be shorter,
+and all three sounds, which nobody has heard on a speaker.
+
+## Today's Six
+
+Six coin items a day at their ordinary prices, the same six on every
+phone, new at midnight in New York (the same day the free chest and the
+quests keep). Worked out from the day's number; nothing runs anywhere.
+
+- Each item is weighted by rarity: Common 8, Rare 4, Epic 2, Legendary 1.
+  Over 2,000 days a Common dice is there about one day in six or seven,
+  a Rare one in twelve, an Epic one in twenty-three and a Legendary one
+  in forty-five (with 57 items to draw from; it was five, nine,
+  seventeen and thirty-six with 43). A battlefield comes round more
+  often, because every day has at least one.
+- At least one die and one battlefield every day.
+- Never the exact same six two days running (odd days draw again until
+  they differ from both neighbors; see the file's header for why that
+  needs no memory).
+- An owned one shows OWNED. A countdown says when the next six arrive.
+- A coin item can only be bought directly on a day it is one of the
+  six. Anywhere else its preview says "In Mystery Boxes or Today's Six".
+
+## The Index
+
+Inventory now has two sub-tabs. **Mine** is the cupboard as it was, with
+a rarity tag on each card. **Index** is every die and battlefield in the
+game, dice then battlefields, by rarity then name, with "You have X of
+Y". One not owned is grayed (the card sinks and the picture is dimmed by
+opacity; nothing is processed per picture) and says where it comes from:
+"Mystery Boxes or Today's Six", "1,150 trophies", "Season 1 pass", "Cup
+prize", "$0.99", "Starter pack". Every card opens the usual preview.
+
+Left out, as the cupboard and its count already do:
+
+- **A season that has not started**, shown or counted, until its month
+  (`hiddenFutureItem`). Admin mode does not see them early either. That
+  includes a season that ran once and comes round again: Fire & Ice
+  (October 2026, back in January 2027) is not in the Index in December
+  for anybody who did not earn its items the first time. Whoever did
+  sees theirs, owned. The Records tab's "of N" asks the same rule
+  (`notOutYet`), so the two totals always agree.
+- A retired die, unless admin mode can use it.
+- Dino Valley, unless it was bought, because its product is hidden.
+
+## The list of chances, as drawn
+
+"What's inside" has two groups: **DICE OR A BATTLEFIELD** (one line a
+rarity, rarest first, with "3 of 4 left to find" or "You own all 5: pays
+1,500 coins" under it) and **COINS** (two to a line). All eight chances
+are on screen at once on an iPhone SE; as full lines the last ones were
+below the edge of the list, and iOS hides the scroll bar. (There was a
+third group, TROPHIES, and ten chances, until trophies came out.)
+Under them: "You never get dice or a battlefield you already own.
+Within a rarity, each one you do not own yet is equally likely. The
+chances add up to 100%. The Index in your Inventory shows them all."
+
+The game never shows the word "die" (David, 14 Dec 2026): every line a
+player reads says "dice". A test reads the new screens for it.
+
+## Reviewed, 14 Dec 2026
+
+An independent review (tests/boxesReview.test.ts) walked every one of
+the 1,000 places of each box's roll in 32 cupboards (shown = real, to
+the tenth of a percent), filled 1,200 cupboards from empty through the
+real wallet (every box settles exactly; nothing twice, nothing lost),
+and fixed: the strip's filler (above), Fire & Ice in the Index before
+January, the list of chances not fitting a small phone, the Index
+building a hundred cards in one go, and grayed pictures too faint to
+tell apart.
+
+Left as they are, for David:
+
+- ~~Money can buy a little rank.~~ **Settled the same day:** David took
+  trophies out of the boxes, so coins bought for money buy no rank at
+  all.
+- **A phone's clock chooses the six.** Setting the date forward shows
+  that day's six, so a patient child can find the day a Legendary is on
+  sale. Prices are the ordinary ones, so nothing is got cheaply.
+- **A box can be taken back by reinstalling** before the backup uploads
+  (the free chest has the same property). It costs a reinstall each
+  time and needs the phone offline.
+
+## What Apple and Google will ask
+
+Boxes are random items bought with a currency that is sold for money.
+The game shows the odds before purchase, which is what App Store Review
+Guideline 3.1.1 and Google Play's Payments policy require. Two forms
+change, and only David can fill them in:
+
+- **App Store Connect, Age Rating:** the questionnaire Apple brought in
+  during 2025 asks about purchasable random items ("Loot Boxes"); answer
+  **Yes** where the game said No. "Gambling" and "Simulated Gambling"
+  stay as they are: nothing here can be cashed out or staked. Apple
+  works out the rating from the answers; read what it shows before
+  saving. This was written from memory of the form, not from the form:
+  go by what is on the screen.
+- **Google Play Console, Content rating (IARC questionnaire):** answer
+  **Yes** to the question on whether the app offers randomized items for
+  purchase, including with a currency that can be bought. The listing
+  then carries "In-Game Purchases (Includes Random Items)".
+- The game must stay out of the App Store **Kids Category** and Google's
+  **Designed for Families** program, both of which restrict this (ads
+  already keep it out of the first; see AGENTS.md).
+- Some countries restrict paid random items outright (Belgium is the
+  known one, and the Netherlands has gone back and forth). Whether to
+  sell coin packs there is a decision for David before launch.
+
+## Not done here, on purpose
+
+- No news post, version bump or changelog entry: those belong to the
+  release, and a news post needs David's or Marc's yes first.
+- The App Store description (`store/description.txt`) does not mention
+  the Shop at all, so nothing in it became untrue.
+- The free chest cheers "JACKPOT!" for its 250-coin prize, and David
+  has now said that it should (14 Dec 2026: "The free chest should say
+  jackpot if you get the max payout"). It says it for the biggest prize
+  of its table and no other (`chestCheer` in `dailyChest.ts`, read from
+  the table, with a test for both): 25 "Nice!", 50 "Nice one!", 75
+  "Great one!", 100 "Big win!", 250 "JACKPOT!". The paid boxes still
+  never use the word, and a test holds that.

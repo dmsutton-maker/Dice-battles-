@@ -11,6 +11,16 @@ import { makeKnightPainter } from './paintKnight';
 import { makeKitePainter } from './paintKite';
 import { makeCircusPainter } from './paintCircus';
 import { makeCarouselPainter } from './paintCarousel';
+import { cactusCard, makeCactusPainter } from './paintCactus';
+import { checkeredCard, makeCheckeredPainter } from './paintCheckered';
+import { dalmatianCard, makeDalmatianPainter } from './paintDalmatian';
+import { ladybugCard, makeLadybugPainter } from './paintLadybug';
+import { pandaCard, makePandaPainter } from './paintPanda';
+import { makeSprinklesPainter, sprinklesCard } from './paintSprinkles';
+import { makePopcornPainter } from './paintPopcorn';
+import { makeSushiPainter, sushiCard } from './paintSushi';
+import { makePatchworkPainter, patchworkCard } from './paintPatchwork';
+import { makeTreasureMapPainter } from './paintTreasureMap';
 export type { Rgb } from './goldfish';
 
 /**
@@ -108,6 +118,16 @@ export type PatternId =
   | 'kite'
   | 'circus'
   | 'carousel'
+  | 'ladybug'
+  | 'dalmatian'
+  | 'panda'
+  | 'cactus'
+  | 'checkered'
+  | 'sprinkles'
+  | 'popcorn'
+  | 'sushi'
+  | 'patchwork'
+  | 'treasuremap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -947,6 +967,16 @@ export type ColorPatternId =
   | 'kite'
   | 'circus'
   | 'carousel'
+  | 'ladybug'
+  | 'dalmatian'
+  | 'panda'
+  | 'cactus'
+  | 'checkered'
+  | 'sprinkles'
+  | 'popcorn'
+  | 'sushi'
+  | 'patchwork'
+  | 'treasuremap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3462,6 +3492,16 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   circus: makeCircusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   carousel: makeCarouselPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  ladybug: makeLadybugPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  dalmatian: makeDalmatianPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  panda: makePandaPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  cactus: makeCactusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  checkered: makeCheckeredPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sprinkles: makeSprinklesPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  popcorn: makePopcornPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sushi: makeSushiPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  patchwork: makePatchworkPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  treasuremap: makeTreasureMapPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4549,6 +4589,18 @@ export function shellSampler(
 export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sampler>> = {
   // The raindrop's front side the right way up, so the light falls from above on the card as it does on the die.
   raindrop: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
+  // The five shop dice of 14 Dec 2026: the front side, with a small picture of what the die is where the sticker would be.
+  ladybug: ladybugCard,
+  dalmatian: dalmatianCard,
+  panda: pandaCard,
+  cactus: cactusCard,
+  checkered: checkeredCard,
+  // And three of the other five, which had only a ring round nothing: a cupcake, a piece of nigiri, a quilted heart.
+  sprinkles: sprinklesCard,
+  patchwork: patchworkCard,
+  // The popcorn box and the sushi the right way up: the heap of popcorn, and the salmon, at the top of the card.
+  popcorn: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
+  sushi: (shell) => sushiCard((sx, sy) => shell(sx, SIZE - 1 - sy)),
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };

@@ -47,6 +47,12 @@ export const PIT_MODES = {
   burrow: 17,
   // The Big Top's trap door, Big Top & Boardwalk, 13 Dec 2026.
   trapDoor: 18,
+  // The Treehouse's hatch, coin shop, 14 Dec 2026.
+  treeHatch: 19,
+  // The Speedway's pothole, coin shop, 14 Dec 2026.
+  pothole: 20,
+  // Mini Golf's cup, coin shop, 14 Dec 2026.
+  golfCup: 21,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -295,6 +301,54 @@ const FRAGMENT = `
     wood = mix(wood, uC, smoothstep(0.03, 0.015, pull));
     wood *= 1.0 - 0.5 * smoothstep(0.66, 0.74, d);
     return mix(col, wood * (1.0 - 0.3 * d), leaf);
+  #elif MODE == 19
+    // Under the deck: dark boarding going darker. On the far side the
+    // rope ladder hangs down it, two hemp ropes and a wooden rung every
+    // hand; on the two side walls the leaves of the hatch hang open
+    // from their hinges, honey planks with a batten across top and
+    // bottom and a rope pull.
+    float board = floor(u * 4.0);
+    vec3 col = srgb(vec3(0.36, 0.25, 0.16)) * (0.8 + 0.4 * hash(vec2(board, n.x * 3.0 + n.y)));
+    col *= 1.0 - 0.45 * smoothstep(0.92, 1.0, fract(u * 4.0));
+    col *= 1.0 - 0.6 * d;
+    float lad = abs(n.y);
+    float ropes = smoothstep(0.045, 0.025, abs(abs(u) - 0.3));
+    float lay = 0.82 + 0.18 * sin(y * 70.0 + u * 30.0);
+    float rungAt = abs(fract(-y / 0.25 + 0.5) - 0.5) * 0.25;
+    float rung = smoothstep(0.04, 0.022, rungAt) * step(abs(u), 0.33);
+    vec3 ladder = mix(srgb(vec3(0.72, 0.53, 0.3)), uC * lay, ropes);
+    // The ladder's shadow on the boards behind it.
+    col *= 1.0 - 0.3 * lad * max(smoothstep(0.1, 0.04, abs(abs(u - 0.04) - 0.3)), smoothstep(0.07, 0.03, abs(fract(-(y - 0.03) / 0.25 + 0.5) - 0.5) * 0.25) * step(abs(u - 0.04), 0.33));
+    col = mix(col, ladder * (1.0 - 0.4 * d), lad * max(ropes, rung));
+    float leaf = abs(n.x) * step(d, 0.62);
+    float plank = floor(u * 3.0 + 0.5);
+    vec3 wood = srgb(vec3(0.69, 0.5, 0.27)) * (0.86 + 0.2 * hash(vec2(plank, 4.0)));
+    wood *= 1.0 - 0.45 * smoothstep(0.9, 1.0, fract(u * 3.0 + 0.5));
+    float strap = smoothstep(0.045, 0.03, abs(d - 0.1)) + smoothstep(0.045, 0.03, abs(d - 0.52));
+    wood = mix(wood, srgb(vec3(0.42, 0.29, 0.17)), clamp(strap, 0.0, 1.0));
+    float pull = abs(length(vec2(u, (d - 0.31) * uDepth)) - 0.09);
+    wood = mix(wood, uC, smoothstep(0.03, 0.015, pull));
+    wood *= 1.0 - 0.5 * smoothstep(0.55, 0.62, d);
+    return mix(col, wood * (1.0 - 0.3 * d), leaf);
+  #elif MODE == 20
+    // The pothole's sides, a road dug up: the broken edge of the tarmac
+    // on top with a pale lip, a bed of sand and stones under it, and
+    // plain earth below that, going dark.
+    float rag = 0.2 + 0.09 * noise(vec2(u * 7.0, 2.0)) + 0.05 * noise(vec2(u * 19.0, 7.0));
+    vec3 earth = uA * (0.55 + 0.6 * fbm(vec2(u * 5.0, y * 9.0)));
+    vec2 st = cells(vec2(u * 9.0, y * 13.0), 0.0);
+    vec3 bed = mix(uA * 1.3, srgb(vec3(0.72, 0.66, 0.55)) * (0.8 + 0.3 * st.y), step(0.6, st.y) * smoothstep(0.08, 0.2, st.x));
+    vec3 col = mix(bed, earth, smoothstep(rag + 0.12, rag + 0.42, d));
+    col *= 1.0 - 0.4 * smoothstep(rag + 0.12, rag, d);
+    vec3 crust = uB * (0.95 + 0.3 * noise(vec2(u * 14.0, y * 30.0)));
+    crust = mix(crust, uB * 2.1, smoothstep(0.06, 0.0, d));
+    col = mix(col, crust, smoothstep(rag + 0.012, rag - 0.012, d));
+    return col * (1.05 - 0.5 * d);
+  #elif MODE == 21
+    // The edge of the golf hole's dish: the cut edge of the felt, a
+    // cream line along the top of it.
+    vec3 col = uA * (0.78 - 0.3 * d) * (0.92 + 0.16 * noise(vec2(u * 30.0, y * 60.0)));
+    return mix(col, uC * 0.92, smoothstep(0.3, 0.12, d));
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -494,6 +548,135 @@ const FRAGMENT = `
     vec3 paper = h < 0.72 ? srgb(vec3(0.95, 0.9, 0.78)) : h < 0.82 ? srgb(vec3(0.89, 0.72, 0.78)) : h < 0.92 ? srgb(vec3(0.62, 0.82, 0.78)) : srgb(vec3(0.95, 0.85, 0.54));
     paper *= 0.85 + 0.35 * pow(max(sin(t * 0.8 + h * 40.0), 0.0), 6.0);
     return mix(col, paper, bit);
+  #elif MODE == 19
+    // Down through the oak: the dark of the tree, a glimpse of sunlit
+    // grass a long way below where the leaves part, and three layers of
+    // leaves at three depths, so that they slide over one another as
+    // the camera tilts and stir a little in the air. The rope ladder
+    // comes off the far side and goes on down among them, smaller as
+    // it goes.
+    vec3 col = uB * 0.7;
+    vec2 ground = q + rd.xz / dy * 2.4;
+    col = mix(col, srgb(vec3(0.6, 0.74, 0.38)), smoothstep(0.5, 0.74, fbm(ground * 0.8 + 2.0)) * 0.6);
+    float k = clamp((q.y + uHalf) / (uHalf * 1.15), 0.0, 1.0);
+    for (int layer = 0; layer < 3; layer++) {
+      float fl = float(layer);
+      if (layer == 2) {
+        // The ladder passes between the top leaves and the rest.
+        float halfW = mix(0.3, 0.15, k);
+        float ropes = smoothstep(0.04, 0.02, abs(abs(q.x) - halfW));
+        float rung = smoothstep(0.035, 0.018, abs(fract(k * 6.0 + 0.5) - 0.5) / 6.0 * uHalf * 1.15) * step(abs(q.x), halfW + 0.02);
+        vec3 ladder = mix(srgb(vec3(0.72, 0.53, 0.3)), uC * (0.84 + 0.16 * sin(q.y * 70.0)), ropes);
+        col = mix(col, ladder * (0.95 - 0.5 * k), max(ropes, rung) * (1.0 - smoothstep(0.75, 0.9, k)));
+      }
+      vec2 s = q + rd.xz / dy * (1.1 - 0.45 * fl);
+      vec2 g = s * (2.5 + fl * 0.35) + vec2(3.7, 1.9) * fl + 0.31;
+      vec2 cell = floor(g);
+      float h = hash(cell + 7.3 * fl);
+      if (h < 0.1 + 0.2 * fl) continue;
+      vec2 f = fract(g) - 0.5 - 0.3 * (hash2(cell + 2.1 * fl) - 0.5);
+      float a = h * 6.2831 + 0.1 * sin(t * 0.7 + h * 20.0);
+      vec2 dd = vec2(cos(a) * f.x + sin(a) * f.y, -sin(a) * f.x + cos(a) * f.y);
+      float along = dd.x / 0.47;
+      float wide = 0.21 * (1.0 - along * along) * (1.0 - 0.2 * along);
+      float inl = step(abs(along), 1.0);
+      float outD = abs(dd.y) - max(wide, 0.0);
+      float body = smoothstep(0.012, -0.012, outD) * inl;
+      vec3 leaf = mix(uB * 1.7, uA, 0.3 + 0.35 * fl) * (0.78 + 0.44 * h);
+      leaf *= 1.0 + 0.13 * sign(dd.y) * sin(a + 0.8);
+      leaf = mix(leaf, leaf * 1.4 + 0.02, smoothstep(0.026, 0.008, abs(dd.y)) * smoothstep(1.0, 0.8, abs(along)));
+      leaf *= 1.0 - 0.25 * smoothstep(-0.05, 0.0, outD);
+      // What it shades below it.
+      col *= 1.0 - 0.5 * smoothstep(0.1, 0.0, outD) * inl * (1.0 - body);
+      col = mix(col, leaf, body);
+    }
+    return col;
+  #elif MODE == 20
+    // The bottom of the pothole: bare earth with stones in it, a yellow
+    // pipe uncovered across the far side, lumps of the tarmac that fell
+    // in, and a small puddle of rain that has gathered at the near side,
+    // a ripple crossing it now and then. Earth first, so that nobody
+    // takes it for a pool.
+    vec3 col = uA * (0.62 + 0.55 * fbm(q * 3.2 + 4.0));
+    vec2 st = cells(q * 8.0 + 1.7, 0.0);
+    col = mix(col, srgb(vec3(0.68, 0.62, 0.52)) * (0.75 + 0.35 * st.y), step(0.74, st.y) * smoothstep(0.12, 0.26, st.x));
+    // The puddle.
+    float pr = length((q - vec2(0.2, 0.36)) / vec2(0.44, 0.27)) + 0.3 * (noise(q * 4.0 + 9.0) - 0.5);
+    col *= 1.0 - 0.3 * smoothstep(1.4, 1.0, pr);
+    vec3 rain = mix(uC * 0.55, uC, smoothstep(1.0, 0.25, pr));
+    rain += uC * 0.25 * smoothstep(0.75, 1.0, sin(pr * 11.0 - t * 1.1)) * smoothstep(1.0, 0.5, pr);
+    col = mix(col, rain, smoothstep(1.0, 0.93, pr));
+    // Lumps of tarmac: dark and flat-topped, a lit edge, a shadow on the earth beside each.
+    vec2 lg = q * 2.7 + vec2(0.4, 2.3);
+    vec2 lc = floor(lg);
+    float lh = hash(lc);
+    vec2 lf = fract(lg) - 0.5 - 0.2 * (hash2(lc) - 0.5);
+    float la = lh * 6.2831;
+    vec2 lr = vec2(cos(la) * lf.x + sin(la) * lf.y, -sin(la) * lf.x + cos(la) * lf.y);
+    float lump = max(abs(lr.x) * 0.8 + abs(lr.y) * 0.5, abs(lr.y)) - (0.15 + 0.1 * lh);
+    float isLump = step(0.55, lh);
+    vec2 ls = lr + vec2(cos(la) * 0.06 - sin(la) * 0.06, -sin(la) * 0.06 - cos(la) * 0.06);
+    float shade = max(abs(ls.x) * 0.8 + abs(ls.y) * 0.5, abs(ls.y)) - (0.15 + 0.1 * lh);
+    col *= 1.0 - 0.45 * isLump * smoothstep(0.03, -0.02, shade);
+    col = mix(col, uB * (1.15 + 0.9 * smoothstep(-0.05, 0.0, lump)), isLump * smoothstep(0.012, -0.012, lump));
+    // The pipe: round, so light along its top and dark down its sides, a collar where two lengths join.
+    float py = (q.y + 0.42) / 0.17;
+    col *= 1.0 - 0.45 * smoothstep(1.9, 1.0, py) * step(1.0, py);
+    vec3 pipe = srgb(vec3(0.86, 0.7, 0.32)) * (0.5 + 0.62 * sqrt(max(1.0 - py * py, 0.0)));
+    pipe += vec3(0.16) * smoothstep(0.3, 0.0, abs(py + 0.3));
+    float collar = abs(fract(q.x * 0.9 + 0.2) - 0.5);
+    pipe *= 1.0 - 0.3 * smoothstep(0.05, 0.035, collar) + 0.18 * smoothstep(0.035, 0.0, abs(collar - 0.07));
+    return mix(col, pipe, smoothstep(1.0, 0.94, abs(py)));
+  #elif MODE == 21
+    // The golf hole. The square is a shallow dish of felt, darker toward
+    // the middle where it runs down into the cup, and the cup is a round
+    // white one sunk in it: followed on down, the way the shaft itself
+    // is, so that its far wall shows and its bottom is a long way under
+    // the green. A ball has stopped at the bottom of it. Dark and round
+    // and dry: nobody takes it for a pool.
+    const float RC = 0.64;
+    const float CUP = 0.8;
+    float r = length(q);
+    vec3 col = uA * (0.66 + 0.4 * smoothstep(0.5, 1.25, r)) * (0.94 + 0.12 * noise(q * 40.0));
+    // The mower's ring round the cup, and the cup's own rim.
+    col *= 1.0 - 0.18 * smoothstep(0.05, 0.0, abs(r - 0.86));
+    col = mix(col, uC, smoothstep(RC + 0.085, RC + 0.07, r));
+    col *= 1.0 - 0.25 * smoothstep(RC + 0.02, RC + 0.07, r) * smoothstep(RC + 0.085, RC + 0.07, r);
+    if (r < RC) {
+      vec2 dir = rd.xz;
+      float a = dot(dir, dir);
+      float b = dot(q, dir);
+      float c = dot(q, q) - RC * RC;
+      float sw = a > 1e-6 ? (-b + sqrt(max(b * b - a * c, 0.0))) / a : 1e4;
+      float sb = CUP / dy;
+      if (sw < sb) {
+        // The cup's wall: white plastic, ribbed, lit on the side that faces the sun and dark toward the bottom.
+        vec2 hit = (q + dir * sw) / RC;
+        float k = sw * dy / CUP;
+        float lit = 0.74 + 0.26 * dot(-hit, normalize(vec2(-0.55, -0.83)));
+        col = uC * lit * (1.0 - 0.62 * k);
+        col *= 1.0 - 0.12 * smoothstep(0.42, 0.5, abs(fract(k * 5.0) - 0.5));
+      } else {
+        // The bottom: dark, three drain holes, the socket the flag stands in, and the ball.
+        vec2 bq = q + dir * sb;
+        float br = length(bq);
+        col = uB * (1.5 + 0.9 * smoothstep(0.1, 0.6, br));
+        col = mix(col, uC * 0.5, smoothstep(0.012, -0.012, abs(br - 0.11) - 0.025));
+        for (int i = 0; i < 3; i++) {
+          float an = 0.6 + float(i) * 2.0944;
+          col *= 1.0 - 0.6 * smoothstep(0.05, 0.035, length(bq - 0.4 * vec2(cos(an), sin(an))));
+        }
+        vec2 bp = bq - vec2(0.24, 0.2);
+        float bd = length(bp);
+        col *= 1.0 - 0.55 * smoothstep(0.34, 0.2, length(bp - vec2(-0.05, 0.06)));
+        vec3 ballCol = uC * (0.7 + 0.42 * smoothstep(0.24, 0.0, length(bp - vec2(0.06, -0.07))));
+        vec2 dg = bp * 14.0;
+        ballCol *= 1.0 - 0.1 * smoothstep(0.3, 0.2, length(fract(dg + vec2(0.5 * floor(dg.y), 0.0)) - 0.5));
+        col = mix(col, ballCol, smoothstep(0.215, 0.2, bd));
+        col *= 0.55 + 0.45 * smoothstep(RC, RC - 0.22, br);
+      }
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -553,6 +736,9 @@ const DEPTHS: Record<PitMode, number> = {
   coins: 0.85,
   burrow: 0.8,
   trapDoor: 1.15,
+  treeHatch: 1.5,
+  pothole: 0.6,
+  golfCup: 0.13,
 };
 
 /**

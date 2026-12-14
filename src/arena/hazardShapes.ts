@@ -3,6 +3,7 @@ import { MOAT, MOUND } from '../game/obstacles';
 import type { MoundKind, ObstacleLook, PitKind } from './obstacleLooks';
 import { createPitMaterial, PitMode } from './pitShader';
 import { KOI_LENGTH, koiBodyGeometry, koiTailGeometry } from './lotusPlace';
+import { fuse } from './fairKit';
 
 /**
  * The two traps, drawn as each board's own hazard.
@@ -2113,6 +2114,249 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(pail, kit.std('#efc45c', { rough: 0.5, side: THREE.DoubleSide }), [-0.24, top + 0.035, 0.16], { rot: [Math.PI / 2 - 0.25, 0, 0.9], flags: { crown: true } });
     kit.mesh(new THREE.TorusGeometry(0.085, 0.008, 5, 12, Math.PI), kit.std('#fbf5e6', { rough: 0.6 }), [-0.285, top + 0.05, 0.215], { rot: [-0.3, 0.9, 0.2], flags: { crown: true } });
   },
+  /*
+    The Speedway's bump (coin shop, 14 Dec 2026): a stack of tires. Four
+    of them, each smaller than the one under it, so from overhead it is
+    four rings one inside another: black rubber at the foot, then one
+    painted white and one coral the way a tire barrier is painted, and a
+    small black one on top with a traffic cone stood in it. Every tire
+    has its tread cut round its shoulder.
+  */
+  tireStack: (kit, look) => {
+    // What shows down between one tire and the next: the dark inside of the stack.
+    kit.mesh(domeGeometry(28, 10, 0, 0.9), kit.std('#22262e', { rough: 1 }), [0, C, 0]);
+    const tires: [number, number, string, number][] = [
+      [0.735, 0.118, look.color, 30],
+      [0.54, 0.114, '#f1eee4', 24],
+      [0.35, 0.108, '#e2725b', 18],
+      [0.165, 0.098, look.color, 12],
+    ];
+    for (const [r, tube, hue, treads] of tires) {
+      // Each sits just inside the sphere the dice bounce off, touching it along its shoulder.
+      const y = Math.sqrt((FIT_R - tube - 0.004) ** 2 - r * r) + C;
+      const g = new THREE.TorusGeometry(r, tube, 10, treads * 4);
+      g.rotateX(Math.PI / 2);
+      const dark = hue === look.color;
+      const tire = paintFaces(g, (c) => {
+        const out = Math.hypot(c.x, c.z) - r;
+        // The tread: blocks round the outer shoulder, a groove between each and the next.
+        const k = Math.floor(((Math.atan2(c.z, c.x) + Math.PI) / (Math.PI * 2)) * treads * 2 + 1e-4);
+        const groove = out > tube * 0.25 && k % 2 === 0;
+        // The side wall catches the light a little more than the tread does.
+        const wall = Math.abs(out) < tube * 0.55 && c.y > 0;
+        return mixed(hue, dark ? '#5a6272' : '#8a8f98', groove ? (dark ? -0.0 : 0.45) : wall ? (dark ? 0.32 : 0.0) : dark ? 0.12 : 0.1);
+      });
+      kit.mesh(tire, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, y, 0]);
+    }
+    // The cone, stood in the top tire: a square foot, a coral cone, a white band round it.
+    const crown = { flags: { crown: true } };
+    const top = MOUND_TOP - 0.05;
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.025, 0.2), kit.std('#e2725b', { rough: 0.7 }), [0, top + 0.012, 0], { ...crown, rot: [0, 0.5, 0] });
+    kit.mesh(new THREE.CylinderGeometry(0.018, 0.085, 0.3, 14), kit.std('#e2725b', { rough: 0.6 }), [0, top + 0.17, 0], crown);
+    kit.mesh(new THREE.CylinderGeometry(0.047, 0.064, 0.075, 14), kit.std('#f6f3ea', { rough: 0.5 }), [0, top + 0.16, 0], crown);
+  },
+  /*
+    The Treehouse's bump (coin shop, 14 Dec 2026): the pile of cushions.
+    A patchwork quilt heaped over the lot, its squares in the children's
+    faded colours with a darker line of stitching between them; cushions
+    and pillows pushed in under its edge all the way round, each plumped
+    in the middle; and the club's teddy bear sat on the very top, round
+    ears, a cream muzzle, a red-brown bow. From overhead: a quilt with a
+    bear in the middle of it.
+  */
+  cushionPile: (kit, look) => {
+    const PATCHES = [look.color, '#c47f72', '#6fa39a', '#d4b05a', '#7f9cc4', '#b98f6a', '#9fb07a'];
+    const GRID = 0.3;
+    const quilt = paintFaces(domeGeometry(56, 18, 0, 0.95), (c) => {
+      // Squares set on the diagonal.
+      const u = (c.x + c.z) / GRID + 20.25;
+      const v = (c.x - c.z) / GRID + 20.25;
+      const iu = Math.floor(u);
+      const iv = Math.floor(v);
+      const s = Math.sin(iu * 127.1 + iv * 311.7) * 43758.5453;
+      const patch = PATCHES[Math.floor((s - Math.floor(s)) * PATCHES.length)];
+      const seam = Math.min(u - iu, 1 - (u - iu), v - iv, 1 - (v - iv));
+      // Quilted: each square is plump in its middle and stitched down at its edges.
+      return seam < 0.09 ? mixed(patch, '#5f4a3a', 0.5) : mixed(patch, '#ffffff', Math.min(seam, 0.5) * 0.14);
+    });
+    kit.mesh(quilt, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // Cushions pushed in under its edge: square, plump, each a colour of its own, a button in the middle.
+    const pillow = new THREE.SphereGeometry(1, 16, 10);
+    const pp = pillow.getAttribute('position');
+    for (let n = 0; n < pp.count; n++) {
+      // Squared off: a sphere whose sides have been pushed out toward a box.
+      const x = pp.getX(n);
+      const z = pp.getZ(n);
+      pp.setXYZ(n, Math.sign(x) * Math.pow(Math.abs(x), 0.5), pp.getY(n) * (1 - 0.35 * Math.max(Math.abs(x), Math.abs(z)) ** 4), Math.sign(z) * Math.pow(Math.abs(z), 0.5));
+    }
+    pillow.computeVertexNormals();
+    const hues = ['#c47f72', '#6fa39a', '#efe3c2', '#d4b05a', '#7f9cc4'];
+    const cushions = domeSpots(1203, 8, 0.6, 0.78).map(({ p, n, rand: r }) => ({
+      position: p.clone().addScaledVector(n, -0.03),
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.15 + r() * 0.03, 0.06, 0.13 + r() * 0.03),
+      color: hues[Math.floor(r() * hues.length)],
+    }));
+    kit.scatter(pillow, kit.std('#ffffff', { rough: 1 }), cushions);
+    kit.scatter(new THREE.SphereGeometry(0.02, 6, 5), kit.std('#5f4a3a', { rough: 0.8 }), cushions.map((c) => ({ position: c.position.clone().addScaledVector(c.up, 0.052), up: c.up })));
+
+    // The bear, sat on top, looking up: one piece.
+    const top = MOUND_TOP - 0.03;
+    const FUR = '#a8744a';
+    const PALE = '#ecd9b4';
+    const DARK = '#33261c';
+    const BOW = '#a8493f';
+    const ball = (r: number) => new THREE.SphereGeometry(r, 10, 8);
+    const bear: Parameters<typeof fuse>[0] = [
+      { g: ball(0.105), p: [0, top + 0.085, -0.02], s: [1, 0.95, 0.95], c: FUR },
+      { g: ball(0.092), p: [0, top + 0.215, 0.01], c: FUR },
+      { g: ball(0.042), p: [0, top + 0.215, 0.085], s: [1, 0.8, 0.8], c: PALE },
+      { g: ball(0.014), p: [0, top + 0.232, 0.118], c: DARK },
+      { g: ball(0.045), p: [0, top + 0.09, 0.07], s: [1.2, 1.3, 0.6], c: PALE },
+      { g: ball(0.016), p: [0, top + 0.15, 0.095], c: BOW },
+    ];
+    for (const sx of [-1, 1]) {
+      bear.push(
+        { g: ball(0.036), p: [sx * 0.075, top + 0.29, -0.01], c: FUR },
+        { g: ball(0.02), p: [sx * 0.075, top + 0.297, 0.012], c: PALE },
+        { g: ball(0.04), p: [sx * 0.105, top + 0.1, 0.06], s: [0.85, 0.85, 1.5], c: FUR },
+        { g: ball(0.044), p: [sx * 0.07, top + 0.03, 0.1], s: [0.9, 0.8, 1.5], c: FUR },
+        { g: ball(0.026), p: [sx * 0.07, top + 0.035, 0.163], c: PALE },
+        { g: ball(0.013), p: [sx * 0.034, top + 0.255, 0.085], c: DARK },
+        { g: ball(0.03), p: [sx * 0.04, top + 0.15, 0.085], s: [1.3, 0.8, 0.6], c: BOW },
+      );
+    }
+    // Half as big again as it was first built: at phone size the bear was a brown dot. Grown about where it sits.
+    const teddy = fuse(bear);
+    teddy.translate(0, -top, 0);
+    teddy.scale(1.45, 1.45, 1.45);
+    teddy.translate(0, top, 0);
+    kit.mesh(teddy, kit.std('#ffffff', { painted: true, rough: 1 }), [0, 0, 0], { flags: { crown: true } });
+  },
+  /*
+    The Campsite's bump (coin shop, 14 Dec 2026): the campfire. A hearth
+    of trodden earth going to grey ash in the middle, a ring of river
+    stones round its foot, split logs laid in to the middle like the
+    spokes of a wheel with their inner ends charred, and on top a low
+    flame of pale gold (paler and yellower than the Orange face, and up
+    where no dice comes to rest), a bed of embers under it. Three sticks
+    are stuck in beside the fire with a marshmallow on the end of each,
+    and a wisp of smoke goes up.
+  */
+  fireRing: (kit, look) => {
+    const hearth = paintVertices(domeGeometry(32, 12, 0, 0.95), (c) => {
+      const r = Math.hypot(c.x, c.z);
+      return mixed('#6b5846', '#3a3432', smooth(0.66, 0.2, r)).lerp(col('#4a3e34'), smooth(0.7, 0.86, r) * 0.6);
+    });
+    kit.mesh(hearth, kit.std('#ffffff', { painted: true, rough: 1 }), [0, C, 0]);
+    // The ring of stones: thirteen of them, no two the same size, each lying on the hearth where it meets the floor.
+    const rand = rng(1417);
+    const stones: Item[] = [];
+    for (let i = 0; i < 13; i++) {
+      const { p, n } = onDome(0.73 + rand() * 0.04, (i / 13) * Math.PI * 2 + rand() * 0.12);
+      stones.push({
+        position: p,
+        up: n,
+        spin: rand() * 6,
+        scale: new THREE.Vector3(0.14 + rand() * 0.05, 0.075 + rand() * 0.02, 0.11 + rand() * 0.04),
+        color: mixed(look.color, rand() > 0.5 ? '#b9b3a6' : '#6f6c66', rand() * 0.5),
+      });
+    }
+    kit.scatter(new THREE.IcosahedronGeometry(1, 2), kit.std('#ffffff', { rough: look.roughness }), stones);
+    // The logs: six, laid like spokes, bark outside and a pale split face up, the end in the fire burnt black.
+    const split = new THREE.CylinderGeometry(0.062, 0.07, 0.4, 9);
+    split.rotateZ(Math.PI / 2);
+    const log = paintFaces(split, (c, n) => {
+      if (c.x < -0.12) return col('#2a2422');
+      if (c.x > 0.199) return col('#d9c49c');
+      return n.y > 0.75 ? col('#b59468') : mixed('#7c5a3e', '#553a28', Math.abs(Math.sin(c.z * 60 + c.x * 9)) * 0.7);
+    });
+    const logs: Item[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const { p, n } = onDome(0.34, a);
+      // The geometry lies along its own x; a spin of -a about the dome's own up turns that to point outward.
+      logs.push({ position: p, up: n, spin: -a, scale: 0.94 + rand() * 0.12 });
+    }
+    kit.scatter(log, kit.std('#ffffff', { painted: true, rough: 0.9, flat: true }), logs);
+
+    // The fire: embers, and a low flame in two golds. All of it over the very middle.
+    const crown = { crown: true } as const;
+    const top = MOUND_TOP - 0.035;
+    kit.mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.045, 18), kit.basic('#ee9548'), [0, top - 0.004, 0], { flags: crown });
+    const flames: Item[] = [];
+    const hearts: Item[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const r = i === 0 ? 0 : 0.12;
+      const h = i === 0 ? 1.5 : 0.95 + rand() * 0.35;
+      flames.push({ position: new THREE.Vector3(Math.cos(a) * r, top + 0.012 + 0.09 * h, Math.sin(a) * r), scale: new THREE.Vector3(1, h, 1), spin: rand() * 6 });
+      hearts.push({ position: new THREE.Vector3(Math.cos(a) * r * 0.8, top + 0.02 + 0.055 * h, Math.sin(a) * r * 0.8), scale: new THREE.Vector3(0.55, h * 0.62, 0.55) });
+    }
+    kit.scatter(new THREE.ConeGeometry(0.105, 0.18, 7), kit.basic('#f9c46a'), flames, crown);
+    kit.scatter(new THREE.ConeGeometry(0.105, 0.18, 7), kit.basic('#fff3cc'), hearts, crown);
+    // Three sticks stuck in beside the fire, a marshmallow on the end of each, toasting.
+    const sticks: Item[] = [];
+    const mallows: Item[] = [];
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 1.3;
+      const foot = new THREE.Vector3(Math.cos(a) * 0.43, top - 0.02, Math.sin(a) * 0.43);
+      const tip = new THREE.Vector3(Math.cos(a) * 0.2, top + 0.27, Math.sin(a) * 0.2);
+      const way = tip.clone().sub(foot);
+      const length = way.length();
+      way.normalize();
+      sticks.push({ position: foot.clone().add(tip).multiplyScalar(0.5), up: way, scale: new THREE.Vector3(1, length, 1) });
+      mallows.push({ position: tip, up: way, color: i === 1 ? '#f1dcb4' : '#fbf6ea' });
+    }
+    kit.scatter(new THREE.CylinderGeometry(0.009, 0.012, 1, 5), kit.std('#8a6a48', { rough: 0.9 }), sticks, crown);
+    kit.scatter(new THREE.CylinderGeometry(0.036, 0.036, 0.062, 10), kit.std('#ffffff', { rough: 0.7 }), mallows, crown);
+    // The smoke: two slow puffs, one after the other.
+    for (let i = 0; i < 2; i++) {
+      const puff = kit.shader(smokeMaterial(0.1 + i / 2));
+      kit.mesh(new THREE.SphereGeometry(0.13, 10, 8), puff, [0.03, MOUND_TOP + 0.3, -0.02], { flags: crown });
+    }
+  },
+  /*
+    Mini Golf's bump (coin shop, 14 Dec 2026): a giant golf ball. White
+    and glossy, dimpled all over in rings (every dimple a shallow dish,
+    shaded on the side nearest the sun and bright on the far side, the
+    way a hollow is), sat in the cup of a coral tee whose rim shows
+    round its foot. From overhead: a white dimpled disc in a coral ring.
+  */
+  golfBall: (kit, look) => {
+    // The ball, a skin's thickness inside the sphere the dice bounce off, so the dimples can lie on it.
+    const TEE = 0.15;
+    const shell = paintVertices(domeGeometry(56, 20, 0, 0.986), (c) => {
+      const y = c.y + C;
+      // The tee's cup round the foot: coral, a darker line where the ball sits down into it.
+      if (y < TEE) return col(y > TEE - 0.03 ? '#b9573f' : '#e8806a');
+      return mixed(look.color, '#cfd6dc', Math.max(0, 0.3 - (y - TEE) * 1.1));
+    });
+    kit.mesh(shell, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // The dimples: one on the crown and six rings of them below it, each ring set between the last one's.
+    const STEP = 0.158;
+    const dimples: Item[] = [];
+    for (let ring = 0; ring <= 6; ring++) {
+      const theta = ring * STEP;
+      const r = R * Math.sin(theta);
+      if (domeHeight(r) < TEE + 0.07) break;
+      const count = ring === 0 ? 1 : Math.round((Math.PI * 2 * Math.sin(theta)) / STEP);
+      for (let i = 0; i < count; i++) {
+        const { p, n } = onDome(r, ((i + (ring % 2) * 0.5) / count) * Math.PI * 2 + ring * 0.37);
+        dimples.push({ position: p, up: n });
+      }
+    }
+    // A dimple: a flat disc lying on the ball, shaded across itself. The key light is off to +x and toward
+    // the player, so the side of the hollow nearest it is in shade and the far side catches it.
+    const dish = new THREE.CircleGeometry(0.058, 14);
+    dish.rotateX(-Math.PI / 2);
+    const shaded = paintVertices(dish, (c) => {
+      const toward = (c.x * 0.55 + c.z * 0.83) / 0.058;
+      return mixed('#9ea8b4', '#fbfaf6', 0.5 - 0.5 * toward);
+    });
+    kit.scatter(shaded, kit.std('#ffffff', { painted: true, rough: 0.6 }), dimples);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2234,6 +2478,8 @@ export const WATER_PITS: readonly PitKind[] = [
   'koiPond',
   'horseTrough',
   'pierGap',
+  // Coin shop (14 Dec 2026): the Campsite's fishing hole.
+  'fishingHole',
   // New water pits go ABOVE this comment, one line per season.
 ];
 
@@ -2266,6 +2512,12 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   rabbitHole: { mode: 'burrow', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Big Top's trap door: the cream of the crash mat, the dark under the ring, the gold of the star on it.
   trapDoor: { mode: 'trapDoor', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Speedway's pothole: the earth under the road, the tarmac that broke, the rain lying in the bottom.
+  pothole: { mode: 'pothole', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Treehouse's hatch: the green of the leaves below, the dark of the tree between them, the hemp of the rope ladder.
+  ladderHatch: { mode: 'treeHatch', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // Mini Golf's cup: the felt of the dish, the dark at the bottom of the cup, the white of the cup itself.
+  golfCup: { mode: 'golfCup', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -3802,6 +4054,172 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.mesh(new THREE.BoxGeometry(0.075, 0.016, 0.17), kit.std('#f2a6b8', { rough: 0.8 }), [-(H + 0.3), 0.068, H + 0.3], { rot: [0, 0.5, 0] });
     kit.mesh(new THREE.TorusGeometry(0.036, 0.008, 5, 10, Math.PI), kit.std('#fbf5e6', { rough: 0.7 }), [-(H + 0.3) + 0.02, 0.076, H + 0.3 + 0.035], { rot: [0, 0.5, 0] });
     void look;
+  },
+  /*
+    The Speedway's pit (coin shop, 14 Dec 2026): a pothole. The tarmac
+    has broken away round a square hole (pitShader.ts, 'pothole': the
+    broken road in layers, bare earth at the bottom with a pipe across
+    it, lumps of tarmac and a little rain); the
+    roadworks have been put round it: low boards striped coral and
+    white, a cone at each corner, and the chunks of tarmac that came out
+    of it left lying about.
+  */
+  pothole: (kit, look) => {
+    stripedFrame(kit, 0.17, 0.085, '#e2725b', '#f6f3ea', 0.2);
+    // The lined edge of the hole itself, inside the boards.
+    frame(kit, 0.035, 0.05, kit.std(look.border?.color ?? '#868c96', { rough: 0.9 }));
+    // A cone at each corner: a square foot, the cone, and its white band.
+    const at = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.Vector3(sx * (H + 0.12), 0, sz * (H + 0.12))));
+    kit.scatter(new THREE.BoxGeometry(0.2, 0.024, 0.2), kit.std('#e2725b', { rough: 0.7 }), at.map((p) => ({ position: p.clone().setY(0.097) })));
+    kit.scatter(new THREE.CylinderGeometry(0.018, 0.082, 0.3, 12), kit.std('#e2725b', { rough: 0.6 }), at.map((p) => ({ position: p.clone().setY(0.26) })));
+    kit.scatter(new THREE.CylinderGeometry(0.046, 0.062, 0.075, 12), kit.std('#f6f3ea', { rough: 0.5 }), at.map((p) => ({ position: p.clone().setY(0.25) })));
+    // The tarmac that came out of it: flat dark chunks, lying on the floor outside the boards.
+    const chunks = ringSpots(991, 18, [0.26, 0.6]).map(({ p, rand }) => ({
+      position: p.setY(0.012),
+      spin: rand() * 6,
+      scale: new THREE.Vector3(0.6 + rand() * 0.9, 0.5 + rand() * 0.6, 0.5 + rand() * 0.8),
+      color: ['#7d8490', '#959ba6', '#6a717d'][Math.floor(rand() * 3)],
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.045, 0), kit.std('#ffffff', { rough: 1, flat: true }), chunks);
+  },
+  /*
+    The Treehouse's pit (coin shop, 14 Dec 2026): the hatch in the deck,
+    open. What fills the hole is drawn in pitShader.ts ('treeHatch'):
+    the boarding under the deck, the two leaves of the hatch hanging
+    open from their hinges, the rope ladder going down the far side and
+    on down through the oak's leaves. What stands round it here: the
+    timber frame the hatch closes on, its iron hinges, the two cleats
+    the ladder is tied off to with the rope turned round them, a
+    flashlight somebody left at the edge, and the leaves that have blown
+    in across the boards.
+  */
+  ladderHatch: (kit, look) => {
+    const timber = look.border?.color ?? '#7a5632';
+    const IRON = '#4a4640';
+    const hemp = look.edge;
+    const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+    const cyl = (r0: number, r1: number, h: number, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n);
+    const parts: Parameters<typeof fuse>[0] = [];
+    // The frame: a timber along each side, and a paler board along its inner edge, so it reads as two.
+    const sides = (width: number, height: number, hue: string) => {
+      parts.push({ g: box(MOAT.size + width * 2, height, width), p: [0, height / 2, -(H + width / 2)], c: hue });
+      parts.push({ g: box(MOAT.size + width * 2, height, width), p: [0, height / 2, H + width / 2], c: hue });
+      parts.push({ g: box(width, height, MOAT.size), p: [-(H + width / 2), height / 2, 0], c: hue });
+      parts.push({ g: box(width, height, MOAT.size), p: [H + width / 2, height / 2, 0], c: hue });
+    };
+    sides(0.14, 0.055, timber);
+    sides(0.045, 0.06, '#b98a54');
+    // Iron plates on the corners, and three hinges down each side.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) parts.push({ g: box(0.14, 0.012, 0.14), p: [sx * (H + 0.075), 0.058, sz * (H + 0.075)], c: IRON });
+      for (const z of [-0.6, 0, 0.6]) parts.push({ g: cyl(0.024, 0.024, 0.2), p: [sx * (H + 0.05), 0.066, z], r: [Math.PI / 2, 0, 0], c: IRON });
+    }
+    // The cleats on the far side, the ladder's ropes turned round them and going over the edge.
+    for (const sx of [-1, 1]) {
+      const x = sx * 0.3;
+      parts.push({ g: box(0.05, 0.05, 0.2), p: [x, 0.08, -(H + 0.1)], c: IRON });
+      const turn = new THREE.TorusGeometry(0.045, 0.017, 6, 12);
+      turn.rotateX(Math.PI / 2);
+      parts.push({ g: turn, p: [x, 0.082, -(H + 0.1)], c: hemp });
+      parts.push({ g: cyl(0.017, 0.017, 0.12, 6), p: [x, 0.07, -(H + 0.068)], r: [Math.PI / 2 - 0.25, 0, 0], c: hemp });
+      // The loose end, lying on the deck.
+      parts.push({ g: cyl(0.015, 0.015, 0.22, 6), p: [x + sx * 0.08, 0.02, -(H + 0.24)], r: [Math.PI / 2, 0, sx * 0.9], c: hemp });
+    }
+    // The flashlight, by the near corner: a teal barrel, a wider head, its lens.
+    parts.push({ g: cyl(0.03, 0.03, 0.17, 10), p: [H + 0.3, 0.032, H - 0.2], r: [Math.PI / 2, 0, 0.5], c: '#5a8f8a' });
+    parts.push({ g: cyl(0.045, 0.032, 0.06, 10), p: [H + 0.3 - Math.sin(0.5) * 0.11, 0.045, H - 0.2 - Math.cos(0.5) * 0.11], r: [Math.PI / 2, 0, 0.5], c: '#c9ccd0' });
+    kit.mesh(fuse(parts), kit.std('#ffffff', { painted: true, rough: 0.8 }));
+    // Leaves blown in across the boards, lying flat outside the frame.
+    const greens = ['#3f8038', '#69a84a', '#86b552', '#b3c058', '#2f6b34'];
+    const leaves = ringSpots(1207, 9, [0.22, 0.55]).map(({ p, rand }) => ({
+      position: p.setY(0.008 + rand() * 0.004),
+      spin: rand() * 6,
+      scale: 0.17 + rand() * 0.09,
+      color: greens[Math.floor(rand() * greens.length)],
+    }));
+    kit.scatter(leafShape(), kit.std('#ffffff', { rough: 0.8, side: THREE.DoubleSide }), leaves);
+  },
+  /*
+    The Campsite's pit (coin shop, 14 Dec 2026): the fishing hole. Real
+    water (WATER_PITS), with smooth river stones laid round it; a
+    fishing rod left lying along one bank, its cork handle at the near
+    end; the float bobbing on the water with a lily pad or
+    two, and a trout under them; and a pail on the bank with a tackle
+    box beside it.
+  */
+  fishingHole: (kit, look) => {
+    const stone = look.border?.color ?? '#9a9488';
+    lumps(kit, 1423, [stone, '#b9b2a4', '#827c72', '#a79d88'], 8, [0.13, 0.19], 0.085);
+    // The rod, along the right-hand bank outside the stones: a long taper, a cork grip, a reel.
+    const x = H + 0.3;
+    // Cane colored and as thick as a finger: at 0.006 to 0.016 in olive it did not show from the game's camera.
+    const rod = new THREE.CylinderGeometry(0.012, 0.026, 1.5, 6);
+    rod.rotateX(Math.PI / 2);
+    kit.mesh(rod, kit.std('#d2b06a', { rough: 0.5 }), [x, 0.125, -0.12], { rot: [0.012, 0.05, 0] });
+    const grip = new THREE.CylinderGeometry(0.024, 0.024, 0.26, 8);
+    grip.rotateX(Math.PI / 2);
+    kit.mesh(grip, kit.std('#c9a87a', { rough: 0.95 }), [x + 0.04, 0.125, 0.72], { rot: [0, 0.05, 0] });
+    // The float on the water, and the trout under it: both lie flat on the pool.
+    const float = { float: true } as const;
+    kit.mesh(new THREE.SphereGeometry(0.055, 10, 8), kit.std('#fbf6ea', { rough: 0.4 }), [0.32, 0.05, -0.1], { flags: float });
+    kit.mesh(new THREE.SphereGeometry(0.04, 10, 8), kit.std('#3f8f9c', { rough: 0.4 }), [0.32, 0.085, -0.1], { flags: float });
+    const fish = new THREE.Shape();
+    fish.moveTo(-0.2, 0);
+    fish.quadraticCurveTo(-0.05, 0.085, 0.1, 0.02);
+    fish.lineTo(0.2, 0.075);
+    fish.lineTo(0.17, 0);
+    fish.lineTo(0.2, -0.075);
+    fish.lineTo(0.1, -0.02);
+    fish.quadraticCurveTo(-0.05, -0.085, -0.2, 0);
+    const trout = new THREE.ShapeGeometry(fish, 8);
+    trout.rotateX(-Math.PI / 2);
+    kit.mesh(paintFaces(trout, (c) => mixed('#4f6f66', '#93a68e', smooth(-0.05, 0.05, c.z))), kit.std('#ffffff', { painted: true, rough: 0.4, opacity: 0.85 }), [-0.3, 0.035, 0.36], { rot: [0, 0.6, 0], flags: float });
+    lilyPads(kit, [[-0.52, -0.5], [0.55, 0.52], [-0.62, 0.05]]);
+    // The pail, on the bank at the near left corner, water in it; and the tackle box beside it.
+    const px = -(H + 0.42);
+    const pz = H + 0.3;
+    kit.mesh(new THREE.CylinderGeometry(0.1, 0.078, 0.16, 14, 1, true), kit.std('#c9ced2', { rough: 0.35, metal: 0.35, side: THREE.DoubleSide }), [px, 0.08, pz]);
+    kit.mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.01, 14), kit.std(look.surface, { rough: 0.15 }), [px, 0.13, pz]);
+    kit.mesh(new THREE.BoxGeometry(0.22, 0.09, 0.14), kit.std('#3f8f9c', { rough: 0.6 }), [px + 0.02, 0.045, pz - 0.36], { rot: [0, 0.3, 0] });
+  },
+  /*
+    Mini Golf's pit (coin shop, 14 Dec 2026): the cup, oversized. What
+    fills the hole is drawn in pitShader.ts ('golfCup'): a shallow dish
+    of felt running down into a round white cup, a ball at the bottom
+    of it. What stands round it here: a cream collar along the edge of
+    the dish, the flag on its pole at the far side with a plain coral
+    pennant tipped up to be seen, a putter somebody has laid down on
+    the green, and three balls that stopped short.
+  */
+  golfCup: (kit, look) => {
+    const cream = look.border?.color ?? '#f3ecd8';
+    frame(kit, 0.055, 0.04, kit.std(cream, { rough: 0.7 }));
+    // The flag: its socket, the pole, a butter ball on top and the pennant, blown toward the player.
+    const poleZ = -(H + 0.1);
+    kit.mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.03, 12), kit.std(cream, { rough: 0.7 }), [0, 0.015, poleZ]);
+    kit.mesh(new THREE.CylinderGeometry(0.017, 0.02, 1.0, 8), kit.std('#fbf8ee', { rough: 0.5 }), [0, 0.5, poleZ]);
+    kit.mesh(new THREE.SphereGeometry(0.035, 8, 6), kit.std('#f2cc5c', { rough: 0.5 }), [0, 1.02, poleZ]);
+    const flag = new THREE.Shape();
+    flag.moveTo(0, 0);
+    flag.lineTo(0.5, -0.17);
+    flag.lineTo(0, -0.34);
+    const pennant = new THREE.ShapeGeometry(flag);
+    pennant.rotateX(-1.1);
+    kit.mesh(pennant, kit.std('#e8806a', { rough: 0.8, side: THREE.DoubleSide }), [0.012, 0.99, poleZ + 0.01]);
+    // The putter, laid down along the left-hand edge: a steel shaft, a teal grip, a dark head.
+    const px = -(H + 0.24);
+    kit.mesh(new THREE.CylinderGeometry(0.013, 0.013, 1.0, 6), kit.std('#b9c0c9', { rough: 0.35, metal: 0.4 }), [px, 0.018, 0.0], { rot: [Math.PI / 2, 0, 0.0] });
+    kit.mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.3, 8), kit.std('#4aa3b0', { rough: 0.8 }), [px, 0.02, 0.5], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.BoxGeometry(0.17, 0.045, 0.055), kit.std('#2f3430', { rough: 0.5 }), [px + 0.06, 0.023, -0.52]);
+    // Three balls that stopped short of the hole, outside the collar.
+    // Whites and a pale teal: these lie on the floor the dice land on, so none is near a face color
+    // (they were butter and lilac, close to the Yellow and Purple faces, until the review of 14 Dec 2026).
+    const balls = [
+      { position: new THREE.Vector3(H + 0.2, 0.07, 0.34), color: '#f6f2e6' },
+      { position: new THREE.Vector3(H + 0.27, 0.07, -0.42), color: '#fbf8ee' },
+      { position: new THREE.Vector3(0.38, 0.07, H + 0.2), color: '#a9d6d8' },
+    ];
+    kit.scatter(new THREE.SphereGeometry(0.07, 12, 9), kit.std('#ffffff', { rough: 0.35 }), balls);
   },
 };
 

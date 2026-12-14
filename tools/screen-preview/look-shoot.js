@@ -3,7 +3,7 @@
 // that reads the window's width (the card grids) lays out as on a phone.
 const { chromium } = require('playwright');
 const path = require('path');
-const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 'battlemenu', 'tutorial', 'boot', 'confirm', 'previewbar', 'banner', 'chestcards', 'chestpop', 'crash'];
+const ALL = ['home', 'store', 'inventory', 'cups', 'records', 'news', 'reward', 'battlemenu', 'tutorial', 'boot', 'confirm', 'previewbar', 'banner', 'chestcards', 'chestpop', 'crash', 'boxsheet', 'boxodds', 'boxopen', 'reelfast', 'reelslow', 'reelland', 'boxresult'];
 (async () => {
   const out = process.argv[2] || '/tmp';
   const names = process.argv.slice(3).length ? process.argv.slice(3) : ALL;

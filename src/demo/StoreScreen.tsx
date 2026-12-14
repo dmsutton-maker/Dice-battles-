@@ -1,25 +1,30 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { DiceSkin, STORE_SKINS } from '../game/diceSkins';
-import { ARENA_PRICES, STORE_ARENAS, arenaKey } from '../game/loadout';
-import { ARENAS } from '../arena/arenas';
-import { ARENA_ART } from '../arena/arenaArt';
+import type { ArenaId } from '../arena/arenas';
+import type { BoxId } from '../game/mysteryBox';
 import { MENU_PAGE_EDGES, useMenuPageArea } from './BottomNav';
 import { recallScroll, rememberScroll } from './menuScroll';
 import { GROUND_NOTE, GROUND_SECTION, PAGE_TITLE, SHAPE, THEME, TYPE } from '../ui/theme';
 import { Wallet } from '../game/currency';
 import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
-import { CoinLabel } from './GoldCoin';
 import { DailyChestCard } from './DailyChest';
-import { DiceSwatch } from './DiceSwatch';
 import { MoneyShelf } from './MoneyShelf';
+import { BoxShelf, TodaysSix } from './MysteryBoxes';
 import type { PreviewTarget } from '../game/itemPreview';
 import { easeInOutCubic, glideDuration, glideTarget } from './glide';
 
 /**
  * The Store: spend coins earned by playing.
+ *
+ * TOP TO BOTTOM since 14 Dec 2026 (David: "I want the dice and arenas to
+ * be gotten from mystery boxes ... There should also be 6 random
+ * dice/arenas available in the shop every day"): the free chest, the
+ * three Mystery Boxes, Today's Six, and the real-money shelf last. The
+ * two long shelves that sold every die and every battlefield for coins
+ * are gone; a coin item now comes out of a box, or is bought on a day it
+ * is one of the six (src/demo/MysteryBoxes.tsx).
  *
  * Every item is cosmetic. Nothing here touches the six face colours, the
  * dice physics, or the opponent — so nothing bought can win a battle. That
@@ -30,8 +35,9 @@ interface StoreScreenProps {
   /**
    * Kept mounted but out of sight.
    *
-   * This screen builds ~70 cards, and rebuilding them cost about a
-   * second every time the tab was opened (David, 10 Sep 2026). Hiding
+   * This screen built ~70 cards until 14 Dec 2026 (nine and the money
+   * shelf now), and rebuilding them cost about a second every time the
+   * tab was opened (David, 10 Sep 2026). Hiding
    * rather than unmounting pays that once. `display: 'none'` takes it
    * out of layout as well as out of sight, so a hidden screen costs
    * nothing to lay out.
@@ -52,11 +58,13 @@ interface StoreScreenProps {
   /** Opens the die on the real battlefield, where it is bought. */
   onPreview: (skinId: string) => void;
   /** Opens the battlefield itself, standing in it — bought there too. */
-  onPreviewArena: (arenaId: (typeof STORE_ARENAS)[number]) => void;
+  onPreviewArena: (arenaId: ArenaId) => void;
   /** A die or battlefield included in a money purchase, on the real board. */
   onPreviewItem: (target: PreviewTarget) => void;
   /** The free daily chest was tapped while it was ready (DailyChest.tsx). */
   onOpenChest?: () => void;
+  /** A Mystery Box was tapped: open its sheet (MysteryBoxes.tsx). */
+  onOpenBox?: (box: BoxId) => void;
   /**
    * Glide down to the Gold Pass. A counter rather than a flag, so every
    * tap of "Get the Gold Pass" on the Cups tab moves it on and is
@@ -75,6 +83,7 @@ export function StoreScreen({
   hidden = false,
   focusGold = 0,
   onOpenChest,
+  onOpenBox,
 }: StoreScreenProps) {
   const scrollRef = useRef<ScrollView>(null);
   /*
@@ -107,8 +116,8 @@ export function StoreScreen({
     hundred cards each time — 15ms on a desktop, several times that on a
     phone — for a page nobody could see, through every battle.
   */
-  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest });
-  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest };
+  const opens = useRef({ onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest, onOpenBox });
+  opens.current = { onPreview, onPreviewArena, onPreviewItem, onBought, onOpenChest, onOpenBox };
   // The money shelf's, the same way.
   const bought = useCallback(() => opens.current.onBought?.(), []);
   const previewItem = useCallback((target: PreviewTarget) => opens.current.onPreviewItem(target), []);
@@ -123,9 +132,13 @@ export function StoreScreen({
     playClick();
     opens.current.onPreview(id);
   }, []);
-  const openArena = useCallback((id: (typeof STORE_ARENAS)[number]) => {
+  const openArena = useCallback((id: ArenaId) => {
     playClick();
     opens.current.onPreviewArena(id);
+  }, []);
+  const openBox = useCallback((id: BoxId) => {
+    playClick();
+    opens.current.onOpenBox?.(id);
   }, []);
   // Restore before the first paint the player sees.
   useEffect(() => {
@@ -247,44 +260,32 @@ export function StoreScreen({
           New dice and battlefields look different but play the same.
         </Text>
 
-        <Text style={styles.sectionTitle}>PATTERNED DICE</Text>
         {/*
-          There was a third paragraph here explaining where coins come
-          from — the exact payout for an Easy win, for a Hard win, and
-          that losing still pays. David asked for it out on 10 Sep 2026.
-          The shelf is what this screen is for, and three blocks of text
-          above it pushed the dice off the bottom of the screen.
+          The three boxes. A tap opens a box's sheet: its price, "What's
+          inside" with the chance of every prize, and Confirm.
         */}
-
-        <View style={styles.grid}>
-          {STORE_SKINS.map((skin) => (
-            <StoreDieCard
-              key={skin.id}
-              skin={skin}
-              bought={wallet.owned.includes(skin.id)}
-              affordable={wallet.coins >= skin.price!}
-              width={cardWidth}
-              onOpen={openDie}
-            />
-          ))}
-        </View>
-
-        <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
-        <View style={styles.grid}>
-          {STORE_ARENAS.map((id) => (
-            <StoreArenaCard
-              key={id}
-              id={id}
-              bought={wallet.owned.includes(arenaKey(id))}
-              affordable={wallet.coins >= ARENA_PRICES[id]!}
-              width={cardWidth}
-              onOpen={openArena}
-            />
-          ))}
-        </View>
+        <Text style={styles.sectionTitle}>MYSTERY BOXES</Text>
+        <Text style={styles.sectionNote}>
+          One surprise in every box. Tap a box to see what's inside.
+        </Text>
+        <BoxShelf cardWidth={cardWidth} hidden={hidden} onOpen={openBox} />
 
         {/*
-          The real-money shelf is LAST, below every die and battlefield.
+          Six dice and battlefields for coins, the same six on every
+          phone, new at midnight in New York (dailySix.ts).
+        */}
+        <Text style={styles.sectionTitle}>TODAY'S SIX</Text>
+        <TodaysSix
+          owned={wallet.owned}
+          coins={wallet.coins}
+          cardWidth={cardWidth}
+          hidden={hidden}
+          onOpenDie={openDie}
+          onOpenArena={openArena}
+        />
+
+        {/*
+          The real-money shelf is LAST, below the boxes and the six.
           It was moved under the free chest in v1.192.0 because App Review
           could not find it, and David moved it back the same day: "I
           don't like the real money purchases at the top because it feels
@@ -325,108 +326,9 @@ export function StoreScreen({
  */
 const QuietShelf = memo(MoneyShelf);
 
-/** A die on the shelf. Redrawn only when what it shows changes. */
-const StoreDieCard = memo(function StoreDieCard({
-  skin,
-  bought,
-  affordable,
-  width,
-  onOpen,
-}: {
-  skin: DiceSkin;
-  bought: boolean;
-  affordable: boolean;
-  width: number;
-  onOpen: (id: string) => void;
-}) {
-  return (
-    <Pressable
-      // Owned dice are still tappable now: the preview is where
-      // you put them on, so a card you cannot open is a dead end.
-      onPress={() => onOpen(skin.id)}
-      style={[
-        styles.card,
-        { width },
-        bought && styles.cardOwned,
-        !bought && !affordable && styles.cardLocked,
-      ]}
-    >
-      <DiceSwatch skin={skin} size={58} />
-      <Text style={styles.cardName}>{skin.name}</Text>
-      {bought ? (
-        <Text style={styles.ownedTag}>OWNED</Text>
-      ) : (
-        <CoinLabel
-          size={13}
-          style={[styles.priceText, !affordable && styles.priceShort]}
-          containerStyle={styles.priceRow}
-        >
-          {skin.price}
-        </CoinLabel>
-      )}
-    </Pressable>
-  );
-});
-
-/** A battlefield on the shelf, the same way. */
-const StoreArenaCard = memo(function StoreArenaCard({
-  id,
-  bought,
-  affordable,
-  width,
-  onOpen,
-}: {
-  id: (typeof STORE_ARENAS)[number];
-  bought: boolean;
-  affordable: boolean;
-  width: number;
-  onOpen: (id: (typeof STORE_ARENAS)[number]) => void;
-}) {
-  const arena = ARENAS[id];
-  return (
-    <Pressable
-      onPress={() => onOpen(id)}
-      style={[
-        styles.card,
-        { width },
-        bought && styles.cardOwned,
-        !bought && !affordable && styles.cardLocked,
-      ]}
-    >
-      <Image
-        source={ARENA_ART[id]}
-        style={[styles.arenaArt, { backgroundColor: arena.skyColor }]}
-        accessibilityIgnoresInvertColors
-      />
-      <Text style={styles.cardName}>{arena.name}</Text>
-      {bought ? (
-        <Text style={styles.ownedTag}>OWNED</Text>
-      ) : (
-        <CoinLabel
-          size={13}
-          style={[styles.priceText, !affordable && styles.priceShort]}
-          containerStyle={styles.priceRow}
-        >
-          {ARENA_PRICES[id]}
-        </CoinLabel>
-      )}
-    </Pressable>
-  );
-});
-
 const styles = StyleSheet.create({
   // Out of sight AND out of layout — see the `hidden` prop.
   hidden: { display: 'none' },
-  /** Same footprint as the 58pt dice swatch, so the two shelves align. */
-  arenaArt: {
-    width: 58,
-    height: 58,
-    borderRadius: 14,
-    overflow: 'hidden',
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(29,26,46,0.25)',
-  },
   overlay: {
     ...MENU_PAGE_EDGES,
     // Solid, not 96%: the arena used to show faintly through every
@@ -449,52 +351,5 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingBottom: 16 },
   note: { ...GROUND_NOTE, marginBottom: 2, marginLeft: 4 },
   sectionTitle: { ...GROUND_SECTION, marginTop: 18, marginBottom: 4, marginLeft: 4 },
-  sectionNote: { ...GROUND_NOTE, marginBottom: 10, marginLeft: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: {
-    // width comes from useGridCardWidth() at the call site — see grid.ts.
-    borderRadius: SHAPE.radius,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    backgroundColor: THEME.surface,
-    borderBottomWidth: SHAPE.lip,
-    borderColor: THEME.edge,
-  },
-  cardOwned: { borderColor: THEME.good },
-  /*
-   * Sunk into the table rather than dimmed: opacity would drag the name's
-   * contrast under 4.5:1 on paper, and a price you cannot pay yet is
-   * information, not something to squint at.
-   */
-  cardLocked: {
-    backgroundColor: THEME.sunk,
-    borderColor: 'rgba(29,26,46,0.35)',
-  },
-  cardName: { color: THEME.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  priceText: { color: THEME.ink, fontSize: 12, fontWeight: '900' },
-  priceRow: { marginTop: 3 },
-  priceShort: { color: THEME.inkFaint },
-  ownedTag: {
-    color: THEME.good,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    marginTop: 3,
-  },
-  comingSoon: {
-    backgroundColor: THEME.tile,
-    borderRadius: SHAPE.radius,
-    borderBottomWidth: SHAPE.lip,
-    borderColor: THEME.edge,
-    padding: 14,
-    gap: 6,
-  },
-  comingTitle: { color: THEME.ink, fontSize: 14, fontWeight: '800' },
-  comingBody: {
-    color: THEME.inkSoft,
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 17,
-  },
+  sectionNote: { ...GROUND_NOTE, marginBottom: 8, marginLeft: 4 },
 });

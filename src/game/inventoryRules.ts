@@ -1,10 +1,11 @@
-import { ArenaId } from '../arena/arenas';
+import { ARENAS, ArenaId } from '../arena/arenas';
 import { DiceSkin } from './diceSkins';
 import { monthStamp } from './easternTime';
 import type { PreviewTarget } from './itemPreview';
 import { ARENA_ORDER, ARENA_UNLOCKS, INVENTORY_SKIN_ORDER, isArenaUnlocked, isSkinUnlocked } from './loadout';
-import { PRODUCTS } from './products';
+import { paidSkinWhere, PRODUCTS } from './products';
 import { Tier, TIERS } from './progress';
+import { arenaRarity, dieRarity, RARITIES, Rarity } from './rarity';
 import { passInfo } from './seasonPass';
 import { tierItem } from './tierItem';
 
@@ -145,11 +146,12 @@ export function onlyStarters(ids: readonly string[], starting: readonly string[]
  * tab's cupboard counts — a total that quietly included June's dice
  * would be counting something the player is not to be shown.
  */
-export function obtainableDiceCount(now: number = Date.now()): number {
+export function obtainableDiceCount(now: number = Date.now(), trophies: number = 0): number {
   // A retired die (Baseball, 4 Nov 2026) is nobody's to get, so it is not
   // in the "of N" either — tester mode sees it, but it is not counted.
-  return INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !hiddenFutureItem('dice', s.id, now))
-    .length;
+  return INVENTORY_SKIN_ORDER.filter(
+    (s) => !s.retired && !notOutYet('dice', s.id, isSkinUnlocked(s.id, trophies), now),
+  ).length;
 }
 
 export function obtainableArenaCount(trophies: number, now: number = Date.now()): number {
@@ -157,8 +159,133 @@ export function obtainableArenaCount(trophies: number, now: number = Date.now())
   // is nobody's to get, so it is counted only for whoever already has it.
   const hiddenOnly = (id: ArenaId) =>
     PRODUCTS.some((p) => p.hidden && (p.grants ?? []).includes(id)) && !isArenaUnlocked(id, trophies);
-  return ARENA_ORDER.filter((id) => !hiddenFutureItem('arena', id, now) && !hiddenOnly(id)).length;
+  return ARENA_ORDER.filter(
+    (id) => !notOutYet('arena', id, isArenaUnlocked(id, trophies), now) && !hiddenOnly(id),
+  ).length;
 }
+
+/**
+ * Whether an item is one of a season that has not started, FOR THIS
+ * PLAYER: the one rule every list and every count of "everything there
+ * is" asks (the Index, and the "of N" on the Records tab).
+ *
+ * David's rule is that a season still to come is viewable nowhere, and
+ * being counted is being shown: "12 of 75" says there are four things
+ * more than "12 of 71" does. So a future season's item is out for
+ * everybody, with one exception, the player who already OWNS it because
+ * its season ran once before (Fire & Ice, October 2026, back in January
+ * 2027). Theirs is in their cupboard, so it has to be in their total, or
+ * they would have 59 of 58. Until 14 Dec 2026 the counts let those four
+ * through for every player.
+ */
+export function notOutYet(kind: 'dice' | 'arena', id: string, owned: boolean, now: number = Date.now()): boolean {
+  if (hiddenFutureItem(kind, id, now)) return true;
+  return !owned && isFutureSeasonItem(kind, id, now);
+}
+
+/**
+ * THE INDEX: every die and every battlefield in the game, owned or not.
+ *
+ * David, 14 Dec 2026: "In the inventory tab there should be a sub-tab
+ * you can click at the top called Index and it shows you every item in
+ * the game, and the ones you don't own are grayed out."
+ *
+ * Everything, with the exceptions the cupboard and its "of N" count
+ * already make, so the two can never disagree:
+ *
+ *   - A season still to come is NOT here, shown or counted, until its
+ *     month (hiddenFutureItem above; David has asked for that more than
+ *     once; `notOutYet`, which the Records tab's "of N" asks too, so
+ *     the two always agree). That includes a season
+ *     that ran once and is coming round again (Fire & Ice, October 2026
+ *     and then January 2027) is hidden here from everybody who did not
+ *     earn its items the first time. The first version listed Fire, Ice,
+ *     Snowy Hollow and Volcano Rim, grayed, as "Season 2 pass" all
+ *     through December, to every player: a season that had not started,
+ *     shown by name and picture. Whoever earned one still sees it, owned.
+ *   - A retired die is here only for whoever can use one, which is
+ *     admin mode: nobody else can get it, so it is not held up as
+ *     something missing.
+ *   - A battlefield only a hidden product sells (Dino Valley) is here
+ *     only for whoever already has it, for the same reason.
+ *
+ * `how` is the quiet line on a grayed card: where the thing comes from.
+ * Ordered by rarity, Common first, then by name.
+ */
+export interface IndexEntry {
+  kind: 'dice' | 'arena';
+  id: string;
+  name: string;
+  rarity: Rarity;
+  owned: boolean;
+  /** Where it is got, for one not owned. Empty for one that is. */
+  how: string;
+}
+
+export interface ItemIndex {
+  dice: IndexEntry[];
+  arenas: IndexEntry[];
+  /** How many of the listed items the player has, and how many are listed. */
+  have: number;
+  total: number;
+}
+
+/** The season pass line for an item on one: "Season 2 pass". */
+function passLine(kind: 'dice' | 'arena', id: string, now: number): string {
+  const place = passInfo(kind, id, now);
+  return place ? `Season ${place.season.number} pass` : 'Season pass';
+}
+
+function byRarityThenName(a: IndexEntry, b: IndexEntry): number {
+  return RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.name.localeCompare(b.name);
+}
+
+export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex {
+  const dice: IndexEntry[] = [];
+  for (const skin of INVENTORY_SKIN_ORDER) {
+    const owned = isSkinUnlocked(skin.id, trophies);
+    if (notOutYet('dice', skin.id, owned, now)) continue;
+    if (skin.retired && !owned) continue;
+    const how = owned
+      ? ''
+      : skin.price !== undefined
+        ? COIN_ITEM_HOW
+        : skin.pass
+          ? passLine('dice', skin.id, now)
+          : skin.prize
+            ? 'Cup prize'
+            : skin.paid
+              ? paidSkinWhere(skin.id)
+              : `${(TIERS.find((t) => t.id === skin.unlock)?.at ?? 0).toLocaleString('en-US')} trophies`;
+    dice.push({ kind: 'dice', id: skin.id, name: skin.name, rarity: dieRarity(skin.id), owned, how });
+  }
+  const hiddenOnly = (id: ArenaId) => PRODUCTS.some((p) => p.hidden && (p.grants ?? []).includes(id));
+  const arenas: IndexEntry[] = [];
+  for (const id of ARENA_ORDER) {
+    const owned = isArenaUnlocked(id, trophies);
+    if (notOutYet('arena', id, owned, now)) continue;
+    if (hiddenOnly(id) && !owned) continue;
+    const place = passInfo('arena', id, now);
+    const tier = TIERS.find((t) => t.id === ARENA_UNLOCKS[id]);
+    const how = owned
+      ? ''
+      : tier
+        ? `${tier.at.toLocaleString('en-US')} trophies`
+        : place
+          ? passLine('arena', id, now)
+          : PRODUCTS.some((p) => (p.grants ?? []).includes(id))
+            ? paidSkinWhere(id)
+            : COIN_ITEM_HOW;
+    arenas.push({ kind: 'arena', id, name: ARENAS[id].name, rarity: arenaRarity(id), owned, how });
+  }
+  dice.sort(byRarityThenName);
+  arenas.sort(byRarityThenName);
+  const all = [...dice, ...arenas];
+  return { dice, arenas, have: all.filter((e) => e.owned).length, total: all.length };
+}
+
+/** Where a coin item comes from, since 14 Dec 2026. */
+export const COIN_ITEM_HOW = "Mystery Boxes or Today's Six";
 
 /**
  * What a rung of the ladder opens on the board, from the Records tab.

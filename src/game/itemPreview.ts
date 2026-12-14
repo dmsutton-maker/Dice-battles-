@@ -51,7 +51,12 @@ export type PreviewAction =
   | { kind: 'equip' }
   | { kind: 'buy'; price: number }
   | { kind: 'unaffordable'; price: number; short: number }
-  /** For sale, but not from here — you are in the Inventory. */
+  /**
+   * A coin item that cannot be bought from here: this is the Inventory,
+   * or it is not one of Today's Six today. Since 14 Dec 2026 a coin item
+   * comes out of a Mystery Box, or is bought on a day it is one of
+   * Today's Six (dailySix.ts), and the button says exactly that.
+   */
   | { kind: 'in-store'; price: number }
   | { kind: 'locked'; needTrophies: number; short: number }
   /**
@@ -95,8 +100,9 @@ export interface PreviewState {
   /** Coin price, for Store items only. */
   price?: number;
   /**
-   * Whether this preview is allowed to take coins. True only in the
-   * Store. Everywhere else a priced item points at the Store instead.
+   * Whether this preview is allowed to take coins. True only when it was
+   * opened from the Shop AND the item is one of Today's Six. Everywhere
+   * else a priced item says where it comes from instead.
    */
   canBuy: boolean;
   /** Trophy cost, for ladder items only. */
@@ -171,7 +177,7 @@ export function actionLabel(action: PreviewAction): string {
     case 'unaffordable':
       return `${action.short} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
     case 'in-store':
-      return `In the Shop for ${action.price}`;
+      return "In Mystery Boxes or Today's Six";
     case 'locked':
       return `${action.short} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
     case 'prize':

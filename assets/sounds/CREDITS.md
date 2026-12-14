@@ -15,7 +15,7 @@ app, are gone, and so is the credits section in Settings.
 
 | Files | Source | Author | License |
 | --- | --- | --- | --- |
-| `music-pixel.m4a`, `music-pixel-hot.m4a`, `music-brass.m4a`, `music-brass-hot.m4a`, `music-neon.m4a`, `music-neon-hot.m4a`, `music-lobby.m4a`, `fanfare-pixel.m4a`, `fanfare-brass.m4a`, `fanfare-neon.m4a`, `startup.m4a`, `purchase.m4a`, `cheer.m4a` | Composed and synthesised for this game by Paper Ship Studio, `tools/music` — no samples | Paper Ship Studio | Own work, no attribution needed |
+| `music-pixel.m4a`, `music-pixel-hot.m4a`, `music-brass.m4a`, `music-brass-hot.m4a`, `music-neon.m4a`, `music-neon-hot.m4a`, `music-lobby.m4a`, `fanfare-pixel.m4a`, `fanfare-brass.m4a`, `fanfare-neon.m4a`, `startup.m4a`, `purchase.m4a`, `cheer.m4a`, `chest-open.m4a`, `chest-big.m4a`, `box-open.m4a` | Composed and synthesised for this game by Paper Ship Studio, `tools/music` — no samples | Paper Ship Studio | Own work, no attribution needed |
 | `click.wav` | Synthesised for this project (a 55ms tick) — no external source | Paper Ship Studio | Own work, no attribution needed |
 | `equip.wav` | A two-note bloop, synthesised for this project (`tools/music/equip.py`: two rounded bubble pops sliding up to D5 and A5) — no external source | Paper Ship Studio | Own work, no attribution needed |
 | `throw1-3.wav`, `clack1-3.wav` | [Casino sound effects](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) — real dice recordings | [Kenney](https://kenney.nl) | CC0 (public domain) |

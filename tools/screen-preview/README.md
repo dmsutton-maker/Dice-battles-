@@ -122,3 +122,17 @@ nothing, unless a picture of the board is handed in: render one with
 `previewbar` frames take the same picture.
 
 Take the three packages back out afterwards, as above.
+
+The Mystery Box flow (14 Dec 2026) has frames of its own, drawn over the
+Shop: `boxsheet`, `boxodds`, `reelfast`, `reelslow`, `reelland` and
+`boxresult`. `Q` chooses what they show:
+
+```sh
+node tools/screen-preview/look-shoot.js /tmp boxsheet boxodds
+Q="box=golden&own=all" node tools/screen-preview/look-shoot.js /tmp boxodds   # owns everything
+Q="coins=250" node tools/screen-preview/look-shoot.js /tmp boxsheet           # cannot afford it
+Q="prize=arena" node tools/screen-preview/look-shoot.js /tmp boxresult        # die, arena, coins
+Q="p=0.6" node tools/screen-preview/look-shoot.js /tmp reelfast               # the strip 60% of the way along
+Q="roll=0.995" CLICK=196,426,3 WAIT=1500 node tools/screen-preview/look-shoot.js /tmp chestpop   # the free chest, opened on its biggest prize
+Q="inv=index" node tools/screen-preview/look-shoot.js /tmp inventory          # the Inventory on its Index
+```

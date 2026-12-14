@@ -22,6 +22,10 @@ import { JoustLife } from './joustLife';
 import { DragonLife } from './dragonLife';
 import { KiteLife } from './kiteLife';
 import { CircusLife } from './circusLife';
+import { SpeedwayLife } from './speedwayLife';
+import { TreehouseLife } from './treehouseLife';
+import { CampsiteLife } from './campsiteLife';
+import { MinigolfLife } from './minigolfLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1603,6 +1607,14 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'ringKerb' && <CircusLife />}
       {/* Big Top & Boardwalk (13 Dec 2026): the sea, the Ferris wheel, the carousel, walkers with balloons and gulls at the Seaside Fair. */}
       {theme.structure === 'pierRail' && <FairLife />}
+      {/* Coin shop (14 Dec 2026): four little cars lapping the track round the Speedway, a marshal with the chequered flag, a crowd on the benches. */}
+      {theme.structure === 'tireBarrier' && <SpeedwayLife />}
+      {/* Coin shop (14 Dec 2026): a squirrel running along a bough of the Treehouse's oak, a bucket hauled up and down a rope, a tire swing, a bluebird, drifting leaves. */}
+      {theme.structure === 'plankRailing' && <TreehouseLife />}
+      {/* Coin shop (14 Dec 2026): an owl turning its head on a stump at the Campsite, a raccoon trotting out from under the picnic table, a canoe on the lake, fireflies. */}
+      {theme.structure === 'logFence' && <CampsiteLife />}
+      {/* Coin shop (14 Dec 2026): two golfers putting on the holes beside Mini Golf's board, a ball through a log and a ball through a frog whose mouth opens, a fountain. */}
+      {theme.structure === 'brickKerb' && <MinigolfLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

@@ -1,5 +1,53 @@
 # Changelog
 
+## v1.198.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want the dice and arenas to be gotten from mystery
+boxes. Give every item in the game different rarities ... There should
+also be 6 random dice/arenas available in the shop every day and the
+prices should all be raised a decent bit." Then "Make another 10 dice and
+4 arenas for the shop", "In the inventory tab there should be a sub-tab
+... called Index", "Boxes should not give trophies. Box names should be:
+wood box, silver box, and gold box ... The free chest should say jackpot
+if you get the max payout", and "The free chest should have an animation
+and sound effect and ... a slight glow ... The mystery boxes should have
+a glow to them also and ... an opening animation." JS only, runtime
+4.0.0. News post (major), read and approved by David in chat. Every
+number: `docs/mystery-boxes.md`.
+
+### Added
+- **Mystery Boxes:** Wood Box (400), Silver Box (1,000), Gold Box
+  (1,500). One prize each: a coin-shop dice or battlefield the player
+  does not own, or coins. No trophies. The odds are shown ("What's
+  inside") and equal the real odds; the prize is saved in one write
+  before anything is shown. A box shakes, pops open and then the strip
+  slides to the prize; a tap skips.
+- **Rarities** on every item: Common, Rare, Epic, Legendary
+  (`src/game/rarity.ts`).
+- **Today's Six:** six coin-shop items a New York day, rarer ones less
+  often (`src/game/dailySix.ts`). This replaces the full coin shelves.
+- **Index** sub-tab in the Inventory: everything there is, unowned ones
+  grayed out; unreleased seasons are not shown or counted anywhere.
+- **Ten shop dice:** Dalmatian, Checkered Flag, Patchwork, Ladybug,
+  Popcorn, Cactus, Sprinkles, Panda, Sushi, Treasure Map.
+- **Four shop battlefields:** Mini Golf, Campsite, Treehouse, Speedway.
+- **Glow** on the ready free chest and on each box; opening sounds for
+  the chest (and a brighter one for its top prize) and the boxes.
+
+### Changed
+- **Coin prices raised**, roughly 40 to 60% (dice 350 to 2,250,
+  battlefields 1,250 to 5,400; Treasure Beach, Candy Meadow and Glow
+  Glade rose 24 to 35% so twelve battlefields fit a widening ladder).
+- The free chest says "JACKPOT!" only for its biggest prize, read from
+  its prize table rather than a fixed number.
+- The real-money shelf is still last in the Shop.
+
+### Not checked
+- Nothing here has run on a phone: the animations, the glow on Android
+  and the three new sounds have only been measured and seen as stills.
+- Before the App Store or Google Play submission, the age-rating forms
+  need "random items for purchase" answered Yes by David.
+
 ## v1.197.0 — 2026-12-14 · requested by David
 
 David, 14 Dec 2026: "change die to say dice because die sounds too much

@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Text, View } from 'react-native';
 import { BottomNav } from '../../src/demo/BottomNav';
-import { InventoryScreen } from '../../src/demo/InventoryScreen';
+import { InventoryScreen, resetInventoryViewForTests } from '../../src/demo/InventoryScreen';
 import { LeaderboardScreen } from '../../src/demo/LeaderboardScreen';
 import { NewsScreen } from '../../src/demo/NewsScreen';
 import { Popup } from '../../src/demo/Popup';
@@ -31,6 +31,10 @@ import { todayStamp, TOURNAMENTS } from '../../src/game/tournament';
 import { withRotation } from '../../src/game/cupRotation';
 import { THEME } from '../../src/ui/theme';
 import { HomeMenu } from '../../src/demo/HomeMenu';
+import { MysteryBoxFlow } from '../../src/demo/MysteryBoxes';
+import { todaysSix } from '../../src/game/dailySix';
+import { COIN_ITEMS } from '../../src/game/rarity';
+import { resetWalletForTests } from '../../src/game/currency';
 import { Image } from 'react-native';
 import { nextTier, tierLabel } from '../../src/game/progress';
 import { GAME_FONT, setGameFontReadyForTest } from '../../src/ui/gameFont';
@@ -74,13 +78,51 @@ function ChestWaiting() {
 }
 const chrome = (tab: any) => (
   <>
-    <StatsHud trophies={23} coins={275} />
+    <StatsHud trophies={23} coins={Number(new URLSearchParams(location.search).get('coins') ?? 1275)} />
     <TopButtons onFriends={no} friendsReady onSettings={no} onNews={no} />
     <BottomNav active={tab} onSelect={no} />
   </>
 );
 
 const next = nextTier(23)!;
+// The Shop with one of today's six already owned, and the cupboard with
+// a few coin items in it (?own=all owns every coin item: the odds list
+// then shows what a box pays instead).
+const six = todaysSix();
+const ownedForLook =
+  params.get('own') === 'all' ? COIN_ITEMS.map((item) => item.key) : [six[1].key, 'zebra', 'galaxy', 'arena:cove'];
+const coinsForLook = Number(params.get('coins') ?? 1275);
+resetWalletForTests({ coins: coinsForLook, owned: ownedForLook });
+// ?inv=index opens the Inventory on its Index.
+if (params.get('inv') === 'index') resetInventoryViewForTests('index');
+const boxForLook = (params.get('box') ?? 'silver') as any;
+const prizes: Record<string, any> = {
+  die: { kind: 'dice', id: 'tiger', name: 'Tiger', key: 'tiger', rarity: 'rare' },
+  arena: { kind: 'arena', id: 'toybox', name: 'Toy Room', key: 'arena:toybox', rarity: 'legendary' },
+  coins: { kind: 'coins', amount: 500 },
+};
+const prizeForLook = prizes[params.get('prize') ?? 'die'];
+// ?roll=0.995 fixes the free chest's roll (chestpop, tapped three times
+// with CLICK): 0.995 is the 250-coin prize, 0.6 is 50 coins.
+if (params.get('roll') !== null) {
+  const roll = Number(params.get('roll'));
+  Math.random = () => roll;
+}
+const boxFlow = (stage: any, progress?: number) => (
+  <>
+    <StoreScreen wallet={{ coins: coinsForLook, owned: ownedForLook }} onPreview={no} onPreviewArena={no as any} onPreviewItem={no} />
+    {chrome('store')}
+    <MysteryBoxFlow
+      boxId={boxForLook}
+      coins={coinsForLook}
+      owned={ownedForLook}
+      onOpened={no}
+      onUse={no}
+      onClose={no}
+      startAt={{ stage, prize: prizeForLook, progress }}
+    />
+  </>
+);
 const frames: Record<string, React.ReactNode> = {
   home: (
     <>
@@ -109,7 +151,7 @@ const frames: Record<string, React.ReactNode> = {
   store: (
     <>
       <StoreScreen
-        wallet={{ coins: 275, owned: [] }}
+        wallet={{ coins: coinsForLook, owned: ownedForLook }}
         onPreview={no}
         onPreviewArena={no as any}
         onPreviewItem={no}
@@ -119,10 +161,21 @@ const frames: Record<string, React.ReactNode> = {
   ),
   inventory: (
     <>
-      <InventoryScreen trophies={900} arenaId={'castle' as any} skinId="classic" onPreview={no} />
+      <InventoryScreen trophies={900} arenaId={'castle' as any} skinId="ivory" onPreview={no} />
       {chrome('inventory')}
     </>
   ),
+  // The Mystery Box flow: its sheet, the odds, the box opening (held at
+  // ?p=0..1 of BOX_OPEN_MS: 0.2 is mid-shake, 0.66 the pop, 0.9 clearing),
+  // the strip at three places along its slide (?p=0..1 for any other),
+  // and what was won.
+  boxsheet: boxFlow('sheet'),
+  boxodds: boxFlow('odds'),
+  boxopen: boxFlow('opening', Number(params.get('p') ?? 0.66)),
+  reelfast: boxFlow('reel', Number(params.get('p') ?? 0.3)),
+  reelslow: boxFlow('reel', Number(params.get('p') ?? 0.93)),
+  reelland: boxFlow('reel', 1),
+  boxresult: boxFlow('result'),
   cups: (
     <>
       <TournamentScreen

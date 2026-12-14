@@ -56,6 +56,17 @@ const startupSource = require('../../assets/sounds/startup.m4a');
  * D major, a bell shimmer (tools/music/purchase.py).
  */
 const purchaseSource = require('../../assets/sounds/purchase.m4a');
+/**
+ * The Shop's openings. David, 14 Dec 2026: "The free chest should have an
+ * animation and sound effect ... The mystery boxes ... should have an
+ * opening animation." The chest's latch, lid and spill of coins; the same
+ * with a run up to a bell for its biggest prize; and a Mystery Box's four
+ * knocks, pop and sparkle (tools/music/openings.py, written against the
+ * times in src/game/shopShow.ts).
+ */
+const chestOpenSource = require('../../assets/sounds/chest-open.m4a');
+const chestBigSource = require('../../assets/sounds/chest-big.m4a');
+const boxOpenSource = require('../../assets/sounds/box-open.m4a');
 
 /**
  * THE SOUNDTRACK. Marc, 5 Nov 2026: "Music should be fast paced and
@@ -123,6 +134,10 @@ export const MIX = {
   startup: 0.7,
   /** Something bought: a little occasion, just under the fanfare. */
   purchase: 0.9,
+  /** The Shop's openings: occasions like a purchase, and no louder. */
+  chestOpen: 0.9,
+  chestBig: 0.95,
+  boxOpen: 0.9,
   music: 0.4,
   /** The menus' music sits a little under the battle's: company, not a show. */
   lobby: 0.35,
@@ -200,6 +215,9 @@ let clickPool: Voice[] = [];
 let equipVoice: Voice | null = null;
 let startupVoice: Voice | null = null;
 let purchaseVoice: Voice | null = null;
+let chestOpenVoice: Voice | null = null;
+let chestBigVoice: Voice | null = null;
+let boxOpenVoice: Voice | null = null;
 /** What the screen asked for. Kept even before the players exist. */
 let scene: MusicScene = 'none';
 /**
@@ -261,6 +279,9 @@ export function initSounds(): void {
     equipVoice = voice(equipSource, MIX.equip);
     startupVoice = voice(startupSource, MIX.startup);
     purchaseVoice = voice(purchaseSource, MIX.purchase);
+    chestOpenVoice = voice(chestOpenSource, MIX.chestOpen);
+    chestBigVoice = voice(chestBigSource, MIX.chestBig);
+    boxOpenVoice = voice(boxOpenSource, MIX.boxOpen);
     // The music loops are already playing when a slider moves, so they
     // have to follow the slider live; one-shot sounds take their level at
     // play time. The music tracks themselves are loaded only when one is
@@ -281,6 +302,9 @@ export function initSounds(): void {
     equipVoice = null;
     startupVoice = null;
     purchaseVoice = null;
+    chestOpenVoice = null;
+    chestBigVoice = null;
+    boxOpenVoice = null;
     musicAvailable = false;
     lobbyPlayer = null;
     battle = null;
@@ -345,6 +369,25 @@ export function playEquip(): void {
  */
 export function playPurchase(): void {
   replay(purchaseVoice);
+}
+
+/**
+ * The free chest opening, on the third tap. `biggest` is the one chest in
+ * a hundred that holds the most it can: the same latch and lid with a
+ * brighter ending. Under the sound-effects slider like everything else
+ * here: at zero it is not played at all.
+ */
+export function playChestOpen(biggest = false): void {
+  replay(biggest ? chestBigVoice : chestOpenVoice);
+}
+
+/**
+ * A Mystery Box opening, on Confirm: knocks from inside while it shakes,
+ * the pop of the lid, a short sparkle. It takes the place of the purchase
+ * sound there, so the two are never heard on top of each other.
+ */
+export function playBoxOpen(): void {
+  replay(boxOpenVoice);
 }
 
 /** Full real dice-roll recording (rattle + tumble + land). Play per throw. */
