@@ -39,6 +39,8 @@ import { passInfo } from './seasonPass';
  *   - Neon ($0.99) and Dino Valley ($2.99), real money only: Epic.
  *   - Supporter, the Starter pack's die: Rare.
  *   - A retired die nobody can get any more: Common.
+ *   - A holiday die (holidays.ts): by its PRICE, on the dice scale, like
+ *     any coin die. Its route is 'event', not 'coins'.
  *
  * A PYRAMID. Fewer items in each tier than in the one below, counted
  * over everything and over the coin items alone; tests/rarity.test.ts
@@ -120,8 +122,15 @@ function rateArena(id: ArenaId): Rarity {
   return below(TIERS.find((t) => t.id === ARENA_UNLOCKS[id])?.at ?? 0, TROPHY_STEPS);
 }
 
-/** How an item is got. One route each, as everywhere else in the game. */
-export type ItemRoute = 'coins' | 'trophies' | 'pass' | 'cup' | 'money' | 'retired';
+/** The rarity of a skin, worked out from the skin itself. */
+export const skinRarity = rateDie;
+
+/**
+ * How an item is got. One route each, as everywhere else in the game.
+ * 'event' is a holiday item (holidays.ts): coins, but only on the Shop's
+ * limited time shelf while its holiday is on.
+ */
+export type ItemRoute = 'coins' | 'trophies' | 'pass' | 'cup' | 'money' | 'retired' | 'event';
 
 export interface RatedItem {
   kind: 'dice' | 'arena';
@@ -132,7 +141,9 @@ export interface RatedItem {
   route: ItemRoute;
 }
 
-function dieRoute(skin: DiceSkin): ItemRoute {
+export function dieRoute(skin: DiceSkin): ItemRoute {
+  // Before the price: a holiday item has one, and is not a coin item.
+  if (skin.event !== undefined) return 'event';
   if (skin.price !== undefined) return 'coins';
   if (skin.pass) return 'pass';
   if (skin.prize) return 'cup';
@@ -197,9 +208,14 @@ export interface CoinItem {
   rarity: Rarity;
 }
 
-/** Every coin item, dice first, each kind cheapest first. */
-export const COIN_ITEMS: readonly CoinItem[] = [
-  ...DICE_SKINS.filter((s) => s.price !== undefined)
+/**
+ * The coin DICE among a list of skins, cheapest first: the ones a box or
+ * Today's Six can hold. A holiday item has a price and is NOT one of
+ * them (holidays.ts): this filter is what keeps it out of both.
+ */
+export function coinDiceFrom(skins: readonly DiceSkin[]): CoinItem[] {
+  return skins
+    .filter((s) => dieRoute(s) === 'coins')
     .sort((a, b) => a.price! - b.price!)
     .map((s) => ({
       kind: 'dice' as const,
@@ -208,7 +224,12 @@ export const COIN_ITEMS: readonly CoinItem[] = [
       key: s.id,
       price: s.price!,
       rarity: rateDie(s),
-    })),
+    }));
+}
+
+/** Every coin item, dice first, each kind cheapest first. */
+export const COIN_ITEMS: readonly CoinItem[] = [
+  ...coinDiceFrom(DICE_SKINS),
   ...(Object.keys(ARENAS) as ArenaId[])
     .filter((id) => ARENA_PRICES[id] !== undefined)
     .sort((a, b) => ARENA_PRICES[a]! - ARENA_PRICES[b]!)

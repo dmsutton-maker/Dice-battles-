@@ -15,8 +15,13 @@ import { Rope, ruled, shadowed } from './shopPaintKitD';
  * toward the corner of the dice. That is a heart-shaped pretzel, and it
  * is heart-shaped because the room beside a sticker is: a triangle
  * with its point at the corner. Coarse white salt is stuck along the
- * rope, and the other two corners of every side have salt spilled on
- * the paper.
+ * rope. There is one in EVERY corner of every side: the review the
+ * day it was built tried two a side, and the dice was a bare paper
+ * cube with brown brackets on it. What the review did change is the
+ * dough: at two texels the rope was wire, and with the paper's ruled
+ * lines beside it the four knots of a side read as a lattice, so the
+ * rope is now FAT (soft pretzels are), its dark outline is thinner
+ * than its shine, and the ruling is fainter.
  *
  * NOT THE COOKIE, NOT THE GINGERBREAD. Both of those are brown all
  * over. This is pale paper with dark knots on it: the brown is the
@@ -47,7 +52,7 @@ const PLATE_SHADE = rgb('#dccfae');
 /** How far in from the middle of its side, along both axes, a pretzel sits. */
 export const PRETZEL_SEAT = 21.55;
 /** Half the thickness of the rope of dough, in texels. */
-export const PRETZEL_ROPE = 2.0;
+export const PRETZEL_ROPE = 2.3;
 /**
  * The knot, as the points the middle of the rope runs through, in the
  * pretzel's own frame: x across, y toward the middle of the side. One
@@ -101,8 +106,8 @@ function strand(px: Rgb, x: number, y: number, hit: ReturnType<Rope['near']>, sc
   const side = ((y - hit.y) - (x - hit.x)) / (PRETZEL_ROPE * 1.4);
   let dough = side > 0 ? mix(CRUST, CRUST_LIT, side * 1.25) : mix(CRUST, CRUST_DEEP, -side * 1.1);
   // The wet shine an egg wash leaves: a bright line a little toward the light.
-  dough = mix(dough, GLOSS, smoothstep(0.5, 0.95, side) * smoothstep(1.0, 0.7, across) * 0.5);
-  dough = mix(dough, INK, smoothstep(0.66, 1.0, across) * 0.85);
+  dough = mix(dough, GLOSS, smoothstep(0.35, 0.8, side) * smoothstep(0.95, 0.6, across) * 0.6);
+  dough = mix(dough, INK, smoothstep(0.76, 1.0, across) * 0.8);
   return mix(px, dough, cover((hit.d - PRETZEL_ROPE) * scale));
 }
 
@@ -132,7 +137,7 @@ export function makePretzelPainter(kit: PaintKit): Painter {
     // The paper: soft and a little creased, ruled in thin lines.
     const soft = fbm(kit.cubeNoise, P, [32, 14, 6], [1, 0.6, 0.35]);
     let px: Rgb = soft > 0 ? mix(PAPER, PAPER_LIT, soft * 1.5) : mix(PAPER, PAPER_SHADE, -soft * 1.3);
-    px = mix(px, PAPER_LINE, ruled(P, 8, 0.45) * 0.5);
+    px = mix(px, PAPER_LINE, ruled(P, 8, 0.45) * 0.36);
 
     for (const hit of pretzels.hits(P)) px = drawPretzel(px, hit.lx, hit.ly, 1, SHADOW);
 

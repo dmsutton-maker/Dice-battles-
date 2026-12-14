@@ -160,6 +160,7 @@ async function main(): Promise<void> {
   await import('./itemIndex.test');
   await import('./boxesReview.test');
   await import('./shopShow.test');
+  await import('./holidays.test');
   process.exit(await runAll());
 }
 

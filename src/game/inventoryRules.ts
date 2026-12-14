@@ -1,11 +1,12 @@
 import { ARENAS, ArenaId } from '../arena/arenas';
 import { DiceSkin } from './diceSkins';
 import { monthStamp } from './easternTime';
+import { holidayHidden, holidayHiddenId, holidayHow } from './holidays';
 import type { PreviewTarget } from './itemPreview';
-import { ARENA_ORDER, ARENA_UNLOCKS, INVENTORY_SKIN_ORDER, isArenaUnlocked, isSkinUnlocked } from './loadout';
+import { ARENA_ORDER, ARENA_UNLOCKS, INVENTORY_SKIN_ORDER, isArenaUnlocked, skinUnlocked } from './loadout';
 import { paidSkinWhere, PRODUCTS } from './products';
 import { Tier, TIERS } from './progress';
-import { arenaRarity, dieRarity, RARITIES, Rarity } from './rarity';
+import { arenaRarity, RARITIES, Rarity, skinRarity } from './rarity';
 import { passInfo } from './seasonPass';
 import { tierItem } from './tierItem';
 
@@ -68,8 +69,14 @@ export function earnedEarlier(kind: 'dice' | 'arena', id: string, now: number = 
  * players won them in October, so they are shown to those players and
  * counted in the "of N" like anything else; otherwise somebody could own
  * 59 of 58.
+ *
+ * A HOLIDAY ITEM whose first window has not come yet is kept out the
+ * same way (holidays.ts `holidayHidden`): nobody could have got it, so
+ * it is shown and counted nowhere, tester mode included. From its first
+ * window on it is never hidden again.
  */
 export function hiddenFutureItem(kind: 'dice' | 'arena', id: string, now: number = Date.now()): boolean {
+  if (kind === 'dice' && holidayHiddenId(id, now)) return true;
   return isFutureSeasonItem(kind, id, now) && !earnedEarlier(kind, id, now);
 }
 
@@ -94,10 +101,18 @@ export function belongsInInventory(
   return owned && !hiddenFutureItem(kind, id, now);
 }
 
-/** The dice in the cupboard, in the cupboard's order (INVENTORY_SKIN_ORDER). */
-export function inventoryDice(trophies: number, now: number = Date.now()): DiceSkin[] {
-  return INVENTORY_SKIN_ORDER.filter((skin) =>
-    belongsInInventory('dice', skin.id, isSkinUnlocked(skin.id, trophies), now),
+/**
+ * The dice in the cupboard, in the cupboard's order (INVENTORY_SKIN_ORDER).
+ * `skins` is that list in the game; a parameter so tests/holidays.test.ts
+ * can walk the year with holiday items the game does not have yet.
+ */
+export function inventoryDice(
+  trophies: number,
+  now: number = Date.now(),
+  skins: readonly DiceSkin[] = INVENTORY_SKIN_ORDER,
+): DiceSkin[] {
+  return skins.filter(
+    (skin) => !holidayHidden(skin, now) && belongsInInventory('dice', skin.id, skinUnlocked(skin, trophies), now),
   );
 }
 
@@ -146,11 +161,16 @@ export function onlyStarters(ids: readonly string[], starting: readonly string[]
  * tab's cupboard counts — a total that quietly included June's dice
  * would be counting something the player is not to be shown.
  */
-export function obtainableDiceCount(now: number = Date.now(), trophies: number = 0): number {
+export function obtainableDiceCount(
+  now: number = Date.now(),
+  trophies: number = 0,
+  skins: readonly DiceSkin[] = INVENTORY_SKIN_ORDER,
+): number {
   // A retired die (Baseball, 4 Nov 2026) is nobody's to get, so it is not
   // in the "of N" either — tester mode sees it, but it is not counted.
-  return INVENTORY_SKIN_ORDER.filter(
-    (s) => !s.retired && !notOutYet('dice', s.id, isSkinUnlocked(s.id, trophies), now),
+  // A holiday item is counted from its first window on, in season or out.
+  return skins.filter(
+    (s) => !s.retired && !holidayHidden(s, now) && !notOutYet('dice', s.id, skinUnlocked(s, trophies), now),
   ).length;
 }
 
@@ -208,6 +228,9 @@ export function notOutYet(kind: 'dice' | 'arena', id: string, owned: boolean, no
  *     something missing.
  *   - A battlefield only a hidden product sells (Dino Valley) is here
  *     only for whoever already has it, for the same reason.
+ *   - A holiday item (holidays.ts) is NOT here until its holiday has
+ *     come round once, and is here for ever after: grayed with "Back
+ *     for Valentine's Day" for whoever does not have it, out of season.
  *
  * `how` is the quiet line on a grayed card: where the thing comes from.
  * Ordered by rarity, Common first, then by name.
@@ -240,15 +263,22 @@ function byRarityThenName(a: IndexEntry, b: IndexEntry): number {
   return RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.name.localeCompare(b.name);
 }
 
-export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex {
+export function itemIndex(
+  trophies: number,
+  now: number = Date.now(),
+  /** INVENTORY_SKIN_ORDER in the game; a parameter for tests/holidays.test.ts. */
+  skins: readonly DiceSkin[] = INVENTORY_SKIN_ORDER,
+): ItemIndex {
   const dice: IndexEntry[] = [];
-  for (const skin of INVENTORY_SKIN_ORDER) {
-    const owned = isSkinUnlocked(skin.id, trophies);
-    if (notOutYet('dice', skin.id, owned, now)) continue;
+  for (const skin of skins) {
+    const owned = skinUnlocked(skin, trophies);
+    if (holidayHidden(skin, now) || notOutYet('dice', skin.id, owned, now)) continue;
     if (skin.retired && !owned) continue;
     const how = owned
       ? ''
-      : skin.price !== undefined
+      : skin.event !== undefined
+        ? holidayHow(skin, now)
+        : skin.price !== undefined
         ? COIN_ITEM_HOW
         : skin.pass
           ? passLine('dice', skin.id, now)
@@ -257,7 +287,7 @@ export function itemIndex(trophies: number, now: number = Date.now()): ItemIndex
             : skin.paid
               ? paidSkinWhere(skin.id)
               : `${(TIERS.find((t) => t.id === skin.unlock)?.at ?? 0).toLocaleString('en-US')} trophies`;
-    dice.push({ kind: 'dice', id: skin.id, name: skin.name, rarity: dieRarity(skin.id), owned, how });
+    dice.push({ kind: 'dice', id: skin.id, name: skin.name, rarity: skinRarity(skin), owned, how });
   }
   const hiddenOnly = (id: ArenaId) => PRODUCTS.some((p) => p.hidden && (p.grants ?? []).includes(id));
   const arenas: IndexEntry[] = [];

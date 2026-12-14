@@ -34,6 +34,7 @@ import { HomeMenu } from '../../src/demo/HomeMenu';
 import { MysteryBoxFlow } from '../../src/demo/MysteryBoxes';
 import { todaysSix } from '../../src/game/dailySix';
 import { COIN_ITEMS } from '../../src/game/rarity';
+import { DICE_SKINS } from '../../src/game/diceSkins';
 import { resetWalletForTests } from '../../src/game/currency';
 import { Image } from 'react-native';
 import { nextTier, tierLabel } from '../../src/game/progress';
@@ -64,6 +65,21 @@ const host = document.createElement('div');
 document.body.appendChild(host);
 const params = new URLSearchParams(location.search);
 const only = params.get('only');
+// ?now=2026-12-28T17:00:00Z draws the page as it is at that instant (the
+// clock still runs on from there), for anything that turns on the date:
+// the limited time shelf of holiday dice, Today's Six, the Index.
+if (params.get('now') !== null) {
+  const shift = Date.parse(params.get('now')!) - Date.now();
+  const real = Date.now.bind(Date);
+  Date.now = () => real() + shift;
+}
+// ?holiday=starry:newyear,sprinkles:newyear makes existing dice stand in
+// as holiday dice (src/game/holidays.ts) for this picture only.
+for (const pair of (params.get('holiday') ?? '').split(',').filter(Boolean)) {
+  const [id, event] = pair.split(':');
+  const skin = DICE_SKINS.find((s) => s.id === id);
+  if (skin) skin.event = event as any;
+}
 const W = Number(params.get('w') ?? 393);
 const H = Number(params.get('h') ?? 852);
 

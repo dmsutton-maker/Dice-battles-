@@ -79,18 +79,18 @@ function pick(pool: readonly CoinItem[], rng: () => number): CoinItem {
 }
 
 /** One draw for a day; `attempt` gives an odd day its second tries. */
-function draw(day: number, attempt: number): CoinItem[] {
+function draw(day: number, attempt: number, pool: readonly CoinItem[]): CoinItem[] {
   const rng = seeded(Math.imul(day, 2654435761) ^ Math.imul(attempt + 1, 40503) ^ 0x51c5);
   // A fresh generator's first values lean on the seed; let a few go by.
   for (let i = 0; i < 4; i++) rng();
   const chosen: CoinItem[] = [];
   while (chosen.length < SIX) {
-    chosen.push(pick(COIN_ITEMS.filter((item) => !chosen.includes(item)), rng));
+    chosen.push(pick(pool.filter((item) => !chosen.includes(item)), rng));
   }
   for (const kind of ['arena', 'dice'] as const) {
     if (chosen.some((item) => item.kind === kind)) continue;
     chosen.pop();
-    chosen.push(pick(COIN_ITEMS.filter((item) => item.kind === kind), rng));
+    chosen.push(pick(pool.filter((item) => item.kind === kind), rng));
   }
   return chosen.sort((a, b) => a.price - b.price || a.key.localeCompare(b.key));
 }
@@ -101,17 +101,21 @@ function sameSix(a: readonly CoinItem[], b: readonly CoinItem[]): boolean {
 
 const isOdd = (day: number) => Math.abs(day % 2) === 1;
 
-/** The six for a day, cheapest first. The same answer on every phone. */
-export function dailySix(day: number): CoinItem[] {
-  if (!isOdd(day)) return draw(day, 0);
-  const before = draw(day - 1, 0);
-  const after = draw(day + 1, 0);
+/**
+ * The six for a day, cheapest first. The same answer on every phone.
+ * `pool` is what can be drawn, COIN_ITEMS in the game; a parameter so
+ * tests/holidays.test.ts can prove a holiday item is never one of them.
+ */
+export function dailySix(day: number, pool: readonly CoinItem[] = COIN_ITEMS): CoinItem[] {
+  if (!isOdd(day)) return draw(day, 0, pool);
+  const before = draw(day - 1, 0, pool);
+  const after = draw(day + 1, 0, pool);
   for (let attempt = 0; attempt < 64; attempt++) {
-    const six = draw(day, attempt);
+    const six = draw(day, attempt, pool);
     if (!sameSix(six, before) && !sameSix(six, after)) return six;
   }
   // Sixty-four draws all matching a neighbor cannot happen with 57 items.
-  return draw(day, 0);
+  return draw(day, 0, pool);
 }
 
 /** Today's six, by the clock. */

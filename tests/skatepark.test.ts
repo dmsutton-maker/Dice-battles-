@@ -7,7 +7,7 @@ import { buildMound, buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import {
-  BAYS_LONG, BAYS_SHORT, benchParts, bikeRackParts, boardParts, boomboxParts, coneRowParts, COPING_R, CURVE_SHADES, DECK_THINGS, FLAG, fountainParts,
+  BAYS_LONG, BAYS_SHORT, FAR_THINGS, kickerParts, LONG_THINGS, NEAR_THINGS, packParts, padsParts, SLAB_FINISH, SNEAKER_SCALE, benchParts, bikeRackParts, boardParts, boomboxParts, coneRowParts, COPING_R, CURVE_SHADES, DECK_THINGS, FLAG, fountainParts,
   grindLedgeParts, helmetParts, lampParts, miniRampParts, MURAL_SHAPES, PAINTS, parkTreeParts, pipeParts, postBoardParts, postHelmetParts, RAIL_Y,
   rampProfile, SNEAKERS_AT, vertDeckParts, WIRE,
 } from '../src/arena/skateparkBoard';
@@ -501,6 +501,45 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     assert(new Set(MURAL_SHAPES).size >= 5, 'the mural is one shape');
   });
 
+  test('the decks are lived on: painted slabs and checkers between the bare ones, and something big left on every slab', () => {
+    // (The review of 14 Dec 2026: the wall tops were tidy and sparse, with two fifths of their budget used.)
+    assertEqual(LONG_THINGS.length, BAYS_LONG - 1, 'a slab of a long wall has nothing on it (the first is kept clear for the corner piece)');
+    assertEqual(FAR_THINGS.length, BAYS_SHORT, 'a slab of the far wall has nothing on it');
+    assertEqual(NEAR_THINGS.length, BAYS_SHORT, 'a slab of the near wall has nothing on it');
+    for (const things of [LONG_THINGS, FAR_THINGS, NEAR_THINGS]) {
+      assert(things.includes('board') || things.includes('flipped'), 'a wall has no skateboard on it');
+      for (let i = 1; i < things.length; i++) assert(things[i] !== things[i - 1], `two slabs running have a ${things[i]} on them`);
+    }
+    assert(LONG_THINGS.includes('kicker'), 'there is no second ramp anywhere: the kicker is gone from the long walls');
+    // No two slabs running are finished alike, and all three finishes are used.
+    for (let i = 1; i < SLAB_FINISH.length; i++) assert(SLAB_FINISH[i] !== SLAB_FINISH[i - 1], 'two slabs running are finished alike');
+    assertEqual(new Set(SLAB_FINISH).size, 3, 'the decks are not bare, painted and checkered');
+    assert(SLAB_FINISH.length === BAYS_LONG, 'the long walls are not finished slab by slab');
+    // The things: low (under the rail), and no wider than the deck they lie on.
+    const pieces: [string, THREE.BufferGeometry, number, number][] = [
+      ['kicker', fuse(kickerParts(PAINTS[0])), 0.47, 0.2],
+      ['pads', fuse(padsParts(PAINTS[0])), 0.36, 0.06],
+      ['backpack', fuse(packParts(PAINTS[1])), 0.28, 0.15],
+    ];
+    for (const [name, geo, across, high] of pieces) {
+      geo.computeBoundingBox();
+      const b = geo.boundingBox!;
+      assert(b.max.x - b.min.x <= across + 0.001 && b.max.z - b.min.z <= across + 0.001, `the ${name} is ${(b.max.x - b.min.x).toFixed(2)} by ${(b.max.z - b.min.z).toFixed(2)}: wider than a deck`);
+      assert(b.min.y > -0.001 && b.max.y <= high + 0.001 && b.max.y < RAIL_Y, `the ${name} stands ${b.max.y.toFixed(2)} high`);
+      geo.dispose();
+    }
+    // The kicker rises one way: its high end is its back.
+    const kicker = fuse(kickerParts(PAINTS[0]));
+    const kp = kicker.getAttribute('position');
+    let highX = 0;
+    let top = 0;
+    for (let i = 0; i < kp.count; i++) if (kp.getY(i) > top) { top = kp.getY(i); highX = kp.getX(i); }
+    assert(top > 0.1 && highX > 0.15, 'the kicker is a flat board');
+    kicker.dispose();
+    // The sneakers on the lamp's wire are drawn big enough to be a pair of sneakers, and not so big they are boots.
+    assert(SNEAKER_SCALE >= 1.4 && SNEAKER_SCALE <= 1.8, 'the sneakers are a few pixels, or enormous');
+  });
+
   test('the paints are the park\'s own: none is a face color', () => {
     for (const paint of PAINTS) {
       for (const [name, face] of Object.entries(FACES)) {
@@ -589,7 +628,7 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     }
   });
 
-  test('the floor is poured concrete: a deep cool blue grey, even, with flow lines, a wheel in the middle and no joint down it', () => {
+  test('the floor is poured concrete: a deep plum grey, even, with one flow line, a wheel in the middle and no joint down it', () => {
     const px = surfacePixels(theme.structure, { a: theme.floor.a, b: theme.floor.b, accent: theme.wall.cap });
     const at = (x: number, y: number) => [px[(y * 128 + x) * 3], px[(y * 128 + x) * 3 + 1], px[(y * 128 + x) * 3 + 2]];
     /** The mean of a square patch `size` across with its near left corner at (x, y). */
@@ -599,10 +638,12 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
       return c;
     };
     const sum = (c: number[]) => c[0] + c[1] + c[2];
-    // Bare concrete, in places a long way apart: one even tone, blue grey, dark.
-    const bare = [patch(51, 66, 9), patch(81, 36, 9), patch(21, 36, 9), patch(51, 23, 9), patch(83, 95, 9), patch(20, 95, 9)];
+    // Bare concrete, in places a long way apart: one even tone, plum grey, dark. (It was a cool blue grey
+    // until the review of 14 Dec 2026: beside the Speedway and the Train Station it was a third of the same.)
+    const bare = [patch(51, 66, 9), patch(64, 36, 9), patch(66, 56, 9), patch(60, 14, 9), patch(83, 95, 9), patch(20, 95, 9)];
     for (const c of bare) {
-      assert(c[2] > c[0] + 22 && c[2] > c[1] + 10 && c[1] > c[0], `the floor is not a cool blue grey: ${c.map(Math.round)}`);
+      assert(c[2] > c[0] + 12 && c[0] > c[1] + 8, `the floor is not a plum grey: ${c.map(Math.round)}`);
+      assert(c[2] - c[1] < 60, `the floor is a bright purple, not a tinted concrete: ${c.map(Math.round)}`);
       assert(sum(c) < 345, `the floor is pale: ${c.map(Math.round)}`);
       assert(sum(c) > 215, `the floor is nearly black: ${c.map(Math.round)}`);
       assert(Math.abs(sum(c) - sum(bare[0])) < 24, `the floor is blotchy: ${c.map(Math.round)} against ${bare[0].map(Math.round)}`);
@@ -615,11 +656,29 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     note(`the concrete is ${apart(bare[0], IVORY).toFixed(0)} from an ivory dice in Lab; nearest face ${Math.min(...Object.values(FACES).map((f) => apart(bare[0], hex(f)))).toFixed(0)}`);
     // The trowel's sweeps are soft: within a patch of bare floor no pixel is far from the patch's own tone.
     for (let dy = 0; dy < 9; dy++) for (let dx = 0; dx < 9; dx++) assert(Math.abs(sum(at(51 + dx, 66 + dy)) - sum(bare[0])) < 34, 'the sweeps are stripes');
-    // The two flow lines, where each is furthest out: a dusty coral one side and a seafoam the other.
-    const coral = at(29, 71);
-    const sea = at(83, 71);
+    // The one flow line, where it is furthest out: a band of seafoam, a thin dusty coral line riding beside it.
+    const coral = at(31, 62);
+    const sea = at(27, 62);
     assert(coral[0] > coral[1] + 25 && coral[0] > coral[2] + 25, `no coral line: ${coral}`);
-    assert(sea[1] > sea[0] + 30 && sea[1] > sea[2], `no seafoam line: ${sea}`);
+    assert(sea[1] > sea[0] + 25 && sea[2] > sea[0] + 25, `no seafoam line: ${sea}`);
+    // One line, not two: the other side of the floor, where the second line used to run, is bare concrete,
+    // and no row across the floor meets paint more than once (a ribbon of stripes is what the review threw out).
+    for (const y of [20, 40, 62, 71]) {
+      let runs = 0;
+      let inPaint = false;
+      for (let x = 20; x < 93; x++) {
+        const c = at(x, y);
+        const paint = c[1] > c[0] + 20 || (c[0] > c[1] + 30 && c[0] > c[2] + 15);
+        if (paint && !inPaint) runs++;
+        inPaint = paint;
+      }
+      // (The seafoam band and the coral line beside it are two runs of paint, a hand apart.)
+      assert(runs >= 1 && runs <= 2, `row ${y} of the floor crosses paint ${runs} times`);
+    }
+    assert(Math.abs(sum(at(85, 62)) - sum(bare[0])) < 24, 'there is a second flow line');
+    // A faded star in the open corner the line leaves: pale, and nowhere near as bright as the wheel's ring.
+    const star = at(86, 36);
+    assert(sum(star) > sum(bare[0]) + 120 && sum(star) < sum(at(75, 102)), `no faded star in the corner: ${star}`);
     for (const paint of [coral, sea]) {
       for (const [name, face] of Object.entries(FACES)) assert(apart(paint, hex(face)) >= 30, `a painted line is ${apart(paint, hex(face)).toFixed(0)} from the ${name} face`);
       assert(Math.max(...paint) - Math.min(...paint) < 110, `a painted line is a bright color: ${paint}`);
@@ -637,8 +696,10 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     const cut = at(33, 60);
     assert(sum(cut) < sum(bare[0]) - 40, `no expansion joint: ${cut}`);
     for (const y of [20, 40, 60, 75]) assert(Math.abs(sum(at(56, y)) - sum(at(53, y))) < 45 || sum(at(56, y)) > sum(bare[0]), 'a joint runs down the middle of the floor');
+    // The line crosses the long joints at a slant: where it is furthest out it is clear of them.
+    assert(Math.abs(sum(at(22, 62)) - sum(bare[0])) < 24, 'the flow line runs along a joint');
     // The floor turns up into the quarter pipes: lighter against the wall than a hand out from it.
-    assert(sum(patch(14, 60, 3)) > sum(patch(24, 60, 3)) + 12, 'the floor does not lighten into the curve');
+    assert(sum(patch(14, 95, 3)) > sum(patch(24, 95, 3)) + 12, 'the floor does not lighten into the curve');
   });
 
   test('outside is mown grass with paths of pale slabs down each side and across the front, and it repeats without a seam', () => {
@@ -673,7 +734,7 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     assert(seam < 80, `the ground has a seam where it repeats (${seam})`);
   });
 
-  test('the pump bump has rings and a star painted on it, and the mini bowl is a real hollow with a board left in it', () => {
+  test('the pump bump has rings and arrows painted on it and a dark foot, and the mini bowl is a real hollow with a board left in it', () => {
     const bump = buildMound(theme.look.mound);
     assertEqual(bump.group.children.length, 1, 'the bump is more than its painted dome');
     const dome = bump.group.children[0] as THREE.Mesh;
@@ -682,6 +743,8 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
     let coral = 0;
     let sea = 0;
     let pale = 0;
+    let foot = 0;
+    let footDark = 0;
     for (let i = 0; i < hue.count; i++) {
       const r = hue.getX(i);
       const g = hue.getY(i);
@@ -694,8 +757,16 @@ suite(`${WHAT.name} · the quarter pipes, the corners and what stands about`, ()
         sea++;
         assert(out > 0.33 && out < 0.52, 'the seafoam ring is not above the coral one');
       } else if (r > 0.75 && g > 0.75 && b > 0.75 && out < 0.25) pale++;
+      // The foot: the lowest ring of the dome is dark all the way round, so the bump has an edge from overhead.
+      if (out > 0.86) {
+        foot++;
+        if (r + g + b < 0.5) footDark++;
+      }
     }
-    assert(coral > 300 && sea > 200 && pale > 60, `the bump has ${coral} coral, ${sea} seafoam and ${pale} star`);
+    assert(coral > 300 && sea > 200 && pale > 60, `the bump has ${coral} coral, ${sea} seafoam and ${pale} of arrows`);
+    assert(foot > 100 && footDark > foot * 0.9, `the bump has no dark foot: ${footDark} of ${foot}`);
+    // Arrows, not a star: a star in two rings on a dome is a shield somebody owns.
+    assert(/const arrows = \(x: number, z: number\)/.test(code('src/arena/hazardShapes.ts')) && !/pumpBump[\s\S]{0,400}const star = /.test(code('src/arena/hazardShapes.ts')), 'the bump has a star on it again');
     // Concrete: a pale blue grey, paler than the floor it stands on.
     const conc = hex(theme.look.mound.color);
     assert(Math.max(...conc) - Math.min(...conc) < 40 && conc[2] > conc[0], `the bump is not concrete: ${theme.look.mound.color}`);

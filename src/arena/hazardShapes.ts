@@ -2557,18 +2557,20 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     The Skate Park's bump (coin shop, 14 Dec 2026): a pump bump, the
     rounded mogul of concrete a pump track is made of. A smooth dome a
     shade paler than the floor, with what a park paints on one: a
-    coral ring round its shoulder, a seafoam ring above it and a pale
-    star on the very top, all worn thin along the lines the wheels
-    take over it, and a dark scuffed skirt where it meets the floor.
-    From overhead: a pale round with two rings and a star.
+    coral ring round its shoulder, a seafoam ring above it and three
+    pale chevrons over the very top pointing the way the line runs,
+    all worn thin along the lines the wheels take over it, and a dark
+    foot where it meets the floor. From overhead: a pale round with a
+    dark edge, two rings and arrows over the top.
   */
   pumpBump: (kit, look) => {
-    const star = (x: number, z: number) => {
-      // How far inside a five-pointed star this point is: above 0 inside.
-      const r = Math.hypot(x, z);
-      const a = Math.atan2(x, -z);
-      const k = Math.abs((((a / (Math.PI * 2)) * 5 + 0.5) % 1 + 1) % 1 - 0.5) * 2;
-      return 0.2 * (0.46 + 0.54 * (1 - k) ** 1.6) - r;
+    const arrows = (x: number, z: number) => {
+      // Three chevrons over the top, pointing the way the line runs (toward the far end): above 0 inside one.
+      // (They were a star until the review of 14 Dec 2026: a star in two rings on a dome is somebody's shield.)
+      if (Math.abs(x) > 0.2) return -1;
+      const along = z - Math.abs(x) * 0.85 + 0.03;
+      const k = Math.abs(((along / 0.14 + 0.5) % 1 + 1) % 1 - 0.5) * 0.14;
+      return Math.abs(along) < 0.2 ? 0.04 - k : -1;
     };
     const dome = paintFaces(domeGeometry(84, 26, 0, 0.985), (c) => {
       const y = c.y + C;
@@ -2580,12 +2582,84 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       const track = Math.max(0, Math.cos(a * 2)) ** 6 * smooth(0.12, 0.3, r);
       const worn = 1 - 0.55 * track - grain * 0.22;
       let out = mixed(look.color, '#8795a5', grain * 0.2 + smooth(0.1, 0.0, y) * 0.6);
-      if (r > 0.6 && r < 0.72) out = out.lerp(col('#d9806c'), 0.9 * worn);
+      // The foot: a dark line right round where it meets the floor, and a scuffed band above that, so that the
+      // bump has an edge from overhead (review, 14 Dec 2026: it melted into the floor).
+      // By the dome's own rings of faces, not by distance: the two triangles of a face lie at different
+      // distances, and a line drawn by distance comes out as a row of teeth.
+      const ring = Math.floor(Math.asin(Math.min(1, r / (FIT_R * 0.985))) / ((THETA_FLOOR + 0.03) / 26));
+      if (ring >= 23) out = mixed('#3f374c', '#4a4258', grain);
+      else if (ring === 22) out = out.lerp(col('#6f6a80'), 0.55 + grain * 0.2);
+      else if (r > 0.6 && r < 0.72) out = out.lerp(col('#d9806c'), 0.9 * worn);
       else if (r > 0.38 && r < 0.47) out = out.lerp(col('#74b8aa'), 0.9 * worn);
-      else if (star(c.x, c.z) > 0) out = out.lerp(col('#eef1f2'), 0.92 * (1 - grain * 0.2));
+      else if (arrows(c.x, c.z) > 0) out = out.lerp(col('#eef1f2'), 0.92 * (1 - grain * 0.2));
       return out;
     });
     kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+  },
+  /*
+    The Bowling Alley's bump (coin shop, 14 Dec 2026): a giant bowling
+    ball, sunk in the carpet to its shoulders. Polished teal with a
+    paler swirl marbled through it and darker veins, its three holes
+    drilled in the top (two for the fingers side by side, one for the
+    thumb toward the player), each with a bevel that catches the light
+    on one side, the lamps lying on it in two soft windows, and round
+    its foot a pale ring, the cup it sits in, with a dark line where
+    the ball goes down into it: that line is what says where the bump
+    begins. Painted on the dome and pressed in at the holes, never
+    out, so nothing leaves the sphere the dice bounce off.
+  */
+  giantBowlingBall: (kit, look) => {
+    const CUP = 0.085;
+    const holes = [
+      { x: -0.125, z: -0.07, r: 0.074 },
+      { x: 0.125, z: -0.07, r: 0.074 },
+      { x: 0, z: 0.17, r: 0.086 },
+    ];
+    // How far inside the nearest hole a point is, in units of that hole's radius: under 1 is in it.
+    const holeAt = (x: number, z: number) => {
+      let best = 9;
+      let lit = 0;
+      for (const hole of holes) {
+        const d = Math.hypot(x - hole.x, z - hole.z) / hole.r;
+        if (d < best) {
+          best = d;
+          // Which side of the hole: the far side of its rim faces the light.
+          lit = ((x - hole.x) * 0.5 - (z - hole.z) * 0.86) / (hole.r * (d + 1e-6));
+        }
+      }
+      return { best, lit };
+    };
+    const geo = domeGeometry(112, 32, 0, 0.99);
+    // The holes are real: the dome is pressed in where they are.
+    const pos = geo.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const { best } = holeAt(v.x, v.z);
+      if (best < 1) pos.setY(i, v.y - 0.05 * smooth(1, 0.72, best));
+    }
+    const painted = paintFaces(geo, (c) => {
+      const y = c.y + C;
+      const around = Math.atan2(c.z, c.x);
+      // The cup: pale, a seam in it every so often; then the dark line where the ball goes down into it.
+      if (y < CUP) return mixed('#d6cfbf', '#a9a294', Math.abs(Math.sin(around * 12)) > 0.985 ? 0.8 : y > CUP - 0.022 ? 0.45 : 0);
+      if (y < CUP + 0.035) return col('#14343a');
+      const { best, lit } = holeAt(c.x, c.z);
+      if (best < 0.8) return col('#10161c');
+      if (best < 1.16) return mixed('#17474e', '#9fd6d0', smooth(-0.4, 0.9, lit));
+      // The marbling: a slow swirl of a paler shade wound through the teal, and thin dark veins beside it.
+      const w = Math.sin(c.x * 5.2 + Math.sin(c.z * 4.3 + 0.8) * 1.9 + c.z * 2.1 + Math.sin(c.x * 9.0 + c.z * 3.0) * 0.5);
+      const shade = mixed(look.color, '#7cc8c0', smooth(0.35, 0.92, w) * 0.85);
+      shade.lerp(col('#134a52'), smooth(-0.55, -0.9, w) * 0.75);
+      // Darker toward the foot, as a ball is that is lit from above.
+      shade.lerp(col('#123c44'), smooth(0.3, 0.09, y) * 0.5);
+      // The lamps on it: two soft windows of light on the side the key light is.
+      const g1 = Math.hypot((c.x - 0.36) / 0.16, (c.z + 0.34) / 0.085);
+      const g2 = Math.hypot((c.x - 0.5) / 0.05, (c.z + 0.16) / 0.07);
+      shade.lerp(col('#f3fbf8'), Math.max(smooth(1, 0.45, g1) * 0.8, smooth(1, 0.4, g2) * 0.6));
+      return shade;
+    });
+    kit.mesh(painted, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
   },
 };
 
@@ -2756,6 +2830,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   trackBed: { mode: 'trackBed', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Skate Park's mini bowl: the concrete of the bowl, the blue grey of the floor it is let into, the pale of its coping.
   miniBowl: { mode: 'miniBowl', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Bowling Alley's ball return: the ball waiting in it, the dark rubber the shaft is lined with, the chrome of its rails.
+  ballReturn: { mode: 'ballReturn', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -4659,6 +4735,62 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
       kit.mesh(new THREE.BoxGeometry(0.17, 0.02, 0.1), strap, [x, 0.01, z], { rot: [0, turn, 0] });
       kit.mesh(new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), pad, [x, 0.014, z], { scale: [1, 0.6, 0.85], rot: [0, turn, 0] });
     });
+  },
+  /*
+    The Bowling Alley's pit (coin shop, 14 Dec 2026): the mouth of the
+    ball return, the chute the balls come back along under the floor.
+    What fills the hole is drawn in pitShader.ts ('ballReturn'): a dark
+    lined shaft, two rails along the bottom of it with rollers between
+    that turn, the round dark of the tunnel at the far end, and a ball
+    waiting on the rollers, a real round one that leans as the camera
+    does. What lies round it here: a thin chrome trim along the edge of
+    the cut, the low teal hood of the return beyond the far edge with a
+    star on it, two house balls sat in a little chrome cradle beside
+    it, and a folded towel.
+  */
+  ballReturn: (kit, look) => {
+    const chrome = kit.std(look.edge, { rough: 0.28, metal: 0.6 });
+    frame(kit, 0.05, 0.03, chrome);
+    // The hood beyond the far edge: half a drum lying along the edge, a cream band over it, a star on its top.
+    const teal = kit.std('#2c7f82', { rough: 0.5 });
+    const hz = -(H + 0.27);
+    const drum = new THREE.CylinderGeometry(0.2, 0.2, 1.3, 14, 1, false, 0, Math.PI);
+    drum.rotateZ(Math.PI / 2);
+    kit.mesh(drum, teal, [0, 0, hz], { scale: [1, 1.05, 1] });
+    const band = new THREE.CylinderGeometry(0.205, 0.205, 0.16, 14, 1, true, 0, Math.PI);
+    band.rotateZ(Math.PI / 2);
+    const cream = kit.std('#e6dcc4', { rough: 0.6 });
+    for (const s of [-1, 1]) kit.mesh(band.clone(), cream, [s * 0.42, 0, hz], { scale: [1, 1.05, 1] });
+    band.dispose();
+    for (const s of [-1, 1]) {
+      const cap = new THREE.CircleGeometry(0.2, 12, 0, Math.PI);
+      cap.rotateY((s * Math.PI) / 2);
+      kit.mesh(cap, kit.std('#1f5e63', { rough: 0.6, side: THREE.DoubleSide }), [s * 0.65, 0, hz], { scale: [1, 1.05, 1] });
+    }
+    const star = new THREE.ShapeGeometry(starShape(5, 0.13, 0.055), 1);
+    star.rotateX(-Math.PI / 2);
+    kit.mesh(star, kit.std('#d9b660', { rough: 0.5, side: THREE.DoubleSide }), [0, 0.213, hz]);
+    // Two house balls in a cradle along the right-hand edge, their holes up.
+    const bx = H + 0.25;
+    for (const s of [-1, 1]) kit.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.62, 6), chrome, [bx + s * 0.07, 0.035, 0.1], { rot: [Math.PI / 2, 0, 0] });
+    const balls = [
+      { position: new THREE.Vector3(bx, 0.155, -0.06), color: '#b5524e' },
+      { position: new THREE.Vector3(bx, 0.155, 0.26), color: '#6a4a8c' },
+    ];
+    kit.scatter(new THREE.SphereGeometry(0.135, 16, 11), kit.std('#ffffff', { rough: 0.25 }), balls);
+    const dots: Item[] = [];
+    for (const b of balls) {
+      for (const [dx, dz] of [[-0.03, -0.035], [0.03, -0.035], [0, 0.03]]) {
+        const p = new THREE.Vector3(dx, Math.sqrt(0.135 * 0.135 - dx * dx - dz * dz) + 0.002, dz);
+        dots.push({ position: p.clone().add(b.position), up: p.clone().normalize(), scale: new THREE.Vector3(0.019, 0.002, 0.019) });
+      }
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#16161c', { rough: 0.8 }), dots);
+    // A towel, folded, by the near left corner: coral with a pale stripe.
+    const tx = -(H + 0.27);
+    kit.mesh(new THREE.BoxGeometry(0.3, 0.03, 0.42), kit.std('#c96a5a', { rough: 0.95 }), [tx, 0.015, H - 0.3], { rot: [0, 0.12, 0] });
+    kit.mesh(new THREE.BoxGeometry(0.305, 0.032, 0.05), cream, [tx + 0.012, 0.016, H - 0.2], { rot: [0, 0.12, 0] });
+    kit.mesh(new THREE.BoxGeometry(0.28, 0.024, 0.2), kit.std('#b85f50', { rough: 0.95 }), [tx - 0.01, 0.042, H - 0.36], { rot: [0, 0.2, 0] });
   },
 };
 

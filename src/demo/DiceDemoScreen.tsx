@@ -254,6 +254,7 @@ import { DailyChestPopup } from './DailyChest';
 import { MysteryBoxFlow } from './MysteryBoxes';
 import type { BoxId } from '../game/mysteryBox';
 import { inTodaysSix, todaysSix } from '../game/dailySix';
+import { holidayHow, holidayOnSale } from '../game/holidays';
 import { loadChest } from '../game/dailyChest';
 import { DifficultyPicker, HomeMenu } from './HomeMenu';
 import { pickMenuScene, type MenuScene } from '../game/menuScenes';
@@ -3637,6 +3638,8 @@ export function DiceDemoScreen() {
         unlocked: isSkinUnlocked(skin.id, trophies),
         equipped: loadout.skinId === skin.id,
         price: skin.price,
+        // A holiday item says when it is back instead of naming the boxes.
+        event: skin.event !== undefined ? holidayHow(skin) : undefined,
         needTrophies: TIERS.find((t) => t.id === skin.unlock)?.at ?? 0,
         prize: skin.prize,
         paid: skin.paid,
@@ -3647,6 +3650,9 @@ export function DiceDemoScreen() {
         passSeason: pass ? `Season ${pass.season.number}` : undefined,
         // From the Shop, and one of Today's Six today (dailySix.ts).
         canBuy: preview.from === 'store' && inTodaysSix(skin.id),
+        // Or a holiday item, from the Shop while its holiday is on
+        // (holidays.ts): never one of the six, so it has its own answer.
+        eventOnSale: preview.from === 'store' && holidayOnSale(skin),
       }),
     };
   })();

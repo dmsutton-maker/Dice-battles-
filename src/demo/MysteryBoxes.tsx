@@ -7,7 +7,9 @@ import {
   Image,
   Pressable,
   ScrollView,
+  StyleProp,
   StyleSheet,
+  TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -17,6 +19,7 @@ import { ARENA_ART } from '../arena/arenaArt';
 import { playBoxOpen, playClick, playEquip, playPurchase } from '../audio/sounds';
 import { waitLabel } from '../game/dailyChest';
 import { nextSixChange, todaysSix } from '../game/dailySix';
+import { holidayShelves } from '../game/holidays';
 import { skinById } from '../game/diceSkins';
 import {
   BoxDef,
@@ -199,6 +202,76 @@ const SixCard = memo(function SixCard({
         </CoinLabel>
       )}
     </Pressable>
+  );
+});
+
+/* ── The limited time shelf ────────────────────────────────────── */
+
+/**
+ * Holiday dice, for coins, only while their holiday is on (David, 14 Dec
+ * 2026: "Make some special event or holiday themed dice like new years
+ * or valentines day"). The rules are in src/game/holidays.ts.
+ *
+ * NOTHING AT ALL most of the year: with no holiday open, or none of an
+ * open holiday's dice out yet, this draws no title and no cards. The
+ * cards are Today's Six's own, and a tap opens the dice on the real
+ * board, where it is bought, exactly like one of the six.
+ */
+export const HolidayShelf = memo(function HolidayShelf({
+  owned,
+  coins,
+  cardWidth,
+  hidden,
+  titleStyle,
+  onOpenDie,
+  onOpenArena,
+}: {
+  owned: readonly string[];
+  coins: number;
+  cardWidth: number;
+  /** The Shop is mounted but not on screen: no clock. */
+  hidden: boolean;
+  /** The Shop's own section heading style. */
+  titleStyle: StyleProp<TextStyle>;
+  onOpenDie: (id: string) => void;
+  onOpenArena: (id: ArenaId) => void;
+}) {
+  // Read off the clock at every draw, like the six: this only makes it
+  // draw again now and then, so a phone left open over midnight in New
+  // York sees the shelf arrive and go.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (hidden) return;
+    const id = setInterval(() => redraw((n) => n + 1), 15000);
+    return () => clearInterval(id);
+  }, [hidden]);
+
+  const shelves = holidayShelves(Date.now());
+  if (shelves.length === 0) return null;
+  return (
+    <View>
+      <Text style={titleStyle}>LIMITED TIME</Text>
+      {shelves.map((shelf) => (
+        <View key={shelf.holiday.id}>
+          <Text style={styles.sectionNote} maxFontSizeMultiplier={1.4}>
+            {shelf.heading}. Back next year.
+          </Text>
+          <View style={styles.grid}>
+            {shelf.items.map((item) => (
+              <SixCard
+                key={item.key}
+                item={item}
+                bought={owned.includes(item.key)}
+                affordable={coins >= item.price}
+                width={cardWidth}
+                onOpenDie={onOpenDie}
+                onOpenArena={onOpenArena}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 });
 

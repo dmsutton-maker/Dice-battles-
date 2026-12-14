@@ -11,7 +11,7 @@ import { useGridCardWidth } from './grid';
 import { playClick } from '../audio/sounds';
 import { DailyChestCard } from './DailyChest';
 import { MoneyShelf } from './MoneyShelf';
-import { BoxShelf, TodaysSix } from './MysteryBoxes';
+import { BoxShelf, HolidayShelf, TodaysSix } from './MysteryBoxes';
 import type { PreviewTarget } from '../game/itemPreview';
 import { easeInOutCubic, glideDuration, glideTarget } from './glide';
 
@@ -21,7 +21,8 @@ import { easeInOutCubic, glideDuration, glideTarget } from './glide';
  * TOP TO BOTTOM since 14 Dec 2026 (David: "I want the dice and arenas to
  * be gotten from mystery boxes ... There should also be 6 random
  * dice/arenas available in the shop every day"): the free chest, the
- * three Mystery Boxes, Today's Six, and the real-money shelf last. The
+ * three Mystery Boxes, the limited time shelf of holiday dice (only
+ * while a holiday is on), Today's Six, and the real-money shelf last. The
  * two long shelves that sold every die and every battlefield for coins
  * are gone; a coin item now comes out of a box, or is bought on a day it
  * is one of the six (src/demo/MysteryBoxes.tsx).
@@ -269,6 +270,21 @@ export function StoreScreen({
           One surprise in every box. Tap a box to see what's inside.
         </Text>
         <BoxShelf cardWidth={cardWidth} hidden={hidden} onOpen={openBox} />
+
+        {/*
+          The limited time shelf: holiday dice for coins, here only while
+          a holiday is on (holidays.ts). Most of the year it draws
+          nothing, title included. Below the boxes, above the six.
+        */}
+        <HolidayShelf
+          owned={wallet.owned}
+          coins={wallet.coins}
+          cardWidth={cardWidth}
+          hidden={hidden}
+          titleStyle={styles.sectionTitle}
+          onOpenDie={openDie}
+          onOpenArena={openArena}
+        />
 
         {/*
           Six dice and battlefields for coins, the same six on every

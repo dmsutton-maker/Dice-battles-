@@ -3492,6 +3492,100 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = t * 0.5;
     },
   },
+  /*
+    The Bowling Alley, coin shop (14 Dec 2026): the shoe counter.
+    The pen is the space behind the counter where the rented shoes are
+    kept: a wall of cubbyholes along the back with a pair of two-tone
+    shoes in most of them, a teal band and a cream line along its top,
+    more pairs waiting on the shelf above with the can of spray and
+    the bell, a low counter at each end with a pair set out on it, a
+    chrome foot rail along the front, and a mirror ball over the
+    middle of the shelf, turning slowly.
+  */
+  shoeCounter: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wood: { color: p.bars, rough: 0.6 },
+      hole: { color: '#2a2030', rough: 1 },
+      cream: { color: '#e6dcc4', rough: 0.7 },
+      teal: { color: '#2c7f82', rough: 0.6 },
+      coral: { color: '#c96a5a', rough: 0.6 },
+      mustard: { color: '#c29a3c', rough: 0.6 },
+      chrome: { color: '#b4bbc4', rough: 0.3, metal: 0.6 },
+      mirror: { color: '#dfe6ee', rough: 0.12, metal: 0.85 },
+    }),
+    build(k) {
+      platform(k);
+      const TOES = ['coral', 'teal', 'mustard'];
+      // A pair of shoes with their toes toward +z: a pale saddle, a colored toe cap and heel.
+      const pair = (x: number, y: number, z: number, toe: string, size = 1, yaw = 0) => {
+        for (const s of [-1, 1]) {
+          const sx = x + s * 0.062 * size * Math.cos(yaw);
+          const sz = z - s * 0.062 * size * Math.sin(yaw);
+          k.ball('cream', 0.5, [sx, y + 0.034 * size, sz], [0.1 * size, 0.07 * size, 0.2 * size], 6, [0, yaw, 0]);
+          k.ball(toe, 0.5, [sx + Math.sin(yaw) * 0.07 * size, y + 0.03 * size, sz + Math.cos(yaw) * 0.07 * size], [0.104 * size, 0.062 * size, 0.1 * size], 6, [0, yaw, 0]);
+          k.ball(toe, 0.5, [sx - Math.sin(yaw) * 0.075 * size, y + 0.04 * size, sz - Math.cos(yaw) * 0.075 * size], [0.1 * size, 0.08 * size, 0.07 * size], 6, [0, yaw, 0]);
+        }
+      };
+      // The wall of cubbyholes: walnut, three rows of ten, a dark hole to each and a pair of shoes in most.
+      const WIDE = 4.78;
+      const TALL = 0.98;
+      const FRONT = -0.56;
+      k.box('wood', [WIDE, TALL, 0.32], [0, TALL / 2, FRONT - 0.16]);
+      const cols = 10;
+      const cw = WIDE / cols;
+      for (let row = 0; row < 3; row++) {
+        const y = 0.07 + row * 0.29;
+        for (let i = 0; i < cols; i++) {
+          const x = -WIDE / 2 + (i + 0.5) * cw;
+          k.put('hole', new THREE.PlaneGeometry(cw - 0.07, 0.23), [x, y + 0.115, FRONT + 0.004]);
+          if (jit(row * 31 + i * 7 + 3) < 0.2) continue;
+          const toe = TOES[(i + row * 2) % 3];
+          for (const s of [-1, 1]) {
+            k.box('cream', [0.12, 0.085, 0.12], [x + s * 0.085, y + 0.045, FRONT - 0.05]);
+            k.ball(toe, 0.5, [x + s * 0.085, y + 0.045, FRONT + 0.03], [0.134, 0.08, 0.1], 6);
+          }
+        }
+      }
+      // A teal band along the top of it with a cream line under, and the shelf.
+      k.box('teal', [WIDE + 0.04, 0.1, 0.02], [0, TALL - 0.03, FRONT + 0.012]);
+      k.box('cream', [WIDE + 0.04, 0.02, 0.024], [0, TALL - 0.095, FRONT + 0.012]);
+      k.box('cream', [WIDE + 0.08, 0.03, 0.4], [0, TALL + 0.015, FRONT - 0.15]);
+      // On the shelf, seen from above: pairs waiting to go out, the spray, the bell.
+      [-2.0, -1.45, -0.72, 0.78, 1.5, 2.02].forEach((x, i) => pair(x, TALL + 0.03, FRONT - 0.15, TOES[i % 3], 1.25, (jit(i + 40) - 0.5) * 0.7));
+      k.cyl('chrome', 0.045, 0.045, 0.16, 8, [-1.06, TALL + 0.11, FRONT - 0.2]);
+      k.cyl('coral', 0.03, 0.03, 0.05, 8, [-1.06, TALL + 0.21, FRONT - 0.2]);
+      k.ball('chrome', 0.07, [1.12, TALL + 0.035, FRONT - 0.14], [1, 0.75, 1], 8);
+      k.ball('mustard', 0.016, [1.12, TALL + 0.09, FRONT - 0.14]);
+      // The mirror ball's stand: a chrome post up from the shelf.
+      k.cyl('chrome', 0.014, 0.014, 0.1, 6, [0, TALL + 0.08, FRONT - 0.16]);
+      k.cyl('chrome', 0.06, 0.07, 0.03, 10, [0, TALL + 0.045, FRONT - 0.16]);
+      // A low counter at each end, a pale top with a chrome edge, a pair set out on each.
+      for (const s of [-1, 1]) {
+        k.box('wood', [0.3, 0.4, 1.3], [s * 2.38, 0.2, 0.12]);
+        k.box('cream', [0.34, 0.03, 1.34], [s * 2.38, 0.415, 0.12]);
+        k.box('chrome', [0.02, 0.034, 1.34], [s * 2.2, 0.415, 0.12]);
+        k.box('teal', [0.012, 0.12, 1.3], [s * 2.225, 0.24, 0.12]);
+        pair(s * 2.38, 0.43, 0.42, TOES[s < 0 ? 0 : 1], 1.2, s * 0.3);
+        pair(s * 2.38, 0.43, -0.12, TOES[s < 0 ? 2 : 0], 1.2, -s * 0.2);
+      }
+      // The foot rail along the front, on its brackets.
+      k.cyl('chrome', 0.03, 0.03, 4.4, 8, [0, 0.07, 0.68], [0, 0, PI / 2]);
+      [-2.1, -1.44, -0.72, 0, 0.72, 1.44, 2.1].forEach((x) => k.box('chrome', [0.03, 0.07, 0.05], [x, 0.035, 0.68]));
+
+      // The mirror ball: faceted, every facet its own little mirror.
+      k.in('ball', [0, TALL + 0.26, FRONT - 0.16]);
+      const facets = new THREE.IcosahedronGeometry(0.135, 1);
+      facets.computeVertexNormals();
+      k.put('mirror', facets);
+      k.ring('chrome', 0.136, 0.008, [0, 0, 0], [PI / 2, 0, 0], PI * 2, 12);
+      k.in('base');
+    },
+    tick(t, live) {
+      const b = live.layers.ball;
+      if (b) b.rotation.y = t * 0.35;
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

@@ -4406,28 +4406,57 @@ function platformBrick(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb },
   return c;
 }
 
+/**
+ * The Skate Park's trowel sweeps: for each 26-unit cell of the floor
+ * (and one beyond it every way), where the middle of its fan of arcs is
+ * and where in its ripple it starts. A table, filled once: these were
+ * three hashes a cell, four cells a texel, and the floor took four
+ * fifths of the time a floor is allowed (review, 14 Dec 2026).
+ */
+const SKATE_SWEEP_CELL = 26;
+const SKATE_SWEEP_W = Math.ceil(TRAY_W / SKATE_SWEEP_CELL) + 3;
+const SKATE_SWEEP_H = Math.ceil(TRAY_H / SKATE_SWEEP_CELL) + 3;
+const SKATE_SWEEPS = (() => {
+  const out = new Float64Array(SKATE_SWEEP_W * SKATE_SWEEP_H * 3);
+  for (let cy = 0; cy < SKATE_SWEEP_H; cy++) {
+    for (let cx = 0; cx < SKATE_SWEEP_W; cx++) {
+      const kx = cx + 39;
+      const ky = cy + 39;
+      const k = (cy * SKATE_SWEEP_W + cx) * 3;
+      out[k] = (cx - 1 + 0.5 + (hash(kx + 3, ky + 7) - 0.5) * 0.5) * SKATE_SWEEP_CELL;
+      out[k + 1] = (cy - 1 + 0.5 + (hash(kx + 11, ky + 5) - 0.5) * 0.5) * SKATE_SWEEP_CELL;
+      out[k + 2] = hash(kx + 17, ky + 19) * 6.283;
+    }
+  }
+  return out;
+})();
+
 /** Where the Skate Park's paths lie on the ground's tile, and half how wide each is. */
 const SKATE_PATH = { x: 64, y: 17, halfX: 14, halfY: 9 } as const;
 
 /**
  * The Skate Park's floor (coin shop, built 14 Dec 2026): the smooth
- * poured concrete of the park's bowl, seen from above. A deep cool
- * blue grey, floated with a trowel so that faint fans of arcs lie
+ * poured concrete of the park's bowl, seen from above. Tinted a deep
+ * plum grey, floated with a trowel so that faint fans of arcs lie
  * across it, a fine grit in it, and saw-cut expansion joints dividing
  * it into nine slabs (none down the middle). Painted on it, the way a
- * park paints its flow lines: two sweeping curves the length of the
- * floor, a dusty coral and a seafoam, each with a pale pinstripe either
- * side, crossing and parting like the lines of a pump track; and in the
- * middle a round emblem, a skateboard wheel drawn as a burst of eight
- * wedges in a pale ring. The paint is worn thin where it has been
- * ridden over. Along the foot of every wall the floor lightens where it
- * turns up into the quarter pipes, a seam between each ramp panel.
- * No lettering and no numerals.
+ * park paints its flow line: one slow S the length of the floor, a
+ * band of seafoam with a thin coral line riding beside it and a pale
+ * pinstripe the other side; in the middle a round emblem, a skateboard
+ * wheel drawn as a burst of eight wedges in a pale ring; and in two of
+ * the open corners a faded star and a faded ring. The paint is worn
+ * thin where it has been ridden over. Along the foot of every wall the
+ * floor lightens where it turns up into the quarter pipes, a seam
+ * between each ramp panel. No lettering and no numerals.
  *
- * It is not the Speedway's tarmac (darker, a road with white lines and a
- * rumble strip), the Train Station's platform (bricks in a herringbone)
- * or the Aquarium's tiles: it is the only floor that is one smooth
- * pour, and the only one with curves painted on it.
+ * It was first poured blue grey with two flow lines crossing three
+ * times; the review of 14 Dec 2026 found the pair read as a ribbon of
+ * stripes and the blue grey as a third of the Speedway's tarmac and
+ * the Train Station's bricks, so it is one line now and plum.
+ *
+ * It is not the Crystal Cavern's floor either (darker, cracked into
+ * plates, lit from its seams): it is the only floor that is one smooth
+ * pour, and the only one with a curve painted on it.
  *
  * Outside the tray: mown grass with daisies in it, and paths of pale
  * concrete slabs, one down each side of the board and one across the
@@ -4489,7 +4518,7 @@ function pouredConcrete(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
   const cloud = fbm(x * 0.05 + 7, y * 0.05 + 3, 4096);
   const grit = hash(Math.floor(x * 3) + 5, Math.floor(y * 3) + 11);
   const fine = noise(x * 1.4 + 2, y * 1.4 + 9, 4096);
-  const CELL = 26;
+  const CELL = SKATE_SWEEP_CELL;
   // The four sweeps whose middles lie round this point: each fades out before the next one over could be nearer.
   const gx = Math.floor(x / CELL - 0.5);
   const gy = Math.floor(y / CELL - 0.5);
@@ -4497,42 +4526,70 @@ function pouredConcrete(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
   let weight = 0;
   for (let j = 0; j <= 1; j++) {
     for (let i = 0; i <= 1; i++) {
-      const kx = gx + i + 40;
-      const ky = gy + j + 40;
-      const ox = (gx + i + 0.5 + (hash(kx + 3, ky + 7) - 0.5) * 0.5) * CELL;
-      const oy = (gy + j + 0.5 + (hash(kx + 11, ky + 5) - 0.5) * 0.5) * CELL;
-      const d = Math.hypot(x - ox, y - oy);
+      // Where the finisher knelt for this sweep, and where in its ripple it starts: looked up, not worked out
+      // again for every texel (SKATE_SWEEPS below).
+      const cx = gx + i + 1;
+      const cy = gy + j + 1;
+      const k = (cx >= 0 && cx < SKATE_SWEEP_W && cy >= 0 && cy < SKATE_SWEEP_H ? cy * SKATE_SWEEP_W + cx : 0) * 3;
+      const ddx = x - SKATE_SWEEPS[k];
+      const ddy = y - SKATE_SWEEPS[k + 1];
+      const d = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (d >= CELL * 0.85) continue;
       const w = smoothstep(CELL * 0.85, CELL * 0.2, d);
-      sweep += w * w * Math.sin(d * 1.05 + hash(kx + 17, ky + 19) * 6.283);
+      sweep += w * w * Math.sin(d * 1.05 + SKATE_SWEEPS[k + 2]);
       weight += w * w;
     }
   }
   sweep = weight > 0.02 ? sweep / weight : sweep * 50;
-  let c = mix(p.b, p.a, 0.4 + cloud * 0.3 + sweep * 0.075);
+  let c = mix(p.b, p.a, 0.4 + cloud * 0.3 + sweep * 0.06);
   c = shade(c, 0.965 + grit * 0.04 + fine * 0.03);
   const bare = c;
   let h = 0.5 + sweep * 0.012 + (grit - 0.5) * 0.008;
 
   // The paint: worn, thinnest in patches where everybody rides.
-  const wear = 0.82 + 0.18 * noise(x * 0.9 + 5, y * 0.9 + 1, 4096) - 0.3 * smoothstep(0.6, 0.8, fbm(x * 0.3 + 9, y * 0.3 + 4, 4096));
+  const wear = 0.84 + 0.16 * noise(x * 0.9 + 5, y * 0.9 + 1, 4096) - 0.28 * smoothstep(0.62, 0.8, noise(x * 0.16 + 9, y * 0.16 + 4, 4096));
   const CORAL: Rgb = [208, 130, 112];
   const SEA: Rgb = [110, 180, 166];
   const PALE = lift(p.accent, 0.1);
-  // Two flow lines the length of the floor, one the mirror of the other: a wave and a half each.
-  const K = (Math.PI * 3) / (HY * 2);
-  const AMP = 27;
+  // One flow line the length of the floor, a single slow S through the wheel in the middle (review, 14 Dec
+  // 2026: two lines crossing three times were a ribbon of stripes, and the floor was theirs and not the
+  // concrete's). A band of seafoam, a thin coral line riding beside it and a pale pinstripe the other side.
+  const K = Math.PI / HY;
+  // Wide enough that it crosses the long joints at a slant and never runs along one.
+  const AMP = 30;
   const wave = AMP * Math.sin(dy * K);
   const run = Math.sqrt(1 + (AMP * K * Math.cos(dy * K)) ** 2);
-  const offSea = Math.abs(dx + wave) / run;
-  const offCoral = Math.abs(dx - wave) / run;
+  const off = (dx - wave) / run;
   let painted = 0;
-  for (let k = 0; k < 2; k++) {
-    const off = k ? offCoral : offSea;
-    const line = smoothstep(2.0, 1.55, off) * wear * 0.8;
-    const pin = smoothstep(0.52, 0.26, Math.abs(off - 3.6)) * wear * 0.55;
-    c = mix(c, k ? CORAL : SEA, line);
+  if (off > -6 && off < 7) {
+    const band = smoothstep(2.1, 1.65, Math.abs(off)) * wear * 0.74;
+    const rider = smoothstep(0.85, 0.5, Math.abs(off - 4.3)) * wear * 0.7;
+    const pin = smoothstep(0.5, 0.24, Math.abs(off + 3.7)) * wear * 0.5;
+    c = mix(c, SEA, band);
+    c = mix(c, CORAL, rider);
     c = mix(c, PALE, pin);
-    painted = Math.max(painted, line, pin);
+    painted = Math.max(band, rider, pin);
+  }
+  // And what a park paints in the open corners of a floor, faded: a star one side of the line and a ring the other.
+  {
+    const sx = dx - 30;
+    const sy = dy + 66;
+    const sr = Math.hypot(sx, sy);
+    if (sr < 7.5) {
+      const turn = Math.atan2(sx, sy) / (Math.PI * 2) * 5 + 0.5;
+      const k = Math.abs(turn - Math.floor(turn) - 0.5) * 2;
+      const star = smoothstep(0.35, -0.1, sr - 7 * (0.44 + 0.56 * (1 - k) ** 1.7)) * wear * 0.62;
+      c = mix(c, PALE, star);
+      painted = Math.max(painted, star);
+    }
+    const rr = Math.hypot(dx + 30, dy - 66);
+    if (rr < 8) {
+      const ring = smoothstep(1.3, 0.9, Math.abs(rr - 5.6)) * wear * 0.6;
+      const dot = smoothstep(2.1, 1.7, rr) * wear * 0.6;
+      c = mix(c, CORAL, ring);
+      c = mix(c, PALE, dot);
+      painted = Math.max(painted, ring, dot);
+    }
   }
 
   // The emblem in the middle: a skateboard wheel, drawn as a burst of eight wedges in a pale ring round a pale hub.
@@ -4587,7 +4644,236 @@ function pouredConcrete(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }
   return c;
 }
 
+/**
+ * The Bowling Alley's floor (coin shop, built 14 Dec 2026): the
+ * approach floor of a retro family bowling alley, seen from above. A
+ * deep plum carpet of the kind every alley had, a fine pile in it, set
+ * all over with small shapes in muted teal, mustard and coral: a
+ * boomerang, a four-pointed star, a little triangle, a ring with a dot
+ * in it, a squiggle, one to a square of an even grid and each turned
+ * its own way, with pale flecks of confetti between. The pattern is
+ * the same weight everywhere, so the floor is rich and even from across
+ * the room and a pattern from close to. A plain band is bound round
+ * the edge inside two thin lines. Let into the middle is a round of
+ * polished lane wood, maple boards laid the way the lanes run, in a
+ * ring of walnut between two lines of brass, and inlaid in it a pin
+ * standing and a ball beside it. No lettering and no numerals.
+ *
+ * It is not the Toy Blocks' play mat (pale, plain, stitched) or any
+ * of the blue grey floors (the Speedway's tarmac, the Train Station's
+ * brick, the Skate Park's concrete): it is the only plum floor and the
+ * only one with a pattern scattered on it.
+ *
+ * Outside the tray: the alley's own carpet, a deep teal, quieter, a
+ * small mustard diamond and a small dark cross turn about on a grid.
+ */
+function cosmicCarpet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // A grid 16 units square: eight each way across the tile that repeats.
+    const CELL = 16;
+    const N = SIZE / CELL;
+    const tx = Math.floor(x / CELL);
+    const ty = Math.floor(y / CELL);
+    const wx = ((tx % N) + N) % N;
+    const wy = ((ty % N) + N) % N;
+    const fx = x - tx * CELL - CELL / 2;
+    const fy = y - ty * CELL - CELL / 2;
+    const pile = noise(x * 2.1 + 5, y * 2.1 + 9, SIZE * 2.1);
+    const twill = 0.5 + 0.5 * Math.sin((x + y) * (Math.PI / 2));
+    let c = mix(p.a, p.b, 0.3 + pile * 0.4 + twill * 0.12);
+    c = shade(c, 0.97 + noise(x * 0.25 + 3, y * 0.25 + 1, SIZE * 0.25) * 0.05);
+    let h = 0.5 + (pile - 0.5) * 0.03;
+    if ((wx + wy) % 2 === 0) {
+      // A diamond, in outline.
+      const d = Math.abs(fx) + Math.abs(fy);
+      const line = smoothstep(0.55, 0.25, Math.abs(d - 3.1));
+      c = mix(c, shade(p.accent, 0.9 + pile * 0.12), line * 0.62);
+      h -= line * 0.012;
+    } else {
+      // A little cross, darker than the carpet.
+      const arm = Math.min(Math.abs(fx), Math.abs(fy));
+      const reach = Math.max(Math.abs(fx), Math.abs(fy));
+      const cross = smoothstep(0.55, 0.25, arm) * smoothstep(2.3, 1.9, reach);
+      c = mix(c, shade(p.b, 0.66), cross * 0.6);
+      h -= cross * 0.012;
+    }
+    SIDE.h = h;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  // The carpet's edge: the playable board. Negative inside.
+  const inner = roundRect(dx, dy, HX, HY, 2);
+
+  // The pile: a fine grain, and the faint twill of the weave under it. Close tones: it is a floor to roll dice on.
+  const pile = noise(x * 2.3 + 11, y * 2.3 + 3, 4096);
+  const tuft = hash(Math.floor(x * 2) + 5, Math.floor(y * 2) + 13);
+  const twill = 0.5 + 0.5 * Math.sin((x - y) * (Math.PI / 1.5));
+  let c = mix(p.a, p.b, 0.16 + pile * 0.34 + twill * 0.1 + tuft * 0.08);
+  let h = 0.5 + (pile - 0.5) * 0.035 + (tuft - 0.5) * 0.01;
+
+  const TEAL: Rgb = [58, 138, 136];
+  const MUSTARD: Rgb = [186, 150, 66];
+  const CORAL: Rgb = [196, 108, 94];
+  const R = 26;
+  const r = Math.hypot(dx, dy);
+  // How much of the pattern there is here: all of it out on the carpet, none in the bound edge or under the wood.
+  const field = smoothstep(-7.2, -8.4, inner) * smoothstep(R + 1.6, R + 3.2, r);
+
+  if (field > 0) {
+    // Confetti: a pale fleck in about one in three of a fine grid's squares, each off to one side of its square.
+    const F = 3.83;
+    const gx = Math.floor((dx + HX) / F);
+    const gy = Math.floor((dy + HY) / F);
+    if (hash(gx * 5 + 1, gy * 3 + 7) < 0.3) {
+      const ox = (gx + 0.3 + hash(gx + 31, gy + 17) * 0.4) * F - HX;
+      const oy = (gy + 0.3 + hash(gx + 9, gy + 53) * 0.4) * F - HY;
+      const fleck = smoothstep(0.62, 0.3, Math.hypot(dx - ox, dy - oy)) * field;
+      c = mix(c, lift(p.a, 0.3), fleck * 0.6);
+    }
+    // The shapes: one to a square, eight squares across and sixteen down, three colors going round so that
+    // no two the same are side by side, each turned its own way and set a little off the middle of its square.
+    const G = (HX * 2) / 8;
+    const col = Math.floor((dx + HX) / G);
+    const row = Math.floor((dy + HY) / G);
+    const k1 = hash(col * 7 + 3, row * 13 + 5);
+    const k2 = hash(col * 3 + 41, row * 5 + 23);
+    const k3 = hash(col + 67, row + 29);
+    const mx = (col + 0.5 + (k1 - 0.5) * 0.3) * G - HX;
+    const my = (row + 0.5 + (k2 - 0.5) * 0.3) * G - HY;
+    const turn = k3 * Math.PI * 2;
+    const ca = Math.cos(turn);
+    const sa = Math.sin(turn);
+    const u = (dx - mx) * ca + (dy - my) * sa;
+    const v = -(dx - mx) * sa + (dy - my) * ca;
+    const kind = (((col * 2 + row * 3) % 5) + 5) % 5;
+    // How far outside the shape this point is: negative inside it.
+    let d: number;
+    if (kind === 0) {
+      // A boomerang: two arms from an elbow, each thinning to its tip.
+      const au = Math.abs(u);
+      const t = Math.max(0, Math.min(1, (au * 0.8 + (v + 1.2) * 0.6) / 4.2));
+      d = Math.hypot(au - t * 3.36, v + 1.2 - t * 2.52) - (1.05 - t * 0.6);
+    } else if (kind === 1) {
+      // A star of four points, the long ones up and down.
+      d = (Math.sqrt(Math.abs(u) / 2.3) + Math.sqrt(Math.abs(v) / 3.5) - 1) * 1.6;
+    } else if (kind === 2) {
+      // A little triangle.
+      d = Math.max(Math.abs(u) * 0.866 + v * 0.5, -v) - 1.5;
+    } else if (kind === 3) {
+      // A ring with a dot in it.
+      const rr = Math.hypot(u, v);
+      d = Math.min(Math.abs(rr - 2.4) - 0.42, rr - 0.75);
+    } else {
+      // A squiggle.
+      d = Math.max(Math.abs(v - Math.sin(u * 1.25) * 1.05) - 0.5, Math.abs(u) - 3.5);
+    }
+    const hue = [TEAL, MUSTARD, CORAL][(((col + row * 2) % 3) + 3) % 3];
+    const on = smoothstep(0.3, -0.3, d) * field;
+    // Woven in, not painted on: the pile shows through it, and it lies a hair lower than the carpet round it.
+    c = mix(c, shade(hue, 0.86 + pile * 0.2), on * 0.74);
+    c = mix(c, shade(p.b, 0.7), smoothstep(0.9, 0.3, Math.abs(d - 0.45)) * (1 - on) * field * 0.22);
+    h -= on * 0.014;
+  }
+
+  // The bound edge: a plain band between two thin lines, mustard inside and teal outside.
+  const band = smoothstep(-7.6, -6.6, inner);
+  c = mix(c, shade(p.b, 0.9 + pile * 0.12), band * 0.55);
+  c = mix(c, shade(MUSTARD, 0.92), smoothstep(0.42, 0.18, Math.abs(inner + 7.1)) * 0.8);
+  c = mix(c, shade(TEAL, 0.95), smoothstep(0.34, 0.14, Math.abs(inner + 5.6)) * 0.7);
+
+  // The round of lane wood in the middle.
+  if (r < R + 2) {
+    const BW = 2.05;
+    const board = Math.floor((dx + 60) / BW);
+    const bx = (dx + 60) / BW - board;
+    const id = hash(board * 7 + 3, 11);
+    // Each board broken into lengths, the breaks staggered.
+    const along = (dy + 60 + id * 40) / 17;
+    const piece = Math.floor(along);
+    const pid = hash(board * 3 + 5, piece * 7 + 1);
+    const grain = noise(x * 2.6 + board * 7.1, y * 0.2 + 3, 4096);
+    let wood = shade(p.accent, 0.9 + pid * 0.14 + grain * 0.07);
+    const joint = Math.max(smoothstep(0.1, 0.03, Math.min(bx, 1 - bx)), smoothstep(0.012, 0.004, Math.min(along - piece, 1 - (along - piece))));
+    wood = mix(wood, shade(p.accent, 0.62), joint * 0.6);
+    // Polished: the lamps lie on it in one long soft band.
+    wood = lift(wood, 0.1 * smoothstep(7, 0, Math.abs(dx * 0.6 + dy * 0.8 + 6)));
+    let hw = 0.5 - joint * 0.012;
+
+    const INK: Rgb = [70, 44, 34];
+    // The pin: its outline is a pin's, foot to crown, the crown toward the far end of the board.
+    const pu = dx + 5.2;
+    const pv = (dy + 9.5) / 19.5;
+    if (pv > -0.05 && pv < 1.05) {
+      // How wide a pin is at each height, as on the lathe (bowlingalleyBoard.tsx, PIN_PROFILE).
+      const PW = [0.105, 0.175, 0.2, 0.185, 0.12, 0.083, 0.08, 0.115, 0.11, 0.0];
+      const PH = [0, 0.14, 0.3, 0.44, 0.6, 0.68, 0.76, 0.86, 0.94, 1];
+      let half = 0;
+      for (let i = 0; i < 9; i++) {
+        if (pv >= PH[i] && pv <= PH[i + 1]) {
+          const t = (pv - PH[i]) / (PH[i + 1] - PH[i]);
+          half = PW[i] + (PW[i + 1] - PW[i]) * t * t * (3 - 2 * t);
+        }
+      }
+      // The crown is round.
+      if (pv > 0.94) half = 0.11 * Math.sqrt(Math.max(0, 1 - ((pv - 0.94) / 0.06) ** 2));
+      const dPin = pv < 0 || pv > 1 ? 1 : Math.abs(pu) - half * 19.5;
+      const inPin = smoothstep(0.25, -0.25, dPin);
+      const neck = pv > 0.6 && pv < 0.76 && (pv < 0.665 || pv > 0.695) ? 1 : 0;
+      const holly: Rgb = neck ? [184, 92, 80] : [236, 226, 204];
+      wood = mix(wood, shade(holly, 0.94 + grain * 0.08), inPin);
+      wood = mix(wood, INK, smoothstep(0.5, 0.15, Math.abs(dPin)) * 0.85);
+      hw -= smoothstep(0.5, 0.15, Math.abs(dPin)) * 0.02;
+    }
+    // The ball beside it: teal, a paler swirl through it, its three holes.
+    const qx = dx - 6.4;
+    const qy = dy + 3.6;
+    const rb = Math.hypot(qx, qy);
+    const BR = 6.6;
+    if (rb < BR + 1) {
+      const swirl = Math.sin(qx * 0.75 + Math.sin(qy * 0.6 + 1.3) * 1.7 + qy * 0.4);
+      let ballC: Rgb = mix([44, 118, 122], [96, 168, 164], smoothstep(0.35, 0.8, swirl));
+      const hole = Math.min(Math.hypot(qx + 1.1, qy - 2.5), Math.hypot(qx - 1.3, qy - 2.5), Math.hypot(qx - 0.1, qy - 0.2) * 0.9);
+      ballC = mix(ballC, [28, 30, 44], smoothstep(1.0, 0.7, hole));
+      // A glint, on the side the light comes from.
+      ballC = lift(ballC, 0.4 * smoothstep(1.6, 0.4, Math.hypot(qx - 2.7, qy - 1.2 - 2.2)));
+      wood = mix(wood, ballC, smoothstep(BR + 0.25, BR - 0.25, rb));
+      wood = mix(wood, INK, smoothstep(0.5, 0.15, Math.abs(rb - BR)) * 0.85);
+      hw -= smoothstep(0.5, 0.15, Math.abs(rb - BR)) * 0.02;
+    }
+
+    // The walnut ring round the wood, a line of brass along each side of it.
+    const ring = smoothstep(R - 3.3, R - 2.9, r);
+    const walnut = shade([104, 66, 44], 0.9 + grain * 0.16 + pid * 0.06);
+    wood = mix(wood, walnut, ring);
+    const lit = 0.5 + 0.5 * ((dx * LIGHT_X + dy * LIGHT_Y) / (r + 1e-6));
+    const BRASS: Rgb = [170 + lit * 34, 134 + lit * 30, 72 + lit * 22];
+    const lines = Math.max(smoothstep(0.55, 0.3, Math.abs(r - (R - 3.1))), smoothstep(0.6, 0.35, Math.abs(r - (R - 0.45))));
+    wood = mix(wood, BRASS, lines * 0.92);
+    hw += lines * 0.04;
+
+    const on = smoothstep(R + 0.2, R - 0.2, r);
+    c = mix(c, wood, on);
+    h = h * (1 - on) + hw * on;
+    // The carpet is a shade darker right against the wood, where it is tucked under the brass.
+    c = mix(c, shade(c, 0.78), smoothstep(R + 2.4, R + 0.8, r) * (1 - on) * 0.55);
+  }
+
+  // Under the walls themselves, and the walls' shadow along their foot.
+  const under = smoothstep(0.3, 0.9, inner);
+  c = mix(c, shade(p.b, 0.6), under);
+  h = h * (1 - under) + 0.5 * under;
+  c = mix(c, shade(c, 0.8), smoothstep(-2.6, 0, inner) * (1 - under) * 0.34);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Coin shop (14 Dec 2026): the Bowling Alley.
+  laneWood: cosmicCarpet,
   // Coin shop (14 Dec 2026): the Skate Park.
   quarterPipe: pouredConcrete,
   // Coin shop (14 Dec 2026): the Train Station.
@@ -5753,6 +6039,8 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Coin shop (14 Dec 2026): the Bowling Alley's carpet has a pile, its shapes are woven a hair lower, and the round of lane wood has a joint between every board and brass round it; nothing glows.
+  laneWood: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Skate Park's floor is sawn into slabs, its paint stands a coat proud and it turns up at the foot of the walls; the slabs of the paths outside have joints between; nothing glows.
   quarterPipe: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Train Station's bricks stand a hair proud of their joints, the band at the platform's edge is studded and the engine in the middle is brass let in; nothing glows.

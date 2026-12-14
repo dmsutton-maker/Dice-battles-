@@ -59,6 +59,8 @@ export const PIT_MODES = {
   trackBed: 24,
   // The Skate Park's mini bowl, coin shop, 14 Dec 2026.
   miniBowl: 25,
+  // The Bowling Alley's ball return, coin shop, 14 Dec 2026.
+  ballReturn: 26,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -377,6 +379,14 @@ const FRAGMENT = `
     // The edge of the slab round the mini bowl: the saw-cut side of the
     // floor's own concrete, a hand deep.
     return uB * (0.9 - 0.4 * d) * (0.92 + 0.16 * noise(vec2(u * 16.0, y * 50.0)));
+  #elif MODE == 26
+    // The sides of the ball return's shaft: dark ribbed rubber, a strip
+    // of chrome along the top of it.
+    float rib = 0.88 + 0.12 * smoothstep(0.3, 0.5, abs(fract(u * 9.0) - 0.5) * 2.0);
+    vec3 col = uB * (1.0 - 0.5 * d) * rib;
+    col = mix(col, uC * (0.78 + 0.22 * noise(vec2(u * 20.0, 1.0))), smoothstep(0.1, 0.075, d));
+    col *= 1.0 - 0.35 * smoothstep(0.075, 0.1, d) * smoothstep(0.22, 0.1, d);
+    return col;
   #else
     // The lip round a liquid: the bank or the stone it sits in.
     return uB * (1.1 - 0.5 * d) * (0.8 + 0.4 * noise(vec2(u * 10.0, y * 40.0)));
@@ -916,6 +926,69 @@ const FRAGMENT = `
       }
     }
     return col;
+  #elif MODE == 26
+    // The bottom of the ball return. Dark rubber matting; down the
+    // middle two chrome rails with steel rollers between them, each
+    // with a mark that comes round as it turns; at the far end the
+    // round hood of the tunnel the track goes in under, teal with a
+    // cream band, and the dark of its mouth; and a ball waiting on the
+    // rollers. The ball is followed as a real round one, so that it
+    // leans as the camera does: marbled, glossy, its three holes up.
+    const float RB = 0.3;
+    vec3 bc = vec3(0.0, -uDepth + RB + 0.05, 0.26);
+    float ax = abs(q.x);
+    vec3 col = uB * (0.42 + 0.12 * noise(q * 26.0)) * (0.88 + 0.12 * step(0.5, fract(q.y * 11.0)));
+    // The rollers.
+    float rz = q.y / 0.2;
+    float rf = fract(rz) - 0.5;
+    float rid = floor(rz);
+    float barrel = sqrt(max(1.0 - rf * rf * 5.2, 0.0));
+    vec3 steel = uC * (0.18 + 0.6 * barrel);
+    steel += vec3(0.2) * smoothstep(0.09, 0.0, abs(rf + 0.1)) * barrel;
+    float rnd = fract(t * 0.16 + hash(vec2(rid, 7.0)));
+    float mark = smoothstep(0.07, 0.03, abs(rf - (rnd - 0.5) * 0.8)) * smoothstep(0.2, 0.16, abs(ax - 0.22));
+    steel *= 1.0 - 0.4 * mark * smoothstep(0.5, 0.3, abs(rnd - 0.5));
+    col = mix(col, steel, smoothstep(0.47, 0.44, ax));
+    // The rails the rollers turn in.
+    float rail = smoothstep(0.065, 0.045, abs(ax - 0.52));
+    col = mix(col, uC * (0.5 + 0.55 * smoothstep(0.03, 0.0, abs(ax - 0.532))), rail);
+    // The ball's shadow on the rollers, on the side away from the lamp.
+    vec2 sh = q - bc.xz - vec2(-0.1, -0.12);
+    col *= 1.0 - 0.55 * smoothstep(RB * 1.15, RB * 0.6, length(sh));
+    // The mouth of the tunnel: an arch of dark, a chrome rim round it.
+    float arch = -0.6 + 0.34 * sqrt(max(1.0 - q.x * q.x / 0.4, 0.0));
+    float inMouth = smoothstep(0.02, -0.02, q.y - arch) * step(ax, 0.64);
+    col = mix(col, col * 0.14 + uB * 0.05, inMouth);
+    col = mix(col, uC * 0.95, smoothstep(0.04, 0.018, abs(q.y - arch)) * step(ax, 0.632) * step(-0.6, q.y));
+    // The hood over the tunnel, beyond the mouth: round across, the lamp lying along it.
+    if (q.y < -0.6 && ax < 0.74) {
+      float across = q.x / 0.74;
+      vec3 hood = srgb(vec3(0.17, 0.5, 0.51)) * (0.5 + 0.55 * sqrt(1.0 - across * across));
+      hood += vec3(0.1) * smoothstep(0.22, 0.0, abs(across - 0.3));
+      hood = mix(hood, srgb(vec3(0.9, 0.86, 0.77)) * (0.6 + 0.4 * sqrt(1.0 - across * across)), smoothstep(0.06, 0.045, abs(q.y + 0.8)));
+      hood = mix(hood, uC * 0.9, smoothstep(0.04, 0.02, abs(q.y + 0.62)) * step(0.63, ax));
+      col = hood;
+    }
+    // The ball.
+    vec3 bp = vec3(q.x, -uDepth, q.y);
+    vec3 oc = bp - bc;
+    float bb = dot(oc, rd);
+    float disc = bb * bb - (dot(oc, oc) - RB * RB);
+    if (disc > 0.0) {
+      vec3 hp = bp - rd * (bb + sqrt(disc));
+      vec3 n = (hp - bc) / RB;
+      vec3 l = normalize(vec3(0.42, 0.75, 0.52));
+      float swirl = sin(n.x * 5.0 + sin(n.z * 4.0 + 1.0) * 1.8 + n.y * 3.0);
+      vec3 ballc = mix(uA, uA * 1.45 + 0.06, smoothstep(0.4, 0.85, swirl));
+      ballc = mix(ballc, uA * 0.55, smoothstep(-0.6, -0.9, swirl));
+      ballc *= 0.3 + 0.8 * max(dot(n, l), 0.0);
+      float hole = max(max(dot(n, normalize(vec3(-0.2, 0.86, 0.42))), dot(n, normalize(vec3(0.2, 0.86, 0.42)))), dot(n, normalize(vec3(0.0, 0.66, 0.75))) + 0.0015);
+      ballc = mix(ballc, vec3(0.012), smoothstep(0.9835, 0.988, hole));
+      ballc += vec3(0.7) * pow(max(dot(reflect(rd, n), l), 0.0), 38.0);
+      ballc += vec3(0.08) * pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+      col = mix(col, ballc, smoothstep(0.0, 0.006, disc));
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -981,6 +1054,7 @@ const DEPTHS: Record<PitMode, number> = {
   batter: 0.14,
   trackBed: 0.36,
   miniBowl: 0.05,
+  ballReturn: 0.75,
 };
 
 /**

@@ -97,6 +97,7 @@ export type PropKind =
   | 'flourSacks' | 'kneadTable' | 'coolingRack' | 'catStool' | 'loafChalkboard' | 'jarShelf' | 'counterBell' | 'baguetteBasket' | 'rollingPins' // bakery (coin shop, 14 Dec 2026)
   | 'stationBench' | 'luggageCart' | 'railPlanter' | 'milkChurns' | 'goodsWagon' | 'crossingSign' // train station (coin shop, 14 Dec 2026)
   | 'miniRamp' | 'grindLedge' | 'skateBench' | 'drinkFountain' | 'bikeRack' | 'parkTree' | 'coneRow' | 'boombox' // skate park (coin shop, 14 Dec 2026)
+  | 'ballRack' | 'laneSeats' | 'snackTable' | 'prizeShelf' | 'jukebox' // bowling alley (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -182,6 +183,7 @@ export type ArenaStructure =
   | 'glassCase' // bakery: a row of glass display cases, trays of bread and pastries under the glass of their tops and on the shelves behind their glass fronts, a painted kick board with a brass strip, a brass hand rail on posts along the top, a brick oven on one far corner and a tiered cake stand on the other
   | 'paintedIron' // train station: the platform's edge, cream stone coping with a low fence of green iron pickets along it, lamp posts with two lit globes each, troughs of flowers between them, and green ironwork crossed on the cream faces
   | 'quarterPipe' // skate park: quarter pipes, a deck of pale concrete along the top of each with a steel coping on the inside edge and a painted tube rail on the outside, boards and helmets left lying on the decks, and the curve inside painted with stars, rings and zigzags
+  | 'laneWood' // bowling alley: bowling lanes, the two long walls each a lane of maple and pine boards with a gutter each side, arrows, a foul line and ten pins at the far end, the near wall a rack of house balls either side of a hood, the far wall a score desk with screens of shapes, a pinsetter on one far corner and a star sign in glowing tube on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -257,6 +259,7 @@ export type ThemedArenaId =
   | 'bakery'
   | 'trainstation'
   | 'skatepark'
+  | 'bowlingalley'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2597,9 +2600,12 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       The Skate Park, a coin-shop battlefield (built 14 Dec 2026, the
       second round of shop items). A sunny neighborhood skate park
       seen from above, and the board is the smooth floor of its bowl:
-      poured concrete in a deep cool blue grey, floated with a trowel,
-      sawn into slabs, with two flow lines painted the length of it in
-      coral and seafoam and a skateboard wheel painted in the middle.
+      poured concrete tinted a deep plum grey (review, 14 Dec 2026: the
+      blue grey it was first poured in sat beside the Speedway's tarmac
+      and the Train Station's bricks as a third of the same), floated
+      with a trowel, sawn into slabs, with one flow line painted the
+      length of it in seafoam and coral, a skateboard wheel painted in
+      the middle, and a faded star and ring in two of its corners.
       The walls are quarter pipes: the floor turns up into them, a
       steel coping runs along the top of each curve and a painted tube
       rail along the back of each deck, and what skaters leave lies on
@@ -2628,7 +2634,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     */
     structure: 'quarterPipe',
     meadow: '#8dbb6c', hill: '#78a85e', mountain: '#d6d3c8', cloud: '#ffffff',
-    floor: { a: '#536880', b: '#3f5066' },
+    floor: { a: '#655579', b: '#4b3d61' },
     wall: { color: '#8e9aa8', cap: '#dfe5ea' },
     tower: { body: '#8e9aa8', roof: '#d2bb92' },
     jail: { platform: '#c3cad1', bars: '#46525e' },
@@ -2655,7 +2661,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ],
     look: look(
       { kind: 'pumpBump', color: '#aab6c2', roughness: 0.8, metalness: 0 },
-      { kind: 'miniBowl', depths: '#46586e', surface: '#9aa8b6', surfaceOpacity: 1, surfaceRoughness: 0.8,
+      { kind: 'miniBowl', depths: '#584a6d', surface: '#9aa8b6', surfaceOpacity: 1, surfaceRoughness: 0.8,
         edge: '#e4e9ee', border: { kind: 'stone', color: '#5f9fb0' } },
       'mini bowl', 'pump bump', 'Whoa! A dice dropped into the bowl!',
     ),
@@ -2664,6 +2670,77 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       hemisphere: { sky: '#eaf6ff', ground: '#74806f', intensity: 1.0 },
       key: { position: [4, 12, 6], intensity: 2.4, color: '#fff4dc' },
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6ecff' },
+    },
+  },
+  bowlingalley: {
+    /*
+      The Bowling Alley, a coin-shop battlefield (built 14 Dec 2026,
+      the second round of shop items). A retro family bowling alley
+      seen from above, and the board is its approach floor: a deep plum
+      carpet set all over with small boomerangs, stars and squiggles in
+      muted teal, mustard and coral, and a round of polished lane wood
+      let into the middle with a pin and a ball inlaid in it. The walls
+      are lanes: the two long ones run from an approach by the player
+      down maple and pine boards, a gutter each side, to ten pins by
+      the far corner; the near one is the ball rack, the house balls
+      waiting on its rails; the far one is the score desk, shapes on
+      its screens and nothing written. The pinsetter stands on one far
+      corner with the next rack of pins in it, and a star sign in
+      glowing tube on the other. The jail is the shoe counter, a wall
+      of cubbyholes with two-tone shoes in them and a mirror ball
+      turning over it; the bump is a giant bowling ball and the pit is
+      the mouth of the ball return, a ball waiting on its rollers.
+
+      Outside the walls the strip each side is one more lane, and a
+      game is going on in each (bowlingalleyLife.tsx): a kid lets a
+      ball go, it rolls down the boards, the pins go over, the kid
+      hops, the sweep bar draws the pins away, ten more are set and the
+      ball comes back up the ball return. Lamps chase slowly along the
+      walls. Plastic seats, a snack table with a pizza on it, racks of
+      house balls, the prize shelf and a jukebox stand about
+      (bowlingalleyPlace.ts says where everything is).
+
+      No lettering and no numbers anywhere: the score screens show
+      stars, rounds and blocks.
+    */
+    structure: 'laneWood',
+    meadow: '#1f5257', hill: '#1a444a', mountain: '#b8963e', cloud: null,
+    floor: { a: '#5b3569', b: '#40254f' },
+    wall: { color: '#a87a48', cap: '#cfa468' },
+    tower: { body: '#2c7f82', roof: '#e6dcc4' },
+    jail: { platform: '#4a3358', bars: '#6b452e' },
+    // The round basin by the pads is a table top: there is no water in a bowling alley.
+    retreat: { padA: '#e3d9c0', padB: '#d0c4a8', post: '#8a9098', canopy: '#c29a3c', pool: '#2c7f82' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: house balls out beyond the lane; nearer the player, behind the kid, seats and the snack table.
+      { kind: 'ballRack', x: -3.86, z: -6.0, scale: 0.7 },
+      { kind: 'ballRack', x: -3.83, z: -2.9, scale: 0.62 },
+      { kind: 'laneSeats', x: -3.27, z: 3.25, scale: 0.92 },
+      { kind: 'snackTable', x: -3.27, z: 4.15, scale: 0.58 },
+      // The right: the same, the table and the seats changed about.
+      { kind: 'ballRack', x: 3.86, z: -6.0, scale: 0.7 },
+      { kind: 'ballRack', x: 3.83, z: -2.9, scale: 0.62 },
+      { kind: 'snackTable', x: 3.27, z: 3.3, scale: 0.58 },
+      { kind: 'laneSeats', x: 3.27, z: 4.2, scale: 0.92 },
+      // Beyond the shoe counter: the prize shelf, a snack table, the jukebox, and seats and house balls in the corners.
+      { kind: 'laneSeats', x: -3.9, z: -9.1, scale: 1.0 },
+      { kind: 'prizeShelf', x: -1.8, z: -8.9, scale: 1.0 },
+      { kind: 'snackTable', x: 0.05, z: -8.85, scale: 0.95 },
+      { kind: 'jukebox', x: 1.75, z: -8.85, scale: 1.05 },
+      { kind: 'ballRack', x: 3.9, z: -9.1, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'giantBowlingBall', color: '#2c8a8c', roughness: 0.22, metalness: 0.1 },
+      { kind: 'ballReturn', depths: '#2a2230', surface: '#b5524e', surfaceOpacity: 1, surfaceRoughness: 0.3,
+        edge: '#c3c9d2', border: { kind: 'stone', color: '#b4bbc4' } },
+      'ball return', 'giant bowling ball', 'Rumble! A dice rolled down the ball return!',
+    ),
+    // Indoors with the house lights low and the colored ones on: a white lamp over the floor so the dice are plainly lit, the shade a soft lilac.
+    lighting: {
+      hemisphere: { sky: '#f4ecf6', ground: '#4f3f60', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.3, color: '#fff4e6' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#cfb2e6' },
     },
   },
 };
@@ -2777,4 +2854,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   trainstation: { name: 'Train Station', short: 'Station', skyColor: '#a8d8f0', price: 2800 },
   // Bought in the Store with coins (built 14 Dec 2026): a sunny neighborhood skate park, the board the floor of its bowl.
   skatepark: { name: 'Skate Park', short: 'Skate', skyColor: '#9fd4f2', price: 2000 },
+  // Bought in the Store with coins (built 14 Dec 2026): a retro family bowling alley, the board its approach floor.
+  bowlingalley: { name: 'Bowling Alley', short: 'Bowling', skyColor: '#4a2a5c', price: 3200 },
 };

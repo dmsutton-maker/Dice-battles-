@@ -20,7 +20,13 @@ import { box, disc, gingham, laid, lit, shadowed } from './shopPaintKitD';
  * texels thick, they were a bundle of sticks on a phone. A round top
  * is round whichever way it is turned, so the stack is now seen from
  * above the plate, short and wide, and the shelf card is the same
- * stack twice the size.)
+ * stack twice the size. The second was seen from too low: its top was
+ * a third as tall as it was wide, browned, with syrup over most of
+ * it, and on a phone it was a small brown oval that could have been
+ * a cookie. The review the day it was built raised the eye: the top
+ * is now half as tall as it is wide and GOLDEN, the rims are a
+ * narrow band under it, the syrup is a dark pool round a pat of
+ * butter half as big again, and three runs over the lip.)
  *
  * NOT CHICKEN & WAFFLES. That dice is golden all over, a waffle's
  * grid with drumsticks on it. This one is BLUE, and its gold is only
@@ -63,9 +69,9 @@ const PLATE = rgb('#f4f6fb');
 const PLATE_SHADE = rgb('#aab4d6');
 
 /** How far in from the middle of its side, along both axes, a stack sits. */
-export const PANCAKES_SEAT = 21.75;
+export const PANCAKES_SEAT = 22.05;
 /** A cake as it looks from a little above: half its width, and half the height its round top looks from there. */
-export const PANCAKES_CAKE: readonly [number, number] = [10.2, 5.3];
+export const PANCAKES_CAKE: readonly [number, number] = [10.3, 5.2];
 /** How many cakes are in the stack, and how tall the rim of each is, in texels. */
 export const PANCAKES_HIGH = 3;
 export const PANCAKES_RIM = 1.6;
@@ -120,7 +126,7 @@ function drawStack(px: Rgb, lx: number, ly: number, scale: number, bake: number,
   if (part.top < 0) {
     // The top of the top cake: browned across its middle, patchy the way a griddle leaves it, pale at its rim.
     const from = Math.hypot(x / rx, (y - (PANCAKES_HIGH * PANCAKES_RIM) / 2) / ry);
-    gold = mix(CAKE_BROWN, CAKE_TOP, smoothstep(0.05, 0.45, bake) * 0.22);
+    gold = mix(CAKE_BROWN, CAKE_TOP, smoothstep(0.1, 0.45, bake) * 0.12);
     gold = mix(gold, CAKE, smoothstep(0.7, 0.9, from));
     gold = mix(gold, CAKE_LIT, smoothstep(0.78, 0.96, from) * smoothstep(2, -6, x) * 0.7);
   } else {
@@ -133,7 +139,7 @@ function drawStack(px: Rgb, lx: number, ly: number, scale: number, bake: number,
   out = laid(out, gold, INK, part.edge, 0.9 * scale);
   // Syrup: dark and wet, lighter where it is thin, with a line of light down each run.
   if (part.syrup < 0.6) {
-    let wet = mix(SYRUP, SYRUP_LIT, smoothstep(-1.3 * scale, -0.2 * scale, part.syrup) * 0.45);
+    let wet = mix(SYRUP, SYRUP_LIT, smoothstep(-0.9 * scale, -0.1 * scale, part.syrup) * 0.3);
     for (const [dx] of PANCAKES_DRIPS) wet = mix(wet, SYRUP_LIT, smoothstep(0.55, 0.1, Math.abs(x - dx + 0.35)) * (part.top < 0 ? 0 : 0.7));
     out = mix(out, wet, cover(part.syrup));
   }

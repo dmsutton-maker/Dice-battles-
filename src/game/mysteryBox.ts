@@ -182,9 +182,9 @@ export function boxById(id: string): BoxDef | undefined {
 export type Cupboard = { owned: readonly string[] };
 
 /** The coin items of a rarity this player does not own yet. */
-export function missingOf(rarity: Rarity, cupboard: Cupboard): CoinItem[] {
+export function missingOf(rarity: Rarity, cupboard: Cupboard, pool: readonly CoinItem[] = COIN_ITEMS): CoinItem[] {
   const owned = new Set(cupboard.owned);
-  return COIN_ITEMS.filter((item) => item.rarity === rarity && !owned.has(item.key));
+  return pool.filter((item) => item.rarity === rarity && !owned.has(item.key));
 }
 
 /** One line of a box's "What's inside". */
@@ -250,13 +250,22 @@ function unit(rng: () => number): number {
  * die or battlefield the second picks which, evenly among the ones of
  * that rarity the player does not own; with none left, the row pays its
  * `instead` coins.
+ *
+ * `pool` is what a box can hold, and is COIN_ITEMS in the game. It is a
+ * parameter so tests/holidays.test.ts can prove a holiday item never
+ * comes out of one.
  */
-export function rollBox(box: BoxDef, cupboard: Cupboard, rng: () => number = Math.random): BoxPrize {
+export function rollBox(
+  box: BoxDef,
+  cupboard: Cupboard,
+  rng: () => number = Math.random,
+  pool: readonly CoinItem[] = COIN_ITEMS,
+): BoxPrize {
   let at = Math.floor(unit(rng) * CHANCE_TOTAL);
   for (const rarity of RARITIES) {
     const { chance, instead } = box.items[rarity];
     if (at < chance) {
-      const missing = missingOf(rarity, cupboard);
+      const missing = missingOf(rarity, cupboard, pool);
       if (missing.length === 0) return { kind: 'coins', amount: instead, instead: rarity };
       const item = missing[Math.floor(unit(rng) * missing.length)];
       return { kind: item.kind, id: item.id, name: item.name, key: item.key, rarity } as BoxPrize;

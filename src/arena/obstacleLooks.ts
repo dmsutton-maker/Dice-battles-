@@ -77,8 +77,10 @@ export type MoundKind =
   | 'domedLoaf'
   // Coin shop (14 Dec 2026): the Train Station's stack of travel trunks and suitcases, strapped and brass cornered, a hat box on the top of it.
   | 'trunkStack'
-  // Coin shop (14 Dec 2026): the Skate Park's pump bump, a rounded mogul of concrete with rings painted round it and a star on its top.
+  // Coin shop (14 Dec 2026): the Skate Park's pump bump, a rounded mogul of concrete with rings painted round it and arrows over its top.
   | 'pumpBump'
+  // Coin shop (14 Dec 2026): the Bowling Alley's giant bowling ball, polished teal with a paler swirl through it, its three holes in the top, sat in a pale ring.
+  | 'giantBowlingBall'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -132,6 +134,8 @@ export type PitKind =
   | 'trackBed'
   // Coin shop (14 Dec 2026): the Skate Park's mini bowl, a drained round hollow of concrete with a band of tile under its coping, a drain at the bottom and a board left in it.
   | 'miniBowl'
+  // Coin shop (14 Dec 2026): the Bowling Alley's ball return, the mouth of the chute under the floor, rollers between two rails and a ball waiting on them.
+  | 'ballReturn'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

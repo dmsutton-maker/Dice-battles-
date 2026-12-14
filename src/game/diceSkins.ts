@@ -1,5 +1,6 @@
 import { PatternId } from '../dice/patterns';
 import { UnlockId } from './progress';
+import type { HolidayId } from './holidays';
 
 /**
  * Dice skins colour the SHELL of the die only.
@@ -78,6 +79,20 @@ export interface DiceSkin {
    * "only with admin mode" means read literally.
    */
   retired?: true;
+  /**
+   * A HOLIDAY ITEM (src/game/holidays.ts, docs/holiday-items.md): sold
+   * for its coin `price` on the Shop's limited time shelf while this
+   * holiday's window is open, every year, and at no other time. Never in
+   * a Mystery Box or Today's Six. It needs a `price` as well, and none
+   * of the other route flags.
+   */
+  event?: HolidayId;
+  /**
+   * The day this holiday item shipped (YYYY-MM-DD), when that is later
+   * than its holiday's own `since` in holidays.ts. It is hidden until
+   * the first window on or after it.
+   */
+  eventSince?: string;
 }
 
 export const DICE_SKINS: DiceSkin[] = [

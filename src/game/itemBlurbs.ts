@@ -152,6 +152,7 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   campsite: 'A cozy lakeside camp under the first stars.',
   minigolf: 'Putt past a windmill and a hungry frog.',
   bakery: 'Fresh loaves, a warm oven and a sleepy cat.',
+  bowlingalley: 'Rolling balls, tumbling pins and pizza.',
   trainstation: 'A little steam train circles the platform.',
   skatepark: 'Ramps, rails, a scooter and a watchful dog.',
   aquarium: 'Glowing tanks, a sea turtle and jellyfish.',

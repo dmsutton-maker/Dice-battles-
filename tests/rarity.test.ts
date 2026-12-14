@@ -92,8 +92,13 @@ suite('rarity · every die and battlefield has one', () => {
   });
 
   test('the coin items are exactly what the RESET code and tester paths know as the coin shop', () => {
+    // And the holiday dice (holidays.ts): bought with coins, so a RESET
+    // takes them like any coin dice, but never coin ITEMS, which are
+    // what a box and the six can hold.
+    const holiday = DICE_SKINS.filter((s) => s.event !== undefined).map((s) => s.id);
+    assert(!COIN_ITEMS.some((i) => holiday.includes(i.key)), 'a holiday dice is a coin item');
     assertEqual(
-      [...COIN_ITEMS.map((i) => i.key)].sort().join(','),
+      [...COIN_ITEMS.map((i) => i.key), ...holiday].sort().join(','),
       [...coinShopItemIds()].sort().join(','),
       'the coin items and the coin shop list disagree',
     );

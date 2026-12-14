@@ -64,7 +64,7 @@ export function swayHeading(t: number, seconds: number): number {
  * each way from the middle, the radius of the curve at each end, how
  * high the two decks are and how long.
  */
-export const RAMP = { x: -STRIP_X, z: -2.55, width: 0.54, flat: 0.42, radius: 0.5, deck: 0.4, deckLength: 0.34 } as const;
+export const RAMP = { x: -STRIP_X, z: -2.55, width: 0.6, flat: 0.42, radius: 0.5, deck: 0.4, deckLength: 0.34 } as const;
 /** How far along from the middle the curve meets the deck. */
 export const RAMP_LIP = RAMP.flat + Math.sqrt(RAMP.radius * RAMP.radius - (RAMP.radius - RAMP.deck) ** 2);
 /** Half the whole length of the ramp. */

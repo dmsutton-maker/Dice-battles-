@@ -20,6 +20,7 @@ import { getWallet, resetWalletForTests } from '../src/game/currency';
 import { getProgress, resetProgressForTests } from '../src/game/progress';
 import { dailySix } from '../src/game/dailySix';
 import { DICE_SKINS } from '../src/game/diceSkins';
+import { holidayHidden } from '../src/game/holidays';
 import { THEMED_ARENA_META, ThemedArenaId } from '../src/arena/themeData';
 import {
   hiddenFutureItem,
@@ -332,7 +333,10 @@ suite('boxes review · a season that has not started is nowhere in the Index', (
     fresh();
     const jan = itemIndex(0, at(2027, 1, 2));
     assert(jan.dice.some((e) => e.id === 'fire' && !e.owned && e.how === 'Season 2 pass'), 'Fire dice are missing in their own month');
-    assertEqual(jan.total, dec.total + 4, 'the four did not arrive together');
+    // With them, any holiday dice whose first holiday opened in between
+    // (New Year's, from 26 December: holidays.ts), and nothing else.
+    const holiday = DICE_SKINS.filter((s) => holidayHidden(s, at(2026, 12, 14)) && !holidayHidden(s, at(2027, 1, 2))).length;
+    assertEqual(jan.total, dec.total + 4 + holiday, 'the four did not arrive together');
   });
 });
 
@@ -507,7 +511,9 @@ suite('boxes review · the Records "of N" counts what the Index lists', () => {
     const dec = at(2026, 12, 14);
     const jan = at(2027, 1, 2);
     const without = obtainableDiceCount(dec, 0);
-    assertEqual(obtainableDiceCount(jan, 0), without + 2, 'Fire and Ice dice do not arrive in January');
+    // And any holiday dice whose first holiday opened in between (holidays.ts).
+    const holiday = DICE_SKINS.filter((s) => holidayHidden(s, dec) && !holidayHidden(s, jan)).length;
+    assertEqual(obtainableDiceCount(jan, 0), without + 2 + holiday, 'Fire and Ice dice do not arrive in January');
     assertEqual(obtainableArenaCount(0, jan), obtainableArenaCount(0, dec) + 2, 'Snowy Hollow and Volcano Rim do not arrive in January');
     fresh(['fire']);
     assertEqual(obtainableDiceCount(dec, 0), without + 1, 'the Fire dice somebody won in October are not counted for them');

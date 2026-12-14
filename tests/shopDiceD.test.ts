@@ -470,11 +470,16 @@ suite('shop dice D · Pancakes', () => {
   test('a stack is a round top with butter on it, three rims under it, and syrup running down the front', () => {
     const [rx, ry] = PANCAKES_CAKE;
     const tall = PANCAKES_HIGH * PANCAKES_RIM;
+    const [bx, by, bw, bh] = PANCAKES_BUTTER;
     assertEqual(PANCAKES_HIGH, 3, 'cakes in the stack');
-    assert(PANCAKES_RIM >= 2, 'a rim is too thin to see: the first stack was a bundle of sticks');
+    assert(PANCAKES_RIM >= 1.5, 'a rim is too thin to see: the first stack was a bundle of sticks');
     // The top is an oval, seen from a little above.
     assert(pancakesAt(0, tall / 2).top < -3 && pancakesAt(rx - 1, tall / 2).top < 0 && pancakesAt(0, tall / 2 + ry + 0.6).edge > 0, 'the top');
-    assert(rx > ry * 2.4, 'the top is seen from straight above, or from the side');
+    // From WELL above: the golden top with its butter is most of what shows. Seen lower (the second stack: a top
+    // a third as tall as it was wide, the syrup over most of it) it was a small brown oval on a phone.
+    assert(rx > ry * 1.6 && rx < ry * 2.3, 'the top is seen from straight above, or from the side');
+    assert(ry * 2 > tall * 1.8, 'more rim than top: the stack is seen from the side');
+    assert(bw * bh > 5 && bw * bh < rx * ry * 0.2, 'the pat of butter is a speck, or covers the cake');
     // Below its near lip are the rims, three of them, one under another.
     const downs = [0.5, 1.5, 2.5].map((d) => tall / 2 - ry - d * PANCAKES_RIM);
     downs.forEach((y, i) => {
@@ -485,11 +490,20 @@ suite('shop dice D · Pancakes', () => {
     // The rims curve with the lip: at the side of the stack the lip is higher.
     assert(pancakesAt(rx - 2, 0).down > pancakesAt(0, 0).down + 0.6, 'the rims do not curve round the stack');
     // Butter on top, whole on the top; syrup round it, and at least two runs of it down over the rims.
-    const [bx, by, bw, bh] = PANCAKES_BUTTER;
     assert(pancakesAt(bx, tall / 2 + by).butter < -1 && bw >= 2 && bh >= 1.2, 'no pat of butter');
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert(pancakesAt(bx + sx * (bw + 0.6), tall / 2 + by + sy * (bh + 0.6)).top < 0, 'the butter hangs off the top');
     assert(pancakesAt(bx + bw + 1.6, tall / 2 + by).syrup < 0, 'no syrup round the butter');
     assert(PANCAKES_DRIPS.length >= 2, 'the syrup does not run');
+    // And the top stays golden: syrup is a pool round the butter, not a coat over the cake.
+    let onTop = 0;
+    let wet = 0;
+    for (let y = -2; y <= tall / 2 + ry; y += 0.25) for (let x = -rx; x <= rx; x += 0.25) {
+      const p = pancakesAt(x, y);
+      if (p.top >= 0) continue;
+      onTop++;
+      if (p.syrup < 0 && p.butter > 0) wet++;
+    }
+    assert(wet / onTop > 0.15 && wet / onTop < 0.5, `syrup covers ${((wet / onTop) * 100).toFixed(0)}% of the top of the cake`);
     for (const [dx, long] of PANCAKES_DRIPS) {
       const lip = tall / 2 - ry * Math.sqrt(1 - (dx * dx) / (rx * rx));
       const p = pancakesAt(dx, lip - long + 0.4);

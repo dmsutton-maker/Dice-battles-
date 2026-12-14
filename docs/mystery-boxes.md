@@ -555,3 +555,10 @@ change, and only David can fill them in:
   the table, with a test for both): 25 "Nice!", 50 "Nice one!", 75
   "Great one!", 100 "Big win!", 250 "JACKPOT!". The paid boxes still
   never use the word, and a test holds that.
+
+## Holiday dice are not in any of this
+
+Dice with `event:` (New Year's, Valentine's Day and so on) have a coin
+price and a rarity but are never in a box and never one of the six: they
+are sold on their own limited time shelf while their holiday is on. See
+`docs/holiday-items.md`.

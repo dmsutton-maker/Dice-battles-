@@ -60,7 +60,11 @@ export const GRIP = '#3c4049';
 export const LEAF = '#79aa5e';
 const INK = '#2c3038';
 /** The paints: what the park's shapes, boards and helmets are painted in. None is a face color. */
-export const PAINTS = [CORAL, SEAFOAM, MUSTARD, CREAM, '#8c7fba'];
+/** The lavender among the park's paints. */
+export const LAVENDER = '#8c7fba';
+export const PAINTS = [CORAL, SEAFOAM, MUSTARD, CREAM, LAVENDER];
+/** The paints a whole slab is painted in: never the cream, which is what is painted on them. */
+const SLAB_PAINTS = [SEAFOAM, CORAL, LAVENDER, MUSTARD];
 
 const tmpColor = new THREE.Color();
 /** A color a shade lighter or darker, by a hash: no two slabs are quite alike. */
@@ -241,6 +245,58 @@ export function coneParts(h = 0.22): Part[] {
   ];
 }
 
+/** A pair of knee pads dropped on the origin: two dark straps, a hard cap of color on each. */
+export function padsParts(color: string): Part[] {
+  const parts: Part[] = [];
+  for (const s of [-1, 1]) {
+    const at: V3 = [s * 0.085, 0, s * 0.03];
+    parts.push({ g: box(0.15, 0.02, 0.1), p: [at[0], 0.01, at[2]], r: [0, s * 0.5, 0], c: GRIP });
+    parts.push({ g: new THREE.SphereGeometry(0.052, 8, 4, 0, PI * 2, 0, PI / 2), p: [at[0], 0.018, at[2]], s: [1, 0.6, 0.9], r: [0, s * 0.5, 0], c: color });
+  }
+  return parts;
+}
+
+/** A backpack lying on its back on the origin: a round body, a pocket on it, two straps. */
+export function packParts(color: string): Part[] {
+  return [
+    { g: ball(0.5, 10, 6), p: [0, 0.066, 0], s: [0.21, 0.13, 0.27], c: color },
+    { g: ball(0.5, 8, 5), p: [0, 0.105, 0.05], s: [0.14, 0.07, 0.13], c: shadeOf(color, 0.8) },
+    { g: lid(0.03, 0.2), p: [-0.05, 0.134, -0.02], c: CREAM },
+    { g: lid(0.03, 0.2), p: [0.05, 0.134, -0.02], c: CREAM },
+  ];
+}
+
+/**
+ * A kicker, the little wooden launch ramp a kid carries to the park,
+ * lying along x on the origin and rising toward +x: a sloped sheet of
+ * plywood with a stripe painted up the middle of it and two chevrons
+ * pointing the way, its two sides and its back.
+ */
+export function kickerParts(color: string): Part[] {
+  const L = 0.46;
+  const W = 0.3;
+  const Hk = 0.15;
+  const slope: [number, number][] = [[-L / 2, 0.004], [-L / 6, Hk / 3], [L / 6, (Hk * 2) / 3], [L / 2, Hk]];
+  const up = (g: THREE.BufferGeometry) => {
+    // `ribbon` runs along z: a kicker lies along x.
+    g.rotateY(PI / 2);
+    return g;
+  };
+  const tilt = Math.atan2(Hk, L);
+  const parts: Part[] = [
+    { g: up(paintByFace(ribbon(slope, W), (_x, y) => (y > Hk * 0.66 ? '#c8b188' : y > Hk * 0.33 ? PLY : '#dcc69e'))) },
+    { g: up(ribbon(slope, 0.07)), p: [0, 0.003, 0], c: color },
+    { g: box(0.012, Hk, W), p: [L / 2, Hk / 2, 0], c: PLY_DARK },
+    { g: lid(0.03, W), p: [L / 2 - 0.012, Hk + 0.002, 0], c: STEEL },
+  ];
+  for (const sz of [-1, 1]) {
+    parts.push({ g: up(skirt(slope, sz * (W / 2))), c: PLY_DARK });
+    // A chevron either side of the stripe, lying on the slope.
+    for (const k of [-1, 1]) parts.push({ g: lid(0.1, 0.028), p: [0.02, Hk / 2 + 0.008, sz * 0.085 + k * 0.014], r: [0, k * sz * 0.7, tilt], c: CREAM });
+  }
+  return parts;
+}
+
 /* ── the quarter pipes ────────────────────────────────────────────── */
 
 /**
@@ -276,12 +332,29 @@ export const BAYS_SHORT = 5;
 /** How high the coping's top is above the wall's own top, and the rail's. */
 export const COPING_R = 0.036;
 export const RAIL_Y = 0.36;
-/** What has been left lying on a slab of deck, slab by slab. */
-export const DECK_THINGS = ['board', 'star', 'helmet', 'flipped', 'ring', 'board', 'bottle', 'flipped', 'cone', 'star', 'helmet'] as const;
+type DeckThing = 'board' | 'flipped' | 'helmet' | 'pads' | 'kicker' | 'cone' | 'pack' | 'bottle';
+/**
+ * What has been left lying on each slab of deck (review, 14 Dec 2026:
+ * the wall tops were tidy and sparse). The two long walls are set out
+ * alike, counted from the far end, where the first slab is kept clear
+ * for the vert ramp and the lamp's wire; the two ends each have their
+ * own run. A slab has one big thing on it and, where there is room
+ * beside it, a small one.
+ */
+export const LONG_THINGS: readonly DeckThing[] = ['helmet', 'board', 'pads', 'flipped', 'kicker', 'board', 'cone', 'pack', 'flipped'];
+export const FAR_THINGS: readonly DeckThing[] = ['board', 'helmet', 'flipped', 'pads', 'board'];
+export const NEAR_THINGS: readonly DeckThing[] = ['flipped', 'cone', 'board', 'helmet', 'pack'];
+export const DECK_THINGS: readonly DeckThing[] = [...LONG_THINGS, ...FAR_THINGS, ...NEAR_THINGS, 'bottle'];
+/**
+ * How each slab of deck is finished, slab by slab along a wall: bare
+ * concrete, painted a color with a shape or two on it, or painted in
+ * checkers. A park paints its decks; bare slabs all round were plain.
+ */
+export const SLAB_FINISH = ['paint', 'bare', 'checker', 'bare', 'paint', 'bare', 'checker', 'bare', 'paint', 'bare'] as const;
 /** What is painted on a panel of the ramps, panel by panel. */
 export const MURAL_SHAPES = ['star', 'ring', 'triangle', 'zigzag', 'dots', 'star', 'bolt'] as const;
 /** The curve of a quarter pipe, as shades from the foot of the wall to its top: darker where it is still nearly floor, paler as it turns up into the light. */
-export const CURVE_SHADES = ['#5b6c80', '#687a8e', '#788a9c', '#8b9aab', '#9eabb9', '#b0bbc6'];
+export const CURVE_SHADES = ['#63586f', '#70667c', '#7f778a', '#908b9a', '#a19eab', '#b1b1bc'];
 
 /** Where each slab of a wall is: its middle along the wall, and how long it is. */
 function baysOf(run: Run): { mid: number; len: number; k: number }[] {
@@ -351,42 +424,96 @@ export function pipeParts(): Part[] {
       // The slab: every other one a shade apart, and a joint between it and the next.
       parts.push({ g: lid(bay.len, T), p: on(run, bay.mid, 0, top), r: [0, yaw, 0], c: tone(bay.k % 2 ? DECK : DECK_ALT, q, 0.02) });
       if (bay.k > 0) parts.push({ g: lid(0.014, T - 0.05), p: on(run, bay.mid - bay.len / 2, 0, top + 0.003), r: [0, yaw, 0], c: STEEL_DARK });
-      // A block of paint along the lip of each slab, behind the coping: coral, seafoam, coral, the way a bowl's edge is painted.
-      parts.push({ g: lid(bay.len - 0.1, 0.07), p: on(run, bay.mid, -(T / 2) + 0.15, top + 0.004), r: [0, yaw, 0], c: (bay.k + run.id) % 2 ? CORAL : SEAFOAM });
       // The rail's post, at the slab's corner.
       parts.push({ g: cyl(0.016, 0.016, RAIL_Y, 5), p: on(run, bay.mid - bay.len / 2 + 0.02, T / 2 - 0.035, WH + RAIL_Y / 2), c: MUSTARD });
-      // What is lying on it. The two long walls are set out alike, counted from the far end; the ends each have their own run.
-      const thing = DECK_THINGS[(bay.k * 3 + (run.long ? 0 : run.id + 2)) % DECK_THINGS.length];
+      // How the slab is finished. The near wall is set out the other way round from the far one.
+      const finish = SLAB_FINISH[(run.long ? bay.k : run.id === 2 ? bay.k + 1 : bay.k + 3) % SLAB_FINISH.length];
+      // Between the coping's shadow and the painted line by the rail: what a slab's paint covers, and where its middle is.
+      const PW = 0.27;
+      const PO = 0.012;
+      const lipColor = (bay.k + run.id) % 2 ? CORAL : SEAFOAM;
+      if (finish === 'bare') {
+        // A block of paint along the lip, behind the coping: coral, seafoam, coral, the way a bowl's edge is painted.
+        parts.push({ g: lid(bay.len - 0.1, 0.07), p: on(run, bay.mid, -(T / 2) + 0.15, top + 0.004), r: [0, yaw, 0], c: lipColor });
+      } else if (finish === 'paint') {
+        // The whole slab painted, and on the paint a star with a ring either side of it, or a ring between two stars.
+        const paint = SLAB_PAINTS[Math.floor(bay.k / 2 + run.id * 3 + (run.long ? 0 : 1)) % SLAB_PAINTS.length];
+        const ink = paint === MUSTARD ? LAVENDER : paint === LAVENDER ? MUSTARD : CREAM;
+        parts.push({ g: lid(bay.len - 0.08, PW), p: on(run, bay.mid, PO, top + 0.004), r: [0, yaw, 0], c: tone(paint, q, 0.03) });
+        // (The first slab of a long wall is under the vert ramp or the lamp's wire: its paint is all that is on it.)
+        if (!(run.long && bay.k === 0)) {
+          for (const e of [-1, 1]) {
+            const where = on(run, bay.mid + e * (bay.len / 2 - 0.16), PO, top + 0.007);
+            if ((bay.k + run.id) % 2) parts.push({ g: starGeo(0.085, true), p: where, r: [0, yaw + e * 0.4, 0], c: ink });
+            else parts.push({ g: flatRing(0.045, 0.08, 12), p: where, c: ink });
+          }
+        } else {
+          parts.push({ g: starGeo(0.11, true), p: on(run, bay.mid, PO, top + 0.007), r: [0, yaw + 0.3, 0], c: ink });
+        }
+      } else {
+        // Checkers: three rows of squares, dark on cream, the length of the slab.
+        const SQ = PW / 3;
+        const n = Math.max(2, Math.floor((bay.len - 0.08) / SQ));
+        const len = n * SQ;
+        parts.push({ g: lid(len, PW), p: on(run, bay.mid, PO, top + 0.004), r: [0, yaw, 0], c: CREAM });
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < 3; j++) {
+            if ((i + j) % 2) continue;
+            parts.push({ g: lid(SQ, SQ), p: on(run, bay.mid - len / 2 + (i + 0.5) * SQ, PO + (j - 1) * SQ, top + 0.006), r: [0, yaw, 0], c: GRIP });
+          }
+        }
+      }
+      // What is lying on it.
+      const things = run.long ? LONG_THINGS : run.id === 2 ? FAR_THINGS : NEAR_THINGS;
       // Nothing on the first slab of a long wall: the vert ramp comes down onto one, the lamp's wire is over the other.
       if (run.long && bay.k === 0) continue;
-      const at = on(run, bay.mid + (jit(q, 1) - 0.5) * 0.2, (jit(q, 2) - 0.5) * 0.06 + 0.05, top + 0.006);
-      const turn = yaw + (jit(q, 4) - 0.5) * 0.9;
+      const thing = things[(run.long ? bay.k - 1 : bay.k) % things.length];
+      const lift = finish === 'bare' ? 0.006 : 0.01;
+      // The big thing sits toward one end of the slab, which leaves the other end for a small one.
+      const end = jit(q, 9) > 0.5 ? 1 : -1;
+      const at = on(run, bay.mid + end * 0.17 + (jit(q, 1) - 0.5) * 0.08, (jit(q, 2) - 0.5) * 0.04 + 0.03, top + lift);
+      const turn = yaw + (jit(q, 4) - 0.5) * 0.5;
       const paint = PAINTS[Math.floor(jit(q, 5) * PAINTS.length)];
       switch (thing) {
         case 'board':
-          parts.push(moved(boardParts(paint, q), at, turn, 1.25));
+          parts.push(moved(boardParts(paint, q), at, turn, 1.45));
           break;
         case 'flipped':
-          parts.push(moved(boardParts(paint, q, true), at, turn, 1.25));
+          parts.push(moved(boardParts(paint, q, true), at, turn, 1.45));
           break;
         case 'helmet':
-          parts.push(moved(helmetParts(paint, 0.1), at, turn));
+          parts.push(moved(helmetParts(paint, 0.118), at, turn + PI / 2));
           break;
         case 'cone':
-          parts.push(moved(coneParts(0.17), at));
+          parts.push(moved(coneParts(0.21), at));
           break;
-        case 'bottle':
-          parts.push({ g: cyl(0.026, 0.03, 0.11, 8), p: [at[0], at[1] + 0.055, at[2]], c: '#bfe0ea' });
-          parts.push({ g: cyl(0.018, 0.018, 0.024, 8), p: [at[0], at[1] + 0.12, at[2]], c: paint });
+        case 'pads':
+          parts.push(moved(padsParts(paint === CREAM ? CORAL : paint), at, turn, 1.25));
           break;
-        case 'star':
-          parts.push({ g: starGeo(0.12, true), p: at, r: [0, turn, 0], c: paint === CREAM ? CORAL : paint });
+        case 'pack':
+          parts.push(moved(packParts(paint === CREAM ? SEAFOAM : paint), at, turn + PI / 2, 0.95));
           break;
-        case 'ring':
-          parts.push({ g: flatRing(0.07, 0.12, 14), p: at, c: paint === CREAM ? MUSTARD : paint });
+        case 'kicker':
+          parts.push(moved(kickerParts(CORAL), on(run, bay.mid + end * 0.1, 0.03, top + lift), yaw + (end > 0 ? 0 : PI), 1.0));
           break;
         default:
           break;
+      }
+      // The small thing at the slab's other end: a water bottle, a helmet, a pair of pads or a star somebody painted.
+      if (thing === 'kicker') continue;
+      const small = on(run, bay.mid - end * (bay.len / 2 - 0.2), 0.04 + (jit(q, 11) - 0.5) * 0.05, top + lift);
+      const second = PAINTS[Math.floor(jit(q, 12) * PAINTS.length)];
+      const pick = Math.floor(jit(q, 13) * 4);
+      if (thing === 'board' || thing === 'flipped') {
+        if (pick < 2) parts.push(moved(helmetParts(second, 0.1), small, turn + 1));
+        else parts.push(moved(padsParts(second === CREAM ? MUSTARD : second), small, turn + 0.8, 1.1));
+      } else if (pick === 0 && finish === 'bare') {
+        parts.push({ g: starGeo(0.1, true), p: small, r: [0, turn, 0], c: second === CREAM ? CORAL : second });
+      } else if (pick === 1 && finish === 'bare') {
+        parts.push({ g: flatRing(0.055, 0.1, 14), p: small, c: second === CREAM ? MUSTARD : second });
+      } else {
+        parts.push({ g: cyl(0.03, 0.035, 0.12, 8), p: [small[0], small[1] + 0.06, small[2]], c: '#bfe0ea' });
+        parts.push({ g: cyl(0.021, 0.021, 0.026, 8), p: [small[0], small[1] + 0.13, small[2]], c: second });
       }
     }
     // The last post, and the rail: two tubes, the top one a hand's width proud of the other.
@@ -572,7 +699,7 @@ function VertDeck() {
 }
 
 /** Where the lamp's wire is hung from at each end, and where on it the sneakers hang, from the middle of the corner. */
-export const WIRE = { postX: 0.22, postZ: -0.22, stubX: -0.26, stubZ: 0.26, high: WH + 0.78, low: WH + 0.5 } as const;
+export const WIRE = { postX: 0.14, postZ: -0.14, stubX: -0.26, stubZ: 0.26, high: WH + 0.78, low: WH + 0.5 } as const;
 export const SNEAKERS_AT: V3 = [(WIRE.postX + WIRE.stubX) / 2, (WIRE.high + WIRE.low) / 2 - 0.02, (WIRE.postZ + WIRE.stubZ) / 2];
 
 /**
@@ -588,8 +715,12 @@ export function lampParts(): Part[] {
   parts.push({ g: cyl(0.06, 0.08, 0.08, 10), p: [WIRE.postX, base + 0.04, WIRE.postZ], c: POST });
   parts.push(rod([WIRE.postX, base, WIRE.postZ], [WIRE.postX, WH + 0.83, WIRE.postZ], 0.026, POST, 0.02, 8));
   parts.push({ g: cyl(0.05, 0.03, 0.05, 10), p: [WIRE.postX, WH + 0.85, WIRE.postZ], c: POST });
-  parts.push({ g: ball(0.115, 14, 10), p: [WIRE.postX, WH + 0.97, WIRE.postZ], c: '#fff6dc' });
-  parts.push({ g: cyl(0.05, 0.06, 0.02, 10), p: [WIRE.postX, WH + 1.085, WIRE.postZ], c: POST });
+  // The lamp's head, drawn for a camera overhead (review, 14 Dec 2026: it was a few pixels): a wide dark
+  // dish, the big pale globe sitting in it, a mustard ring round the globe and a dark cap on its crown.
+  parts.push({ g: cyl(0.2, 0.09, 0.05, 16), p: [WIRE.postX, WH + 0.865, WIRE.postZ], c: POST });
+  parts.push({ g: flatRing(0.15, 0.2, 18), p: [WIRE.postX, WH + 0.892, WIRE.postZ], c: MUSTARD });
+  parts.push({ g: ball(0.155, 16, 10), p: [WIRE.postX, WH + 0.96, WIRE.postZ], s: [1, 0.8, 1], c: '#fff6dc' });
+  parts.push({ g: cyl(0.045, 0.06, 0.016, 10), p: [WIRE.postX, WH + 1.086, WIRE.postZ], c: POST });
   parts.push(rod([WIRE.stubX, base, WIRE.stubZ], [WIRE.stubX, WIRE.low, WIRE.stubZ], 0.02, POST, 0.016, 6));
   parts.push({ g: ball(0.026, 8, 6), p: [WIRE.stubX, WIRE.low + 0.01, WIRE.stubZ], c: POST });
   parts.push(rod([WIRE.postX, WIRE.high, WIRE.postZ], [WIRE.stubX, WIRE.low, WIRE.stubZ], 0.007, INK, 0.007, 4));
@@ -619,10 +750,18 @@ function sneakerParts(color: string, drop: number, side: number): Part[] {
   return [{ g }, rod([0, 0, 0], [side * 0.06, -drop + 0.09, -0.02], 0.005, '#fbf8ee', 0.005, 4)];
 }
 
+/** How much bigger than life the pair on the wire is drawn. */
+export const SNEAKER_SCALE = 1.55;
+
 /** The pair of sneakers thrown over the lamp's wire: they swing a little, slowly. */
 function Sneakers() {
   const ref = useRef<THREE.Group | null>(null);
-  const geo = useBuilt(() => fuse([...sneakerParts(CORAL, 0.2, -1), ...sneakerParts(CORAL, 0.27, 1)]));
+  const geo = useBuilt(() => {
+    // Half as big again as a kid's sneaker would be (review, 14 Dec 2026: the pair was a few pixels).
+    const g = fuse([...sneakerParts(CORAL, 0.15, -1), ...sneakerParts(CORAL, 0.2, 1)]);
+    g.scale(SNEAKER_SCALE, SNEAKER_SCALE, SNEAKER_SCALE);
+    return g;
+  });
   const tick = useMemo(
     () => (t: number) => {
       if (ref.current) ref.current.rotation.z = 0.16 * Math.sin(t * 1.15);
@@ -734,23 +873,41 @@ export function miniRampParts(): Part[] {
   const W = RAMP.width;
   const pts = rampProfile();
   const sheet = (z: number) => Math.floor((z + RAMP_HALF) / 0.31);
+  // The two decks are painted, one seafoam and one coral: from above a deck is the block of color at each end.
+  const surface = (y: number, z: number) => {
+    if (y >= RAMP.deck - 0.001) return z < 0 ? SEAFOAM : CORAL;
+    // Shaded by how steep it is there as well as lit: from straight above a curve has to be drawn or it is a flat board.
+    return shadeOf(tone(sheet(z) % 2 ? PLY : '#c8b188', sheet(z) * 5 + 1, 0.035), 1 - 0.55 * Math.min(1, Math.abs(rampPitch(z)) / 1.1));
+  };
   const parts: Part[] = [
     // The slab it stands on.
     { g: lid(W + 0.2, RAMP_HALF * 2 + 0.16), p: [0, 0.005, 0], c: '#c9ccca' },
-    // Shaded by how steep it is there as well as lit: from straight above a curve has to be drawn or it is a flat board.
-    { g: paintByFace(ribbon(pts, W), (_x, y, z) => shadeOf(tone(sheet(z) % 2 ? PLY : '#c8b188', sheet(z) * 5 + 1, 0.035), 1 - 0.42 * Math.min(1, Math.abs(rampPitch(z)) / 1.2) + (y >= RAMP.deck - 0.001 ? 0.06 : 0))), p: [0, 0.012, 0] },
+    { g: paintByFace(ribbon(pts, W), (_x, y, z) => surface(y, z)), p: [0, 0.012, 0] },
+    // A dark stringer down each side, following the curve: the outline that says the middle is a hollow.
+    { g: ribbon(pts, 0.045), p: [-W / 2 + 0.0225, 0.016, 0], c: PLY_DARK },
+    { g: ribbon(pts, 0.045), p: [W / 2 - 0.0225, 0.016, 0], c: PLY_DARK },
   ];
   for (const x of [-W / 2, W / 2]) parts.push({ g: skirt(pts, x), p: [0, 0.012, 0], c: PLY_DARK });
+  // The seam between every sheet of plywood, across the ramp.
+  for (let z = -RAMP_HALF + 0.31; z < RAMP_HALF - 0.05; z += 0.31) {
+    if (Math.abs(Math.abs(z) - RAMP_LIP) < 0.09) continue;
+    parts.push({ g: lid(W - 0.09, 0.016), p: [0, rampHeight(z) + 0.017, z], r: [rampPitch(z), 0, 0], c: PLY_DARK });
+  }
   for (const s of [-1, 1]) {
     // The back of each deck, the coping along its lip, and the rail across the back of it.
     parts.push({ g: card(W, RAMP.deck), p: [0, RAMP.deck / 2 + 0.012, s * RAMP_HALF], c: PLY_DARK });
-    parts.push(rod([-W / 2, RAMP.deck + 0.02, s * RAMP_LIP], [W / 2, RAMP.deck + 0.02, s * RAMP_LIP], 0.026, STEEL, 0.026, 8));
+    parts.push(rod([-W / 2, RAMP.deck + 0.024, s * RAMP_LIP], [W / 2, RAMP.deck + 0.024, s * RAMP_LIP], 0.036, STEEL, 0.036, 8));
+    // The coping's shadow down the curve below it.
+    parts.push({ g: lid(W - 0.09, 0.03), p: [0, RAMP.deck - 0.03, s * (RAMP_LIP - 0.052)], r: [s * 1.1, 0, 0], c: '#7d6a4c' });
     for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) parts.push({ g: cyl(0.014, 0.014, 0.2, 5), p: [x, RAMP.deck + 0.11, s * (RAMP_HALF - 0.03)], c: MUSTARD });
     parts.push(rod([-W / 2 + 0.03, RAMP.deck + 0.21, s * (RAMP_HALF - 0.03)], [W / 2 - 0.03, RAMP.deck + 0.21, s * (RAMP_HALF - 0.03)], 0.014, MUSTARD, 0.014, 5));
-    // A band of paint across the foot of each curve.
-    parts.push({ g: lid(W, 0.045), p: [0, 0.016, s * (RAMP.flat - 0.06)], c: s < 0 ? CORAL : SEAFOAM });
+    // A star painted on each deck, and a band of cream across the foot of each curve.
+    parts.push({ g: starGeo(0.085, true), p: [0, RAMP.deck + 0.016, s * (RAMP_LIP + RAMP.deckLength / 2 - 0.02)], r: [0, 0.3, 0], c: CREAM });
+    parts.push({ g: lid(W - 0.09, 0.05), p: [0, 0.017, s * (RAMP.flat - 0.06)], c: CREAM });
   }
-  parts.push({ g: starGeo(0.13, true), p: [0, 0.016, 0], r: [0, 0.3, 0], c: CREAM });
+  // On the flat: a ring painted round a star.
+  parts.push({ g: flatRing(0.15, 0.19, 18), p: [0, 0.017, 0], c: LAVENDER });
+  parts.push({ g: starGeo(0.11, true), p: [0, 0.017, 0], r: [0, 0.3, 0], c: CREAM });
   return parts;
 }
 

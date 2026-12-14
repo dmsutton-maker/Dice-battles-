@@ -53,6 +53,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'bakery',
        'trainstation',
        'skatepark',
+       'bowlingalley',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1768,14 +1769,17 @@ def g_trainstation(d, c):
 
 def g_skatepark(d, c):
     # The Skate Park, coin shop: a half pipe of pale concrete seen from
-    # the front, the blue grey of the park's floor in the curve of it,
+    # the front, the plum grey of the park's floor in the curve of it,
     # a steel coping on each lip and a mustard rail on each deck, a
-    # flag on one deck, a skateboard in the air over the middle with
-    # its four wheels showing, and a cone on the grass in front.
+    # flag on one deck, a skateboard in the air over the middle, tipped
+    # up steeply with its wheels under it, and a cone on the grass in
+    # front. (Review, 14 Dec 2026: two arcs painted in the curve under
+    # two round wheels made a smiling face. The curve now has the
+    # wheel from the middle of the park's floor painted in it, and the
+    # board's own wheels are small and dark-hubbed, tucked under the deck.)
     concrete = (188, 197, 206)
     concrete_dark = (142, 154, 168)
-    floor = (83, 104, 128)
-    floor_light = (112, 132, 154)
+    floor = (98, 86, 112)
     steel = (236, 240, 244)
     coral = (217, 128, 108)
     sea = (116, 184, 170)
@@ -1786,11 +1790,15 @@ def g_skatepark(d, c):
     d.rectangle([20, 138, 328, 304], fill=concrete)
     d.rectangle([20, 290, 328, 304], fill=concrete_dark)
     d.chord([62, -34, 286, 284], 0, 180, fill=floor)
-    d.chord([86, -10, 262, 262], 0, 180, fill=floor_light)
-    d.chord([62, -34, 286, 250], 0, 180, fill=floor)
-    # The two flow lines on the floor of it, and a star on each cheek of the ramp.
-    d.arc([92, 60, 256, 270], 20, 160, fill=coral, width=9)
-    d.arc([118, 60, 230, 246], 25, 155, fill=sea, width=7)
+    # Painted in the curve: the wheel that is painted in the middle of the park's floor, a burst of eight
+    # wedges, coral and seafoam, in a pale ring round a pale hub.
+    d.ellipse([118, 128, 230, 240], fill=cream)
+    d.ellipse([127, 137, 221, 231], fill=floor)
+    for i in range(8):
+        d.pieslice([131, 141, 217, 227], i * 45 - 13, i * 45 + 13, fill=coral if i % 2 == 0 else sea)
+    d.ellipse([155, 165, 193, 203], fill=floor)
+    d.ellipse([162, 172, 186, 196], fill=cream)
+    # A star on each cheek of the ramp.
     star(d, 42, 226, 17, sea)
     star(d, 306, 226, 17, coral)
     # The decks, their copings and their rails.
@@ -1807,18 +1815,85 @@ def g_skatepark(d, c):
     d.polygon([(37, 30), (62, 34), (84, 30), (106, 36), (106, 64), (84, 58), (62, 62), (37, 58)], fill=coral)
     star(d, 70, 46, 11, cream)
     # The skateboard, in the air: the deck with its nose and tail kicked up, two trucks, four wheels.
-    d.line([(118, 96), (232, 66)], fill=coral, width=17)
-    d.ellipse([108, 88, 128, 108], fill=coral)
-    d.ellipse([222, 56, 242, 76], fill=coral)
-    d.line([(124, 86), (226, 60)], fill=ink, width=6)
-    for x, y in ((146, 110), (208, 94)):
-        d.ellipse([x - 15, y - 15, x + 15, y + 15], fill=cream)
-        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=concrete_dark)
+    for x, y in ((150, 112), (204, 74)):
+        d.ellipse([x - 10, y - 10, x + 10, y + 10], fill=cream)
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=ink)
+    d.line([(124, 112), (226, 42)], fill=coral, width=18)
+    d.ellipse([114, 102, 134, 122], fill=coral)
+    d.ellipse([216, 32, 236, 52], fill=coral)
+    d.line([(126, 102), (218, 38)], fill=ink, width=6)
     # The cone on the grass, and the path's pale slabs across the front.
     d.rectangle([0, 318, 348, 348], fill=c['mountain'] if 'mountain' in c else (214, 211, 200))
     d.polygon([(286, 250), (300, 250), (318, 322), (268, 322)], fill=(224, 116, 90))
     d.polygon([(280, 276), (306, 276), (311, 296), (275, 296)], fill=cream)
     d.rectangle([258, 318, 328, 330], fill=(201, 102, 76))
+
+
+def g_bowlingalley(d, c):
+    # The Bowling Alley, coin shop: one big pin standing on a lane of
+    # maple boards with a teal ball beside it, three holes in the ball,
+    # two more pins behind, and on the plum wall a star in glowing tube
+    # over a band of teal. The alley's teal carpet either side.
+    maple = (214, 174, 116)
+    maple_dark = (184, 140, 84)
+    gutter = (58, 49, 64)
+    white = (240, 234, 220)
+    shade = (206, 198, 182)
+    band = (188, 86, 80)
+    teal = (52, 140, 142)
+    teal_pale = (124, 196, 190)
+    teal_deep = (30, 96, 100)
+    ink = (28, 26, 38)
+    # Indoors: the wall behind, paler toward the lamps, a band of teal along it with a cream line.
+    d.rectangle([0, 0, 348, 204], fill=(134, 96, 156))
+    d.rectangle([0, 0, 348, 70], fill=(150, 112, 170))
+    d.rectangle([0, 150, 348, 204], fill=(112, 78, 134))
+    d.rectangle([0, 140, 348, 154], fill=(44, 127, 130))
+    d.rectangle([0, 154, 348, 159], fill=(230, 220, 196))
+    # The carpet, a diamond of mustard on it here and there.
+    d.rectangle([0, 204, 348, 348], fill=c['meadow'])
+    for row in range(3):
+        d.rectangle([0, 204 + row * 48 + 40, 348, 204 + row * 48 + 48], fill=c['hill'])
+    for x, y in ((30, 250), (318, 250), (22, 318), (326, 318)):
+        d.polygon([(x, y - 13), (x + 13, y), (x, y + 13), (x - 13, y)], outline=(190, 152, 66), width=4)
+    # The star sign: two outlines of tube.
+    def star(cx, cy, outer, inner, fill, width):
+        pts = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            r = outer if i % 2 == 0 else inner
+            pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+        d.line(pts + [pts[0], pts[1]], fill=fill, width=width, joint='curve')
+    star(64, 70, 50, 21, (255, 162, 142), 9)
+    star(64, 70, 26, 11, (255, 218, 128), 6)
+    star(292, 52, 26, 11, (255, 218, 128), 6)
+    # The lane: boards running away, a gutter each side.
+    d.polygon([(96, 204), (252, 204), (330, 348), (18, 348)], fill=gutter)
+    d.polygon([(110, 204), (238, 204), (304, 348), (44, 348)], fill=maple)
+    for k in range(1, 6):
+        t = k / 6
+        d.line([(110 + 128 * t, 204), (44 + 260 * t, 348)], fill=maple_dark, width=3)
+    # A pin: foot, belly, neck with its two bands, head.
+    def pin(cx, foot, tall, body, dark):
+        w = tall * 0.2
+        d.ellipse([cx - w, foot - tall * 0.62, cx + w, foot + tall * 0.02], fill=body)
+        d.polygon([(cx - w * 0.8, foot - tall * 0.46), (cx + w * 0.8, foot - tall * 0.46), (cx + w * 0.36, foot - tall * 0.72), (cx - w * 0.36, foot - tall * 0.72)], fill=body)
+        d.rectangle([cx - w * 0.36, foot - tall * 0.8, cx + w * 0.36, foot - tall * 0.7], fill=body)
+        d.rectangle([cx - w * 0.55, foot - tall * 0.06, cx + w * 0.55, foot], fill=body)
+        d.ellipse([cx - w * 0.58, foot - tall, cx + w * 0.58, foot - tall * 0.74], fill=body)
+        d.rectangle([cx - w * 0.36, foot - tall * 0.735, cx + w * 0.36, foot - tall * 0.7], fill=band)
+        d.rectangle([cx - w * 0.44, foot - tall * 0.675, cx + w * 0.44, foot - tall * 0.64], fill=band)
+        d.arc([cx - w, foot - tall * 0.62, cx + w, foot + tall * 0.02], 300, 60, fill=dark, width=max(3, int(tall * 0.03)))
+    pin(118, 232, 92, shade, (176, 168, 152))
+    pin(232, 232, 92, shade, (176, 168, 152))
+    pin(150, 322, 250, white, shade)
+    # The ball: polished teal, a paler swirl, three holes, a glint.
+    d.ellipse([198, 226, 312, 340], fill=teal)
+    d.arc([206, 234, 304, 332], 100, 200, fill=teal_deep, width=9)
+    d.arc([214, 246, 322, 354], 215, 300, fill=teal_pale, width=9)
+    for x, y, r in ((240, 262, 9), (266, 258, 9), (256, 284, 10)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=ink)
+    d.ellipse([282, 256, 298, 270], fill=(232, 248, 244))
 
 
 GLYPHS = {
@@ -1847,6 +1922,7 @@ GLYPHS = {
     'bakery': g_bakery,
     'trainstation': g_trainstation,
     'skatepark': g_skatepark,
+    'bowlingalley': g_bowlingalley,
 }
 
 for tid in IDS:

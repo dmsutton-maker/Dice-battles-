@@ -1410,7 +1410,8 @@ suite('arenas · the floor is not cut in half', () => {
       // Re-pinned the same day by the review: the kerb's stone (the wall's cap color) a shade deeper, sandstone and no longer the palest thing on the board. The bricks, the studs and the engine are untouched.
       paintedIron: [3949466881, 131678727],
       // The Skate Park, pinned 14 Dec 2026 after it was looked at in the arena preview: poured concrete in a deep blue grey, two flow lines and a wheel painted on it; grass and slab paths outside.
-      quarterPipe: [2572717577, 1744403239],
+      // Re-pinned the same day by the review: the concrete is tinted a deep plum grey (blue grey sat beside the Speedway and the Train Station as a third of the same), one flow line in place of two that crossed, a faded star and ring in two corners, the trowel's sweeps a shade fainter. The ground outside is untouched.
+      quarterPipe: [145393781, 1744403239],
       // Aquarium (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep teal tiles seven across and fifteen down inside a border of darker stone and a thin steel line, a soft net of the tanks' light over them and a paler spill of it along the walls, and a compass in the middle whose ring is eight fish; dark blue carpet woven with bubbles outside.
       tankGlass: [807865753, 752719748],
     };

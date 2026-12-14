@@ -44,6 +44,7 @@ import { CampChairs, CampCooler, CampJetty, CampLantern, LogStack, OwlStump, Pac
 import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } from './minigolfBoard';
 import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquariumBoard';
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
+import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
 import { BikeRack, Boombox, ConeRow, DrinkFountain, GrindLedge, MiniRamp, ParkTree, SkateBench, SkateShelter } from './skateparkBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
@@ -1059,6 +1060,12 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'counterBell': return <CounterBell seed={p.x * 13 + p.z * 7} />;
       case 'baguetteBasket': return <BaguetteBasket seed={p.x * 13 + p.z * 7} />;
       case 'rollingPins': return <RollingPins seed={p.x * 13 + p.z * 7} />;
+      // The Bowling Alley (coin shop, 14 Dec 2026).
+      case 'ballRack': return <BallRack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? (p.x < 0 ? Math.PI / 2 : -Math.PI / 2) : 0} />;
+      case 'laneSeats': return <LaneSeats seed={p.x * 13 + p.z * 7} count={p.z > 0 ? 2 : 3} turn={p.z > 0 ? Math.PI : 0} />;
+      case 'snackTable': return <SnackTable seed={p.x * 13 + p.z * 7} />;
+      case 'prizeShelf': return <PrizeShelf seed={p.x * 13 + p.z * 7} />;
+      case 'jukebox': return <Jukebox />;
       // The Train Station (coin shop, 14 Dec 2026).
       case 'stationBench': return <StationBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
       case 'luggageCart': return <LuggageCart seed={p.x * 13 + p.z * 7} />;
@@ -1472,6 +1479,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'quarterPipe':
       // The Skate Park: a helmet on one post and a skateboard lying on its back on the other, both seen from above.
       return <SkateShelter theme={theme} />;
+    case 'laneWood':
+      // The Bowling Alley: a pair of two-tone shoes on one post and a house ball in a ring on the other, both seen from above.
+      return <BowlingShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1739,6 +1749,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'paintedIron':
     // Coin shop (14 Dec 2026): the Skate Park.
     case 'quarterPipe':
+    // Coin shop (14 Dec 2026): the Bowling Alley.
+    case 'laneWood':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1806,6 +1818,7 @@ function ThemedCorners({
       case 'glassCase':
       case 'paintedIron':
       case 'quarterPipe':
+      case 'laneWood':
       default:
         return <StoreCorner theme={theme} />;
     }

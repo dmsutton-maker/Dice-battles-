@@ -63,6 +63,8 @@ export const KITS: Record<'ramp' | 'grind' | 'scoot' | 'wait', Kit> = {
   wait: { helmet: CORAL, shirt: '#7f9fc0', shorts: '#e9e2d0', skin: '#8d5a3c' },
 };
 const PAD = '#f3ead8';
+/** How big a kid's helmet is, before scaling: a helmet is most of what the camera overhead sees of a kid, and a kid's helmet is big on them (review, 14 Dec 2026). */
+export const HELMET_R = 0.09;
 /** How high a board's deck is: where a kid's feet are. */
 export const DECK_TOP = 0.06;
 
@@ -92,7 +94,7 @@ export function skaterParts(kit: Kit): Part[] {
   parts.push({ g: cyl(0.07, 0.08, 0.13, 10), p: [0, 0.31, 0], c: kit.shirt });
   parts.push({ g: ball(0.5, 12, 8), p: [0, 0.375, 0], s: [0.15, 0.085, 0.25], c: kit.shirt });
   parts.push({ g: ball(0.06, 10, 8), p: [0.008, 0.43, 0.008], c: kit.skin });
-  parts.push({ g: fuse(helmetParts(kit.helmet, 0.075)), p: [0, 0.428, 0] });
+  parts.push({ g: fuse(helmetParts(kit.helmet, HELMET_R)), p: [0, 0.418, 0] });
   return parts;
 }
 
@@ -238,7 +240,7 @@ export function scooterParts(kit: Kit): Part[] {
   parts.push({ g: cyl(0.07, 0.08, 0.13, 10), p: [0, 0.325, 0.015], r: [0.25, 0, 0], c: kit.shirt });
   parts.push({ g: ball(0.5, 12, 8), p: [0, 0.39, 0.03], s: [0.25, 0.085, 0.15], c: kit.shirt });
   parts.push({ g: ball(0.06, 10, 8), p: [0, 0.445, 0.05], c: kit.skin });
-  parts.push({ g: fuse(helmetParts(kit.helmet, 0.075)), p: [0, 0.443, 0.045] });
+  parts.push({ g: fuse(helmetParts(kit.helmet, HELMET_R)), p: [0, 0.443, 0.045] });
   return parts;
 }
 
