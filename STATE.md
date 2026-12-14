@@ -333,13 +333,22 @@ into it first.
   whatever you think they should be"). Table in `docs/mystery-boxes.md`.
   tsc, full suite 2906/0, both exports. This container had no
   node_modules: `npm ci` in the root AND in `hq/` before checks.
+- **v1.202.0 shipped** (update group
+  `f1bd234c-a2e1-405a-8117-e8c61dadd456`, 15 Dec): Inventory and Index
+  sorting (Rarity, Obtained, Name, Price, either way), David's ask.
+  tsc, full suite 2920/0, both exports.
 - **Store state, 15 Dec (from Claude in Chrome, David's browser):**
   App Store Connect: all four coin purchases have new descriptions saved
   as "Prepare for Submission", not sent; Review Notes still give the old
   amounts. Apple age rating can only change with a NEW VERSION (1.60.0
   is live; the questionnaire is read-only); the question is Step 6
   "Loot Boxes", currently No; current rating 4+, Advertising Yes,
-  Simulated Gambling None. Google Play: content rating could not be
+  Simulated Gambling None. Draft version 1.61.0 now exists (no build)
+  with Loot Boxes = Yes saved: Apple calculates 9+ (171 regions), 12+
+  Vietnam, 16+ Australia, 18+ Brazil, Korea needs an RCN. Live 1.60.0
+  still shows 4+. ASKED DAVID (15 Dec): keep boxes as is, make boxes
+  cost play-earned keys that can't be bought (should keep 4+), or stop
+  selling coin packs. Google Play: content rating could not be
   edited, only a new blank questionnaire (a blank draft now shows "Need
   attention"); current ratings ESRB Everyone, PEGI 3, IARC 3+, all with
   "In-Game Purchases"; target audience is ALL age groups including 5 and
