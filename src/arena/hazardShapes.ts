@@ -2916,23 +2916,28 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       const grit = s2 - Math.floor(s2);
       // By the dome's own rings of faces, never by distance: a line drawn by distance comes out as a row of teeth.
       const ring = Math.floor(Math.asin(Math.min(1, r / (FIT_R * 0.985))) / ((THETA_FLOOR + 0.03) / SEG));
-      // The foot: a dark line where the sand lies on the slab, and a ring of damp sand above it.
-      if (ring >= 24) return mixed('#4a3a28', '#57452f', grain);
+      // The foot: a dark line where the sand lies on the slab.
+      if (ring >= 24) return mixed('#3f3020', '#4c3a26', grain);
       const a = Math.atan2(c.z, c.x);
       const run = Math.max(0, Math.sin(a * 7 + Math.sin(a * 3) * 1.4));
-      let sand = mixed(look.color, '#b89d68', grain * 0.5);
-      // Damp low down, dry and paler on top, a shade deeper in the runs.
-      sand = sand.lerp(col('#8a6f45'), smooth(11, 23, ring) * 0.7);
-      // Where it was tipped in three loads, each has left its own edge: a line of shade a third and two thirds of the way down.
-      if (ring === 8 || ring === 16) sand = sand.lerp(col('#7c6440'), 0.4 + run * 0.2);
-      if (ring === 9 || ring === 17) sand = sand.lerp(col('#c6ab78'), 0.3);
-      sand = sand.lerp(col('#9c8150'), run * smooth(6, 14, ring) * 0.4);
-      sand = sand.lerp(col('#c2a672'), smooth(7, 0, ring) * 0.3);
+      // Sand: every grain a little its own, coarse enough to see. (No rings round it: it was drawn with a line of shade
+      // a third and two thirds of the way down, and from overhead a round with rings on it is a lid, or a hat.)
+      let sand = mixed(look.color, '#b08f58', grain * 0.6);
+      if (grain < 0.16) sand = sand.lerp(col('#7d6238'), 0.45);
+      // Damp and darker low down, where it wicks the wet off the slab: the edge of the damp wanders up and down round the heap.
+      const damp = 15.5 + 3.2 * Math.sin(a * 3 + 0.7) + 2.0 * Math.sin(a * 5 - 1.3) + (grain - 0.5) * 1.6;
+      sand = sand.lerp(col('#73582f'), smooth(damp - 1.5, damp + 3.5, ring) * 0.75);
+      // The runs where it has slid: a fan of deeper sand down from the shoulder, each with its own paler lip.
+      sand = sand.lerp(col('#80643a'), run * smooth(4, 12, ring) * 0.5);
+      sand = sand.lerp(col('#bf9f66'), Math.max(0, Math.sin(a * 7 + Math.sin(a * 3) * 1.4 - 1.2)) * smooth(5, 11, ring) * smooth(20, 13, ring) * 0.22);
+      // Dry on the very top.
+      sand = sand.lerp(col('#b89a62'), smooth(6, 0, ring) * 0.35);
       // Gravel and bits of brick.
-      if (grit > 0.955) sand = sand.lerp(col('#7f7566'), 0.45);
+      if (grit > 0.95) sand = sand.lerp(col('#6f6658'), 0.55);
+      else if (grit < 0.012) sand = sand.lerp(col('#8f4f3a'), 0.6);
       // Lit on the side the lamp is.
       const lit = (c.x * 0.5 - c.z * 0.5) / (r + 0.2);
-      return sand.lerp(col('#cdb480'), Math.max(0, lit) * 0.2).lerp(col('#7c6440'), Math.max(0, -lit) * 0.3);
+      return sand.lerp(col('#c7a970'), Math.max(0, lit) * 0.22).lerp(col('#644c2a'), Math.max(0, -lit) * 0.34);
     });
     kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
     // The shovel: stuck in near the top, leaning toward the player and a little to the right. Big, so that it is a shovel from overhead.
@@ -5432,6 +5437,8 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     }
     kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 5), steel, legs);
     const cones = [-0.88, 0.88].map((z) => new THREE.Vector3(bx, 0, z));
+    // And one at each corner on the other side, so that the dig is marked off all round and not down one side only.
+    cones.push(new THREE.Vector3(-bx, 0, -0.96), new THREE.Vector3(-bx - 0.03, 0, 0.98));
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));

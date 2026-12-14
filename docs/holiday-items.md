@@ -7,10 +7,10 @@ Built 14 Dec 2026, on David's request of that day:
 > special event or holiday themed dice like new years or valentines day or
 > any other stuff like that
 
-This is the mechanism. **There are no holiday dice in the game yet**: six
-are to be painted and switched on by adding one field each (see "Adding a
-holiday dice" below). Until then nothing a player sees has changed: the
-Shop has no extra shelf and the Index has no extra cards.
+This is the mechanism. As it was written there were no holiday dice in
+the game: six were to be painted and switched on by adding one field
+each (see "Adding a holiday dice" below). **The six are in the game
+since that night, and priced** (see "The six, and their prices").
 
 David was asleep when this was built. Everything under "Decisions" was
 chosen for him and is his to change; each is one line in the file named.
@@ -107,7 +107,7 @@ Paint the dice the way any coin-shop dice is painted (pattern, blurb in
 `DICE_SKINS` (`src/game/diceSkins.ts`) give it:
 
 ```ts
-{ id: 'sweetheart', name: 'Sweetheart', body: '...', pattern: '...', price: 1250, event: 'valentine' },
+{ id: 'sweetheart', name: 'Sweetheart', body: '...', pattern: '...', price: 1825, event: 'valentine' },
 ```
 
 That is all: a `price` and `event: '<holiday id>'`. No `unlock`, `pass`,
@@ -153,7 +153,36 @@ cloudSave and shopShow failed only where they already fail this round
 (the pinned prices and counts) and for the stand-ins having no blurb and
 no picture of their own.
 
-**For whoever sets the final prices:** a holiday dice is not a coin item
+## The six, and their prices
+
+Set 14 Dec 2026 overnight, in the same pass as the rest of that round
+(`docs/mystery-boxes.md`, "Thirty-one more"). Each has a price nothing
+else in the game has, a 25 like every price, and its rarity is read off
+it on the dice scale (under 900 Common, under 1,600 Rare, under 2,000
+Epic, the rest Legendary). They took prices that were free among the 60
+coin dice, in the order they were sketched in, which is why they sit
+higher than their sketches (1,100 to 1,950).
+
+| Dice | Holiday | Price | Rarity |
+| --- | --- | --- | --- |
+| Stars | Fourth of July | 1,125 | Rare |
+| Lucky Clover | St. Patrick's Day | 1,525 | Rare |
+| Pumpkin | Halloween | 1,575 | Rare |
+| Easter Egg | Easter | 1,675 | Epic |
+| Sweetheart | Valentine's Day | 1,825 | Epic |
+| Fireworks (the one with an effect) | New Year's | 2,000 | Legendary |
+
+All six cost 9,725 coins. They are counted in the rarity pyramid over
+every item (53 Common, 43 Rare, 32 Epic, 24 Legendary) and not in the
+coin items (30, 24, 16, 12), the boxes or Today's Six.
+`tests/shop.test.ts` holds the six prices and rarities, that none is a
+coin item, and that none costs more than the Fireworks.
+
+A new holiday dice needs a price no other dice or battlefield has. Free
+25s among the dice today: 2,025 and 2,075 (Legendary). Everything below
+is taken, so a cheaper one means moving something.
+
+**For whoever sets prices again:** a holiday dice is not a coin item
 but it does count in two pinned places, because it has a price and a
 rarity: the rarity pyramid "over everything" (`RATED_ITEMS`), and
 `screen` "nothing on either shelf costs the same as anything else" (its

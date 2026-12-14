@@ -28,7 +28,7 @@ import { TUNING } from '../src/game/tuning';
 const WHAT = {
   id: 'speedway',
   name: 'Speedway',
-  price: 4100,
+  price: 5525,
   structure: 'tireBarrier',
   jail: 'pitGarage',
   mound: 'tireStack',

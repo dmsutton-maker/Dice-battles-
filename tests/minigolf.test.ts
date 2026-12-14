@@ -28,7 +28,7 @@ import { TUNING } from '../src/game/tuning';
 const WHAT = {
   id: 'minigolf',
   name: 'Mini Golf',
-  price: 1925,
+  price: 1500,
   structure: 'brickKerb',
   jail: 'clubKiosk',
   mound: 'golfBall',

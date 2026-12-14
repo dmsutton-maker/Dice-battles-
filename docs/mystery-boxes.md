@@ -78,15 +78,17 @@ None is a die face color (a test measures each against all six).
 
 | Rarity | Tag | All items | Coin items |
 | --- | --- | --- | --- |
-| Common | stone gray `#6b645c`, white word | 46 | 23 |
-| Rare | teal `#0b7480`, white word | 34 | 18 |
-| Epic | berry `#b81f74`, white word | 25 | 11 |
-| Legendary | ink `#1d1a2e`, gold word | 16 | 5 |
+| Common | stone gray `#6b645c`, white word | 53 | 30 |
+| Rare | teal `#0b7480`, white word | 43 | 24 |
+| Epic | berry `#b81f74`, white word | 32 | 16 |
+| Legendary | ink `#1d1a2e`, gold word | 24 | 12 |
 
-121 items in all, 57 of them for coins (45 dice and 12 battlefields).
-These counts include the fourteen that joined the shelf the same day
-(see "Fourteen more for the shelf" below); before them it was 41, 29,
-22, 15 and 18, 13, 8, 4.
+152 items in all, 82 of them for coins (60 dice and 22 battlefields)
+and six more holiday dice. These counts include the thirty-one that
+arrived overnight (see "Thirty-one more" below). With the fourteen that
+joined the shelf earlier the same day it was 46, 34, 25, 16 and 23, 18,
+11, 5 (121 items, 57 for coins); before those, 41, 29, 22, 15 and 18,
+13, 8, 4.
 
 The rule, by the one way each item is got:
 
@@ -103,9 +105,10 @@ The rule, by the one way each item is got:
 - **Amethyst** (the hardest cup): Legendary. **Neon** and **Dino
   Valley** (real money): Epic. **Supporter** (Starter pack): Rare.
 - **Retired dice** (seven, admin mode only): Common.
+- **Holiday dice** (six): by price, on the dice scale, like a coin dice.
 
 Examples. Common: Ivory, Gold, Zebra, Cow, Sunny Farm, Castle Courtyard,
-Gingerbread Village. Rare: Midnight, Ruby, Tiger, Silver, Pirate Cove,
+Gingerbread Village. Rare: Midnight, Ruby, Tiger, Silver, Campsite,
 Desert Dunes, Fire dice. Epic: Rainbow, Chicken & Waffles, Copper, Neon,
 Coral Reef, Crystal Cavern, Snow Globe dice. Legendary: Pizza, Donut,
 Galaxy, Amethyst, Toy Room, Moon Base, Twinkle Market.
@@ -129,6 +132,11 @@ Every coin price went up, more for the rarer: Common about +40%, Rare
 | All 12 battlefields | 23,700 | 34,975 |
 | Everything | 57,365 | 84,650 (+48%) |
 
+**Since the overnight round** (below, "Thirty-one more") the shelf is
+60 dice at 350 to 2,250 (72,025 for all of them) and 22 battlefields at
+1,250 to 7,025 (71,775): 143,800 for everything. The tables in this
+section are the raise itself, as it stood with 57 items.
+
 ("Before" counts the fourteen new items at the prices they were built
 with. The first 35 dice and 8 battlefields alone were 41,600 before
 and 61,550 after, and are 61,475 now the battlefield shelf has been
@@ -143,6 +151,9 @@ What that is in wins (an Easy win pays 15 coins on average, a Hard win
 | Dearest Common die (Lemon Slice) | 600: 40 Easy or 9 Hard | 850: 57 Easy or 13 Hard |
 | Legendary die (Galaxy) | 1,400: 94 Easy or 21 Hard | 2,250: 150 Easy or 34 Hard |
 | Legendary battlefield (Toy Room) | 3,350: 224 Easy or 50 Hard | 5,400: 360 Easy or 80 Hard |
+
+(Toy Room is 7,025 since the overnight round: 469 Easy wins or 105
+Hard.)
 
 Checked against the rest of the economy:
 
@@ -162,7 +173,8 @@ Checked against the rest of the economy:
   (`RETIRED_DICE_REFUNDS`), so that table did not move.
 - Battlefield prices still climb by a widening step, which an old test
   holds; two were nudged by 50 to keep it, and the whole shelf was
-  respaced when four more joined it (below).
+  respaced when four more joined it, and again when ten more did
+  (both below).
 - No two coin items cost the same, a dice and a battlefield included
   (`tests/shop.test.ts`). Candy Meadow and the Rainbow dice were both
   1,900 for a few hours.
@@ -190,6 +202,10 @@ nothing was added to `rarity.ts`.
 | Campsite | Battlefield | 1,800 | 2,550 | +42% | Rare |
 | Treehouse | Battlefield | 2,200 | 3,275 | +49% | Epic |
 | Speedway | Battlefield | 2,600 | 4,100 | +58% | Epic |
+
+(Six of these moved again overnight: Cactus 1,200, Sprinkles 1,225, Mini
+Golf 1,500, Campsite 2,375, Treehouse 4,250 and Speedway 5,525, which
+made the Speedway Legendary. See "Thirty-one more".)
 
 Five Common, five Rare, three Epic, one Legendary. Each sits where its
 built price put it among the older items, so nothing older changed
@@ -230,6 +246,177 @@ chance of each rarity is fixed by its table, so more items in a rarity
 only means each one is a smaller share of the same chance, and what a
 box pays back in coins does not depend on the pool (the test holds every
 box under 60% of its price).
+
+## Thirty-one more, 14 Dec 2026 overnight
+
+Fifteen dice and ten battlefields for the coin shelf and six holiday
+dice (`docs/holiday-items.md`) were built overnight with placeholder
+prices, and priced afterwards in one pass. The rules were the ones
+already here: a price nothing else has (coin dice, coin battlefields
+and holiday dice together), every price a 25, rarity read off the price
+by the thresholds in `rarity.ts` (not changed), older items moved as
+little as possible and kept in their order, the boxes left alone.
+
+**Dice.** Dice still run from 350 (Zebra) to 2,250 (Galaxy). The 45
+older dice already sat on nearly every 25 between those, so the new ones
+took the prices that were free, in the order their placeholders gave:
+three free below 900 (Common), eight Rare, six Epic, six Legendary. That
+is why the cheapest new dice costs 750 and not 500, and why one that was
+sketched as Common (Crayon) is Rare and four that were sketched as Rare
+(Easter Egg, Fox, Sweetheart, Pancakes) are Epic.
+
+| Name | Kind | Sketched at | Price | Rarity | Coin or holiday |
+| --- | --- | --- | --- | --- | --- |
+| Rubber Duck | Dice | 500 | 750 | Common | Coin |
+| Pretzel | Dice | 600 | 825 | Common | Coin |
+| Flamingo | Dice | 700 | 875 | Common | Coin |
+| Crayon | Dice | 850 | 925 | Rare | Coin |
+| Avocado | Dice | 950 | 1,000 | Rare | Coin |
+| Toy Blocks | Dice | 1,100 | 1,050 | Rare | Coin |
+| Stars | Dice | 1,100 | 1,125 | Rare | Holiday (Fourth of July) |
+| Koala | Dice | 1,150 | 1,450 | Rare | Coin |
+| Lucky Clover | Dice | 1,200 | 1,525 | Rare | Holiday (St. Patrick's Day) |
+| Taco | Dice | 1,250 | 1,550 | Rare | Coin |
+| Pumpkin | Dice | 1,250 | 1,575 | Rare | Holiday (Halloween) |
+| Easter Egg | Dice | 1,300 | 1,675 | Epic | Holiday (Easter) |
+| Fox | Dice | 1,350 | 1,725 | Epic | Coin |
+| Sweetheart | Dice | 1,450 | 1,825 | Epic | Holiday (Valentine's Day) |
+| Pancakes | Dice | 1,500 | 1,875 | Epic | Coin |
+| Robot | Dice | 1,700 | 1,925 | Epic | Coin |
+| Owl | Dice | 1,750 | 1,975 | Epic | Coin |
+| Fireworks (effect) | Dice | 1,950 | 2,000 | Legendary | Holiday (New Year's) |
+| Penguin (effect) | Dice | 2,100 | 2,125 | Legendary | Coin |
+| Ice Cream (effect) | Dice | 2,150 | 2,175 | Legendary | Coin |
+| Rocket (effect) | Dice | 2,200 | 2,225 | Legendary | Coin |
+| Bakery | Battlefield | 1,800 | 1,400 | Common | Coin |
+| Skate Park | Battlefield | 2,000 | 1,625 | Common | Coin |
+| Hedge Maze | Battlefield | 2,250 | 1,950 | Common | Coin |
+| Aquarium | Battlefield | 2,400 | 2,150 | Rare | Coin |
+| Swimming Pool | Battlefield | 2,650 | 2,625 | Rare | Coin |
+| Train Station | Battlefield | 2,800 | 2,900 | Rare | Coin |
+| Construction Site | Battlefield | 3,000 | 3,525 | Epic | Coin |
+| Bowling Alley | Battlefield | 3,200 | 3,875 | Epic | Coin |
+| Arcade | Battlefield | 3,700 | 5,075 | Legendary | Coin |
+| Ice Rink | Battlefield | 4,300 | 6,000 | Legendary | Coin |
+
+The fifteen coin dice: 3 Common, 5 Rare, 4 Epic, 3 Legendary. The six
+holiday dice: 3 Rare, 2 Epic, 1 Legendary, the Fireworks dearest. The
+ten battlefields: 3 Common, 3 Rare, 2 Epic, 2 Legendary.
+
+**The battlefield shelf, respaced again.** The test that holds the
+shelf ("the battlefield shelf climbs by a widening step") wants every
+step strictly wider than the one before. With 22 battlefields that is
+21 steps, each a 25 and each bigger than the last: the smallest there
+can be are 25, 50, 75 and on to 525, which add up to 5,775. So from
+Sunny Farm at 1,250 the dearest cannot cost less than 7,025, and that
+smallest ladder is the one used. The test was not loosened; the top of
+the range went up instead (5,400 to 7,025).
+
+| Battlefield | Was | Now | Rarity |
+| --- | --- | --- | --- |
+| Sunny Farm | 1,250 | 1,250 | Common |
+| Treasure Beach | 1,450 | 1,275 | Common |
+| Candy Meadow | 1,675 | 1,325 | Common |
+| Bakery | new | 1,400 | Common |
+| Mini Golf | 1,925 | 1,500 | Common |
+| Skate Park | new | 1,625 | Common |
+| Glow Glade | 2,225 | 1,775 | Common (was Rare) |
+| Hedge Maze | new | 1,950 | Common |
+| Aquarium | new | 2,150 | Rare |
+| Campsite | 2,550 | 2,375 | Rare |
+| Swimming Pool | new | 2,625 | Rare |
+| Train Station | new | 2,900 | Rare |
+| Pirate Cove | 2,900 | 3,200 | Epic (was Rare) |
+| Construction Site | new | 3,525 | Epic |
+| Bowling Alley | new | 3,875 | Epic |
+| Treehouse | 3,275 | 4,250 | Epic |
+| Coral Reef | 3,675 | 4,650 | Epic |
+| Arcade | new | 5,075 | Legendary |
+| Speedway | 4,100 | 5,525 | Legendary (was Epic) |
+| Ice Rink | new | 6,000 | Legendary |
+| Rooftop City | 4,550 | 6,500 | Legendary (was Epic) |
+| Toy Room | 5,400 | 7,025 | Legendary |
+
+Eleven of the twelve older battlefields moved; only Sunny Farm could
+stay. What the ladder forces, whatever is chosen above it:
+
+- The 13th battlefield cannot cost less than 3,200, so only twelve can
+  be Common or Rare, and Pirate Cove (13th) is Epic.
+- The 18th cannot cost less than 5,075, so at least five are Legendary,
+  Speedway and Rooftop City among them.
+- Glow Glade (7th) could only have stayed Rare (2,000 or more) with
+  wider steps all the way up, which puts Toy Room at about 8,000.
+
+So battlefields are 8 Common, 4 Rare, 5 Epic, 5 Legendary: not a
+pyramid among themselves, though everything together still is (below).
+The twelve older battlefields cost 40,650 now, where they were 34,975
+(+16%): the cheap ones came down and the dear ones went up.
+**For David to look at:** five Legendary battlefields and a 7,025 Toy
+Room are what "every step wider than the last" costs with 22 on the
+shelf. If two steps in a row were allowed to be the same size, 22
+battlefields could fit between 1,250 and 5,400 again. That is one line
+in `tests/screen.test.ts` and it is his to change, not ours.
+
+**Three older dice moved, by 25 or 50.** The second battlefield has to
+be 1,275 (a step of 25) or 1,300, and both were a dice's price. Sprinkles
+left 1,275, and to keep the older dice in their order the two below it
+moved down one place each: Leopard 1,200 to 1,175, Cactus 1,225 to
+1,200, Sprinkles 1,275 to 1,225. All three are still Rare. No other
+older dice moved.
+
+**The counts.** Strictly fewer in each higher rarity, over everything
+and over the coin items (`tests/rarity.test.ts`, `tests/shop.test.ts`):
+
+| | Common | Rare | Epic | Legendary | In all |
+| --- | --- | --- | --- | --- | --- |
+| Every item | 53 | 43 | 32 | 24 | 152 |
+| Without the seven retired dice | 46 | 43 | 32 | 24 | 145 |
+| Coin items | 30 | 24 | 16 | 12 | 82 |
+| Coin dice | 22 | 20 | 11 | 7 | 60 |
+| Coin battlefields | 8 | 4 | 5 | 5 | 22 |
+| Holiday dice | 0 | 3 | 2 | 1 | 6 |
+
+**The boxes did not change**: not their prices (400, 1,000, 1,500),
+their chances, their coin prizes or what a rarity owned in full pays.
+The chances shown are still the chances rolled. What changed is what is
+inside:
+
+| | Wood Box | Silver Box | Gold Box |
+| --- | --- | --- | --- |
+| Worth to a player who owns nothing | about 556 (139%) | about 1,103 (110%) | about 1,750 (117%) |
+| Before this round | 520 (130%) | 1,050 (105%) | 1,600 (107%) |
+| Coins back, owning nothing | 101 | 126 | 88.5 |
+| Coins back at most (owning everything) | 234.5 (58.6%) | 562 (56.2%) | 837 (55.8%) |
+
+With the placeholder prices the Gold Box held 109.1% of its price and
+the Silver 109.8%, which failed "the Gold Box is as good a deal as the
+Silver". It holds now because the five Legendary battlefields are dear
+(the average Legendary is worth 3,771 coins, the average Epic 2,453, Rare
+1,405, Common 853) and the Gold Box is the one that finds them. The most
+a box pays back in coins does not depend on prices and is as it was.
+
+**Collecting all 82 coin items** costs 143,800 coins buying each one in
+Today's Six. From boxes alone, on average over 400 cupboards each
+(`tests/boxesReview.test.ts`): about 148,800 playing sensibly (Wood,
+then Silver, then Gold; 234 boxes), about 139,400 with Gold Boxes alone
+(112 boxes) and about 241,400 with Silver alone (400 boxes).
+**For David to look at:** Gold Boxes alone are now about 3% cheaper than
+buying every item, where boxes used to be the dearer way. It comes from
+the dear Legendary battlefields. Raising the Gold Box's price is the
+plain fix if it matters; nothing was changed here.
+
+The six holiday dice are another 9,725 coins and are not in that total:
+they are not coin items.
+
+**Today's Six**, over 2,000 days with 82 items to draw from: a Common
+dice is there about one day in eight or nine, a Rare one in sixteen, an
+Epic one in thirty, a Legendary one in sixty-two (235, 124, 67 and 32
+days of the 2,000). A Common battlefield one day in seven, a Rare one in
+thirteen, an Epic one in thirty, a Legendary one in forty-eight (280,
+149, 66 and 42 days).
+
+**Coin packs** were not resized: the biggest, 9,500 coins, is about a
+fifteenth of the coin shelf now, where it was a ninth.
 
 ## The three boxes
 
@@ -298,7 +485,7 @@ Why those lines:
   back**, against a limit of 60%, so its 8% could not go on anything
   without something coming down. What a full shelf of Commons pays came
   down from 250 to 200 (half the box's price); nothing else did. It
-  only matters to a player who owns all 23 Commons. The other way was
+  only matters to a player who owns all the Commons (23 then, 30 now). The other way was
   to cut its 200 and 400 coin prizes, which every player would feel.
 - Silver's Rare stays 24%, the same as the Gold Box's; Silver's Epic
   and Legendary could not rise further without the Gold Box stopping
@@ -326,10 +513,12 @@ list shown.
   nothing: a Wood Box holds about 520 coins' worth for 400, a Silver
   about 1,050 for 1,000, a Gold about 1,600 for 1,500 (130%, 105%,
   107%; with trophies it was 123%, 100%, 104%, not counting the
-  trophies). The Wood Box is the good deal for Commons; the dearer two
+  trophies; since the overnight round it is 556, 1,103 and 1,750: 139%,
+  110%, 117%). The Wood Box is the good deal for Commons; the dearer two
   are what Epic and Legendary cost. A test holds every box to at least
   96%, and the Gold to no worse than the Silver.
-- **Collecting all 57 coin items from boxes alone** costs about 90,000
+- **Collecting all 82 coin items** is in "Thirty-one more" above. As
+  first built, with 57: collecting them from boxes alone cost about 90,000
   coins playing sensibly (Wood, then Silver, then Gold; 155 boxes),
   against 84,650 buying each one in Today's Six and 57,365 before
   today. Gold Boxes alone, about 97,500; Silver alone, about 117,500.
@@ -448,7 +637,8 @@ quests keep). Worked out from the day's number; nothing runs anywhere.
   Over 2,000 days a Common dice is there about one day in six or seven,
   a Rare one in twelve, an Epic one in twenty-three and a Legendary one
   in forty-five (with 57 items to draw from; it was five, nine,
-  seventeen and thirty-six with 43). A battlefield comes round more
+  seventeen and thirty-six with 43, and is eight or nine, sixteen,
+  thirty and sixty-two with 82). A battlefield comes round more
   often, because every day has at least one.
 - At least one die and one battlefield every day.
 - Never the exact same six two days running (odd days draw again until
@@ -562,4 +752,4 @@ change, and only David can fill them in:
 Dice with `event:` (New Year's, Valentine's Day and so on) have a coin
 price and a rarity but are never in a box and never one of the six: they
 are sold on their own limited time shelf while their holiday is on. See
-`docs/holiday-items.md`.
+`docs/holiday-items.md`. Their prices are in "Thirty-one more" above.

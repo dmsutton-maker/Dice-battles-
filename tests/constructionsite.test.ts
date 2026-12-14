@@ -340,6 +340,20 @@ suite(`${WHAT.name} · the life`, () => {
     }
     // The truck's load arrives as each of its two buckets is tipped, not before.
     assert(loadAt(WHEN.load + SCOOP.swung) === 0 && loadAt(WHEN.load + SCOOP.tipped + 0.2) > 0.45, 'the load does not arrive with the bucket');
+    // The review's rule: the excavator is THE digger, and what says so from overhead is its arm. Boom and stick together
+    // are a unit long, the arm reaches a unit along the strip into the heap, and the bucket is wider than the boom twice over.
+    assert((DIGGER.boom + DIGGER.stick) * DIGGER.scale >= 1.1 && digReach >= 0.95, `the arm is ${((DIGGER.boom + DIGGER.stick) * DIGGER.scale).toFixed(2)} long and digs ${digReach.toFixed(2)} out`);
+    const bucket = measure(bucketParts());
+    assert(bucket.box.max.x - bucket.box.min.x > 0.22 && bucket.box.max.z > 0.2, 'the bucket is a small one');
+    // A long arm swings tucked in: half way round it points at the wall, and at no moment of a lap does the bucket come near it.
+    let nearest = -9;
+    for (let t = 0; t < LAP_SECONDS; t += 0.02) {
+      diggerAt(t, D);
+      const out = (DIGGER.hingeZ + Math.cos(D[1]) * DIGGER.boom + Math.cos(D[2] - D[1]) * DIGGER.stick + bucket.box.max.z) * DIGGER.scale;
+      nearest = Math.max(nearest, DIGGER.x + 0.07 * DIGGER.scale * Math.cos(D[0]) + Math.sin(D[0]) * out);
+    }
+    note(`${WHAT.name}: the excavator's bucket comes within ${(-outX - nearest).toFixed(2)} of the wall's outer face`);
+    assert(nearest < -outX - 0.12, `the bucket swings to x ${nearest.toFixed(2)}: into the wall`);
     // It stands clear of the road, with the truck beside it and not under it.
     assert(Math.abs(DIGGER.x) - 0.205 * DIGGER.scale >= ROAD.half + TRUCK.wide / 2, 'the excavator stands on the road');
   });
@@ -403,6 +417,8 @@ suite(`${WHAT.name} · the life`, () => {
       assert(Math.abs(S[0]) < 0.12 && Math.abs(S[1]) < 0.12, 'the load swings wide');
     }
     assert(SLEW.seconds >= 30 && CRANE.jib > CRANE.trolley && CRANE.counter < CRANE.jib / 2, 'the crane is out of proportion');
+    // The review's rule: a jib long enough, and a truss stout enough, to be a crane at phone size.
+    assert(CRANE.jib >= 1.35 && SLEW.to - SLEW.from > 0.8, 'the jib is short, or hardly swings');
     assert(DRUM_TURN > 0.3 && DRUM_TURN < 1.2, 'the drum spins, or stands');
     assert(DRUM.tip > 0.4 && DRUM.tip < 1, 'the drum is not tipped back for the camera to look into');
   });
@@ -623,6 +639,10 @@ suite(`${WHAT.name} · what it is built of`, () => {
     let bars = 0;
     for (let y = 12; y < 24; y++) for (let x = 90; x < 102; x++) if (at(x, y)[0] > at(x, y)[1] + 25) bars++;
     assert(bars > 30, `no mesh showing in the corner (${bars})`);
+    // Thin bars over dark gray grit (the review: broad bars over warm brown were a terracotta tile at phone size).
+    const grit = [0, 0, 0];
+    for (let y = 12; y < 24; y++) for (let x = 90; x < 102; x++) if (at(x, y)[0] <= at(x, y)[1] + 25) for (let k = 0; k < 3; k++) grit[k] += at(x, y)[k] / (144 - bars);
+    assert(bars < 72 && grit[0] - grit[2] < 24 && sum(grit) < 260, `the mesh is a tile: ${bars} texels of bar, ${grit.map(Math.round)} between them`);
     // Nothing on the whole floor is nearly white.
     let brightest = 0;
     for (let i = 0; i < px.length; i += 3) brightest = Math.max(brightest, px[i] + px[i + 1] + px[i + 2]);
@@ -669,6 +689,18 @@ suite(`${WHAT.name} · what it is built of`, () => {
       if (r < 0.6 && hue.getX(i) > hue.getZ(i) * 1.5) sand++;
     }
     assert(foot > 100 && sand > 1500, `the heap has no dark foot (${foot}) or is not sand (${sand})`);
+    // No rings round it (the review: a round with rings on it is a lid, or a hat, from overhead): going out from the top,
+    // the sand gets darker by even steps and no band of it stands out from the bands either side. And it is not pale.
+    const bands: number[][] = [];
+    for (let i = 0; i < pos.count; i += 3) {
+      const r = Math.hypot(pos.getX(i), pos.getZ(i));
+      if (r < 0.66) (bands[Math.floor(r / 0.03)] ??= []).push(hue.getX(i) + hue.getY(i) + hue.getZ(i));
+    }
+    const tones = bands.filter((b) => b && b.length > 20).map((b) => b.reduce((a, c) => a + c, 0) / b.length);
+    for (let i = 1; i < tones.length - 1; i++) {
+      assert(Math.abs(tones[i] - (tones[i - 1] + tones[i + 1]) / 2) < 0.03, `a ring of the heap stands out from its neighbors (${tones.map((v) => v.toFixed(2)).join(' ')})`);
+    }
+    assert(tones[0] < 0.8 && tones[tones.length - 1] < tones[0] - 0.1, `the heap is pale, or one flat tone (${tones[0].toFixed(2)} to ${tones[tones.length - 1].toFixed(2)})`);
     assert(apart(hex(theme.look.mound.color), hex(FACES.Yellow)) > 50 && apart(hex(theme.look.mound.color), IVORY) > 30, 'the sand is too near the Yellow face, or an ivory dice');
     // The shovel and the flag are the crown: six pieces, all flagged so, none of them the dome.
     const crown = heap.group.children.filter((c) => c.userData.hazard?.crown);
@@ -720,5 +752,7 @@ suite(`${WHAT.name} · what it is built of`, () => {
     const board = code('src/arena/constructionsiteBoard.tsx');
     const paddle = board.slice(board.indexOf('export function paddleArmParts('));
     assert(/new THREE\.CircleGeometry\(PADDLE\.r, 8\)/.test(paddle), 'the paddle is not a plain board');
+    // The north point on the plan on the far wall is a plain needle in a ring: an arrow head with a notch in its tail, in a ring, is a letter A.
+    assert(!/quad\(\[0, -0\.1\], \[0\.035, 0\.07\], \[0, 0\.04\], \[-0\.035, 0\.07\]\)/.test(board), 'the north point is the arrow head that reads as a letter');
   });
 });

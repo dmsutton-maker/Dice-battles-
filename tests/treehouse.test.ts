@@ -27,7 +27,7 @@ import { TUNING } from '../src/game/tuning';
 const WHAT = {
   id: 'treehouse',
   name: 'Treehouse',
-  price: 3275,
+  price: 4250,
   structure: 'plankRailing',
   jail: 'clubCubby',
   mound: 'cushionPile',

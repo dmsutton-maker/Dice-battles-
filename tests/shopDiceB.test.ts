@@ -45,7 +45,7 @@ interface Shop { id: string; name: string; file: string; body: string; price: nu
 const DICE: readonly Shop[] = [
   { id: 'patchwork', name: 'Patchwork', file: 'paintPatchwork', body: '#4a72b8', price: 675, blurb: 'A cozy quilt stitched from fabric scraps.' },
   { id: 'popcorn', name: 'Popcorn', file: 'paintPopcorn', body: '#f6e7b4', price: 1075, blurb: 'A striped box spilling over with popcorn.' },
-  { id: 'sprinkles', name: 'Sprinkles', file: 'paintSprinkles', body: '#58c4bd', price: 1275, blurb: 'Swirled frosting with sprinkles on top.' },
+  { id: 'sprinkles', name: 'Sprinkles', file: 'paintSprinkles', body: '#58c4bd', price: 1225, blurb: 'Swirled frosting with sprinkles on top.' },
   { id: 'sushi', name: 'Sushi', file: 'paintSushi', body: '#f6f2e8', price: 1600, blurb: 'Rice, seaweed, salmon and roe.' },
   { id: 'treasuremap', name: 'Treasure Map', file: 'paintTreasureMap', body: '#d9bd8a', price: 2050, blurb: 'An old map. X marks the spot.' },
 ];

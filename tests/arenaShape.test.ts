@@ -1410,7 +1410,8 @@ suite('arenas · the floor is not cut in half', () => {
       // Re-pinned the same day by the review: the carpet turned from plum to a deep wine (beside the Skate Park's plum gray concrete the two floors looked alike at a glance), its coral shapes to a dusty rose further from the Red face, and the round of lane wood toned down a step.
       laneWood: [4194921385, 2238940059],
       // Construction Site (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a deep graphite green slab with the sweeps of a trowel in it, the plan of a house chalked on it in fine blue line, steel mesh showing in three places along the edges and an ochre surveyor's mark at the middle; outside, compacted earth with tread prints and small stones.
-      blockFormwork: [785292966, 3877859999],
+      // (Re-pinned the same day by the review, after it was looked at again at 1x and 2x: the three squares of steel mesh are now thin rust bars over dark gray grit; they were broad bars over warm brown, and read as terracotta tiles.)
+      blockFormwork: [2494664531, 3877859999],
       // Swimming Pool (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a mosaic of small cobalt and navy tiles, forty across, a band of paler blue with a stepped wave round the edge and a sun of ochre and dull coral in a medallion in the middle; outside, square pavers of warm stone with a terracotta diamond where four meet.
       // Re-pinned by its review the same day: the wave band a step less pale and the field a step more even; the paving a deeper, warmer sandstone.
       poolCoping: [2671126498, 3839972329],

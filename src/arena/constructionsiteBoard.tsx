@@ -453,7 +453,7 @@ function bayParts(k: number, first: boolean): Part[] {
     case 'timber': return timberParts(first ? 5 : 23);
     case 'paint': return paintParts();
     case 'mortar': return [...tarpParts(UNDER.wide, UNDER.long, '#527ba0'), ...mortarParts()];
-    default: return [...checkParts(UNDER.wide, UNDER.long, 4, '#a9574b', '#c9bfa6'), ...lunchParts(first ? OCHRE : TEAL)];
+    default: return [...checkParts(UNDER.wide, UNDER.long, 4, '#a06250', '#c9bfa6'), ...lunchParts(first ? OCHRE : TEAL)];
   }
 }
 /** How big the sheet under a bay's thing is, before the bay is scaled: across the wall, and along it. */
@@ -574,9 +574,11 @@ export function wallParts(): Part[] {
       for (const dx of [-0.95, -0.4, 0.1, 0.55]) parts.push(sheet(dx, 0, 0.012, 0.2, LINE));
       parts.push(sheet(-0.675, 0.02, 0.55, 0.01, LINE), sheet(0.325, -0.03, 0.45, 0.01, LINE));
       parts.push({ g: flatRing(0.07, 0.08, 10), p: on(run, mid - 0.15, 0.03 + 0.03, top + 0.002), c: LINE });
-      // A north point, in ochre: an arrow in a ring, no letter.
+      // A north point, in ochre: a compass needle in a ring, a plain diamond with one half of it deeper. (It was an arrow head
+      // with a notch in its tail, and from the game's camera an arrow head with a notch in a ring is a letter A in a ring.)
       parts.push({ g: flatRing(0.075, 0.088, 12), p: on(run, mid + 0.95, 0.03, top + 0.002), c: '#c9a04a' });
-      parts.push({ g: quad([0, -0.1], [0.035, 0.07], [0, 0.04], [-0.035, 0.07]), p: on(run, mid + 0.95, 0.03, top + 0.003), c: '#c9a04a' });
+      parts.push({ g: quad([0, -0.068], [0.026, 0], [0, 0], [-0.026, 0]), p: on(run, mid + 0.95, 0.03, top + 0.003), c: '#c9a04a' });
+      parts.push({ g: quad([0, 0], [0.026, 0], [0, 0.068], [-0.026, 0]), p: on(run, mid + 0.95, 0.03, top + 0.003), c: '#8a6a2c' });
       // The rolls at each end of the sheet, and what holds it flat: a mug and a set square.
       for (const e of [-1, 1]) {
         parts.push({ g: cyl(0.042, 0.042, D + 0.04, 8), p: on(run, mid + e * (W / 2 + 0.02), 0.03, top + 0.042), r: [PI / 2, 0, 0], c: '#345a80' });
@@ -715,22 +717,22 @@ function pier(): Part[] {
 function latticeParts(a: V3, b: V3, wide: number, deep: number, bays: number, c: string): Part[] {
   const parts: Part[] = [];
   const at = (k: number, side: number, up: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + up, a[2] + (b[2] - a[2]) * k + side];
-  for (const e of [-1, 1]) parts.push(rod(at(0, e * wide, 0), at(1, e * wide * 0.5, 0), 0.016, c, 0.014, 4));
-  parts.push(rod(at(0, 0, deep), at(1, 0, deep * 0.4), 0.016, c, 0.014, 4));
+  for (const e of [-1, 1]) parts.push(rod(at(0, e * wide, 0), at(1, e * wide * 0.5, 0), 0.024, c, 0.02, 4));
+  parts.push(rod(at(0, 0, deep), at(1, 0, deep * 0.4), 0.024, c, 0.02, 4));
   for (let i = 0; i < bays; i++) {
     const k0 = i / bays;
     const k1 = (i + 1) / bays;
     const e = i % 2 ? 1 : -1;
     const w0 = wide * (1 - 0.5 * k0);
     const w1 = wide * (1 - 0.5 * k1);
-    parts.push(rod(at(k0, e * w0, 0), at(k1, -e * w1, 0), 0.009, c, 0.009, 3));
-    parts.push(rod(at(k0, e * w0, 0), at((k0 + k1) / 2, 0, deep * (1 - 0.6 * k0)), 0.009, c, 0.009, 3));
+    parts.push(rod(at(k0, e * w0, 0), at(k1, -e * w1, 0), 0.014, c, 0.014, 3));
+    parts.push(rod(at(k0, e * w0, 0), at((k0 + k1) / 2, 0, deep * (1 - 0.6 * k0)), 0.012, c, 0.012, 3));
   }
   return parts;
 }
 
-/** The crane's color: an ochre. */
-export const CRANE_HUE = OCHRE;
+/** The crane's color: an amber, a shade brighter than the site's ochre so that the lattice stands off the earth under it. Still darker and browner than the Yellow face. */
+export const CRANE_HUE = '#c8942c';
 
 /** What of the crane stands still: the pier, four ballast blocks, and the mast, a lattice tower with a slewing ring on top. */
 export function craneBaseParts(): Part[] {
@@ -768,25 +770,27 @@ export function craneBaseParts(): Part[] {
 export function craneJibParts(): Part[] {
   const parts: Part[] = [];
   parts.push({ g: cyl(0.13, 0.13, 0.035, 12), p: [0, 0.035, 0], c: CRANE_HUE });
-  parts.push(...latticeParts([-0.06, 0.07, 0], [-CRANE.jib, 0.07, 0], 0.075, 0.11, 10, CRANE_HUE));
-  // The walkway along the bottom of the jib: what gives it its weight from overhead.
-  parts.push({ g: quad([-0.06, -0.05], [-CRANE.jib, -0.022], [-CRANE.jib, 0.022], [-0.06, 0.05]), p: [0, 0.066, 0], c: blend(CRANE_HUE, '#2a1c08', 0.3) });
-  parts.push({ g: box(0.05, 0.06, 0.1), p: [-CRANE.jib, 0.08, 0], c: CRANE_HUE });
+  parts.push(...latticeParts([-0.06, 0.07, 0], [-CRANE.jib, 0.07, 0], 0.11, 0.15, 10, CRANE_HUE));
+  // The walkway along the bottom of the jib: what gives it its weight from overhead. As wide as the truss, a deeper amber.
+  parts.push({ g: quad([-0.06, -0.1], [-CRANE.jib, -0.05], [-CRANE.jib, 0.05], [-0.06, 0.1]), p: [0, 0.066, 0], c: blend(CRANE_HUE, '#2a1c08', 0.34) });
+  parts.push({ g: box(0.06, 0.08, 0.15), p: [-CRANE.jib, 0.085, 0], c: CORAL });
   // The counter jib: a deck with two rails, and the ballast on its end.
   parts.push({ g: box(CRANE.counter, 0.02, 0.15), p: [CRANE.counter / 2 + 0.04, 0.07, 0], c: '#5d646a' });
   for (const e of [-1, 1]) parts.push(rod([0.05, 0.085, e * 0.075], [CRANE.counter + 0.04, 0.085, e * 0.075], 0.012, CRANE_HUE, 0.012, 4));
   for (let i = 0; i < 3; i++) parts.push({ g: box(0.065, 0.13, 0.17), p: [CRANE.counter - 0.1 + i * 0.07, 0.02, 0], c: tone(CONCRETE, i * 5 + 1, 0.1) });
   // The cab.
-  parts.push({ g: box(0.15, 0.14, 0.13), p: [-0.07, 0.1, 0.15], c: TEAL });
-  parts.push({ g: lid(0.11, 0.09), p: [-0.07, 0.172, 0.15], c: CREAM });
-  parts.push({ g: box(0.02, 0.07, 0.1), p: [-0.15, 0.115, 0.15], c: '#27323c' });
+  parts.push({ g: box(0.17, 0.14, 0.15), p: [-0.07, 0.1, 0.2], c: TEAL });
+  parts.push({ g: lid(0.13, 0.11), p: [-0.07, 0.172, 0.2], c: CREAM });
+  parts.push({ g: box(0.02, 0.07, 0.12), p: [-0.16, 0.115, 0.2], c: '#27323c' });
   // The cat head and its ties.
   const head: V3 = [0, 0.34, 0];
   for (const e of [-1, 1]) parts.push(rod([e * 0.05, 0.05, 0], head, 0.014, CRANE_HUE, 0.01, 4));
   parts.push(rod(head, [-CRANE.jib * 0.62, 0.18, 0], 0.006, '#4a4f54', 0.006, 3));
   parts.push(rod(head, [CRANE.counter - 0.04, 0.09, 0], 0.006, '#4a4f54', 0.006, 3));
   // The trolley the hook hangs from.
-  parts.push({ g: box(0.09, 0.03, 0.12), p: [-CRANE.trolley, 0.045, 0], c: '#5d646a' });
+  // (A coral carriage across the full width of the jib, with a dark sheave on it: the one spot of color out along the truss.)
+  parts.push({ g: box(0.15, 0.05, 0.25), p: [-CRANE.trolley, 0.05, 0], c: CORAL });
+  parts.push({ g: box(0.07, 0.03, 0.1), p: [-CRANE.trolley, 0.09, 0], c: '#33373b' });
   return parts;
 }
 
@@ -795,7 +799,7 @@ export function craneLoadParts(): Part[] {
   const d = CRANE.drop;
   const parts: Part[] = [
     rod([0, 0, 0], [0, -d + 0.14, 0], 0.005, '#33373b', 0.005, 3),
-    { g: box(0.05, 0.06, 0.035), p: [0, -d + 0.13, 0], c: CRANE_HUE },
+    { g: box(0.075, 0.08, 0.055), p: [0, -d + 0.13, 0], c: CORAL },
   ];
   for (const e of [-1, 1]) parts.push(rod([0, -d + 0.1, 0], [0, -d + 0.02, e * 0.14], 0.005, '#33373b', 0.005, 3));
   for (let i = 0; i < 3; i++) parts.push({ g: box(0.085, 0.03, 0.44), p: [(i - 1) * 0.09, -d, 0], c: tone(PLANK, i * 7 + 2, 0.1) });
@@ -1374,8 +1378,8 @@ export function rollerParts(): Part[] {
   parts.push({ g: box(0.2, 0.14, 0.04), p: [0, 0.47, -0.41], r: [-0.2, 0, 0], c: '#3a3530' });
   parts.push(rod([0, 0.4, -0.2], [0, 0.52, -0.16], 0.012, STEEL, 0.012, 4));
   parts.push({ g: hoop(0.07, 0.012, 10, 4), p: [0, 0.525, -0.16], r: [0.25, 0, 0], c: INK });
-  parts.push(rod([0.19, 0.38, -0.4], [0.19, 0.62, -0.4], 0.012, STEEL, 0.012, 4));
-  parts.push({ g: ball(0.035, 6, 4), p: [0.19, 0.64, -0.4], c: OCHRE });
+  parts.push(rod([0.19, 0.38, -0.4], [0.19, 0.555, -0.4], 0.012, STEEL, 0.012, 4));
+  parts.push({ g: ball(0.04, 6, 4), p: [0.19, 0.575, -0.4], c: OCHRE });
   return parts;
 }
 
@@ -1473,8 +1477,8 @@ export function loadParts(): Part[] {
   ];
 }
 
-/** The excavator's color, a teal, and the cream of its cab roof. */
-export const DIGGER_HUE = TEAL;
+/** The excavator's color, a teal a shade brighter than the site's own so that it stands off the earth, and the cream of its cab roof. */
+export const DIGGER_HUE = '#2f9d96';
 
 /** What the excavator stands on: two tracks with their pads, a turntable between. */
 export function tracksParts(): Part[] {
@@ -1511,10 +1515,12 @@ export function houseParts(): Part[] {
 export function boomParts(): Part[] {
   const L = DIGGER.boom;
   return [
-    { g: box(0.075, 0.07, L), p: [0, 0, L / 2], c: DIGGER_HUE },
-    { g: box(0.079, 0.035, L * 0.5), p: [0, 0.04, L * 0.45], c: blend(DIGGER_HUE, '#0e2020', 0.18) },
-    rod([0, 0.07, L * 0.2], [0, 0.065, L * 0.82], 0.014, '#b6bdc3', 0.014, 4),
-    { g: cyl(0.03, 0.03, 0.09, 6), p: [0, 0, L], r: [0, 0, PI / 2], c: '#3a3c3e' },
+    { g: box(0.11, 0.08, L), p: [0, 0, L / 2], c: DIGGER_HUE },
+    { g: box(0.114, 0.04, L * 0.5), p: [0, 0.045, L * 0.45], c: blend(DIGGER_HUE, '#0e2020', 0.18) },
+    // A pale band along the top of the girder, and the steel ram over it: what the camera overhead sees of the boom.
+    { g: lid(0.05, L * 0.8), p: [0, 0.0665, L * 0.5], c: blend(DIGGER_HUE, CREAM, 0.42) },
+    rod([0, 0.085, L * 0.16], [0, 0.08, L * 0.84], 0.018, '#c3c9ce', 0.018, 5),
+    { g: cyl(0.04, 0.04, 0.125, 6), p: [0, 0, L], r: [0, 0, PI / 2], c: '#3a3c3e' },
   ];
 }
 
@@ -1522,31 +1528,34 @@ export function boomParts(): Part[] {
 export function stickParts(): Part[] {
   const L = DIGGER.stick;
   return [
-    { g: box(0.06, 0.055, L), p: [0, 0, L / 2], c: DIGGER_HUE },
-    rod([0, 0.045, 0.02], [0, 0.04, L * 0.7], 0.011, '#b6bdc3', 0.011, 4),
-    { g: cyl(0.024, 0.024, 0.075, 6), p: [0, 0, L], r: [0, 0, PI / 2], c: '#3a3c3e' },
+    { g: box(0.085, 0.065, L), p: [0, 0, L / 2], c: DIGGER_HUE },
+    rod([0, 0.05, 0.02], [0, 0.045, L * 0.7], 0.014, '#c3c9ce', 0.014, 5),
+    { g: cyl(0.03, 0.03, 0.1, 6), p: [0, 0, L], r: [0, 0, PI / 2], c: '#3a3c3e' },
   ];
 }
 
 /** The bucket, built from its hinge on the end of the stick (the origin): a dark steel scoop that opens toward +y when the bucket is curled to carry, three teeth along its lip. */
 export function bucketParts(): Part[] {
-  const w = 0.17;
+  const w = 0.23;
   const hue = '#4a4f54';
   const parts: Part[] = [
-    { g: box(w, 0.012, 0.15), p: [0, -0.075, 0.075], c: hue },
-    { g: box(w, 0.1, 0.012), p: [0, -0.03, 0.0], c: hue },
-    { g: box(w, 0.06, 0.012), p: [0, -0.05, 0.15], r: [0.5, 0, 0], c: hue },
+    { g: box(w, 0.014, 0.17), p: [0, -0.085, 0.085], c: hue },
+    { g: box(w, 0.11, 0.014), p: [0, -0.035, 0.0], c: hue },
+    { g: box(w, 0.065, 0.014), p: [0, -0.057, 0.17], r: [0.5, 0, 0], c: hue },
+    // A worn bright lip along the cutting edge.
+    { g: box(w, 0.014, 0.02), p: [0, -0.022, 0.186], r: [0.5, 0, 0], c: '#aab1b7' },
   ];
-  for (const e of [-1, 1]) parts.push({ g: box(0.012, 0.1, 0.15), p: [e * (w / 2), -0.03, 0.075], c: blend(hue, '#101418', 0.2) });
-  for (let i = -1; i <= 1; i++) parts.push({ g: cone(0.014, 0.05, 4), p: [i * 0.055, -0.012, 0.185], r: [0.9, 0, 0], c: '#c9c3b0' });
+  for (const e of [-1, 1]) parts.push({ g: box(0.014, 0.11, 0.17), p: [e * (w / 2), -0.035, 0.085], c: blend(hue, '#101418', 0.2) });
+  for (let i = 0; i < 4; i++) parts.push({ g: cone(0.017, 0.06, 4), p: [(i - 1.5) * 0.056, -0.012, 0.21], r: [0.9, 0, 0], c: '#d6d0bc' });
   return parts;
 }
 
 /** The earth in the bucket, about the bucket's hinge: one unit of it is a full bucket. */
 export function scoopParts(): Part[] {
   return [
-    { g: ball(0.5, 7, 4), p: [0, -0.03, 0.075], s: [0.15, 0.13, 0.15], c: EARTH, flat: true },
-    { g: ball(0.5, 5, 3), p: [0.02, 0.01, 0.09], s: [0.07, 0.06, 0.07], c: blend(EARTH, '#c9a57a', 0.2), flat: true },
+    { g: ball(0.5, 7, 4), p: [0, -0.035, 0.085], s: [0.205, 0.15, 0.165], c: EARTH, flat: true },
+    { g: ball(0.5, 5, 3), p: [0.03, 0.015, 0.1], s: [0.09, 0.07, 0.08], c: blend(EARTH, '#c9a57a', 0.2), flat: true },
+    { g: ball(0.5, 5, 3), p: [-0.05, 0.005, 0.06], s: [0.07, 0.06, 0.07], c: EARTH_DEEP, flat: true },
   ];
 }
 

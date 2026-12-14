@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, assertEqual, note, suite, test } from './harness';
 import { BOXES } from '../src/game/mysteryBox';
-import { COIN_ITEMS, RARITIES, Rarity, rarityCounts } from '../src/game/rarity';
+import { COIN_ITEMS, dieRarity, RARITIES, RATED_ITEMS, Rarity, rarityCounts } from '../src/game/rarity';
 import { COIN_REWARDS } from '../src/game/currency';
 import { averageOf } from '../src/game/rewards';
 import { CHEST_PRIZES } from '../src/game/dailyChest';
-import { RETIRED_DICE_REFUNDS } from '../src/game/diceSkins';
+import { DICE_SKINS, RETIRED_DICE_REFUNDS } from '../src/game/diceSkins';
 import { actionLabel, previewAction } from '../src/game/itemPreview';
 import { COIN_ITEM_HOW } from '../src/game/inventoryRules';
 
@@ -197,7 +197,7 @@ suite('shop · the prices, raised', () => {
     assertEqual(Math.min(...dice.map((i) => i.price)), 350, 'the cheapest die');
     assertEqual(Math.max(...dice.map((i) => i.price)), 2250, 'the dearest die');
     assertEqual(Math.min(...arenas.map((i) => i.price)), 1250, 'the cheapest battlefield');
-    assertEqual(Math.max(...arenas.map((i) => i.price)), 5400, 'the dearest battlefield');
+    assertEqual(Math.max(...arenas.map((i) => i.price)), 7025, 'the dearest battlefield');
     // What a retired die was bought for is what is paid back: not raised.
     assertEqual(RETIRED_DICE_REFUNDS.baseball, 480, 'a refund moved with the prices');
     const easy = averageOf(COIN_REWARDS.easy.win);
@@ -221,21 +221,25 @@ suite('shop · the prices, raised', () => {
     // Ten dice and four battlefields, built at the old prices and raised
     // like the rest. Their rarity is read off the price, as every coin
     // item's is: nothing here is a second way of deciding it.
+    // Six of the fourteen moved overnight when thirty-one more arrived
+    // (the next test): the Cactus and the Sprinkles came down 25 and 50
+    // to leave 1,275 to a battlefield, and the four battlefields moved
+    // with the whole battlefield shelf, the Speedway into Legendary.
     const joined: Record<string, [number, Rarity]> = {
       dalmatian: [550, 'common'],
       checkered: [650, 'common'],
       patchwork: [675, 'common'],
       ladybug: [800, 'common'],
       popcorn: [1075, 'rare'],
-      cactus: [1225, 'rare'],
-      sprinkles: [1275, 'rare'],
+      cactus: [1200, 'rare'],
+      sprinkles: [1225, 'rare'],
       panda: [1425, 'rare'],
       sushi: [1600, 'epic'],
       treasuremap: [2050, 'legendary'],
-      'arena:minigolf': [1925, 'common'],
-      'arena:campsite': [2550, 'rare'],
-      'arena:treehouse': [3275, 'epic'],
-      'arena:speedway': [4100, 'epic'],
+      'arena:minigolf': [1500, 'common'],
+      'arena:campsite': [2375, 'rare'],
+      'arena:treehouse': [4250, 'epic'],
+      'arena:speedway': [5525, 'legendary'],
     };
     for (const [key, [price, rarity]] of Object.entries(joined)) {
       const item = COIN_ITEMS.find((i) => i.key === key);
@@ -243,8 +247,72 @@ suite('shop · the prices, raised', () => {
       assertEqual(item!.price, price, `${key} has another price`);
       assertEqual(item!.rarity, rarity, `${key} has another rarity`);
     }
-    assertEqual(COIN_ITEMS.length, 57, 'the coin shelf is not 45 dice and 12 battlefields');
-    assertEqual(COIN_ITEMS.filter((i) => i.kind === 'dice').length, 45, 'the dice on the shelf');
-    assertEqual(rarityCounts(COIN_ITEMS).join(', '), '23, 18, 11, 5', 'the coin items by rarity');
+  });
+
+  test('the thirty-one that joined overnight on 14 Dec 2026: fifteen dice, ten battlefields and six holiday dice, priced in one pass', () => {
+    // Each took a price nothing else had, in the order it was built in.
+    // Rarity is read off the price by the one rule (rarity.ts).
+    const joined: Record<string, [number, Rarity]> = {
+      rubberduck: [750, 'common'],
+      pretzel: [825, 'common'],
+      flamingo: [875, 'common'],
+      crayon: [925, 'rare'],
+      avocado: [1000, 'rare'],
+      toyblocks: [1050, 'rare'],
+      koala: [1450, 'rare'],
+      taco: [1550, 'rare'],
+      fox: [1725, 'epic'],
+      pancakes: [1875, 'epic'],
+      robot: [1925, 'epic'],
+      owl: [1975, 'epic'],
+      penguin: [2125, 'legendary'],
+      icecream: [2175, 'legendary'],
+      rocket: [2225, 'legendary'],
+      'arena:bakery': [1400, 'common'],
+      'arena:skatepark': [1625, 'common'],
+      'arena:hedgemaze': [1950, 'common'],
+      'arena:aquarium': [2150, 'rare'],
+      'arena:swimmingpool': [2625, 'rare'],
+      'arena:trainstation': [2900, 'rare'],
+      'arena:constructionsite': [3525, 'epic'],
+      'arena:bowlingalley': [3875, 'epic'],
+      'arena:arcade': [5075, 'legendary'],
+      'arena:icerink': [6000, 'legendary'],
+    };
+    for (const [key, [price, rarity]] of Object.entries(joined)) {
+      const item = COIN_ITEMS.find((i) => i.key === key);
+      assert(!!item, `${key} is not a coin item`);
+      assertEqual(item!.price, price, `${key} has another price`);
+      assertEqual(item!.rarity, rarity, `${key} has another rarity`);
+    }
+    // The holiday dice: a price and a rarity like any dice, and never a
+    // coin item (holidays.ts). Fireworks is the dearest of the six.
+    const holiday: Record<string, [number, Rarity]> = {
+      stars: [1125, 'rare'],
+      luckyclover: [1525, 'rare'],
+      pumpkin: [1575, 'rare'],
+      easteregg: [1675, 'epic'],
+      sweetheart: [1825, 'epic'],
+      fireworks: [2000, 'legendary'],
+    };
+    const events = DICE_SKINS.filter((s) => s.event !== undefined);
+    assertEqual(events.map((s) => s.id).sort().join(','), Object.keys(holiday).sort().join(','), 'the holiday dice');
+    for (const skin of events) {
+      assert(!COIN_ITEMS.some((i) => i.key === skin.id), `${skin.id} is a coin item`);
+      assertEqual(skin.price, holiday[skin.id][0], `${skin.id} has another price`);
+      assertEqual(dieRarity(skin.id), holiday[skin.id][1], `${skin.id} has another rarity`);
+      assert(skin.price! <= holiday.fireworks[0], `${skin.id} costs more than the Fireworks`);
+    }
+    // No price in the game names two things: coin dice, coin
+    // battlefields and holiday dice together.
+    const every = [...COIN_ITEMS.map((i) => i.price), ...events.map((s) => s.price!)];
+    assertEqual(new Set(every).size, every.length, 'a holiday dice costs what something else costs');
+    for (const skin of events) assert(skin.price! % 25 === 0, `${skin.id} costs ${skin.price}`);
+
+    assertEqual(COIN_ITEMS.length, 82, 'the coin shelf is not 60 dice and 22 battlefields');
+    assertEqual(COIN_ITEMS.filter((i) => i.kind === 'dice').length, 60, 'the dice on the shelf');
+    assertEqual(rarityCounts(COIN_ITEMS).join(', '), '30, 24, 16, 12', 'the coin items by rarity');
+    assertEqual(rarityCounts(RATED_ITEMS).join(', '), '53, 43, 32, 24', 'every item by rarity');
+    assertEqual(COIN_ITEMS.reduce((sum, i) => sum + i.price, 0), 143800, 'what the whole coin shelf costs');
   });
 });

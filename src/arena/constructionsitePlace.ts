@@ -220,16 +220,25 @@ export const BED_LIFT = 0.82;
  * boom and its stick are, where the boom hinges (up from the ground,
  * forward of the middle), and how far behind the middle its tail goes.
  */
-export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.42, stick: 0.3, hingeY: 0.3, hingeZ: 0.08, tail: 0.2 } as const;
+export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.6, stick: 0.44, hingeY: 0.3, hingeZ: 0.08, tail: 0.2 } as const;
+/*
+  (The review, 14 Dec 2026: the strip is too narrow for the excavator to
+  be any wider than it is, so what makes it THE digger from overhead is
+  its arm. The boom and the stick are half as long again as they were
+  built, and stouter, and the bucket is wider: the arm now reaches a
+  unit along the strip toward the player. The heaps stand further off
+  to suit, and the ways the arm is held below were worked out again for
+  the new lengths.)
+*/
 /** The heap it digs from, toward the player, and the heap it tips on while the truck is away, beyond it: [z, how wide across, how high]. */
-export const HEAP_FROM = { z: DIGGER.z + 0.74 * DIGGER.scale, r: 0.3, high: 0.25 } as const;
-export const HEAP_TO = { z: DIGGER.z - 0.68 * DIGGER.scale, r: 0.26, high: 0.2 } as const;
+export const HEAP_FROM = { z: DIGGER.z + 0.9 * DIGGER.scale, r: 0.3, high: 0.25 } as const;
+export const HEAP_TO = { z: DIGGER.z - 0.82 * DIGGER.scale, r: 0.26, high: 0.2 } as const;
 
 /** One bucket: dig, lift, swing, tip, swing back. Twelve to a lap, so the last two are the truck's. */
 export const SCOOP_SECONDS = 7.5;
 export const SCOOPS = LAP_SECONDS / SCOOP_SECONDS;
 /** The seconds into a bucket at which each thing happens. */
-export const SCOOP = { dug: 1.7, lifted: 2.5, swung: 4.0, tipped: 4.9, back: 5.3, home: 6.9 } as const;
+export const SCOOP = { dug: 1.7, lifted: 2.5, swung: 4.0, tipped: 4.9, back: 5.1, home: 6.7 } as const;
 
 /** Whether the bucket being filled at `t` is for the truck: the truck has pulled up and will still be there when it is tipped. */
 export function forTruck(t: number): boolean {
@@ -244,11 +253,11 @@ export function forTruck(t: number): boolean {
  * in to carry, held out over the truck, and held out over the far heap
  * (which is further off than the truck is).
  */
-const DIG: readonly number[] = [0.33, 1.32, 0.5];
-const DUG: readonly number[] = [0.4, 1.5, 1.45];
-const CARRY: readonly number[] = [1.1, 2.0, 1.45];
-const OVER_TRUCK: readonly number[] = [1.25, 2.3, 1.45];
-const OVER_HEAP: readonly number[] = [0.9, 1.35, 1.45];
+const DIG: readonly number[] = [0.38, 1.32, 0.5];
+const DUG: readonly number[] = [0.45, 1.5, 1.45];
+const CARRY: readonly number[] = [1.35, 2.75, 1.45];
+const OVER_TRUCK: readonly number[] = [1.3, 2.57, 1.45];
+const OVER_HEAP: readonly number[] = [0.9, 1.5, 1.45];
 /** How far the bucket is uncurled to tip. */
 const TIPPED = -0.25;
 
@@ -273,7 +282,11 @@ export function diggerAt(t: number, out: [number, number, number, number, number
   let curl = -1;
   if (s < SCOOP.dug) { k = ease(s / SCOOP.dug); full = ease((s - 0.7) / 0.9); }
   else if (s < SCOOP.lifted) { a = DUG; b = CARRY; k = ease((s - SCOOP.dug) / (SCOOP.lifted - SCOOP.dug)); full = 1; }
-  else if (s < SCOOP.swung) { a = CARRY; b = over; k = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted)); swing = k; full = 1; }
+  else if (s < SCOOP.swung) {
+    // It swings with the arm tucked in and reaches out only as it comes round: half way round the arm is pointing at the
+    // wall, and a long arm held out there would go through it.
+    a = CARRY; b = over; swing = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted)); k = swing * swing * swing; full = 1;
+  }
   else if (s < SCOOP.tipped) {
     a = over; b = over; swing = 1;
     curl = lerp(over[2], TIPPED, ease((s - SCOOP.swung) / (SCOOP.tipped - SCOOP.swung)));
@@ -281,7 +294,8 @@ export function diggerAt(t: number, out: [number, number, number, number, number
   }
   else if (s < SCOOP.back) { a = over; b = over; swing = 1; curl = TIPPED; }
   else if (s < SCOOP.home) {
-    a = over; b = CARRY; k = ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back)); swing = 1 - k;
+    // And tucks it in again before it swings back.
+    a = over; b = CARRY; swing = 1 - ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back)); k = 1 - swing * swing * swing;
     curl = lerp(TIPPED, CARRY[2], ease((s - SCOOP.back) / 0.8));
   }
   else { a = CARRY; b = DIG; k = ease((s - SCOOP.home) / (SCOOP_SECONDS - SCOOP.home)); }
@@ -351,9 +365,9 @@ export function beaconAt(t: number, phase = 0): number {
  * counter jib are, how far along the jib the hook's trolley is, and
  * how far down the hook hangs.
  */
-export const CRANE = { mast: 0.86, jib: 1.2, counter: 0.42, trolley: 0.82, drop: 0.5 } as const;
+export const CRANE = { mast: 0.86, jib: 1.4, counter: 0.46, trolley: 0.95, drop: 0.5 } as const;
 /** The jib points between these two ways (radians, 0 is straight out to the left, a quarter turn is straight away from the player; never straight out, where the tip would leave a phone's frame, and never round over the tray) and takes this long to go there and back. */
-export const SLEW = { from: 0.66, to: 1.72, seconds: 46 } as const;
+export const SLEW = { from: 0.8, to: 1.72, seconds: 46 } as const;
 /** Which way the jib points at `t`. Slow at each end of its swing, as a crane is. */
 export function slewAt(t: number): number {
   const k = 0.5 - 0.5 * Math.cos((t / SLEW.seconds) * Math.PI * 2);
@@ -387,6 +401,9 @@ export const LIFE_POINTS: readonly (readonly [number, number, number])[] = [
     [side * (ROAD.half - ROAD.r), ROAD.far - TRUCK.wide / 2, TRUCK.cab],
   ] as [number, number, number][]),
   [DIGGER.x - DIGGER.tail * DIGGER.scale, DIGGER.z, 0.42 * DIGGER.scale],
-  [DIGGER.x, DIGGER.z, 0.8 * DIGGER.scale],
+  [DIGGER.x, DIGGER.z, 0.92 * DIGGER.scale],
+  // The arm reached out into the heap it digs from, and swung right round over the heap it tips on.
+  [DIGGER.x - 0.14 * DIGGER.scale, HEAP_FROM.z + HEAP_FROM.r, 0.3],
+  [DIGGER.x - 0.14 * DIGGER.scale, HEAP_TO.z - HEAP_TO.r, 0.75 * DIGGER.scale],
   [FLAGGER.x + (WORKER.width / 2) * FLAGGER.scale, FLAGGER.z, WORKER.height * FLAGGER.scale],
 ];

@@ -861,8 +861,12 @@ suite(`${WHAT.name} · the board's own pieces`, () => {
     assert(/ballReturn: \{ mode: 'ballReturn'/.test(code('src/arena/hazardShapes.ts')), 'the ball return is not drawn as a ball return');
     const shader = readFileSync('src/arena/pitShader.ts', 'utf8');
     assertEqual((shader.match(new RegExp(`#elif MODE == ${PIT_MODES.ballReturn}\\b`, 'g')) ?? []).length, 2, 'the ball return needs its sides AND its bottom');
-    const sides = shader.slice(shader.indexOf(`#elif MODE == ${PIT_MODES.ballReturn}`)).split('#else')[0];
-    const bottom = shader.slice(shader.lastIndexOf(`#elif MODE == ${PIT_MODES.ballReturn}`)).split('#else')[0];
+    // Each branch ends at the NEXT mode's `#elif` or the closing `#else`:
+    // cutting only at `#else` ran on into the modes added after this one
+    // (the Ice Rink's water, 14 Dec 2026) and read their numbers as ours.
+    const branch = (from: number) => shader.slice(from + 6).split(/#elif|#else/)[0];
+    const sides = branch(shader.indexOf(`#elif MODE == ${PIT_MODES.ballReturn}`));
+    const bottom = branch(shader.lastIndexOf(`#elif MODE == ${PIT_MODES.ballReturn}`));
     // The tunnel's mouth is in the far side; rollers and rails along the bottom; and the ball is a real round one, lit, with holes.
     assert(/if \(n\.y > 0\.5\)/.test(sides) && /arch/.test(sides), 'no tunnel mouth in the far side of the shaft');
     assert(/barrel/.test(bottom) && /rail/.test(bottom), 'no rollers between rails at the bottom');

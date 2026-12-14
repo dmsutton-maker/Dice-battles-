@@ -307,11 +307,13 @@ export const DICE_SKINS: DiceSkin[] = [
   // 35 from the muted Red face, and the Cactus a dusty green 40 from the
   // Green one; a shell needs 28. tests/shopDiceA.test.ts. Built at 345 to
   // 990 coins and raised with every coin price the same day; the price
-  // is what decides the rarity (rarity.ts).
+  // is what decides the rarity (rarity.ts). The Cactus came down from
+  // 1,225 to 1,200 that night (and the Leopard to 1,175, the Sprinkles to
+  // 1,225) so that 1,275 could be a battlefield's: no two prices match.
   { id: 'ladybug', name: 'Ladybug', body: '#fa0500', pattern: 'ladybug', price: 800 },
   { id: 'dalmatian', name: 'Dalmatian', body: '#f6f4ee', pattern: 'dalmatian', price: 550 },
   { id: 'panda', name: 'Panda', body: '#f1efe6', pattern: 'panda', price: 1425 },
-  { id: 'cactus', name: 'Cactus', body: '#3e7d46', pattern: 'cactus', price: 1225 },
+  { id: 'cactus', name: 'Cactus', body: '#3e7d46', pattern: 'cactus', price: 1200 },
   { id: 'checkered', name: 'Checkered Flag', body: '#f4f5f7', pattern: 'checkered', price: 650 },
 
   // Animals.
@@ -323,7 +325,7 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'turtle', name: 'Turtle', body: '#7aa85c', pattern: 'shell', ink: '#3d5c2a', price: 625 },
   { id: 'fish', name: 'Fish', body: '#7fb8d9', pattern: 'fish', price: 775 },
   { id: 'snake', name: 'Snake', body: '#8fae4a', pattern: 'diamonds', ink: '#3d4a1a', price: 1025 },
-  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 1200 },
+  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 1175 },
   { id: 'tiger', name: 'Tiger', body: '#a85a1a', pattern: 'tigerStripes', ink: '#1d1a2e', price: 1375 },
   { id: 'giraffe', name: 'Giraffe', body: '#e8c078', pattern: 'giraffe', ink: '#a5651e', price: 1475 },
   { id: 'peacock', name: 'Peacock', body: '#1f7a8a', pattern: 'peacock', ink: '#0a3d4a', price: 1700 },
@@ -367,7 +369,7 @@ export const DICE_SKINS: DiceSkin[] = [
   // dark cherry, 28 from the Red face. Sushi is rice in a belt of seaweed, with
   // salmon over one end and roe over the other. No ink: each mixes its own paint.
   { id: 'popcorn', name: 'Popcorn', body: '#f6e7b4', pattern: 'popcorn', price: 1075 },
-  { id: 'sprinkles', name: 'Sprinkles', body: '#58c4bd', pattern: 'sprinkles', price: 1275 },
+  { id: 'sprinkles', name: 'Sprinkles', body: '#58c4bd', pattern: 'sprinkles', price: 1225 },
   { id: 'sushi', name: 'Sushi', body: '#f6f2e8', pattern: 'sushi', price: 1600 },
 
   // Fabrics and oddities.
@@ -752,13 +754,14 @@ export const DICE_SKINS: DiceSkin[] = [
   // side, what it lives among in the others. The Fox is a rust, browner
   // and duller than the Orange face (32 from Red, its nearest), in a dark
   // collar; the Flamingo's pink is 45 from Red. tests/shopDiceC.test.ts.
-  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
-  { id: 'flamingo', name: 'Flamingo', body: '#f58aa6', pattern: 'flamingo', price: 700 },
-  { id: 'koala', name: 'Koala', body: '#7b818c', pattern: 'koala', price: 1150 },
-  { id: 'fox', name: 'Fox', body: '#a8552c', pattern: 'fox', price: 1350 },
-  { id: 'owl', name: 'Owl', body: '#1f2a4d', pattern: 'owl', price: 1750 },
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  { id: 'flamingo', name: 'Flamingo', body: '#f58aa6', pattern: 'flamingo', price: 875 },
+  { id: 'koala', name: 'Koala', body: '#7b818c', pattern: 'koala', price: 1450 },
+  { id: 'fox', name: 'Fox', body: '#a8552c', pattern: 'fox', price: 1725 },
+  { id: 'owl', name: 'Owl', body: '#1f2a4d', pattern: 'owl', price: 1975 },
   // The Penguin alone does something: a light frost as it rolls and lands (dicePenguin.ts).
-  { id: 'penguin', name: 'Penguin', body: '#17181d', pattern: 'penguin', price: 2100, effect: 'penguin' },
+  { id: 'penguin', name: 'Penguin', body: '#17181d', pattern: 'penguin', price: 2125, effect: 'penguin' },
 
   // Five things to eat for the shelf, the second shop round (14 Dec 2026).
   // Painted dice, each a painter in its own file (src/dice/paintPretzel.ts
@@ -768,13 +771,14 @@ export const DICE_SKINS: DiceSkin[] = [
   // the Taco's is a deep teal because a taco is the color of three faces;
   // the Pancakes are on a blue cloth so they are not Chicken & Waffles.
   // tests/shopDiceD.test.ts.
-  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
-  { id: 'pretzel', name: 'Pretzel', body: '#e9d3a4', pattern: 'pretzel', price: 600 },
-  { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 950 },
-  { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1250 },
-  { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1500 },
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  { id: 'pretzel', name: 'Pretzel', body: '#e9d3a4', pattern: 'pretzel', price: 825 },
+  { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 1000 },
+  { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1550 },
+  { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1875 },
   // The Ice Cream alone does something: sprinkles as it rolls and lands (diceIceCream.ts).
-  { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2150, effect: 'icecream' },
+  { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2175, effect: 'icecream' },
 
   // Six HOLIDAY dice (14 Dec 2026). David: "Make some special event or holiday
   // themed dice like new years or valentines day". Each is sold for coins on
@@ -786,14 +790,15 @@ export const DICE_SKINS: DiceSkin[] = [
   // far darker and bluer than the Green face (53 from it), the Stars' navy
   // is 60 from Blue, and the Pumpkin's shell is plum, not orange.
   // tests/shopDiceF.test.ts.
-  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
   // The Fireworks alone does something: a burst of sparks where it lands (diceFireworks.ts).
-  { id: 'fireworks', name: 'Fireworks', body: '#221a5c', pattern: 'fireworks', price: 1950, event: 'newyear', effect: 'fireworks' },
-  { id: 'sweetheart', name: 'Sweetheart', body: '#f7bccb', pattern: 'sweetheart', price: 1450, event: 'valentine' },
-  { id: 'luckyclover', name: 'Lucky Clover', body: '#0c664a', pattern: 'luckyclover', price: 1200, event: 'stpatrick' },
-  { id: 'easteregg', name: 'Easter Egg', body: '#bfe6a4', pattern: 'easteregg', price: 1300, event: 'easter' },
-  { id: 'stars', name: 'Stars', body: '#16306b', pattern: 'summerstars', price: 1100, event: 'july4' },
-  { id: 'pumpkin', name: 'Pumpkin', body: '#3a1f4f', pattern: 'pumpkin', price: 1250, event: 'halloween' },
+  { id: 'fireworks', name: 'Fireworks', body: '#221a5c', pattern: 'fireworks', price: 2000, event: 'newyear', effect: 'fireworks' },
+  { id: 'sweetheart', name: 'Sweetheart', body: '#f7bccb', pattern: 'sweetheart', price: 1825, event: 'valentine' },
+  { id: 'luckyclover', name: 'Lucky Clover', body: '#0c664a', pattern: 'luckyclover', price: 1525, event: 'stpatrick' },
+  { id: 'easteregg', name: 'Easter Egg', body: '#bfe6a4', pattern: 'easteregg', price: 1675, event: 'easter' },
+  { id: 'stars', name: 'Stars', body: '#16306b', pattern: 'summerstars', price: 1125, event: 'july4' },
+  { id: 'pumpkin', name: 'Pumpkin', body: '#3a1f4f', pattern: 'pumpkin', price: 1575, event: 'halloween' },
 
   // Five toys for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintRubberDuck.ts and
@@ -805,13 +810,14 @@ export const DICE_SKINS: DiceSkin[] = [
   // are eight maple blocks with no letters or numbers on them; the Robot
   // has one face to a side, so no corner shows two pairs of eyes.
   // tests/shopDiceE.test.ts.
-  // PLACEHOLDER PRICES: the whole shelf is priced in one pass afterwards.
-  { id: 'rubberduck', name: 'Rubber Duck', body: '#7fd6e0', pattern: 'rubberduck', price: 500 },
-  { id: 'crayon', name: 'Crayon', body: '#f7f4ec', pattern: 'crayon', price: 850 },
-  { id: 'toyblocks', name: 'Toy Blocks', body: '#e3c08a', pattern: 'toyblocks', price: 1100 },
-  { id: 'robot', name: 'Robot', body: '#95a0ad', pattern: 'robot', price: 1700 },
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  { id: 'rubberduck', name: 'Rubber Duck', body: '#7fd6e0', pattern: 'rubberduck', price: 750 },
+  { id: 'crayon', name: 'Crayon', body: '#f7f4ec', pattern: 'crayon', price: 925 },
+  { id: 'toyblocks', name: 'Toy Blocks', body: '#e3c08a', pattern: 'toyblocks', price: 1050 },
+  { id: 'robot', name: 'Robot', body: '#95a0ad', pattern: 'robot', price: 1925 },
   // The Rocket alone does something: sparks behind it as it rolls and a puff of exhaust where it lands (diceRocket.ts).
-  { id: 'rocket', name: 'Rocket', body: '#0e426b', pattern: 'rocket', price: 2200, effect: 'rocket' },
+  { id: 'rocket', name: 'Rocket', body: '#0e426b', pattern: 'rocket', price: 2225, effect: 'rocket' },
 
   /*
     WON, NEVER BOUGHT.

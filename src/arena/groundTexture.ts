@@ -5909,14 +5909,16 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
     const BAR = 3.4;
     const bx = Math.abs(((dx - m[0]) / BAR) - Math.round((dx - m[0]) / BAR)) * BAR;
     const by = Math.abs(((dy - m[1]) / BAR) - Math.round((dy - m[1]) / BAR)) * BAR;
-    const bar = Math.max(smoothstep(0.42, 0.16, bx), smoothstep(0.42, 0.16, by));
-    const blinding = shade([116, 96, 74], 0.72 + grain * 0.22 + speck * 0.1);
-    let patch = mix(blinding, shade(blinding, 0.72), smoothstep(1.1, 0.4, Math.min(bx + 0.5, by + 0.5)) * 0.5);
-    patch = mix(patch, shade([136, 84, 58], 0.85 + grain * 0.25), bar);
+    const bar = Math.max(smoothstep(0.36, 0.14, bx), smoothstep(0.36, 0.14, by));
+    // The blinding is a dark gray grit and the bars a thin rust over it, so that the patch is steel mesh in a hole in the
+    // pour. (It was a warm brown under broad bars, and at phone size a square of that is a terracotta tile.)
+    const blinding = shade([88, 84, 76], 0.72 + grain * 0.22 + speck * 0.1);
+    let patch = mix(blinding, shade(blinding, 0.62), smoothstep(1.2, 0.4, Math.min(bx + 0.5, by + 0.5)) * 0.6);
+    patch = mix(patch, shade([150, 86, 54], 0.85 + grain * 0.25), bar);
     c = mix(c, patch, inside);
     // The stop board: a line of timber round the patch, and its shadow inside.
     const board = smoothstep(0.75, 0.35, Math.abs(e - 0.6));
-    c = mix(c, shade([164, 126, 78], 0.88 + grain * 0.18), board * 0.9);
+    c = mix(c, shade([150, 116, 74], 0.84 + grain * 0.18), board * 0.9);
     c = mix(c, shade(c, 0.7), smoothstep(-1.8, -0.2, e) * inside * 0.3);
     h = h * (1 - inside) + (0.44 + bar * 0.05) * inside + board * 0.03;
     mesh = Math.max(mesh, smoothstep(2.2, 0.8, e));
