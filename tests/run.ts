@@ -166,6 +166,7 @@ async function main(): Promise<void> {
   await import('./dailySix.test');
   await import('./shop.test');
   await import('./itemIndex.test');
+  await import('./inventorySort.test');
   await import('./boxesReview.test');
   await import('./shopShow.test');
   await import('./shopFixes.test');

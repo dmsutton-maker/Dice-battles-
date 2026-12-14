@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { useGridCardWidth } from './grid';
@@ -23,6 +23,19 @@ import {
 import { arenaRarity, dieRarity, Rarity } from '../game/rarity';
 import { skinById } from '../game/diceSkins';
 import { RarityTag } from './RarityTag';
+import { getWallet } from '../game/currency';
+import {
+  choose as chooseSort,
+  directionLabel,
+  flipped,
+  InventorySort,
+  SORT_KEYS,
+  SORT_LABELS,
+  SortKey,
+  sortItems,
+  sortSections,
+} from '../game/inventorySort';
+import { getInventorySorts, loadInventorySorts, setInventorySort } from '../game/inventorySortPrefs';
 
 /**
  * Which half of the page is showing: the cupboard ("Mine") or the Index.
@@ -114,6 +127,38 @@ export function InventoryScreen({
     setView(next);
   };
 
+  /*
+    THE SORT, one for each sub-tab (David, 15 Dec 2026: "a way in the
+    inventory and index to sort by rarity, when you obtained them ...
+    ascending or descending"). The rules are in game/inventorySort.ts;
+    the choice is remembered on this phone (inventorySortPrefs.ts),
+    read once when this page is first put up, long before anybody
+    opens it.
+  */
+  const [sorts, setSorts] = useState(getInventorySorts);
+  useEffect(() => {
+    let live = true;
+    loadInventorySorts().then((saved) => {
+      if (live) setSorts(saved);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const sort = mine ? sorts.mine : sorts.index;
+  const applySort = (next: InventorySort) => {
+    playClick();
+    const tab = mine ? 'mine' : 'index';
+    setInventorySort(tab, next);
+    setSorts((all) => ({ ...all, [tab]: next }));
+    // A new order starts at its top, not wherever the old one was left.
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    rememberScroll(mine ? 'inventory' : 'inventory-index', 0);
+  };
+  // The wallet's list, in the order things went into it: what Obtained
+  // sorts by. A new array whenever something is added.
+  const walletOwned = getWallet().owned;
+
   // Asked on every draw, not remembered: the cupboard changes the moment
   // something is bought, won or earned, and the screen above re-renders
   // this one each time it does. The clock is read here so a phone left
@@ -121,11 +166,46 @@ export function InventoryScreen({
   const now = Date.now();
   const dice = inventoryDice(trophies, now);
   const arenas = inventoryArenas(trophies, now);
+  // In the chosen order, worked out again only when what is owned or the
+  // sort changes; the cards themselves are memoised, so a new order only
+  // moves them.
+  const diceKey = dice.map((s) => s.id).join(',');
+  const arenasKey = arenas.join(',');
+  const shownDice = useMemo(
+    () =>
+      sortItems(
+        dice.map((skin) => ({ kind: 'dice' as const, id: skin.id, name: skin.name, rarity: dieRarity(skin.id), owned: true, skin })),
+        sorts.mine,
+        walletOwned,
+      ).map((e) => e.skin),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [diceKey, sorts.mine, walletOwned],
+  );
+  const shownArenas = useMemo(
+    () =>
+      sortItems(
+        arenas.map((id) => ({ kind: 'arena' as const, id: id as string, name: ARENAS[id].name, rarity: arenaRarity(id), owned: true })),
+        sorts.mine,
+        walletOwned,
+      ).map((e) => e.id as ArenaId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [arenasKey, sorts.mine, walletOwned],
+  );
   // Only worked out while the Index is the one showing, and not built at
   // all until the first time it is.
   const index = view === 'index' && !hidden ? itemIndex(trophies, now) : null;
-  const shownIndex = useRef(index);
-  if (index) shownIndex.current = index;
+  // Sorted only when the list or the sort has changed: the list is worked
+  // out afresh on every draw, so it is compared by what it says.
+  const indexKey = index
+    ? [...index.dice, ...index.arenas].map((e) => `${e.id}${e.owned ? '+' : '-'}${e.how}`).join('|')
+    : '';
+  const sortedIndex = useMemo(
+    () => (index ? sortSections(index, sorts.index, walletOwned) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [indexKey, sorts.index, walletOwned],
+  );
+  const shownIndex = useRef(sortedIndex);
+  if (sortedIndex) shownIndex.current = sortedIndex;
   /*
     ONCE OPENED, THE INDEX STAYS BUILT, out of sight and out of layout
     while Mine is showing (styles.hidden on its wrapper below). It used
@@ -208,6 +288,8 @@ export function InventoryScreen({
         ))}
       </View>
 
+      <SortBar sort={sort} onSort={applySort} />
+
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
@@ -252,7 +334,7 @@ export function InventoryScreen({
           <>
         <Text style={styles.sectionTitle}>DICE</Text>
         <View style={styles.grid}>
-          {dice.map((skin) => (
+          {shownDice.map((skin) => (
             <DieCard
               key={skin.id}
               skin={skin}
@@ -273,7 +355,7 @@ export function InventoryScreen({
 
         <Text style={styles.sectionTitle}>BATTLEFIELDS</Text>
         <View style={styles.grid}>
-          {arenas.map((id) => (
+          {shownArenas.map((id) => (
             <ArenaCard key={id} id={id} equipped={arenaId === id} width={cardWidth} onOpen={open} />
           ))}
         </View>
@@ -295,6 +377,75 @@ export function InventoryScreen({
         way out of these pages, the way it already is on Settings and
         Cups.
       */}
+    </View>
+  );
+}
+
+/**
+ * The sort control under Mine / Index: the four ways to sort as a small
+ * sunk track like the sub-tabs above it, the chosen one raised in gold,
+ * and an arrow beside it that turns the list the other way round. A tap
+ * on the chosen one turns it round too. The words for which way it runs
+ * sit underneath ("Rarest first"), because an arrow alone does not say
+ * whether "up" means rarest or most common.
+ *
+ * Sized for a 320pt iPhone SE: four short words and a 44pt arrow in one
+ * row, the words allowed to shrink a little before they would wrap.
+ */
+function SortBar({ sort, onSort }: { sort: InventorySort; onSort: (next: InventorySort) => void }) {
+  const way = directionLabel(sort);
+  const other = directionLabel(flipped(sort));
+  return (
+    <View style={styles.sortBlock}>
+      <View style={styles.sortRow}>
+        <View style={styles.sortTrack}>
+          {SORT_KEYS.map((key: SortKey) => {
+            const on = key === sort.key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => onSort(chooseSort(sort, key))}
+                accessibilityRole="button"
+                accessibilityLabel={`Sort by ${SORT_LABELS[key]}`}
+                accessibilityState={{ selected: on }}
+                style={[styles.sortOption, on && styles.tabOn]}
+              >
+                <Text
+                  style={[styles.sortText, on && styles.tabTextOn]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {SORT_LABELS[key]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          onPress={() => onSort(flipped(sort))}
+          accessibilityRole="button"
+          accessibilityLabel={way}
+          accessibilityHint={`Changes it to ${other}`}
+          style={styles.sortFlip}
+        >
+          <SortArrow down={sort.dir === 'desc'} />
+        </Pressable>
+      </View>
+      <Text style={styles.sortWay} maxFontSizeMultiplier={1.3}>
+        {way}
+      </Text>
+    </View>
+  );
+}
+
+/** An arrow drawn from Views (no font glyph, no emoji): a stem and a head. */
+function SortArrow({ down }: { down: boolean }) {
+  return (
+    <View style={[styles.arrow, down && styles.arrowDown]}>
+      <View style={styles.arrowHead} />
+      <View style={styles.arrowStem} />
     </View>
   );
 }
@@ -474,6 +625,53 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: THEME.gold, borderBottomWidth: 3, borderColor: THEME.goldLip },
   tabText: { color: THEME.onGroundSoft, fontSize: 15, fontWeight: '900', letterSpacing: 0.3 },
   tabTextOn: { color: THEME.onGold },
+  // The sort control: the sub-tabs' track and gold, a size smaller.
+  sortBlock: { marginHorizontal: 16, marginBottom: 2 },
+  sortRow: { flexDirection: 'row', alignItems: 'stretch', gap: 6 },
+  sortTrack: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 3,
+    padding: 3,
+    borderRadius: SHAPE.radius,
+    backgroundColor: THEME.groundDeep,
+  },
+  // Each as wide as its word and the spare room shared out, so "Obtained"
+  // is not squeezed to the width of "Name" on a 320pt phone.
+  sortOption: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minHeight: MIN_TAP - 6,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SHAPE.radiusSm + 2,
+  },
+  sortText: { color: THEME.onGroundSoft, fontSize: 13, fontWeight: '900' },
+  sortFlip: {
+    width: MIN_TAP,
+    minHeight: MIN_TAP,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: SHAPE.radius,
+    backgroundColor: THEME.gold,
+    borderBottomWidth: 3,
+    borderColor: THEME.goldLip,
+  },
+  sortWay: { ...GROUND_NOTE, fontSize: 12, lineHeight: 16, marginTop: 4, marginLeft: 4 },
+  arrow: { width: 16, height: 18, alignItems: 'center' },
+  arrowDown: { transform: [{ rotate: '180deg' }] },
+  arrowHead: {
+    width: 10,
+    height: 10,
+    marginTop: 2,
+    borderLeftWidth: 3,
+    borderTopWidth: 3,
+    borderColor: THEME.onGold,
+    transform: [{ rotate: '45deg' }],
+  },
+  arrowStem: { position: 'absolute', top: 3, width: 3, height: 15, borderRadius: 1.5, backgroundColor: THEME.onGold },
   count: { ...GROUND_NOTE, fontSize: 14, color: THEME.onGround, marginTop: 8, marginLeft: 4 },
   // Not owned: sunk into the table like a price that cannot be paid yet
   // (StoreScreen), and the picture dimmed.
