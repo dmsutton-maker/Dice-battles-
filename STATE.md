@@ -327,6 +327,26 @@ into it first.
   Build worktree: scratchpad `season-wt`, branch `season-build`, now
   level with dev (a true merge this time, not `-s ours`).
 
+- **v1.201.0 shipped** (update group
+  `03730041-3309-439f-af94-cc93ffdfbdd6`, 15 Dec): battlefield ladder
+  respaced, 1,250 to 5,400, "steps never shrink" (David: "The prices are
+  whatever you think they should be"). Table in `docs/mystery-boxes.md`.
+  tsc, full suite 2906/0, both exports. This container had no
+  node_modules: `npm ci` in the root AND in `hq/` before checks.
+- **Store state, 15 Dec (from Claude in Chrome, David's browser):**
+  App Store Connect: all four coin purchases have new descriptions saved
+  as "Prepare for Submission", not sent; Review Notes still give the old
+  amounts. Apple age rating can only change with a NEW VERSION (1.60.0
+  is live; the questionnaire is read-only); the question is Step 6
+  "Loot Boxes", currently No; current rating 4+, Advertising Yes,
+  Simulated Gambling None. Google Play: content rating could not be
+  edited, only a new blank questionnaire (a blank draft now shows "Need
+  attention"); current ratings ESRB Everyone, PEGI 3, IARC 3+, all with
+  "In-Game Purchases"; target audience is ALL age groups including 5 and
+  under (Families policy applies; not Teacher Approved). Google's
+  Families policy has no child-specific loot-box rule; Payments policy
+  item 7 requires odds shown before purchase (the game does).
+
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 
 David, 13 Dec: "Build the seasons in the order that they are in", and
