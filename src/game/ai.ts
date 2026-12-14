@@ -13,21 +13,32 @@ import { ColorDef, PRISONER_COLORS } from './colors';
  *
  * The pace is what a human roll cycle actually takes on device: throw
  * flight, settle, and reaction ≈ 2s per counted roll.
+ *
+ * EXCEPT Easy, since 11 Dec 2026 (David, from the launch plan: "Make Easy
+ * mode easier, since a slow tapper loses about 2 games out of 3"). A
+ * simulation with the game's own physics gave somebody who takes most of
+ * a second to tap again (a five-year-old, a grandparent) only 33% of Easy
+ * games against the 2 s rival. Easy's rival now takes 3 s, so that player
+ * wins more than they lose. Online play is unaffected: there is no Easy
+ * online, and Medium and Hard keep the human pace.
  */
 export type AiDifficultyId = 'easy' | 'medium' | 'hard';
 
 export interface AiDifficulty {
   id: AiDifficultyId;
   label: string;
-  /** ms between AI rolls — the same at every difficulty. */
+  /** ms between AI rolls: the human pace, slower on Easy. */
   rollIntervalMs: number;
 }
 
-/** One human-matched pace for every opponent, at every difficulty. */
+/** The human-matched pace, for Medium and Hard. */
 export const AI_ROLL_INTERVAL_MS = 2000;
 
+/** Easy's slower rival, so a slow tapper wins more than they lose. */
+export const AI_EASY_ROLL_INTERVAL_MS = 3000;
+
 export const AI_DIFFICULTIES: Record<AiDifficultyId, AiDifficulty> = {
-  easy: { id: 'easy', label: 'Easy', rollIntervalMs: AI_ROLL_INTERVAL_MS },
+  easy: { id: 'easy', label: 'Easy', rollIntervalMs: AI_EASY_ROLL_INTERVAL_MS },
   medium: { id: 'medium', label: 'Medium', rollIntervalMs: AI_ROLL_INTERVAL_MS },
   hard: { id: 'hard', label: 'Hard', rollIntervalMs: AI_ROLL_INTERVAL_MS },
 };

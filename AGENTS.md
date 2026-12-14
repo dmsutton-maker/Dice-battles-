@@ -22,6 +22,9 @@ before writing any code — Expo APIs change between SDK versions.
 - All dice-feel constants belong in `src/game/tuning.ts` — never scatter
   magic physics numbers through components.
 - Dice faces are COLORS (see `src/game/colors.ts`), never pips/numbers.
+- **Never show players the word "die"** (David, 14 Dec 2026: it "sounds
+  too much like die as in death"). One of them is "a dice" on screen.
+  Code and comments may say die; a test checks the words players read.
 - Family-friendly, ages 5+. No analytics, no accounts, no data collection
   beyond what advertising requires.
 - **Advertising, as of 24 Aug 2026.** David asked for ads in 1.0 rather
@@ -208,11 +211,11 @@ for fire and ice to start on January first."
   picks the season on every phone alike (`src/game/easternTime.ts`),
   and experience starts again when a season ends, at midnight on the
   1st, New York time. Nothing runs on a server.
-- **The calendar, since 8 Nov 2026:** Season 1 Sugar & Snow (Oct–Dec
-  2026), 2 Fire & Ice (Jan 2027), 3 to 6 (Feb–May) four of the five
-  planned in `docs/seasons-3-to-8.md` (Rumble & Rain, Shield & Scale,
-  Wind & Wings, Bamboo & Blossom, Big Top & Boardwalk; which one waits
-  is David's call), 7 Sun & Moon (Jun, already built). A season's
+- **The calendar, all built as of 14 Dec 2026 (v1.196.0):** Season 1
+  Sugar & Snow (Oct–Dec 2026), 2 Fire & Ice (Jan 2027), 3 Rumble & Rain
+  (Feb), 4 Shield & Scale (Mar), 5 Wind & Wings (Apr), 6 Bamboo & Blossom
+  (May), 7 Sun & Moon (Jun), 8 Big Top & Boardwalk (Jul). August 2027 is
+  the first month with nothing built. A season's
   number counts the months since the one before it, so a month with
   nothing built (a stand-in, the previous season's items under the
   month's number) and a built season never disagree about the numbering.

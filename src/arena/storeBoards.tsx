@@ -4,6 +4,30 @@ import { TUNING } from '../game/tuning';
 import { cachedTexture } from './textureCache';
 import type { ArenaTheme } from './themeData';
 import { LIVE, troughOf, WaterSurface } from './water';
+import { POINT_LIGHT } from './lighthousePlace';
+import { PalmCorner } from './butterflyhouseBoard';
+import { LogWall, StumpCorner } from './rainforestBoard';
+import { BambooFence, WatchtowerCorner } from './pandagroveBoard';
+import { ListsFence, TentCorner } from './joustBoard';
+import { HoardWall, SpireCorner } from './dragonpeakBoard';
+import { DryStoneWall, MillCorner } from './kitehillBoard';
+import { DrumPodium, RingKerb } from './bigtopBoard';
+import { HelterSkelter, PierRail } from './seasidefairBoard';
+import { SpeedwayCorner, TireBarrier } from './speedwayBoard';
+import { PlankRailing, TreehouseCorner } from './treehouseBoard';
+import { CampBackdrop, CampCorner, LogFence } from './campsiteBoard';
+import { BrickKerb, MinigolfCorner } from './minigolfBoard';
+import { AquariumCorner, TankWalls } from './aquariumBoard';
+import { BakeryCorner, GlassCases } from './bakeryBoard';
+import { BowlingCorner, LaneWalls } from './bowlingalleyBoard';
+import { SiteCorner, SiteWalls } from './constructionsiteBoard';
+import { PoolCorner, PoolWalls } from './swimmingpoolBoard';
+import { IronFence, StationCorner } from './trainstationBoard';
+import { QuarterPipes, SkateparkCorner } from './skateparkBoard';
+import { ArcadeCorner, CabinetRows } from './arcadeBoard';
+import { IcerinkCorner, RinkBoards } from './icerinkBoard';
+import { HedgemazeCorner, HedgeWalls } from './hedgemazeBoard';
+import { LacquerRail, PagodaCorner, PondBackdrop } from './lotuspondBoard';
 
 /**
  * The walls, corners and surroundings of the eight STORE battlefields —
@@ -2318,6 +2342,654 @@ function MarketCorner({ theme }: { theme: ArenaTheme }) {
   );
 }
 
+/* ── Butterfly House ─────────────────────────────────────────────── */
+
+const IRON = '#f4f6f2';
+const CLAY = ['#b8623c', '#c26f45', '#a85a36', '#cc7a50'];
+const GREENERY = ['#4f9a4a', '#6bb05a', '#3f8442', '#7cbf6a'];
+const BLOOMS = ['#e88aa8', '#fff6ea', '#f3d98a', '#b9a0e0', '#f29a7a'];
+
+/**
+ * The Butterfly House's wall, Season 5 of the pass, Wind & Wings
+ * (11 Dec 2026): white-painted iron and glass. Along the top of every
+ * wall runs a little glazed roof, the kind a cold frame has: two rails
+ * at the eaves, a ridge with a row of small spikes and ball finials, a
+ * glazing bar every hand's width and a pane of glass in each bay, with
+ * rows of seedlings in clay pots on the staging underneath and a seed
+ * tray here and there under the low front of the glass. It is a
+ * three-quarter span: the ridge stands toward the outside, so the long
+ * slope of glass faces the board, with the sky lying whiter in the top
+ * of each pane. A few of the short outer panes are propped open on a
+ * stay, as somebody leaves them on a warm day, and one pane in a dozen
+ * has been whitewashed against the sun. Down the faces of the wall:
+ * glazing bars and rails over a low course of pale stone. Every
+ * repeated piece is one instanced draw.
+ *
+ * (The ridge is off the middle for a second reason. tools/arena-preview/
+ * audit.js reads the picture along the middle of each wall top; with a
+ * white ridge exactly there it read one long wall as bare white and the
+ * other as glass, by a pixel's rounding, and failed the two for not
+ * matching. Now it reads panes, bars and pots on all four.)
+ */
+function GlasshouseWall() {
+  const { iron, knobs, glass, solid, pots, leaves, blooms } = useMemo(() => {
+    const iron: Inst[] = [];
+    const knobs: Inst[] = [];
+    const glass: Inst[] = [];
+    const solid: Inst[] = [];
+    const pots: Inst[] = [];
+    const leaves: Inst[] = [];
+    const blooms: Inst[] = [];
+    const EAVE = wallHeight + 0.035;
+    const RIDGE = wallHeight + 0.25;
+    const HALF = wallThickness / 2 - 0.03;
+    // A three-quarter span: the ridge stands outside the middle of the
+    // wall, so the long slope is the one that faces the board (and the
+    // player), and the short steep one faces the garden.
+    const OFF = 0.085;
+    const RISE = RIDGE - EAVE;
+    /** How far it is from the ridge to an eave, on the ground: side -1 is the inner slope, +1 the outer. */
+    const reach = (side: number) => HALF - side * OFF;
+    const slope = (side: number) => Math.hypot(reach(side), RISE);
+    const pitch = (side: number) => Math.atan2(RISE, reach(side));
+    /** The middle of a slope, across the wall. */
+    const middle = (side: number) => (side * HALF + OFF) / 2;
+    const OPEN = 0.14;
+    for (const run of RUNS) {
+      const alongZ = run.tz !== 0;
+      // The long walls stop short of the corner piers; the end walls fill between them.
+      const inset = alongZ ? 0.37 : 0.03;
+      const span = run.len - inset * 2;
+      const n = Math.round(span / 0.36);
+      const bay = span / n;
+      const out = alongZ ? run.nx : run.nz;
+      const at = (s: number, o: number, y: number): [number, number, number] => [
+        run.ax + run.tx * s + run.nx * o,
+        y,
+        run.az + run.tz * s + run.nz * o,
+      ];
+      /** A box `across` the wall by `thick` high by `along` it. */
+      const box = (across: number, thick: number, along: number): [number, number, number] =>
+        alongZ ? [across, thick, along] : [along, thick, across];
+      /** Lying on a slope: side +1 is the outer one, -1 the inner. */
+      const tilt = (side: number, angle: number): [number, number, number] =>
+        alongZ ? [0, 0, -side * out * angle] : [side * out * angle, 0, 0];
+      const mid = inset + span / 2;
+
+      // Eaves, ridge, and the staging the pots stand on.
+      for (const o of [-HALF, HALF]) iron.push({ p: at(mid, o, EAVE), s: box(0.05, 0.05, span + 0.04), c: IRON });
+      iron.push({ p: at(mid, OFF, RIDGE), s: box(0.045, 0.05, span + 0.06), c: IRON });
+      solid.push({ p: at(mid, 0, wallHeight + 0.008), s: box(HALF * 2 - 0.04, 0.016, span), c: '#6a7a70' });
+
+      // A glazing bar on each slope at every bay line, and the ridge's cresting.
+      for (let k = 0; k <= n; k++) {
+        const s = inset + k * bay;
+        for (const side of [-1, 1]) {
+          iron.push({ p: at(s, middle(side), (EAVE + RIDGE) / 2), r: tilt(side, pitch(side)), s: box(slope(side), 0.022, 0.026), c: IRON });
+        }
+        const end = k === 0 || k === n;
+        iron.push({ p: at(s, OFF, RIDGE + (end ? 0.08 : 0.05)), s: [0.02, end ? 0.14 : 0.07, 0.02], c: IRON });
+        if (end || k % 3 === 0) knobs.push({ p: at(s, OFF, RIDGE + (end ? 0.17 : 0.1)), s: end ? 0.042 : 0.024, c: IRON });
+      }
+
+      // The panes, the propped vents, and what grows under them.
+      for (let k = 0; k < n; k++) {
+        const s = inset + (k + 0.5) * bay;
+        const seed = run.id * 1000 + k * 7.13;
+        for (const side of [-1, 1]) {
+          const washed = h1(seed + side * 2.7) < 0.09;
+          // The slope that faces the board catches more of the sky than the one that faces away.
+          const tint = washed ? '#ffffff' : side < 0 ? (h1(seed + side) > 0.5 ? '#d9f1ec' : '#cdebe6') : h1(seed + side) > 0.5 ? '#bfe0e4' : '#b2d6dc';
+          const vent = side === 1 && k > 0 && k < n - 1 && h1(seed + 3.1) < 0.15;
+          if (!vent) {
+            glass.push({
+              p: at(s, middle(side), (EAVE + RIDGE) / 2 - 0.004),
+              r: tilt(side, pitch(side)),
+              s: box(slope(side) - 0.02, washed ? 0.012 : 0.006, bay - 0.03),
+              c: tint,
+            });
+            // The sky in the glass: the top of most of the long panes is
+            // a shade whiter, not quite the same height from one to the next.
+            if (side < 0 && !washed && h1(seed + 5.3) < 0.78) {
+              const share = 0.32 + h1(seed + 6.1) * 0.2;
+              const up = (1 - share) / 2;
+              glass.push({
+                p: at(s, middle(side) + reach(side) * up, (EAVE + RIDGE) / 2 + RISE * up),
+                r: tilt(side, pitch(side)),
+                s: box((slope(side) - 0.02) * share, 0.004, bay - 0.03),
+                c: '#ffffff',
+              });
+            }
+            continue;
+          }
+          // Hinged at the ridge and pushed open: its own frame, its pane, a stay.
+          const co = Math.cos(OPEN) * slope(1);
+          const dy = Math.sin(OPEN) * slope(1);
+          const lift = 0.02;
+          glass.push({ p: at(s, OFF + co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(slope(1) - 0.02, 0.006, bay - 0.05), c: '#e6f6f2' });
+          for (const e of [-1, 1]) {
+            iron.push({ p: at(s + e * (bay / 2 - 0.02), OFF + co / 2, RIDGE - dy / 2 + lift), r: tilt(1, OPEN), s: box(slope(1), 0.02, 0.024), c: IRON });
+          }
+          iron.push({ p: at(s, OFF + co, RIDGE - dy + lift), s: box(0.024, 0.022, bay - 0.02), c: IRON });
+          iron.push({ p: at(s, HALF + 0.02, (EAVE + RIDGE - dy + lift) / 2), s: [0.012, RIDGE - dy + lift - EAVE, 0.012], c: IRON });
+        }
+        // Under the low front of the glass, where no pot fits: a seed
+        // tray in about every other bay, some sown and up, some bare soil.
+        if (h1(seed + 21.7) < 0.55) {
+          const long = bay * (0.5 + h1(seed + 22.9) * 0.3);
+          const ts = s + (h1(seed + 23.3) - 0.5) * (bay - long - 0.04);
+          const y0 = wallHeight + 0.016;
+          solid.push({ p: at(ts, -0.165, y0 + 0.012), s: box(0.075, 0.024, long), c: '#8a6d48' });
+          solid.push({ p: at(ts, -0.165, y0 + 0.02), s: box(0.055, 0.014, long - 0.02), c: h1(seed + 24.1) < 0.6 ? '#86c46e' : '#4a382c' });
+        }
+        // Two rows of clay pots on the staging, not every place taken.
+        for (const row of [-1, 1]) {
+          for (const half of [-1, 1]) {
+            const q = seed + row * 11.3 + half * 5.9;
+            if (h1(q) < 0.24) continue;
+            const ps = s + half * bay * 0.25 + (h1(q + 1) - 0.5) * 0.05;
+            // Both rows under the high part of the roof, either side of the ridge.
+            const po = (row < 0 ? -0.06 : 0.08) + (h1(q + 2) - 0.5) * 0.03;
+            const big = h1(q + 3) < 0.14;
+            const y0 = wallHeight + 0.016;
+            pots.push({ p: at(ps, po, y0 + 0.03), s: [big ? 0.062 : 0.048, 0.06, big ? 0.062 : 0.048], c: CLAY[Math.floor(h1(q + 4) * CLAY.length)] });
+            const r = big ? 0.085 : 0.045 + h1(q + 5) * 0.02;
+            leaves.push({ p: at(ps, po, y0 + 0.075), s: [r, big ? 0.07 : 0.045, r], c: GREENERY[Math.floor(h1(q + 6) * GREENERY.length)] });
+            if (h1(q + 7) < (big ? 0.8 : 0.3)) {
+              blooms.push({
+                p: at(ps + (h1(q + 8) - 0.5) * 0.03, po + (h1(q + 9) - 0.5) * 0.03, y0 + (big ? 0.14 : 0.115)),
+                s: big ? 0.034 : 0.026,
+                c: BLOOMS[Math.floor(h1(q + 10) * BLOOMS.length)],
+              });
+            }
+          }
+        }
+      }
+
+      // The faces: glazing bars over a low course of pale stone. The
+      // inner face stands a centimetre proud and no more. The far wall's
+      // outer face is behind the jail and gets none.
+      const faces = run.id === 2 ? [-1] : [-1, 1];
+      const m = Math.round(run.len / 0.46);
+      for (const f of faces) {
+        const o = f * (wallThickness / 2 + 0.004);
+        for (let j = 0; j <= m; j++) {
+          iron.push({ p: at((j * run.len) / m, o, wallHeight / 2 + 0.2), s: box(0.024, wallHeight - 0.42, 0.034), c: IRON });
+        }
+        iron.push({ p: at(run.len / 2, o, wallHeight - 0.03), s: box(0.026, 0.06, run.len), c: IRON });
+        iron.push({ p: at(run.len / 2, o, 0.43), s: box(0.03, 0.05, run.len), c: IRON });
+        solid.push({ p: at(run.len / 2, o - f * 0.002, 0.2), s: box(0.016, 0.4, run.len), c: '#ddd6c4' });
+      }
+    }
+    // The two near corners are plain capped posts on every board. Here
+    // each gets what a glasshouse door has beside it: a clipped ball of
+    // box in a clay pot, low and small, and glazing bars down its face.
+    for (const sx of [-1, 1]) {
+      const cap = wallHeight + 0.25;
+      const face = OUT_Z + (wallThickness + 0.125) / 2 + 0.006;
+      // A slab of the same pale stone the palms' piers are capped with,
+      // set a little askew, so the pot stands on something.
+      solid.push({ p: [sx * OUT_X, cap + 0.014, OUT_Z], r: [0, sx * 0.05, 0], s: [0.5, 0.028, 0.5], c: '#e6dfcd' });
+      pots.push({ p: [sx * OUT_X, cap + 0.038, OUT_Z], s: [0.16, 0.02, 0.16], c: '#a85a36' });
+      pots.push({ p: [sx * OUT_X, cap + 0.118, OUT_Z], s: [0.13, 0.15, 0.13], c: CLAY[sx > 0 ? 0 : 2] });
+      // Round, so in the smooth mesh the finials are drawn with.
+      knobs.push({ p: [sx * OUT_X, cap + 0.3, OUT_Z], s: [0.17, 0.155, 0.17], c: sx > 0 ? '#3f8442' : '#4a9248' });
+      for (const dx of [-0.29, 0, 0.29]) {
+        iron.push({ p: [sx * OUT_X + dx, wallHeight / 2 + 0.2, face], s: [0.034, wallHeight - 0.42, 0.024], c: IRON });
+      }
+      iron.push({ p: [sx * OUT_X, 0.43, face], s: [0.62, 0.05, 0.03], c: IRON });
+      solid.push({ p: [sx * OUT_X, 0.2, face - 0.002], s: [0.63, 0.4, 0.016], c: '#ddd6c4' });
+    }
+    return { iron, knobs, glass, solid, pots, leaves, blooms };
+  }, []);
+  return (
+    <group>
+      <Instanced items={solid}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.95} />
+      </Instanced>
+      <Instanced items={pots}>
+        <cylinderGeometry args={[1, 0.72, 1, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </Instanced>
+      <Instanced items={leaves}>
+        <sphereGeometry args={[1, 7, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </Instanced>
+      <Instanced items={blooms}>
+        <sphereGeometry args={[1, 6, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={iron}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
+      </Instanced>
+      <Instanced items={knobs}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={glass} renderOrder={2}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.12} transparent opacity={0.56} depthWrite={false} />
+      </Instanced>
+    </group>
+  );
+}
+
+/** A far corner of the Butterfly House: the palm on its pier, which lives with the board's other pieces. */
+function GlasshouseCorner({ theme }: { theme: ArenaTheme }) {
+  return <PalmCorner theme={theme} />;
+}
+
+/* ── Lighthouse Point ────────────────────────────────────────────── */
+
+const NAVY = ['#27344a', '#222d41', '#2c3a53', '#1f293b'];
+const WHITEWASH = ['#e9ecec', '#dde1e1', '#f1f3f2', '#d3d8d8'];
+/**
+ * The same whitewash on the INSIDE faces, where the weather and the
+ * spray have had it: a step greyer. Not for the look of it alone. A
+ * white die lying against the far wall, which this camera looks
+ * straight at, had the same brightness as fresh whitewash behind it
+ * and lost its top edge; against this it keeps it.
+ */
+const WEATHERED_WASH = ['#cfd5d7', '#c5ccd0', '#d7dcdc', '#bcc4c8'];
+const HEMP = ['#d9cfae', '#cdc19c'];
+const LAMP = '#ffe6a0';
+
+/**
+ * Lighthouse Point's wall, Season 3 of the pass, Rumble & Rain (11 Dec
+ * 2026): whitewashed stone under a navy coping. A course of painted
+ * stones along each edge of the wall top (one in a dozen has lost its
+ * paint), navy coping slabs of uneven length down the middle, an iron
+ * cleat every couple of paces, and a mooring rope lying loose along the
+ * coping, passing under the cleats. The gulls have been sitting on it.
+ * The inside faces are coursed stone over a navy plinth, a centimetre
+ * proud. Stones, slabs, iron, rope and splashes are one instanced draw
+ * each.
+ */
+function PointWall() {
+  const { stones, coping, iron, rope, splash } = useMemo(() => {
+    const stones: Inst[] = [];
+    const coping: Inst[] = [];
+    const iron: Inst[] = [];
+    const rope: Inst[] = [];
+    const splash: Inst[] = [];
+    for (const run of RUNS) {
+      const at = (s: number, o: number, y: number): [number, number, number] => [
+        run.ax + run.tx * s + run.nx * o,
+        y,
+        run.az + run.tz * s + run.nz * o,
+      ];
+      // The whitewashed course: a row of stones along each edge.
+      for (const edge of [-1, 1]) {
+        let s = 0.01;
+        let k = 0;
+        while (s < run.len - 0.02) {
+          const seed = run.id * 1000 + edge * 37 + k * 7.13;
+          const len = Math.min(0.22 + h1(seed) * 0.2, run.len - 0.01 - s);
+          const bare = h1(seed + 3) < 0.08;
+          stones.push({
+            p: at(s + len / 2, edge * 0.198, wallHeight + 0.04 + h1(seed + 1) * 0.012),
+            r: [0, run.yaw, 0],
+            s: [len - 0.018, 0.09, 0.124],
+            c: bare ? '#a9a8a0' : WHITEWASH[Math.floor(h1(seed + 2) * WHITEWASH.length)],
+          });
+          s += len;
+          k++;
+        }
+      }
+      // The coping: navy slabs, no two the same length, none quite straight.
+      let s = 0.02;
+      let k = 0;
+      while (s < run.len - 0.03) {
+        const seed = run.id * 1000 + k * 5.31 + 400;
+        const len = Math.min(0.38 + h1(seed) * 0.3, run.len - 0.02 - s);
+        coping.push({
+          p: at(s + len / 2, (h1(seed + 1) - 0.5) * 0.02, wallHeight + 0.075 + h1(seed + 2) * 0.014),
+          r: [0, run.yaw + (h1(seed + 3) - 0.5) * 0.05, 0],
+          s: [len - 0.022, 0.15, 0.29],
+          c: NAVY[Math.floor(h1(seed + 4) * NAVY.length)],
+        });
+        s += len;
+        k++;
+      }
+      // Cleats: a foot bolted to the coping and a horn across it.
+      for (const c of spots(run, 1.9, 0.75)) {
+        const along = c.s + (h1(c.seed + 6) - 0.5) * 0.5;
+        iron.push({ p: at(along, 0, wallHeight + 0.175), r: [0, run.yaw, 0], s: [0.12, 0.05, 0.1], c: '#2b2e34' });
+        iron.push({ p: at(along, 0, wallHeight + 0.215), r: [0, run.yaw, 0], s: [0.34, 0.04, 0.055], c: '#33373e' });
+      }
+      // The rope: short lengths end to end, wandering a little, two
+      // creams turn about so its lay shows.
+      const wander = (d: number) =>
+        0.055 * Math.sin(d * 1.9 + run.id * 2.3) + 0.03 * Math.sin(d * 4.7 + run.id * 1.1);
+      const step = 0.13;
+      const from = 0.2;
+      const n = Math.floor((run.len - from * 2) / step);
+      for (let i = 0; i < n; i++) {
+        const a = at(from + i * step, wander(from + i * step), 0);
+        const b = at(from + (i + 1) * step, wander(from + (i + 1) * step), 0);
+        const yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+        rope.push({
+          p: [(a[0] + b[0]) / 2, wallHeight + 0.182, (a[2] + b[2]) / 2],
+          r: [0, yaw, Math.PI / 2],
+          s: [0.03, Math.hypot(b[0] - a[0], b[2] - a[2]) * 1.12, 0.03],
+          c: HEMP[i % 2],
+        });
+      }
+      // Where the gulls sit.
+      for (const g of spots(run, 0.8, 0.4)) {
+        if (h1(g.seed + 12) < 0.62) continue;
+        const o = (h1(g.seed + 13) - 0.5) * 0.24;
+        const r = 0.025 + h1(g.seed + 14) * 0.02;
+        splash.push({ p: at(g.s + (h1(g.seed + 15) - 0.5) * 0.5, o, wallHeight + 0.156), s: [r, 0.004, r * 0.8], c: '#eef0ee' });
+      }
+      /*
+        The inside faces, the ones the dice roll against: the same
+        whitewashed stone, laid in five courses of uneven height with
+        every other course broken over the one below, on a plinth tarred
+        navy the way the foot of a harbour wall is. Without it the far
+        wall, which this camera looks straight at, was one flat pale
+        box. All of it stands a centimetre proud of the wall and no
+        more; it is paint and pointing, not a ledge. The long walls
+        carry the corners, so their faces start a wall's thickness in.
+      */
+      const s0 = run.id < 2 ? wallThickness : 0;
+      const s1 = run.len - s0;
+      const inner = -wallThickness / 2;
+      const PLINTH = 0.2;
+      // The pointing: a sheet the stones lie on, greyer than they are, so the joints show.
+      stones.push({
+        p: at((s0 + s1) / 2, inner - 0.001, (PLINTH + wallHeight) / 2),
+        r: [0, run.yaw, 0],
+        s: [s1 - s0, wallHeight - PLINTH, 0.004],
+        c: '#969da0',
+      });
+      let y = PLINTH;
+      [0.25, 0.22, 0.26, 0.21, 0.26].forEach((course, row) => {
+        let s = s0;
+        let k = 0;
+        while (s < s1 - 0.01) {
+          const seed = run.id * 1000 + row * 97.3 + k * 3.71 + 800;
+          let len = 0.3 + h1(seed) * 0.36;
+          if (k === 0 && row % 2 === 1) len *= 0.5;
+          // Never a sliver to finish a course: the last stone takes what is left.
+          if (s1 - s - len < 0.16) len = s1 - s;
+          stones.push({
+            p: at(s + len / 2, inner - 0.005, y + course / 2),
+            r: [0, run.yaw, 0],
+            s: [len - 0.024, course - 0.024, 0.01],
+            c: h1(seed + 3) < 0.07 ? '#a6a59d' : WEATHERED_WASH[Math.floor(h1(seed + 2) * WEATHERED_WASH.length)],
+          });
+          s += len;
+          k++;
+        }
+        y += course;
+      });
+      // The plinth, in long lengths, each tarred at a different time.
+      let ps = s0;
+      let pk = 0;
+      while (ps < s1 - 0.01) {
+        const seed = run.id * 1000 + pk * 6.17 + 900;
+        let len = 0.7 + h1(seed) * 0.6;
+        if (s1 - ps - len < 0.3) len = s1 - ps;
+        coping.push({
+          p: at(ps + len / 2, inner - 0.006, PLINTH / 2 + 0.002),
+          r: [0, run.yaw, 0],
+          s: [len - 0.012, PLINTH, 0.012],
+          c: NAVY[Math.floor(h1(seed + 1) * NAVY.length)],
+        });
+        ps += len;
+        pk++;
+      }
+    }
+    return { stones, coping, iron, rope, splash };
+  }, []);
+  return (
+    <group>
+      <Instanced items={stones}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.95} />
+      </Instanced>
+      <Instanced items={coping}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </Instanced>
+      <Instanced items={iron}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} metalness={0.5} />
+      </Instanced>
+      <Instanced items={rope}>
+        <cylinderGeometry args={[1, 1, 1, 6]} />
+        <meshStandardMaterial color="#ffffff" roughness={1} />
+      </Instanced>
+      <Instanced items={splash}>
+        <sphereGeometry args={[1, 7, 4]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </Instanced>
+    </group>
+  );
+}
+
+/**
+ * The tall lighthouse, the board's landmark: a round stone bastion built
+ * out from the corner of the tray, a tapering tower in five bands of
+ * white and brick, a gallery with an iron rail, the lantern and its
+ * navy cap. Its door and its two stair windows face the player. It
+ * stands a little outside the corner so it can be bigger than a corner
+ * piece without hanging over the board or the jail. The beam is the
+ * life's (lighthouseLife.tsx).
+ */
+function TallLight({ theme }: { theme: ArenaTheme }) {
+  const white = theme.tower.roof;
+  const brick = theme.tower.body;
+  const navy = NAVY[0];
+  const y0 = POINT_LIGHT.footY;
+  const height = POINT_LIGHT.height;
+  const r0 = 0.47;
+  const r1 = 0.31;
+  const bands = [0.34, 0.3, 0.3, 0.28, 0.24];
+  const rail = useMemo(() => {
+    const out: Inst[] = [];
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.2;
+      out.push({ p: [Math.cos(a) * 0.43, y0 + height + 0.14, Math.sin(a) * 0.43], s: [0.012, 0.17, 0.012], c: '#20242b' });
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      out.push({ p: [Math.cos(a) * 0.222, y0 + height + 0.22, Math.sin(a) * 0.222], s: [0.014, 0.32, 0.014], c: '#20242b' });
+    }
+    return out;
+  }, [y0]);
+  let y = y0;
+  return (
+    <group>
+      {/* The bastion it stands on, and the rocks the sea has left round it. */}
+      {[0, 1, 2, 3].map((course) => (
+        <mesh key={course} position={[0, (y0 / 4) * (course + 0.5), 0]} rotation={[0, course * 0.4, 0]}>
+          <cylinderGeometry args={[0.648 - course * 0.014, 0.66 - course * 0.014, y0 / 4 - 0.012, 11]} />
+          <meshStandardMaterial color={WHITEWASH[(course * 3) % WHITEWASH.length]} roughness={0.95} flatShading />
+        </mesh>
+      ))}
+      <mesh position={[0, y0 / 2 - 0.02, 0]}>
+        <cylinderGeometry args={[0.6, 0.62, y0 - 0.04, 12]} />
+        <meshStandardMaterial color="#9a9c98" roughness={1} />
+      </mesh>
+      <mesh position={[0, y0 - 0.03, 0]}>
+        <cylinderGeometry args={[0.63, 0.63, 0.07, 18]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      {([
+        [-0.78, -0.1, 0.4, 0.6],
+        [-0.5, -0.72, 0.34, 1.9],
+        [-0.92, -0.62, 0.26, 3.1],
+        [0.06, -0.86, 0.3, 4.4],
+        [-0.8, 0.5, 0.24, 5.2],
+      ] as const).map(([x, z, s, turn], i) => (
+        <mesh key={i} position={[x, s * 0.42, z]} rotation={[turn * 0.4, turn, turn * 0.7]} scale={[s * 1.25, s * 0.85, s]}>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={i % 2 ? '#6c7278' : '#5d6369'} roughness={0.95} flatShading />
+        </mesh>
+      ))}
+      {/* The tower, band by band. */}
+      {bands.map((h, i) => {
+        const a = (y - y0) / height;
+        const b = (y - y0 + h) / height;
+        const mesh = (
+          <mesh key={i} position={[0, y + h / 2, 0]}>
+            <cylinderGeometry args={[r0 + (r1 - r0) * b, r0 + (r1 - r0) * a, h, 22]} />
+            <meshStandardMaterial color={i % 2 ? brick : white} roughness={0.85} />
+          </mesh>
+        );
+        y += h;
+        return mesh;
+      })}
+      {/* The door, its step, and two windows on the stair. */}
+      <mesh position={[0.02, y0 + 0.17, r0 - 0.02]} rotation={[-0.11, 0, 0]}>
+        <boxGeometry args={[0.17, 0.34, 0.05]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0.02, y0 + 0.34, r0 - 0.04]} rotation={[Math.PI / 2 - 0.11, 0, 0]}>
+        <cylinderGeometry args={[0.085, 0.085, 0.05, 12]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0.02, y0 + 0.015, r0 + 0.07]}>
+        <boxGeometry args={[0.26, 0.03, 0.14]} />
+        <meshStandardMaterial color="#a9a8a0" roughness={0.95} />
+      </mesh>
+      <mesh position={[-0.11, y0 + 0.76, 0.37]} rotation={[-0.11, -0.28, 0]}>
+        <boxGeometry args={[0.07, 0.13, 0.04]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <mesh position={[0.1, y0 + 1.14, 0.32]} rotation={[-0.11, 0.3, 0]}>
+        <boxGeometry args={[0.065, 0.12, 0.04]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      {/* The gallery: a flared corbel, the deck, the rail. */}
+      <mesh position={[0, y0 + height - 0.05, 0]}>
+        <cylinderGeometry args={[0.42, r1, 0.1, 22]} />
+        <meshStandardMaterial color={white} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.025, 0]}>
+        <cylinderGeometry args={[0.46, 0.46, 0.05, 22]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.225, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.43, 0.013, 5, 26]} />
+        <meshStandardMaterial color="#20242b" roughness={0.5} metalness={0.5} />
+      </mesh>
+      {/* The lantern: lit glass between dark astragals, and the cap. */}
+      <mesh position={[0, y0 + height + 0.22, 0]}>
+        <cylinderGeometry args={[0.21, 0.21, 0.32, 16]} />
+        <meshBasicMaterial color={LAMP} />
+      </mesh>
+      <Instanced items={rail}>
+        <cylinderGeometry args={[1, 1, 1, 5]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.5} />
+      </Instanced>
+      <mesh position={[0, y0 + height + 0.075, 0]}>
+        <cylinderGeometry args={[0.24, 0.25, 0.05, 16]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.5, 0]}>
+        <coneGeometry args={[0.3, 0.26, 16]} />
+        <meshStandardMaterial color={navy} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.65, 0]}>
+        <sphereGeometry args={[0.05, 10, 8]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, y0 + height + 0.78, 0]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.22, 4]} />
+        <meshStandardMaterial color="#20242b" roughness={0.5} metalness={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * The harbour light on the other far corner: small, six-sided, white
+ * with one brick band, an iron ladder up the side facing the player, a
+ * lamp under a navy cap. It stands on the corner of the wall itself.
+ */
+function HarbourLight({ theme }: { theme: ArenaTheme }) {
+  const white = theme.tower.roof;
+  const brick = theme.tower.body;
+  const navy = NAVY[0];
+  const ladder = useMemo(() => {
+    const out: Inst[] = [];
+    for (const side of [-1, 1]) out.push({ p: [side * 0.05, 0.42, 0.295], r: [-0.09, 0, 0], s: [0.012, 0.6, 0.012], c: '#20242b' });
+    for (let k = 0; k < 5; k++) out.push({ p: [0, 0.2 + k * 0.11, 0.305 - k * 0.01], s: [0.1, 0.012, 0.012], c: '#20242b' });
+    return out;
+  }, []);
+  return (
+    <group position={[0, wallHeight, 0]}>
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.36, 0.38, 0.12, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.285, 0.31, 0.26, 6]} />
+        <meshStandardMaterial color={white} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.47, 0]}>
+        <cylinderGeometry args={[0.265, 0.285, 0.18, 6]} />
+        <meshStandardMaterial color={brick} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.65, 0]}>
+        <cylinderGeometry args={[0.245, 0.265, 0.18, 6]} />
+        <meshStandardMaterial color={white} roughness={0.85} flatShading />
+      </mesh>
+      <mesh position={[0, 0.765, 0]}>
+        <cylinderGeometry args={[0.34, 0.34, 0.05, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.88, 0]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.18, 12]} />
+        <meshBasicMaterial color={LAMP} />
+      </mesh>
+      <mesh position={[0, 1.06, 0]}>
+        <coneGeometry args={[0.2, 0.18, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.55} flatShading />
+      </mesh>
+      <mesh position={[0, 1.17, 0]}>
+        <sphereGeometry args={[0.035, 8, 6]} />
+        <meshStandardMaterial color={navy} roughness={0.5} />
+      </mesh>
+      <Instanced items={ladder}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.5} />
+      </Instanced>
+    </group>
+  );
+}
+
+/**
+ * The far corners of Lighthouse Point: the tall lighthouse on the left,
+ * the small harbour light on the right. ThemedArena draws one corner
+ * piece inside a group placed at each far corner and does not say which
+ * it is, so this reads its own parent's position once it is mounted: a
+ * lighthouse and its little sister, not a matching pair.
+ */
+function PointCorner({ theme }: { theme: ArenaTheme }) {
+  const ref = useRef<THREE.Group>(null);
+  const [left, setLeft] = React.useState<boolean | null>(null);
+  useLayoutEffect(() => {
+    const parent = ref.current?.parent;
+    setLeft(parent ? parent.position.x < 0 : false);
+  }, []);
+  return (
+    <group ref={ref}>
+      {left === true && (
+        <group position={[-POINT_LIGHT.dx, 0, POINT_LIGHT.dz]}>
+          <TallLight theme={theme} />
+        </group>
+      )}
+      {left === false && <HarbourLight theme={theme} />}
+    </group>
+  );
+}
+
 /* ── what ThemedArena asks for ────────────────────────────────────── */
 
 /** The wall of a store board, or null for any other structure. */
@@ -2338,6 +3010,30 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     // Season 1 of the pass, Sugar & Snow (8 Nov 2026).
     case 'icedBiscuit': return <BiscuitWall />;
     case 'stringLights': return <LightsWall />;
+    case 'whitewash': return <PointWall />;
+    case 'mossLogs': return <LogWall />;
+    case 'ironGlass': return <GlasshouseWall />;
+    case 'bambooFence': return <BambooFence />;
+    case 'listsFence': return <ListsFence />;
+    case 'hoardRock': return <HoardWall />;
+    case 'dryStone': return <DryStoneWall />;
+    case 'ringKerb': return <RingKerb />;
+    case 'pierRail': return <PierRail />;
+    case 'tireBarrier': return <TireBarrier />;
+    case 'plankRailing': return <PlankRailing />;
+    case 'logFence': return <LogFence />;
+    case 'brickKerb': return <BrickKerb />;
+    case 'tankGlass': return <TankWalls />;
+    case 'glassCase': return <GlassCases />;
+    case 'paintedIron': return <IronFence />;
+    case 'quarterPipe': return <QuarterPipes />;
+    case 'laneWood': return <LaneWalls />;
+    case 'blockFormwork': return <SiteWalls />;
+    case 'poolCoping': return <PoolWalls />;
+    case 'cabinetRow': return <CabinetRows />;
+    case 'dasherBoard': return <RinkBoards />;
+    case 'boxHedge': return <HedgeWalls />;
+    case 'lacquerRail': return <LacquerRail />;
     default: return null;
   }
 }
@@ -2358,6 +3054,30 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'lanternWall': return <GardenCorner theme={theme} />;
     case 'icedBiscuit': return <BiscuitCorner theme={theme} />;
     case 'stringLights': return <MarketCorner theme={theme} />;
+    case 'whitewash': return <PointCorner theme={theme} />;
+    case 'mossLogs': return <StumpCorner theme={theme} />;
+    case 'ironGlass': return <GlasshouseCorner theme={theme} />;
+    case 'bambooFence': return <WatchtowerCorner theme={theme} />;
+    case 'listsFence': return <TentCorner theme={theme} />;
+    case 'hoardRock': return <SpireCorner theme={theme} />;
+    case 'dryStone': return <MillCorner theme={theme} />;
+    case 'ringKerb': return <DrumPodium theme={theme} />;
+    case 'pierRail': return <HelterSkelter theme={theme} />;
+    case 'tireBarrier': return <SpeedwayCorner theme={theme} />;
+    case 'plankRailing': return <TreehouseCorner theme={theme} />;
+    case 'logFence': return <CampCorner theme={theme} />;
+    case 'brickKerb': return <MinigolfCorner theme={theme} />;
+    case 'tankGlass': return <AquariumCorner theme={theme} />;
+    case 'glassCase': return <BakeryCorner theme={theme} />;
+    case 'paintedIron': return <StationCorner theme={theme} />;
+    case 'quarterPipe': return <SkateparkCorner theme={theme} />;
+    case 'laneWood': return <BowlingCorner theme={theme} />;
+    case 'blockFormwork': return <SiteCorner theme={theme} />;
+    case 'poolCoping': return <PoolCorner theme={theme} />;
+    case 'cabinetRow': return <ArcadeCorner theme={theme} />;
+    case 'dasherBoard': return <IcerinkCorner theme={theme} />;
+    case 'boxHedge': return <HedgemazeCorner theme={theme} />;
+    case 'lacquerRail': return <PagodaCorner theme={theme} />;
     default: return null;
   }
 }
@@ -2376,6 +3096,10 @@ export function StoreBackdrop({ theme }: { theme: ArenaTheme }) {
     case 'coralRim': return <ReefBackdrop />;
     // The Moon Garden's fireflies: silver and lantern-gold, not the glade's spores.
     case 'lanternWall': return <Fireflies colors={['#dfe8ff', '#ffe9b0']} />;
+    // Lotus Pond (11 Dec 2026): the landing at the near end, the light on the water.
+    case 'lacquerRail': return <PondBackdrop />;
+    // The Campsite (coin shop, 14 Dec 2026): the lake beyond the camper van, its sandy shore, the strings of bulbs.
+    case 'logFence': return <CampBackdrop />;
     default: return null;
   }
 }

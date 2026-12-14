@@ -51,8 +51,20 @@ export type PreviewAction =
   | { kind: 'equip' }
   | { kind: 'buy'; price: number }
   | { kind: 'unaffordable'; price: number; short: number }
-  /** For sale, but not from here — you are in the Inventory. */
+  /**
+   * A coin item that cannot be bought from here: this is the Inventory,
+   * or it is not one of Today's Six today. Since 14 Dec 2026 a coin item
+   * comes out of a Mystery Box, or is bought on a day it is one of
+   * Today's Six (dailySix.ts), and the button says exactly that.
+   */
   | { kind: 'in-store'; price: number }
+  /**
+   * A holiday item that cannot be bought here and now (holidays.ts):
+   * outside its window, or looked at from the Inventory. `label` is the
+   * button's words: "Back for Valentine's Day", or "In the Shop until
+   * February 14" while its holiday is on.
+   */
+  | { kind: 'event'; label: string }
   | { kind: 'locked'; needTrophies: number; short: number }
   /**
    * Won in a cup, and available no other way.
@@ -95,10 +107,23 @@ export interface PreviewState {
   /** Coin price, for Store items only. */
   price?: number;
   /**
-   * Whether this preview is allowed to take coins. True only in the
-   * Store. Everywhere else a priced item points at the Store instead.
+   * Whether this preview is allowed to take coins. True only when it was
+   * opened from the Shop AND the item is one of Today's Six. Everywhere
+   * else a priced item says where it comes from instead.
    */
   canBuy: boolean;
+  /**
+   * For a holiday item: where and when it is got (holidays.ts
+   * holidayHow), said in place of "In Mystery Boxes or Today's Six"
+   * when it cannot be bought here.
+   */
+  event?: string;
+  /**
+   * A holiday item opened from the Shop while its holiday is on: the one
+   * time coins buy it. Its own answer beside `canBuy`, which is about
+   * Today's Six, and a holiday item is never one of the six.
+   */
+  eventOnSale?: boolean;
   /** Trophy cost, for ladder items only. */
   needTrophies?: number;
   /** Only ever won in a tournament — no price, no tier, no shelf. */
@@ -131,7 +156,9 @@ export function previewAction(state: PreviewState): PreviewAction {
   if (state.price !== undefined) {
     // Checked before affordability on purpose: whether you happen to have
     // the coins is not the question when you are stood in the cupboard.
-    if (!state.canBuy) return { kind: 'in-store', price: state.price };
+    if (!state.canBuy && !state.eventOnSale) {
+      return state.event ? { kind: 'event', label: state.event } : { kind: 'in-store', price: state.price };
+    }
     return state.coins >= state.price
       ? { kind: 'buy', price: state.price }
       : {
@@ -159,6 +186,15 @@ export function previewAction(state: PreviewState): PreviewAction {
   return { kind: 'locked', needTrophies: need, short: Math.max(0, need - state.trophies) };
 }
 
+/**
+ * A count the way the Shop's cards write one: "5,400", not "5400". The
+ * same call the box cards and the Records page make, so a price reads
+ * the same on the card and on the button under it.
+ */
+function count(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
 /** The words on the button. Kept here so the tests can read them too. */
 export function actionLabel(action: PreviewAction): string {
   switch (action.kind) {
@@ -167,13 +203,15 @@ export function actionLabel(action: PreviewAction): string {
     case 'equip':
       return 'Use this one';
     case 'buy':
-      return `Buy for ${action.price}`;
+      return `Buy for ${count(action.price)}`;
     case 'unaffordable':
-      return `${action.short} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
+      return `${count(action.short)} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
     case 'in-store':
-      return `In the Shop for ${action.price}`;
+      return "In Mystery Boxes or Today's Six";
+    case 'event':
+      return action.label;
     case 'locked':
-      return `${action.short} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
+      return `${count(action.short)} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
     case 'prize':
       return 'Win it in a cup';
     case 'pass':

@@ -60,6 +60,8 @@ export function resolveItem(item: PrizeItem): ResolvedItem | null {
     const skin = DICE_SKINS.find((s) => s.id === item.id);
     if (!skin) return null;
     if (skin.unlock) return null;
+    // A holiday item is never a cup or a pass prize (holidays.ts).
+    if (skin.event !== undefined) return null;
     return {
       kind: 'dice',
       id: skin.id,

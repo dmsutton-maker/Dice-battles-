@@ -156,12 +156,15 @@ export function BootSplash() {
       <Animated.View style={[styles.studio, { opacity: wash }]}>
         <Text style={styles.studioLabel}>A game by</Text>
         {/*
-          The studio's FULL mark — ink hull, cyan main sail — the variant
-          made for a light ground. The card used to be ink-dark and carried
-          the reversed, paper-white ship; on paper it is the ink one.
+          The studio's REVERSED mark, the variant made for a dark ground:
+          a paper-white hull and the cyan main sail (hq's Logo.tsx,
+          `reversed`). It sat on a white card with the ink-hulled mark
+          until David, 10 Dec 2026: "Get rid of the white background
+          behind the logo on the startup screen". Straight on the blue
+          now, so it needs the light hull.
         */}
         <Image
-          source={require('../../assets/logo/ship.png')}
+          source={require('../../assets/logo/ship-light.png')}
           style={styles.mark}
           resizeMode="contain"
         />
@@ -239,21 +242,11 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: THEME.gold,
   },
-  /*
-    The studio's mark is drawn for a light ground (an ink hull), so it
-    keeps one: a white card, like every other card in the game.
-  */
+  /* No card: the studio's name and mark sit straight on the blue. */
   studio: {
     position: 'absolute',
     bottom: 84,
     alignItems: 'center',
-    backgroundColor: THEME.surface,
-    borderRadius: SHAPE.radius,
-    borderBottomWidth: SHAPE.lip,
-    borderColor: THEME.edge,
-    paddingHorizontal: 22,
-    paddingTop: 10,
-    paddingBottom: 10,
   },
   mark: {
     width: 46,
@@ -262,12 +255,12 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   studioLabel: {
-    color: THEME.inkFaint,
+    color: THEME.onGroundSoft,
     fontSize: 12,
     fontWeight: '800',
   },
   studioName: {
-    color: THEME.ink,
+    color: THEME.onGround,
     fontSize: 17,
     fontWeight: '900',
     marginTop: 2,

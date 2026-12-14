@@ -94,7 +94,7 @@ export const QUESTS: readonly QuestDef[] = [
     id: 'dry-hard',
     size: 'long',
     title: 'Win on Hard with no splash',
-    hint: "Don't let a die fall in the water!",
+    hint: "Don't let a dice fall in the water!",
     icon: 'die',
     rule: { kind: 'win', count: 1, atLeast: 'hard', dry: true },
   },

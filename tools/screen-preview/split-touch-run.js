@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
-  for (const mode of ['old', 'new']) {
+  for (const mode of ['old', 'v189', 'new']) {
     const ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: true });
     const page = await ctx.newPage();
     await page.goto('file://' + path.resolve(__dirname, 'split-touch.html') + '?mode=' + mode);
@@ -41,6 +41,20 @@ const path = require('path');
       await send('touchEnd', []); await page.waitForTimeout(60);
     }
     results.overlappingTaps = await page.evaluate(() => window.__throws.slice());
+    // 2b. Clean taps, one player at a time, the finger not moving at all.
+    await page.evaluate(() => (window.__throws.length = 0));
+    for (const P of [A, B, A, B]) {
+      await send('touchStart', [P]); await page.waitForTimeout(40);
+      await send('touchEnd', []); await page.waitForTimeout(40);
+    }
+    results.cleanTaps = await page.evaluate(() => window.__throws.slice());
+    // 2c. Both fingers land in the same instant and lift in the same instant.
+    await page.evaluate(() => (window.__throws.length = 0));
+    for (let i = 0; i < 3; i++) {
+      await send('touchStart', [A, B]); await page.waitForTimeout(50);
+      await send('touchEnd', []); await page.waitForTimeout(60);
+    }
+    results.sameInstant = (await page.evaluate(() => window.__throws.slice())).sort();
     // 3. One at a time, for comparison.
     await page.evaluate(() => (window.__throws.length = 0));
     for (const P of [A, B, A, B]) {

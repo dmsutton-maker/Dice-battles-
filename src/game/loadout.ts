@@ -334,7 +334,15 @@ export function isArenaUnlocked(arenaId: ArenaId, trophies: number): boolean {
  * still cost coins the moment it goes off.
  */
 export function isSkinUnlocked(skinId: string, trophies: number): boolean {
-  const skin = skinById(skinId);
+  return skinUnlocked(skinById(skinId), trophies);
+}
+
+/**
+ * The same question asked of the skin itself. A holiday item
+ * (holidays.ts) has a price, so it is owned exactly like a coin die:
+ * in the wallet, or opened by tester mode.
+ */
+export function skinUnlocked(skin: DiceSkin, trophies: number): boolean {
   /*
     A tournament prize is checked FIRST and against `owns`, the same
     shelf a bought skin lands on — winning one and buying one both end

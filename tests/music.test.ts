@@ -392,7 +392,11 @@ suite('music · the equip bloop', () => {
     // the secret reset code aside, which puts the free die back and is
     // not the player equipping anything.
     const others = [...screen.matchAll(/equip(?:Skin|Arena)\(/g)].length;
-    assertEqual(others, 3, 'a new place equips something; does it play the bloop?');
+    // Five since 14 Dec 2026: "Use this one" on a die or battlefield just
+    // won from a Mystery Box, which plays the bloop itself before it asks.
+    assertEqual(others, 5, 'a new place equips something; does it play the bloop?');
+    const boxes = read('src/demo/MysteryBoxes.tsx');
+    assert(/playEquip\(\);\s*onUse\(prize as/.test(boxes), 'putting on a box prize makes no sound');
   });
 
   test('equip.wav is the new bloop, in the old format, and its generator is here', () => {

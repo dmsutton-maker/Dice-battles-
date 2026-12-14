@@ -22,6 +22,7 @@ owned completely by us so it needs to be original."
 | `A-sting` | `startup.m4a` | The title-card sting |
 | `purchase.py` | `purchase.m4a` | The purchase sound: a coin ding-ding, a glittering run up D major, a bell shimmer (1.6 s) |
 | `cheer.py` | `cheer.m4a` | The rescue cheer: synthesised applause, a rising whistle and a short ta-da (1.7 s) |
+| `openings.py` | `chest-open.m4a`, `chest-big.m4a`, `box-open.m4a` | The Shop's openings (14 Dec 2026): the free chest's latch, lid and spill of coins (0.95 s); the same with a run up D major to a bell, for its biggest prize (1.18 s); a Mystery Box's four knocks, pop and sparkle (1.10 s) |
 | `equip.py` | `equip.wav` | The equip bloop: two rounded bubble pops sliding up to D5 and A5 (0.42 s, mono 22.05 kHz WAV, so it plays the instant it is tapped) |
 
 **The battle tracks are as long as a battle.** David, 8 Dec 2026: "Make
@@ -73,6 +74,14 @@ at the same playback position without a seam (`src/audio/sounds.ts`,
   (`python3 equip.py`, writes `out/equip-44k.wav`; resample to mono
   22.05 kHz 16-bit for `assets/sounds/equip.wav`, the format the old one
   had, with `ffmpeg -i out/equip-44k.wav -ac 1 -ar 22050 -c:a pcm_s16le`).
+- `openings.py` — the free chest and Mystery Box opening sounds, from
+  the same instrument (`python3 openings.py`, writes `out/chest-open.wav`,
+  `out/chest-big.wav` and `out/box-open.wav`, mono, already at their level;
+  encode each with `ffmpeg -i out/NAME.wav -c:a aac -b:a 96k`). They are
+  written against the times of the show they go with
+  (`src/game/shopShow.ts`: the lid's four pictures, the box's four knocks
+  and its pop), and a test holds the knocks together, so a change to
+  either is a change to both.
 - `analyse.py` — measures a rendered WAV: length, peak, tonal balance,
   loudness over time, how clean the loop seam is.
 

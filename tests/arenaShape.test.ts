@@ -1359,6 +1359,78 @@ suite('arenas · the floor is not cut in half', () => {
       // lamplight outside.
       icedBiscuit: [3335081257, 1706511981],
       stringLights: [1437153515, 1271768654], // brick, 9 Nov 2026
+      // Lighthouse Point, pinned 11 Dec 2026 after it was looked at in the arena preview: weathered pier planks with a worn compass rose, wind-combed turf outside.
+      whitewash: [1147842412, 2995607438], // repinned 13 Dec 2026, twice: warm oiled planks, a painted border, greener turf with tufts and flowers; then the compass rose worn into the deck and the border softened
+      // Rainforest Falls, pinned 11 Dec 2026 after it was looked at in the arena preview: mossy flagstones of no two shapes round one dressed stone with a spiral cut in it, rain lying in the hollows with rings on it, fallen leaves; outside, a forest floor of deep and bright moss with ferns, russet leaves and twigs lying on it, sun coming through in patches, and standing rain.
+      // (Re-pinned 11 Dec 2026 after a review: the puddles are a shade darker and bluer, so that a die's white body reads when it rests on one.)
+      mossLogs: [1328079293, 392179019],
+      // Butterfly House, pinned 13 Dec 2026 after the floor was repainted and
+      // looked at in the arena preview: eight-sided tiles in two rosy clays
+      // with cream squares at their corners, a darker edge course inside a
+      // cream line, a star rosette in the middle, no light patches; low
+      // planting with daisies outside.
+      ironGlass: [3526188037, 4143615506],
+      // Panda Grove, pinned 13 Dec 2026 after the floor was repainted and looked at in the arena preview (game camera at 1x
+      // and 2x, home screen with dice, hazards and prisoners): warm grey gravel raked in straight lines down the court, rings
+      // round an island of moss with three flat stones and round two stepping stones, two rake lines round the edge inside a
+      // bamboo edging and a course of dark slate; outside, deep green grove floor with moss cushions, leaf shadows and a
+      // path of stepping stones. (The numbers here before were the first build's pale sand, never pinned on purpose.)
+      bambooFence: [2655977471, 3244131991],
+      // Lotus Pond, pinned 13 Dec 2026 after it was looked at in the arena preview: six wide deck boards pegged at their ends, a few
+      // petals; outside, only the soft bed of the pond (the water, the pads and the koi are real things over it).
+      // Re-pinned 13 Dec 2026 by the review: the boards oiled a warmer teak, the pale worn middle and the blotchy damp gone.
+      lacquerRail: [2866159993, 4221114],
+      // Jousting Field, re-pinned 13 Dec 2026 after its third floor was looked at in the arena preview: a short lawn mown in
+      // faint squares, a thin painted border, a cream tilt rail edged in navy with end bars, two straight lanes of raked sand
+      // with horseshoe prints, a shield in a ring at the middle.
+      listsFence: [1108701630, 4037314978],
+      // Dragon's Peak (Shield & Scale), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview: plates of dark cleft slate, each one clean face and half of them cleft once along a straight line (the layers in patches read as blotches), fine cracks between, claw marks, a spill of gold in the far left corner; slabs of paler bedrock with grass and edelweiss outside (the painted scree came out as smudges and is real stones now).
+      hoardRock: [3640549088, 1810232520],
+      // Kite Hill (Wind & Wings), re-pinned 13 Dec 2026 by its reviewer after it was looked at in the arena preview at 1x and 2x: one even, deep green lawn with only a breath of the tufts in it (at full strength they were a cobbled, gritty floor), daisies in drifts, and a great kite mown short into it with a clean edge (a diamond in four panels at two heights, its spars left standing, a tail with three bows); a deeper meadow in clumps outside.
+      dryStone: [1490731450, 582681979],
+      // Big Top (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even tan sawdust, three rings painted on it in cream between thin navy lines, a navy star edged in gold in the middle one and the outline of a star in each end ring, a thin navy line round the floor and a small gold star in each corner; outside, a plum carpet woven in big diamonds with a gold thread and small gold stars.
+      // Re-pinned the same day by its reviewer: the sawdust deepened to a warm caramel tan, 48 from an ivory die in Lab where the first stood 37.
+      ringKerb: [329977174, 2590319387],
+      // Seaside Fair (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: herringbone boards painted sea teal, a cream border with corner fans, a beach ball and two starfish in line; the pier's planks outside.
+      // Re-pinned the same day by its reviewer: the four corner fans taken out, so the court is a border, a ball and two starfish and no more.
+      pierRail: [1686063076, 660476249],
+      // Speedway (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even slate tarmac, a coral and white rumble strip round it with rounded corners, a thin white edge line, a chequered finish line across the middle, a start grid of open boxes toward it from each end and a broken line down the middle; mown grass in big squares outside.
+      // Re-pinned 14 Dec 2026 by its reviewer, after a look at 1x and 2x: the kerb's coral made a paler salmon (it was 27 from the Red face in Lab, now 41), and the grid boxes and the middle line worn greyer than the edge line.
+      tireBarrier: [2983034271, 3807262489],
+      // Treehouse (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: honey boards laid ring inside ring and mitred at the corners, a forest-green band with a rope along its inner edge, the club's acorn in a double ring in the middle and an oak leaf toward each end; the oak's crown outside, leaves in three layers.
+      plankRailing: [3596695702, 672053712],
+      // Campsite (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a dark plaid blanket, forest green crossed with navy, a thin cream and a thin gold thread through it, a stitched hem, a fringe at each end and a round navy patch in the middle with a cream pine tree; outside, moss with drifts of brown needles.
+      logFence: [2269486595, 884332030],
+      // Mini Golf (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep-green felt, a kerb of cream brick round it, a thin inlaid line, a panel of big diamonds in a second green with a line of stitching through each, a rubber tee mat at the near end and a worn dotted putting line curving to a target ring; crazy paving outside.
+      brickKerb: [2799365895, 2101447243],
+      // Bakery (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a butcher block of dark walnut laid end grain up in square blocks, faintly chequered, a juice groove routed round it, a round slate pastry board in a brass ring with an ear of wheat etched on it, flour drifted in the corners; cream and sage checkered tiles outside.
+      // Re-pinned the same day by the review: the chequer turned down from a clear step to a faint one (it read as a chessboard on a phone), and the flour tidied from drifts and wisps into one thin even dusting between the groove and the walls.
+      glassCase: [138439251, 2595539231],
+      // Bowling Alley (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a deep plum carpet with a fine pile, set all over with small boomerangs, stars, triangles, rings and squiggles in muted teal, mustard and coral, a plain bound edge inside two thin lines, and a round of maple lane boards let into the middle in a ring of walnut and brass with a pin and a ball inlaid in it; outside, a deep teal carpet with a small mustard diamond and a dark cross turn about.
+      // Re-pinned the same day by the review: the carpet turned from plum to a deep wine (beside the Skate Park's plum gray concrete the two floors looked alike at a glance), its coral shapes to a dusty rose further from the Red face, and the round of lane wood toned down a step.
+      laneWood: [4194921385, 2238940059],
+      // Construction Site (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a deep graphite green slab with the sweeps of a trowel in it, the plan of a house chalked on it in fine blue line, steel mesh showing in three places along the edges and an ochre surveyor's mark at the middle; outside, compacted earth with tread prints and small stones.
+      // (Re-pinned the same day by the review, after it was looked at again at 1x and 2x: the three squares of steel mesh are now thin rust bars over dark gray grit; they were broad bars over warm brown, and read as terracotta tiles.)
+      blockFormwork: [2494664531, 3877859999],
+      // Swimming Pool (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a mosaic of small cobalt and navy tiles, forty across, a band of paler blue with a stepped wave round the edge and a sun of ochre and dull coral in a medallion in the middle; outside, square pavers of warm stone with a terracotta diamond where four meet.
+      // Re-pinned by its review the same day: the wave band a step less pale and the field a step more even; the paving a deeper, warmer sandstone.
+      poolCoping: [2671126498, 3839972329],
+      // Arcade (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a charcoal carpet drawn all over in thin lines of aqua, amber and pink, floor lamps round its edge, a dark metal plate in the middle with a ring of lamps and a stick with eight arrows; outside, ink blue carpet with wavy ribbons.
+      cabinetRow: [2933366544, 3039387891],
+      // Ice Rink (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: evening ice, a blue violet going through indigo to teal, scored with the pale arcs of skates, a seafoam circle with a snowflake in it and thin rose and seafoam lines under the ice; outside, dark mulberry rubber matting, studded and flecked.
+      // (Re-pinned 14 Dec 2026 by its review, after a look at 1x and 2x: the ice went from a blue violet going to teal to an indigo navy going to ice blue, further from the Blue and Purple faces and from the Aquarium's teal. The ground did not change.)
+      dasherBoard: [1390088404, 1542235440],
+      // Train Station (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: slate blue paving brick laid in a herringbone, a dull gold band of studs inside a pale stone kerb, a round of dark slate in a brass ring in the middle with a steam engine on it in brass; mown grass with clover outside.
+      // Re-pinned the same day by the review: the kerb's stone (the wall's cap color) a shade deeper, sandstone and no longer the palest thing on the board. The bricks, the studs and the engine are untouched.
+      paintedIron: [3949466881, 131678727],
+      // The Skate Park, pinned 14 Dec 2026 after it was looked at in the arena preview: poured concrete in a deep blue grey, two flow lines and a wheel painted on it; grass and slab paths outside.
+      // Re-pinned the same day by the review: the concrete is tinted a deep plum grey (blue grey sat beside the Speedway and the Train Station as a third of the same), one flow line in place of two that crossed, a faded star and ring in two corners, the trowel's sweeps a shade fainter. The ground outside is untouched.
+      quarterPipe: [145393781, 1744403239],
+      // Aquarium (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep teal tiles seven across and fifteen down inside a border of darker stone and a thin steel line, a soft net of the tanks' light over them and a paler spill of it along the walls, and a compass in the middle whose ring is eight fish; dark blue carpet woven with bubbles outside.
+      tankGlass: [807865753, 752719748],
+      // The Hedge Maze (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: terracotta setts laid in rings, a walking labyrinth drawn on them in lines of ochre setts, a mosaic compass sun in the middle; raked gravel outside.
+      // Re-pinned the same day by its reviewer: the way through each ring of the labyrinth is twice as wide, so it shows from the game's camera, and the odd ochre sett is quieter.
+      boxHedge: [3164648910, 1310966433],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

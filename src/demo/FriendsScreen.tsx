@@ -52,7 +52,8 @@ import {
   ProfilePeek,
   pushProfile,
 } from '../game/friendsApi';
-import { refreshName, replaceFriendCode } from '../game/playerIdentity';
+import { refreshName, replaceFriendCode, setOwnName } from '../game/playerIdentity';
+import { checkTypedName, NAME_MAX } from '../game/nameFilter';
 import { nextPollDelay, sameList } from '../game/friendsPoll';
 import { recallFriends, rememberFriends } from '../game/friendsCache';
 import { loadFriends } from '../game/friendsLoad';
@@ -117,6 +118,7 @@ export function FriendsScreen({
   onAnswer,
   invite,
   onInviteHandled,
+  onIdentity,
 }: {
   me: Identity;
   stats: MyStats;
@@ -150,6 +152,8 @@ export function FriendsScreen({
   invite?: string | null;
   /** Said once the question has been asked, so it is not asked twice. */
   onInviteHandled?: () => void;
+  /** Told when the player types themselves a new name. */
+  onIdentity?: (who: Identity) => void;
 }) {
   /*
     My own identity, held here rather than read from the prop.
@@ -161,6 +165,32 @@ export function FriendsScreen({
     never heard of.
   */
   const [who, setWho] = useState<Identity>(me);
+  /*
+    Typing your own name (11 Dec 2026). Only for a player Game Center has
+    not named, which is every Android player: an iPhone signed into Game
+    Center shows Apple's alias and has nothing to type here.
+  */
+  const [naming, setNaming] = useState(false);
+  const [typedName, setTypedName] = useState('');
+  const [nameProblem, setNameProblem] = useState<string | null>(null);
+  const saveName = useCallback(async () => {
+    const checked = checkTypedName(typedName);
+    if (!checked.ok) {
+      setNameProblem(checked.problem);
+      return;
+    }
+    const next = await setOwnName(checked.name);
+    if (!next) {
+      setNameProblem('Your name comes from Game Center on this phone.');
+      return;
+    }
+    playClick();
+    setWho(next);
+    setNaming(false);
+    setNameProblem(null);
+    onIdentity?.(next);
+    void pushProfile(next, stats);
+  }, [typedName, stats, onIdentity]);
   /** False until the first poll cycle has been set up. See below. */
   const started = useRef(false);
   /** True while refresh() is in flight, so a poll cannot overtake it. */
@@ -811,6 +841,60 @@ export function FriendsScreen({
           </>
         )}
 
+        {!who.signedIn && (
+          <Card background={THEME.tile} style={styles.meCard}>
+            <Text style={styles.meLabel}>YOUR NAME</Text>
+            {naming ? (
+              <>
+                <TextInput
+                  style={[styles.input, styles.nameInput]}
+                  value={typedName}
+                  onChangeText={(text) => {
+                    setTypedName(text);
+                    setNameProblem(null);
+                  }}
+                  onSubmitEditing={() => void saveName()}
+                  placeholder="Type your name"
+                  placeholderTextColor={THEME.inkFaint}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  autoFocus
+                  maxLength={NAME_MAX}
+                  returnKeyType="done"
+                />
+                {nameProblem && <Text style={styles.nameProblem}>{nameProblem}</Text>}
+                <View style={styles.nameButtons}>
+                  <SecondaryButton
+                    style={styles.smallButton}
+                    onPress={() => {
+                      setNaming(false);
+                      setNameProblem(null);
+                    }}
+                  >
+                    <Text style={styles.smallSecondaryText}>Cancel</Text>
+                  </SecondaryButton>
+                  <PrimaryButton style={styles.smallButton} onPress={() => void saveName()}>
+                    <Text style={styles.shareText}>Save</Text>
+                  </PrimaryButton>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.myName}>{who.name}</Text>
+                <SecondaryButton
+                  style={styles.changeButton}
+                  onPress={() => {
+                    setTypedName(who.name === 'New Player' ? '' : who.name);
+                    setNaming(true);
+                  }}
+                >
+                  <Text style={styles.smallSecondaryText}>Change name</Text>
+                </SecondaryButton>
+              </>
+            )}
+          </Card>
+        )}
+
         {/* Your own code, big enough to read out to somebody. */}
         <Card background={THEME.tile} style={styles.meCard}>
           <Text style={styles.meLabel}>YOUR FRIEND CODE</Text>
@@ -1333,6 +1417,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   addCard: { padding: 14 },
+  nameInput: { alignSelf: 'stretch', marginTop: 8, letterSpacing: 0.5 },
+  nameProblem: { ...TYPE.small, color: THEME.inkSoft, textAlign: 'center', marginBottom: 8 },
+  nameButtons: { flexDirection: 'row', gap: 10 },
+  myName: { ...TYPE.cardTitle, fontSize: 22, color: THEME.ink, marginVertical: 8, textAlign: 'center' },
+  changeButton: { paddingVertical: 10, paddingHorizontal: 22 },
   input: {
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,

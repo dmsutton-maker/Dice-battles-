@@ -46,6 +46,30 @@ export type JailKind =
   | 'toriiGate'     // moon garden: a torii gate over a bamboo fence, paper lanterns swinging
   | 'biscuitPen'    // gingerbread village: a biscuit pen behind candy-stick bars, iced, gumdrops
   | 'marketStall'   // twinkle market: a stall with a striped awning, wooden bars, a lantern swinging
+  | 'flowerStand'   // butterfly house: a white wire flower stand shaped like a bird cage, pots of flowers on its tiers
+  | 'lobsterPot'    // lighthouse point: a giant lobster pot on a rock, bent hoops and netting, a float on a line
+  | 'vineCage'      // rainforest falls: living vines woven over a mossy slab between two buttress roots, a bloom or two, a loop swinging
+  | 'groveCage'     // panda grove: a lattice of crossed green bamboo tied with dark rope, a thatched ridge along its top, a bamboo wind chime swinging
+  | 'lanternCage'   // lotus pond: a barrel-vaulted cage of red lacquer ribs on a pier, glowing paper between them, lanterns and tassels swinging
+  | 'woodenStocks'  // jousting field: a wooden stocks frame across the back, bunting strung between its posts, a bucket of sponges
+  | 'quartzCage'    // dragon's peak: a cage of pale quartz, six-sided columns for bars grown out of a rocky sill, coins and a crown left on it
+  | 'picnicBasket'  // kite hill: a wicker picnic hamper, its lid propped open behind as the bars, leather straps, a checked cloth over the front
+  | 'circusWagon'   // big top: an empty circus wagon, gilded bars along the back under a scalloped roof board, big spoked wheels, its barred door standing open and swinging
+  | 'pitGarage'     // speedway: the pit garage, three roller doors along the back under a striped fascia, one of them rolling up and down, tire stacks and a tool chest at the ends
+  | 'coconutShy'    // seaside fair: the coconut shy, a striped canvas back under a scalloped awning, coconuts on their cups along the back, a tub of wooden balls, one coconut rocking
+  | 'clubCubby'     // treehouse: the club's cubby, a back wall of mismatched painted planks under a shingled eave, a round window, the club's acorn badge on a board, a plank door at one end swinging on its hinges, jam-jar lanterns
+  | 'camperVan'     // campsite: the family's camper van parked along the back, teal below and cream above, lit windows, a roof that pops up and down, a striped awning rolled out, firewood and a lantern at the ends
+  | 'clubKiosk'     // mini golf: the clubhouse kiosk, a weatherboard back wall under a shingled roof with a striped awning over the scorecard hatch, shutters folded back, putters in a rack at one end and a basket of balls at the other, a round sign swinging on its bracket
+  | 'viewingTank'   // aquarium: the big viewing window, a tank the width of the pen behind steel mullions with sand, coral and sea grass along its bed and a friendly octopus bobbing in it, a diver's helmet on a plinth at one end and a treasure chest at the other
+  | 'breadBasket'   // bakery: a big wicker bread basket, a gingham cloth in the bottom of it, a woven back with a plaited rim, the handle arching over, baguettes stood against the weave, a brass bell hung from the handle and swinging
+  | 'ticketOffice'  // train station: the ticket office, a cream weatherboard front with two ticket windows under a striped canopy on iron columns, a clock in its gable whose hand goes round
+  | 'skateHut'      // skate park: the skate hut, a seafoam weatherboard kiosk with its steel shutter rolled half up over the counter, a rack of boards one side and a shelf of helmets the other, a giant skateboard for a sign on its roof and a wheel turning on a post
+  | 'shoeCounter'   // bowling alley: the shoe counter, a wall of cubbyholes with a pair of two-tone shoes in most of them, more pairs on the shelf above, a low counter at each end, a chrome foot rail, and a mirror ball turning over the middle
+  | 'prizeCounter'  // arcade: the prize counter, two shelves of soft toys stepped one behind the other, lamps along the top that swell and fade by turns, a low counter at each end with a cup of tokens on one and the big roll of tickets turning on the other
+  | 'gardenGazebo'  // hedge maze: the garden gazebo, a screen of cream lattice before a clipped hedge with roses climbing it, a copper dome over the middle of it, low lattice rails down the ends and a basket of flowers hung in it that swings
+  | 'skateRental'   // ice rink: the skate rental booth, a plum board wall hung with two rows of skates on pegs, pairs of every color, a wooden counter under them with a bell on it, benches of rubber matting at each end and a big skate for a sign that swings from a bracket
+  | 'cabanaRow'     // swimming pool: a row of changing cabanas, striped canvas in coral and cream under peaked roofs with a scalloped edge, a towel line strung between two posts and swaying, a lifebuoy hung on each end
+  | 'siteOffice'    // construction site: the site office, a portable cabin seen from the front and above, its ribbed roof with a hatch, two hard hats and a breathing lamp on it, a window with a blind, a door and a row of hats on pegs, a steel stair at one end and a rack of plans at the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -81,4 +105,28 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   // Season 1 of the pass, Sugar & Snow (8 Nov 2026).
   gingerbread: 'biscuitPen',
   twinklemarket: 'marketStall',
+  butterflyhouse: 'flowerStand',
+  lighthouse: 'lobsterPot',
+  rainforest: 'vineCage',
+  pandagrove: 'groveCage',
+  lotuspond: 'lanternCage',
+  joust: 'woodenStocks',
+  dragonpeak: 'quartzCage',
+  kitehill: 'picnicBasket',
+  bigtop: 'circusWagon',
+  seasidefair: 'coconutShy',
+  speedway: 'pitGarage',
+  treehouse: 'clubCubby',
+  campsite: 'camperVan',
+  minigolf: 'clubKiosk',
+  aquarium: 'viewingTank',
+  bakery: 'breadBasket',
+  trainstation: 'ticketOffice',
+  skatepark: 'skateHut',
+  bowlingalley: 'shoeCounter',
+  arcade: 'prizeCounter',
+  icerink: 'skateRental',
+  hedgemaze: 'gardenGazebo',
+  swimmingpool: 'cabanaRow',
+  constructionsite: 'siteOffice',
 };

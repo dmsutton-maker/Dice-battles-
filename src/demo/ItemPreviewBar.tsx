@@ -51,8 +51,7 @@ export function ItemPreviewBar({
   const label = actionLabel(action);
   const showsCoin =
     action.kind === 'buy' ||
-    action.kind === 'unaffordable' ||
-    action.kind === 'in-store';
+    action.kind === 'unaffordable';
 
   return (
     // Not a backdrop: the board behind is the whole point, so only the
@@ -104,7 +103,7 @@ export function ItemPreviewBar({
           {action.kind === 'in-store'
             ? // The one dead button that has somewhere to send you, so it
               // says where rather than only that you cannot do it here.
-              'You can buy this one in the Shop.'
+              'Both are in the Shop. The six change every day.'
             : pressable
               ? 'Tap ✕ to go back without changing anything.'
               : "Here's how it looks on the board."}

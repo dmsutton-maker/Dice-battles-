@@ -137,7 +137,12 @@ suite('news · the bundled posts', () => {
   test('a fetched post older than a month never reaches the tab', async () => {
     store.delete('dice-battles:news-cache');
     const news = await withFetch(ok([post('fresh'), post('stale', { date: written(40) })]), fetchNews);
-    assertEqual(news.map((n) => n.id).join(','), 'fresh', 'a stale board post was shown');
+    // The bundle is no longer empty (v1.198.0 carries a post), so the
+    // check is on the two fetched posts rather than on the whole list.
+    const ids = news.map((n) => n.id);
+    assertEqual(ids[0], 'fresh', 'the fresh board post is not first');
+    assert(!ids.includes('stale'), 'a stale board post was shown');
+    assertEqual(ids.length, 1 + recentNews(NEWS).length, 'something else came or went with it');
   });
 });
 

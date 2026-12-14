@@ -34,12 +34,14 @@ import {
   Zone,
 } from '../game/splitRules';
 import { generateObstacleLayout, ObstacleLayout } from '../game/obstacles';
+import { flickFromGesture, velocityFromSamples } from '../game/aim';
 import {
-  flickFromGesture,
-  TouchSample,
-  velocityFromSamples,
-} from '../game/aim';
-import { createSplitTouches, wholeVelocity, zoneAt } from '../game/splitTouch';
+  changedTouchesOf,
+  createSplitTouches,
+  sampleOf,
+  wholeVelocity,
+  zoneAt,
+} from '../game/splitTouch';
 import { DiceScene, SceneControls } from './DiceScene';
 import { useResultGuard } from './resultGuard';
 import { useAppActive } from '../game/useAppActive';
@@ -244,6 +246,13 @@ function ZoneView({
       <Canvas
         style={styles.canvas}
         /*
+          The canvas's own touch layer is switched off. Nothing in the
+          scene is tapped (throws are read by the screen), and left on it
+          claims every touch that reaches it before the screen is asked
+          (see the note on the view over the canvas, below).
+        */
+        pointerEvents="none"
+        /*
           TWO canvases are on screen here, one per player, and until now
           both ran flat out the whole time the split screen was open —
           including behind the solid "lay the phone flat" card before a
@@ -305,8 +314,20 @@ function ZoneView({
         Over the canvas, so a touch on the board is not taken by the 3D
         view. It answers nothing itself: the one touch handler for both
         halves is on the screen that holds them (see splitTouch.ts).
+
+        `collapsable={false}` IS THE POINT OF IT (11 Dec 2026). A view
+        with nothing but a position is not really made on a phone: React
+        Native leaves it out ("view flattening"). So in v1.189.0 this
+        view was not there, the touch fell through to the 3D canvas, and
+        the canvas has a touch handler of its own that claims every
+        touch before anything above it is asked (r3f's
+        onStartShouldSetPanResponderCapture). The screen's handler only
+        got a touch once the finger had moved. A clean tap threw
+        nothing, which David saw as the two players not being able to
+        throw together. The single-player screen never had this: its
+        view over the canvas carries handlers, so it is always made.
       */}
-      <View style={StyleSheet.absoluteFill} />
+      <View style={StyleSheet.absoluteFill} collapsable={false} />
 
       {/* Zone score strip */}
       <View pointerEvents="none" style={styles.zoneHud}>
@@ -717,28 +738,34 @@ export function TwoPlayerScreen({
   const touches = useRef(createSplitTouches()).current;
   const frame = useRef({ top: 0, height: 0 });
   const containerRef = useRef<View>(null);
-  const at = (event: GestureResponderEvent): TouchSample => ({
-    x: event.nativeEvent.pageX,
-    y: event.nativeEvent.pageY,
-    t: event.nativeEvent.timestamp,
-  });
+  /*
+    EVERY finger the event is about, not just the first: two fingers
+    landing or lifting in the same instant come as ONE event
+    (changedTouchesOf in splitTouch.ts has the why).
+  */
   const touchStart = (event: GestureResponderEvent) => {
     const { top, height } = frame.current;
-    touches.start(event.nativeEvent.identifier, at(event), zoneAt(event.nativeEvent.pageY, top, height));
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      touches.start(touch.identifier, sampleOf(touch), zoneAt(touch.pageY, top, height));
+    }
   };
   const touchMove = (event: GestureResponderEvent) => {
-    touches.move(event.nativeEvent.identifier, at(event));
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      touches.move(touch.identifier, sampleOf(touch));
+    }
   };
   const touchEnd = (event: GestureResponderEvent) => {
-    const done = touches.end(event.nativeEvent.identifier, at(event));
-    // 'over': the round-over buttons decide what happens next.
-    if (!done || phaseRef.current !== 'battle') return;
-    const rotated = done.zone === 0;
-    const controls = rotated ? controlsB : controlsA;
-    const whole = wholeVelocity(done.samples) as PanResponderGestureState;
-    controls.current?.throwAll(
-      flickFromGesture(whole, { rotated, velocity: velocityFromSamples(done.samples) }) ?? undefined,
-    );
+    for (const touch of changedTouchesOf(event.nativeEvent)) {
+      const done = touches.end(touch.identifier, sampleOf(touch));
+      // 'over': the round-over buttons decide what happens next.
+      if (!done || phaseRef.current !== 'battle') continue;
+      const rotated = done.zone === 0;
+      const controls = rotated ? controlsB : controlsA;
+      const whole = wholeVelocity(done.samples) as PanResponderGestureState;
+      controls.current?.throwAll(
+        flickFromGesture(whole, { rotated, velocity: velocityFromSamples(done.samples) }) ?? undefined,
+      );
+    }
   };
 
   return (

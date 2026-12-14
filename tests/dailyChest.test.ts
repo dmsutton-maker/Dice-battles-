@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { assert, assertEqual, note, suite, test } from './harness';
 import { getWallet, resetWalletForTests } from '../src/game/currency';
 import {
+  CHEST_MAX,
   CHEST_PRIZES,
   CHEST_TAPS,
+  chestCheer,
   chestDay,
   chestWait,
   nextChestMidnight,
@@ -164,6 +166,62 @@ suite('daily chest · one a day, and the day turns at midnight in New York', () 
   });
 });
 
+suite('daily chest · what it says when it opens', () => {
+  /*
+    David, 14 Dec 2026: "The free chest should say jackpot if you get the
+    max payout." The biggest prize, and only the biggest.
+  */
+  test('the biggest prize of the table says JACKPOT!', () => {
+    assertEqual(CHEST_MAX, 250, 'the most a chest holds');
+    assertEqual(CHEST_MAX, Math.max(...CHEST_PRIZES.map((p) => p.coins)), 'the most is not read from the table');
+    assertEqual(chestCheer(CHEST_MAX), 'JACKPOT!', 'the biggest prize');
+    // Through the real chest: the roll that lands on the last prize.
+    resetWalletForTests({ coins: 0, owned: [] });
+    resetChestForTests();
+    const won = openChest(Date.UTC(2026, 11, 14, 17), () => 0.999);
+    assertEqual(won, 250, 'the top roll is not the top prize');
+    assertEqual(chestCheer(won!), 'JACKPOT!', 'the top prize, opened for real');
+    resetChestForTests();
+    resetWalletForTests();
+  });
+
+  test('every other prize gets an ordinary cheer, and never that word', () => {
+    const said = CHEST_PRIZES.map((p) => `${p.coins}: ${chestCheer(p.coins)}`).join(', ');
+    note(said);
+    assertEqual(said, '25: Nice!, 50: Nice one!, 75: Great one!, 100: Big win!, 250: JACKPOT!', 'what each prize says');
+    for (const prize of CHEST_PRIZES) {
+      if (prize.coins === CHEST_MAX) continue;
+      const line = chestCheer(prize.coins);
+      assert(!/jackpot/i.test(line), `${prize.coins} coins says "${line}"`);
+      assert(/^[A-Z][a-z ]+!$/.test(line), `${prize.coins} coins says "${line}", which is not a cheer`);
+    }
+    // Through the real chest, for a roll in the middle of each smaller prize.
+    for (const [roll, coins] of [[0.25, 25], [0.65, 50], [0.87, 75], [0.965, 100]] as const) {
+      resetChestForTests();
+      const won = openChest(Date.UTC(2026, 11, 14, 17), () => roll);
+      assertEqual(won, coins, `a roll of ${roll}`);
+      assert(chestCheer(won!) !== 'JACKPOT!', `${coins} coins was called a jackpot`);
+    }
+    // One coin short of the most is not the most.
+    assert(chestCheer(CHEST_MAX - 1) !== 'JACKPOT!', 'just under the biggest prize is called a jackpot');
+    // It follows the table, not a number: were the chest retuned to hold
+    // 500, 250 would be an ordinary prize and 500 the jackpot.
+    assertEqual(chestCheer(250, 500), 'Big win!', '250 in a chest that can hold 500');
+    assertEqual(chestCheer(500, 500), 'JACKPOT!', '500 in a chest that can hold 500');
+    resetChestForTests();
+    resetWalletForTests();
+  });
+
+  test('the screen says exactly that line, and has no other way to say it', () => {
+    const show = readFileSync(join(root, 'src/demo/DailyChest.tsx'), 'utf8');
+    assert(/\{won === null \? PROMPTS\[taps\] : chestCheer\(won\)\}/.test(show), 'the open chest does not show chestCheer');
+    assert(!/jackpot/i.test(show), 'the screen has its own "JACKPOT", apart from the rule');
+    const rules = readFileSync(join(root, 'src/game/dailyChest.ts'), 'utf8');
+    assertEqual((rules.match(/'JACKPOT!'/g) ?? []).length, 1, 'how many places can say JACKPOT!');
+    assert(/if \(won >= max\) return 'JACKPOT!';/.test(rules), 'JACKPOT! is not tied to the most the chest can hold');
+  });
+});
+
 suite('daily chest · the tapping, and that it stays free', () => {
   const show = readFileSync(join(root, 'src/demo/DailyChest.tsx'), 'utf8');
   const rules = readFileSync(join(root, 'src/game/dailyChest.ts'), 'utf8');
@@ -185,7 +243,8 @@ suite('daily chest · the tapping, and that it stays free', () => {
   test('it is at the top of the Shop, and its coins reach the pills', () => {
     const card = shop.indexOf('<DailyChestCard');
     assert(card > 0, 'the Shop has no chest');
-    assert(card < shop.indexOf('PATTERNED DICE'), 'the chest is not above the dice');
+    // The dice shelf became Mystery Boxes and Today's Six on 14 Dec 2026.
+    assert(card < shop.indexOf('>MYSTERY BOXES<'), 'the chest is not above the boxes');
     assert(card < shop.indexOf('look different but play the same'), 'the chest is not the first thing on the page');
     assert(/onOpenChest=\{\(\) => setChestUp\(true\)\}/.test(screen), 'tapping the card opens nothing');
     assert(/<DailyChestPopup\s+onOpened=\{\(\) => setWallet\(\{ \.\.\.getWallet\(\) \}\)\}/.test(screen), 'the coin pill is not told');

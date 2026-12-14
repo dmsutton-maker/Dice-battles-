@@ -152,13 +152,81 @@ export const SEASONS: readonly SeasonDef[] = [
     ],
   },
   /*
-    Seasons 3 to 6 (February to May 2027) are to be built from the plan
-    in docs/seasons-3-to-8.md (Rumble & Rain, Shield & Scale, Wind &
-    Wings, Bamboo & Blossom, Big Top & Boardwalk: five planned, four
-    months, one to drop or move) and slot in here as they are built. Sun
-    & Moon was built as Season 2 for November; David moved it to June on
-    26 Oct 2026 ("Change the November season to be for June"), and the
-    swap of 8 Nov 2026 made June the seventh season.
+    Season 3, Rumble & Rain: February 2027. Built 11 Dec 2026 from the
+    plan in docs/seasons-3-to-8.md: Lighthouse Point, the Thunder dice,
+    the Raindrop dice on the free row, and Rainforest Falls.
+  */
+  {
+    number: 3,
+    id: 'season-3',
+    name: 'Rumble & Rain',
+    month: '2027-02',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'lighthouse' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'thunder' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'raindrop' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'rainforest' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 4, Shield & Scale: March 2027. Built 13 Dec 2026 from the
+    plan in docs/seasons-3-to-8.md: the Jousting Field, the Knight dice,
+    the Dragon dice on the free row, and Dragon's Peak.
+  */
+  {
+    number: 4,
+    id: 'season-4',
+    name: 'Shield & Scale',
+    month: '2027-03',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'joust' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'knight' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'dragon' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'dragonpeak' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 5, Wind & Wings: April 2027. Built 13 Dec 2026 from the plan
+    in docs/seasons-3-to-8.md: Kite Hill, the Kite dice, the Butterfly
+    dice on the free row, and the Butterfly House.
+  */
+  {
+    number: 5,
+    id: 'season-5',
+    name: 'Wind & Wings',
+    month: '2027-04',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'kitehill' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'kite' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'butterfly' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'butterflyhouse' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 6, Bamboo & Blossom: May 2027. Built 13 Dec 2026 from the
+    plan in docs/seasons-3-to-8.md: Panda Grove, the Bamboo dice, the
+    Lotus dice on the free row, and Lotus Pond.
+  */
+  {
+    number: 6,
+    id: 'season-6',
+    name: 'Bamboo & Blossom',
+    month: '2027-05',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'pandagrove' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'bamboo' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'lotus' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'lotuspond' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 7, Sun & Moon: June 2027. It was built as Season 2 for
+    November; David moved it to June on 26 Oct 2026 ("Change the
+    November season to be for June"), and the swap of 8 Nov 2026 made
+    June the seventh season. With Bamboo & Blossom in May, every month
+    from October 2026 to June 2027 has a built season, and the last of
+    the plan in docs/seasons-3-to-8.md, Big Top & Boardwalk, follows
+    this one in July.
   */
   {
     number: 7,
@@ -172,6 +240,27 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'moongarden' }, track: 'gold' },
     ],
   },
+  /*
+    Season 8, Big Top & Boardwalk: July 2027. Built 13 Dec 2026 from the
+    plan in docs/seasons-3-to-8.md, the last of the five planned there:
+    the Big Top, the Big Top dice, the Carousel dice on the free row,
+    and the Seaside Fair. The plan had it in May; with three months for
+    four seasons before Sun & Moon it goes after June instead. With it
+    every month from October 2026 to July 2027 has a built season, and
+    August 2027 is the first with nothing built.
+  */
+  {
+    number: 8,
+    id: 'season-8',
+    name: 'Big Top & Boardwalk',
+    month: '2027-07',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'bigtop' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'circus' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'carousel' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'seasidefair' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**
@@ -180,10 +269,13 @@ export const SEASONS: readonly SeasonDef[] = [
  * A month no built season covers — between two seasons, or after the
  * last — is a one-month stand-in: the latest season that had started,
  * under the number the month would have had. Season 1 runs October to
- * December and is number 1; Fire & Ice in January is 2; February with
- * nothing built would be "Season 3", and Sun & Moon in June is number 7
- * because four months lie between. tests/seasonRotation.test.ts holds
- * the numbering to that.
+ * December and is number 1; Fire & Ice in January is 2, Rumble & Rain
+ * in February is 3, Shield & Scale in March is 4 and Wind & Wings in
+ * April is 5, Bamboo & Blossom in May is 6, Sun & Moon in June is 7 and
+ * Big Top & Boardwalk in July is 8: no month between October 2026 and
+ * July 2027 is a stand-in. August 2027 with nothing built would be
+ * "Season 9", with Big Top & Boardwalk's items.
+ * tests/seasonRotation.test.ts holds the numbering to that.
  */
 export function seasonAt(now: number = Date.now()): SeasonDef {
   const month = monthStamp(now);

@@ -243,7 +243,7 @@ suite('purchases · screens hear when the shop changes', () => {
       await settleMicrotasks();
       await settleMicrotasks();
       assert(calls > before, 'a purchase landing outside buy() told nobody');
-      assertEqual(getWallet().coins, coinsBefore + 500, 'the coins were not granted');
+      assertEqual(getWallet().coins, coinsBefore + 650, 'the coins were not granted');
     });
     resetWalletForTests();
   });
@@ -267,7 +267,7 @@ suite('purchases · screens hear when the shop changes', () => {
       await settleMicrotasks();
       await settleMicrotasks();
       assertEqual(calls, 1, 'a replay announced a second grant');
-      assertEqual(getWallet().coins, 500, 'a replay paid twice');
+      assertEqual(getWallet().coins, 650, 'a replay paid twice');
     });
     resetWalletForTests();
   });
@@ -310,7 +310,7 @@ suite('purchases · screens hear when the shop changes', () => {
       await settleMicrotasks();
       await settleMicrotasks();
       assertEqual(heard, 1, 'one broken listener silenced the next');
-      assertEqual(getWallet().coins, 500, 'a broken listener stopped the grant');
+      assertEqual(getWallet().coins, 650, 'a broken listener stopped the grant');
     });
     resetWalletForTests();
   });

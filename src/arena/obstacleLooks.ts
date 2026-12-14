@@ -43,6 +43,54 @@ export type MoundKind =
   | 'sunAltar' | 'moonLantern'
   // Sugar & Snow (8 Nov 2026): a drift of sugar snow; a heap of wrapped parcels.
   | 'sugarDrift' | 'parcelPile'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's round bed of flowers.
+  | 'flowerBed'
+  // Rumble & Rain (11 Dec 2026): Lighthouse Point's coil of thick rope.
+  | 'ropePile'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' fallen log, broken over a hummock of moss.
+  | 'mossyLog'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's heap of swept bamboo leaves, a chewed stalk left on top.
+  | 'bambooLeaves'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's heap of round stepping stones, moss between them, a lotus bud on the top one.
+  | 'steppingStones'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's heap of loose hay, a knight's helmet dropped on top.
+  | 'hayPile'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's heap of gold coins, a crown on top and a goblet tipped over in it.
+  | 'goldHeap'
+  // Wind & Wings (13 Dec 2026): Kite Hill's molehill, fresh crumbly earth with the mole looking out of the top.
+  | 'molehill'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's cannon, the human-cannonball cannon on its striped carriage, its barrel pointing up out of the top.
+  | 'circusCannon'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's sandcastle, a heap of sand tipped out of a pail and patted round, shells pressed into it, a paper windmill stuck in the top.
+  | 'pailCastle'
+  // Coin shop (14 Dec 2026): the Speedway's stack of tires, painted rings one on another, a traffic cone stood in the top.
+  | 'tireStack'
+  // Coin shop (14 Dec 2026): the Treehouse's pile of cushions, a patchwork quilt heaped over pillows with a teddy bear sat on top.
+  | 'cushionPile'
+  // Coin shop (14 Dec 2026): the Campsite's campfire, a ring of stones round split logs and a low flame, marshmallows on sticks leaned in over it.
+  | 'fireRing'
+  // Coin shop (14 Dec 2026): Mini Golf's giant golf ball, white and dimpled all over, sat in the cup of a coral tee.
+  | 'golfBall'
+  // Coin shop (14 Dec 2026): the Aquarium's giant clam, shut, its two ribbed shells meeting in a wavy line with a ribbon of turquoise showing between them.
+  | 'clamShell'
+  // Coin shop (14 Dec 2026): the Bakery's giant round loaf, a dome of crust scored with an ear of wheat, sat in the linen it proved in.
+  | 'domedLoaf'
+  // Coin shop (14 Dec 2026): the Train Station's stack of travel trunks and suitcases, strapped and brass cornered, a hat box on the top of it.
+  | 'trunkStack'
+  // Coin shop (14 Dec 2026): the Skate Park's pump bump, a rounded mogul of concrete with rings painted round it and arrows over its top.
+  | 'pumpBump'
+  // Coin shop (14 Dec 2026): the Bowling Alley's giant bowling ball, polished teal with a paler swirl through it, its three holes in the top, sat in a pale ring.
+  | 'giantBowlingBall'
+  // Coin shop (14 Dec 2026): the Arcade's giant push button, a glossy aqua cap in a steel collar in a dark ring.
+  | 'pushButton'
+  // Coin shop (14 Dec 2026): the Hedge Maze's sundial, a round stone plinth in two steps with a bronze dial on it, plain ticks round the dial and a gnomon standing in the middle.
+  | 'sundial'
+  // Coin shop (14 Dec 2026): the Ice Rink's giant curling stone, polished speckled granite with a pale striking band round it and a teal handle on top.
+  | 'curlingStone'
+  // Coin shop (14 Dec 2026): the Swimming Pool's giant swim ring, a fat inflatable ring in coral and cream stripes with a beach ball in pastel panels sat in the middle of it.
+  | 'swimRing'
+  // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
+  | 'sandHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -60,6 +108,54 @@ export type PitKind =
   | 'sunWell' | 'moonPond'
   // Sugar & Snow (8 Nov 2026): a pond of hot chocolate; a hole in a skating pond's ice.
   | 'cocoaPond' | 'skatingPond'
+  // Wind & Wings (11 Dec 2026): the Butterfly House's lily pool.
+  | 'lilyPool'
+  // Rumble & Rain (11 Dec 2026): Lighthouse Point's pool of swirling sea water among the rocks.
+  | 'rockPool'
+  // Rumble & Rain (11 Dec 2026): Rainforest Falls' plunge pool, a little waterfall spilling into it over the rocks.
+  | 'plungePool'
+  // Bamboo & Blossom (11 Dec 2026): Panda Grove's stream, running between smooth river stones under a bamboo spout.
+  | 'brook'
+  // Bamboo & Blossom (11 Dec 2026): Lotus Pond's koi pond in a red-lacquer frame, two koi on the water.
+  | 'koiPond'
+  // Shield & Scale (11 Dec 2026): the Jousting Field's horse trough, a timber frame round the water, an iron horseshoe on the rim.
+  | 'horseTrough'
+  // Shield & Scale (13 Dec 2026): Dragon's Peak's treasure hole, a hole in the rock with the dragon's coins at the bottom.
+  | 'treasureHole'
+  // Wind & Wings (13 Dec 2026): Kite Hill's rabbit hole, a burrow in the turf with a rabbit looking up out of it.
+  | 'rabbitHole'
+  // Big Top & Boardwalk (13 Dec 2026): the Big Top's trap door in the ring, its two leaves hanging open, a crash mat and confetti down below.
+  | 'trapDoor'
+  // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's gap in the boards, broken planks round a hole in the pier with the sea below, a striped trestle put across the end of it.
+  | 'pierGap'
+  // Coin shop (14 Dec 2026): the Speedway's pothole, a hole in the tarmac with a puddle at the bottom, roadworks boards and cones round it.
+  | 'pothole'
+  // Coin shop (14 Dec 2026): the Treehouse's open hatch, the trapdoor in the deck thrown back on its hinges, a rope ladder going down through the leaves.
+  | 'ladderHatch'
+  // Coin shop (14 Dec 2026): the Campsite's fishing hole, river stones round a pool, a rod left across them with its float on the water, a pail beside it.
+  | 'fishingHole'
+  // Coin shop (14 Dec 2026): Mini Golf's cup, the hole itself made oversized: a round white cup sunk in a dished square of felt, a ball at the bottom, its flag stood beside it.
+  | 'golfCup'
+  // Coin shop (14 Dec 2026): the Aquarium's touch pool, real water in a rim of smooth stones, starfish lying on it and a ray gliding under.
+  | 'touchPool'
+  // Coin shop (14 Dec 2026): the Bakery's mixing bowl, a big steel bowl sunk in the counter with a thick swirl of batter in it, the whisk laid down beside it.
+  | 'mixingBowl'
+  // Coin shop (14 Dec 2026): the Train Station's track bed, a length of the line sunk in the platform with its ballast, sleepers and two rails.
+  | 'trackBed'
+  // Coin shop (14 Dec 2026): the Skate Park's mini bowl, a drained round hollow of concrete with a band of tile under its coping, a drain at the bottom and a board left in it.
+  | 'miniBowl'
+  // Coin shop (14 Dec 2026): the Bowling Alley's ball return, the mouth of the chute under the floor, rollers between two rails and a ball waiting on them.
+  | 'ballReturn'
+  // Coin shop (14 Dec 2026): the Arcade's token chute, a square hopper of brushed steel sloping in to a slot, tokens and a ticket lying on its sides and tokens that missed lying round its lip.
+  | 'tokenChute'
+  // Coin shop (14 Dec 2026): the Hedge Maze's wishing well, real water in two courses of cut stone, lily pads on it, a frog on the rim, the bucket on one corner and coins lying on the stones.
+  | 'wishingWell'
+  // Coin shop (14 Dec 2026): the Ice Rink's hole in the ice, sawn square, blue white cut sides going down to dark moving water with chips of ice afloat in it, the sawn blocks stacked beside it.
+  | 'iceCut'
+  // Coin shop (14 Dec 2026): the Swimming Pool's hot tub, real bubbling water in a coping of cream stone, a step down into it, a chrome rail and a small swim ring afloat.
+  | 'hotTub'
+  // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
+  | 'shoredDig'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -132,7 +228,7 @@ const CASTLE_DAY: ObstacleLook = {
   words: {
     pit: 'pond',
     mound: 'hill',
-    sink: 'Splash! A die fell in the pond!',
+    sink: 'Splash! A dice fell in the pond!',
   },
 };
 
@@ -161,7 +257,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'reflecting pool',
       mound: 'rubble heap',
-      sink: 'Splash! A die fell in the reflecting pool!',
+      sink: 'Splash! A dice fell in the reflecting pool!',
     },
   },
 
@@ -184,7 +280,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'lake',
       mound: 'mossy stump',
-      sink: 'Splash! A die fell in the lake!',
+      sink: 'Splash! A dice fell in the lake!',
     },
   },
 
@@ -207,7 +303,7 @@ export const OBSTACLE_LOOKS: Record<ArenaId, ObstacleLook> = {
     words: {
       pit: 'hatch',
       mound: 'bulkhead dome',
-      sink: 'Gone! A die fell through the hatch!',
+      sink: 'Gone! A dice fell through the hatch!',
     },
   },
 };

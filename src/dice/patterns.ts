@@ -1,6 +1,47 @@
 import * as THREE from 'three';
 import { cachedTexture, hasCachedTexture } from '../arena/textureCache';
 import { BUBBLE, FishPlace, goldfishAt, Rgb, waterAt } from './goldfish';
+import { makeThunderPainter } from './paintThunder';
+import { makeButterflyPainter } from './paintButterfly';
+import { makeBambooPainter } from './paintBamboo';
+import { makeRaindropPainter } from './paintRaindrop';
+import { makeLotusPainter } from './paintLotus';
+import { makeDragonPainter } from './paintDragon';
+import { makeKnightPainter } from './paintKnight';
+import { makeKitePainter } from './paintKite';
+import { makeCircusPainter } from './paintCircus';
+import { makeCarouselPainter } from './paintCarousel';
+import { cactusCard, makeCactusPainter } from './paintCactus';
+import { checkeredCard, makeCheckeredPainter } from './paintCheckered';
+import { dalmatianCard, makeDalmatianPainter } from './paintDalmatian';
+import { ladybugCard, makeLadybugPainter } from './paintLadybug';
+import { pandaCard, makePandaPainter } from './paintPanda';
+import { makeSprinklesPainter, sprinklesCard } from './paintSprinkles';
+import { makePopcornPainter } from './paintPopcorn';
+import { makeSushiPainter, sushiCard } from './paintSushi';
+import { makePatchworkPainter, patchworkCard } from './paintPatchwork';
+import { makeTreasureMapPainter } from './paintTreasureMap';
+import { flamingoCard, makeFlamingoPainter } from './paintFlamingo';
+import { koalaCard, makeKoalaPainter } from './paintKoala';
+import { foxCard, makeFoxPainter } from './paintFox';
+import { owlCard, makeOwlPainter } from './paintOwl';
+import { penguinCard, makePenguinPainter } from './paintPenguin';
+import { pretzelCard, makePretzelPainter } from './paintPretzel';
+import { avocadoCard, makeAvocadoPainter } from './paintAvocado';
+import { tacoCard, makeTacoPainter } from './paintTaco';
+import { pancakesCard, makePancakesPainter } from './paintPancakes';
+import { iceCreamCard, makeIceCreamPainter } from './paintIceCream';
+import { fireworksCard, makeFireworksPainter } from './paintFireworks';
+import { sweetheartCard, makeSweetheartPainter } from './paintSweetheart';
+import { luckyCloverCard, makeLuckyCloverPainter } from './paintLuckyClover';
+import { easterEggCard, makeEasterEggPainter } from './paintEasterEgg';
+import { starsCard, makeStarsPainter } from './paintStars';
+import { pumpkinCard, makePumpkinPainter } from './paintPumpkin';
+import { rubberDuckCard, makeRubberDuckPainter } from './paintRubberDuck';
+import { crayonCard, makeCrayonPainter } from './paintCrayon';
+import { toyBlocksCard, makeToyBlocksPainter } from './paintToyBlocks';
+import { robotCard, makeRobotPainter } from './paintRobot';
+import { rocketCard, makeRocketPainter } from './paintRocket';
 export type { Rgb } from './goldfish';
 
 /**
@@ -88,6 +129,47 @@ export type PatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
+  | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
+  | 'raindrop'
+  | 'lotus'
+  | 'dragon'
+  | 'knight'
+  | 'kite'
+  | 'circus'
+  | 'carousel'
+  | 'ladybug'
+  | 'dalmatian'
+  | 'panda'
+  | 'cactus'
+  | 'checkered'
+  | 'sprinkles'
+  | 'popcorn'
+  | 'sushi'
+  | 'patchwork'
+  | 'treasuremap'
+  | 'flamingo'
+  | 'koala'
+  | 'fox'
+  | 'owl'
+  | 'penguin'
+  | 'pretzel'
+  | 'avocado'
+  | 'taco'
+  | 'pancakes'
+  | 'icecream'
+  | 'fireworks'
+  | 'sweetheart'
+  | 'luckyclover'
+  | 'easteregg'
+  | 'summerstars'
+  | 'pumpkin'
+  | 'rubberduck'
+  | 'crayon'
+  | 'toyblocks'
+  | 'robot'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -917,6 +999,47 @@ export type ColorPatternId =
   // Sugar & Snow (8 Nov 2026): the Gingerbread dice; the Snow Globe dice (9 Nov).
   | 'gingerbread'
   | 'snowglobe'
+  | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
+  | 'raindrop'
+  | 'lotus'
+  | 'dragon'
+  | 'knight'
+  | 'kite'
+  | 'circus'
+  | 'carousel'
+  | 'ladybug'
+  | 'dalmatian'
+  | 'panda'
+  | 'cactus'
+  | 'checkered'
+  | 'sprinkles'
+  | 'popcorn'
+  | 'sushi'
+  | 'patchwork'
+  | 'treasuremap'
+  | 'flamingo'
+  | 'koala'
+  | 'fox'
+  | 'owl'
+  | 'penguin'
+  | 'pretzel'
+  | 'avocado'
+  | 'taco'
+  | 'pancakes'
+  | 'icecream'
+  | 'fireworks'
+  | 'sweetheart'
+  | 'luckyclover'
+  | 'easteregg'
+  | 'summerstars'
+  | 'pumpkin'
+  | 'rubberduck'
+  | 'crayon'
+  | 'toyblocks'
+  | 'robot'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3422,6 +3545,47 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
     if (spk > 0.9) brass = rgb('#fff1b8');
     return mixRgb(px, brass, smoothstep(r * 1.24, r * 1.16, d) * smoothstep(r * 1.0, r * 1.06, d));
   },
+  thunder: makeThunderPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  butterfly: makeButterflyPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  bamboo: makeBambooPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  raindrop: makeRaindropPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  lotus: makeLotusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  dragon: makeDragonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  circus: makeCircusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  carousel: makeCarouselPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  ladybug: makeLadybugPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  dalmatian: makeDalmatianPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  panda: makePandaPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  cactus: makeCactusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  checkered: makeCheckeredPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sprinkles: makeSprinklesPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  popcorn: makePopcornPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sushi: makeSushiPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  patchwork: makePatchworkPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  treasuremap: makeTreasureMapPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  flamingo: makeFlamingoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  koala: makeKoalaPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  fox: makeFoxPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  owl: makeOwlPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  penguin: makePenguinPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pretzel: makePretzelPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  avocado: makeAvocadoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  taco: makeTacoPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pancakes: makePancakesPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  icecream: makeIceCreamPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  fireworks: makeFireworksPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  sweetheart: makeSweetheartPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  luckyclover: makeLuckyCloverPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  easteregg: makeEasterEggPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  summerstars: makeStarsPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  pumpkin: makePumpkinPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  rubberduck: makeRubberDuckPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  crayon: makeCrayonPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  toyblocks: makeToyBlocksPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  robot: makeRobotPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  rocket: makeRocketPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   slate: (x, y) => {
     // Slate splits along its bedding: flat planes, a stepped edge where
     // one layer sits proud of the next, and the fine cleavage grain.
@@ -4507,6 +4671,45 @@ export function shellSampler(
  * untouched either way.
  */
 export const CARD_SAMPLERS: Partial<Record<PatternId, (shell: Sampler) => Sampler>> = {
+  // The raindrop's front side the right way up, so the light falls from above on the card as it does on the die.
+  raindrop: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
+  // The five shop dice of 14 Dec 2026: the front side, with a small picture of what the die is where the sticker would be.
+  ladybug: ladybugCard,
+  dalmatian: dalmatianCard,
+  panda: pandaCard,
+  cactus: cactusCard,
+  checkered: checkeredCard,
+  // And three of the other five, which had only a ring round nothing: a cupcake, a piece of nigiri, a quilted heart.
+  sprinkles: sprinklesCard,
+  patchwork: patchworkCard,
+  // The popcorn box and the sushi the right way up: the heap of popcorn, and the salmon, at the top of the card.
+  popcorn: (shell) => (sx, sy) => shell(sx, SIZE - 1 - sy),
+  sushi: (shell) => sushiCard((sx, sy) => shell(sx, SIZE - 1 - sy)),
+  // The five animals of the second shop round (14 Dec 2026): each card has the animal itself in its middle.
+  flamingo: flamingoCard,
+  koala: koalaCard,
+  fox: foxCard,
+  owl: owlCard,
+  penguin: penguinCard,
+  // The five food dice of the second shop round (14 Dec 2026): each card has the food itself in its middle, the right way up.
+  pretzel: pretzelCard,
+  avocado: avocadoCard,
+  taco: tacoCard,
+  pancakes: pancakesCard,
+  icecream: iceCreamCard,
+  // The six holiday dice (14 Dec 2026): each card has the holiday's own thing in its middle, the right way up.
+  fireworks: fireworksCard,
+  sweetheart: sweetheartCard,
+  luckyclover: luckyCloverCard,
+  easteregg: easterEggCard,
+  summerstars: starsCard,
+  pumpkin: pumpkinCard,
+  // The five toy dice of the second shop round (14 Dec 2026): each card has the toy itself in its middle, the right way up.
+  rubberduck: rubberDuckCard,
+  crayon: crayonCard,
+  toyblocks: toyBlocksCard,
+  robot: robotCard,
+  rocket: rocketCard,
   // The waffle with two whole drumsticks in fixed places.
   waffle: () => (sx, sy) => waffleAt(sheetToCube(sx, sy), CARD_DRUMSTICKS, CARD_DRUMSTICK_SCALE),
 };
@@ -4618,6 +4821,9 @@ export const SMOOTH_EDGES: ReadonlySet<string> = new Set([
   'frost',
   'lavender',
   'tartan',
+  // The Knight dice (13 Dec 2026): bright lips and dark lines at 45 degrees
+  // on steel, where a staircase shows as a saw.
+  'knight',
   // Not neon: it supersamples itself 3x3 (4 Nov 2026), and a thin bright
   // tube on black glass crosses EDGE_STEP in one texel by design, so this
   // pass would blur it wider than the glow map for 40% more painting.

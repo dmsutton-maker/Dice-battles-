@@ -100,7 +100,15 @@ player-facing sentence reworded: contractions, no long dashes, American
 usage; the restore button is "Restore purchases") as `067e6d7b`,
 v1.189.0 (the lettering, the score-sheet Records, trimmed menus, the
 pause and walk-out cheats closed, ladder items kept, split-screen
-touches) as `6972db7b`, all runtime 4.0.0. To go back to the
+touches) as `6972db7b`, v1.190.0 (no white card behind the studio's
+logo on the loading screen; the reversed ship) as `a6841369`, v1.191.0
+(split screen: v1.189.0's one-handler touch code threw nothing on a
+clean tap on a phone, because the plain view over each 3D canvas was
+flattened away and the canvas's own touch layer took the touch; fixed
+with `collapsable={false}`, the canvas's `pointerEvents="none"` and
+walking `changedTouches`) as `f2398e3a`, all runtime 4.0.0. A plain
+`<View style={absoluteFill} />` over a Canvas does NOT exist on a
+phone: give it a handler or `collapsable={false}`. To go back to the
 old look: `eas update:republish` of group `6149c83b` (v1.183.0).
 
 David, 8 Dec 2026: "Make the UI look less AI and more like it was made by
@@ -167,13 +175,221 @@ which is exactly the style he meant.
   `tipped`, `apart`, `diamonds`) draws the board as the home screen shows
   it, and that picture can be put behind the `home` frame with `Q=bg=`.
 
+## The five unbuilt seasons: being BUILT (resumed 11 Dec 2026)
+
+David, 10 Dec 2026: "Build every dice and arena for every season that
+hasn't been built yet and use Fable 5.2 Ultracode", and an hour later:
+"I want you to stop and pause all the dice and arena building at exactly
+11:30 PM EST tonight". It was stopped at 11:30:00. On 11 Dec he said
+"Continue working now", and the two workflows were started again against
+the second working copy. **Nothing from it is published, and nothing is
+to be until all twenty items are built, reviewed and wired in, the whole
+suite passes, and David has seen the pictures.**
+
+- **What is to be built:** Rumble & Rain, Shield & Scale, Wind & Wings,
+  Bamboo & Blossom and Big Top & Boardwalk, two dice and two battlefields
+  each, all specified in `docs/seasons-3-to-8.md`.
+- **What existed at the pause: nothing finished.** After one hour four
+  items were mid-build, none reviewed: Lighthouse Point (an early
+  skeleton), Butterfly House (well along: tiled floor, glass walls, lily
+  pool, flower bed, butterflies), and the Thunder and Butterfly dice
+  (written and copied into the tree, not yet checked). The resumed
+  builders were told to carry on from those. How far it has got since is
+  in the commits of `season-build`, one checkpoint an hour or so.
+- **Where it is:** commit `b80dc3f` on this branch is the snapshot. The
+  commit after it puts `src`, `assets` and `tests` back to v1.191.0, so
+  THIS checkout is the published game and passes its tests. The work
+  itself is on the local branch `season-build`, checked out in a second
+  working copy at `<scratchpad>/season-wt` with its own `node_modules`
+  (the picture tools' `react-dom` and `react-native-web` are installed
+  there and nowhere else).
+- **Why a second working copy.** The build was started in this checkout
+  and that was a mistake: every turn ends with the whole suite being run
+  here, and a half-built battlefield fails it for hours. A season is
+  built in the second copy and brought over when it is green.
+- **The playbooks and tools** are in `tools/season-build/`: how to build
+  one die and one battlefield, step by step, proven on Sugar & Snow; a
+  tool that pictures a die rolling, landing and at rest (nothing in the
+  repo could); the two workflow scripts that are running (`workflows/`,
+  the resumed versions: they point at the second working copy, tell
+  every builder that its shell starts in THIS checkout and must never
+  work here, and tell the builders of the four items above that somebody
+  was cut off partway). The playbooks still carry the scratch paths they
+  were proven with; `prepare-season-tools.sh` copies them and re-points
+  them at the second working copy (proved: a battlefield picture, a die
+  sheet and a test file all ran from there).
+- **If it stops again** (a new container, a limit): the work is in the
+  latest commit of `season-build`. If the container is new and that
+  branch is gone, the last copy that reached GitHub is whichever
+  `season-build` commit this branch last recorded (see "Kept safe"
+  below). `git worktree add <dir> -b season-build <that commit>`,
+  `npm ci` there, then `npm i --no-save --legacy-peer-deps
+  react-dom@19.1.0 react-native-web@0.19.13` there; run
+  `prepare-season-tools.sh`; start the two workflows again against that
+  copy with the finished items taken out of their lists.
+- **Kept safe:** a scratch folder does not survive a new container, so
+  at each checkpoint this branch records the tip of `season-build` with
+  `git merge -s ours` (a merge that changes no file here) and is pushed.
+  The season's commits are then on GitHub, reachable from this branch,
+  while this checkout stays the published game.
+- **To bring it home when it is done:** NOT with a merge. This branch
+  already holds the season's commits (the first snapshot, then the
+  recorded checkpoints) and deliberately none of their files, so a merge
+  would say "already up to date" and bring nothing. Copy the finished
+  tree over instead: `git checkout season-build -- src assets tests`
+  (the season touches nothing else; check with `git diff --stat
+  HEAD season-build`, and leave `tools/season-build` alone, which is
+  newer here), then run everything here before committing. If a game
+  update shipped from this branch in the meantime, merge this branch
+  into `season-build` first so the season is built on top of it.
+- **Decided without David, to tell him:** the month order (February
+  Rumble & Rain, March Shield & Scale, April Wind & Wings, May Bamboo &
+  Blossom, Big Top & Boardwalk in July, after Sun & Moon); no new sounds
+  (no Bamboo "tok", no drum-roll); "armor" in the Knight blurb; tall
+  landmarks fitted to what the camera shows; "reacts when a die lands"
+  becomes a timed cycle.
+- **Found on the way:** the Snow Globe's shop card draws its corner
+  cottages and trees upside down (shipped; not yet fixed).
+
+## Rumble & Rain: SHIPPED hidden in v1.194.0 (13 Dec 2026)
+
+Season 3 for `2027-02`: Lighthouse Point, Thunder dice, Raindrop dice,
+Rainforest Falls. Update group `7e65adf7-2b41-455f-880a-70895adaebdf`.
+Hidden until 1 February (`tests/rumbleRain.test.ts`). David, 13 Dec: "The
+dice look good and so does rainforest falls", and "I do not like how
+lighthouse point looks, the water and the arena floor are not good".
+Lighthouse Point's sea and floor were reworked (darker sea, worn
+compass) and David said "It's good, put it in": v1.195.0, update group
+`8d6b912c-101b-4ab1-ad8f-fe0d54313e6b`. March 2027 is the first month with nothing
+built. The other four seasons stay paused on branch `season-build`
+(scratchpad worktree `season-wt`); that branch also holds these four
+items in an older form, so when work resumes there, merge the dev branch
+into it first.
+
+## Latest, 14 Dec 2026
+
+- **v1.197.0 shipped** (update group `a6c9a184-e23f-48c9-836b-196a010cca7f`):
+  players never see the word "die"; it is "a dice" (David's rule, now in
+  AGENTS.md and held by `tests/launchFixes.test.ts`).
+- **v1.198.0 shipped** (update group
+  `9e1ab034-1a5c-4c03-8b75-beb15e8ebb8b`): the new Shop. Wood, Silver
+  and Gold mystery boxes (odds shown, no trophies), four rarities,
+  Today's Six, raised coin prices, the Index sub-tab, ten new shop dice
+  and four shop battlefields, glows and opening sounds. One major News
+  post, approved by David in chat. Every number: `docs/mystery-boxes.md`.
+  Checked: tsc, full suite 2484/0, both Metro exports. NOT seen on a
+  phone: the animations, the glow on Android, the three new sounds.
+  STILL OWED before any store submission: David answers Yes to "random
+  items for purchase" on Apple's age-rating form and Google Play's
+  content rating. Open for David: Treasure Beach, Candy Meadow and Glow
+  Glade rose less than the rest.
+- **v1.199.0 shipped** (update group
+  `a33bbd64-3059-413d-b8e1-97c0941c99e8`): coin packs give more for the
+  same money (650 / 4,000 / 9,500; starter pack 2,000), David's ask
+  after the prices rose. If a product description in App Store Connect
+  or Google Play states a coin amount, it must be changed there by hand;
+  that cannot be read from this repo.
+- **v1.200.0 shipped** (update group
+  `590744b3-ede0-4034-b609-6cdd08d3c2c2`), built overnight on David's
+  word ("another 20 dice and 10 arenas ... do whatever you need to do to
+  make the game better", then "make some special event or holiday themed
+  dice"): ten coin-shop battlefields (Bakery, Skate Park, Hedge Maze,
+  Aquarium, Swimming Pool, Train Station, Construction Site, Bowling
+  Alley, Arcade, Ice Rink), fifteen coin-shop dice, six holiday dice
+  (Fireworks, Sweetheart, Lucky Clover, Easter Egg, Stars, Pumpkin) sold
+  only in their holiday window from a LIMITED TIME shelf
+  (`src/game/holidays.ts`, `docs/holiday-items.md`), and nine Shop fixes
+  from a read-through. Coin shop: 60 dice, 22 battlefields, 143,800 to
+  buy outright. Checked: tsc, full suite 2906/0, both Metro exports.
+  NOT seen on a phone, and David had not seen the pictures when it went
+  out. No news post. OPEN FOR DAVID: (1) the battlefield ladder test
+  ("every step bigger than the last") with 22 rungs made eleven existing
+  battlefields change price (several cheaper, Toy Room 7,025) and five
+  Legendary; relaxing it to "steps never shrink" would restore the old
+  prices; (2) the coin packs are now a fifteenth of the shop at most;
+  (3) Gold Boxes alone are about 3% cheaper than buying everything;
+  (4) holiday dates and words, the Lucky Clover's lost horseshoe, the
+  red stars on Stars; (5) Construction Site's machines are small, a
+  bigger truck needs a new road; (6) store consoles and
+  `store/iap-review-screenshot.png` still show old pack sizes;
+  (7) a News post about all this needs his or Marc's yes.
+  Build worktree: scratchpad `season-wt`, branch `season-build`, now
+  level with dev (a true merge this time, not `-s ours`).
+
+## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
+
+David, 13 Dec: "Build the seasons in the order that they are in", and
+14 Dec: "do whatever you think is best and then put them into the game".
+Update group `3eaf836e-36bb-4e52-90e8-f312e1f57f6f`. Shield & Scale
+(March), Wind & Wings (April), Bamboo & Blossom (May), Big Top &
+Boardwalk (July, Season 8, after June's Sun & Moon). All twenty planned
+items are now in the game; August 2027 is the first month with nothing
+built. Suite 2261 passed, both exports clean. NOTHING has been seen on a
+phone: the Dragon dice's view-angle shimmer, pit shader modes 16 to 18,
+the Lotus Pond and Seaside Fair water sheets and the carousel bulb chase
+have only run in the browser preview, so look at them in TestFlight well
+before their months.
+
+Calls Claude made for David (he left them open): Kite dice sky blue, Big
+Top dice raspberry, dragon's chin on the wall, Panda Grove's raked
+gravel, months as above. **Carousel dice shipped as built; they read as
+fairground lights more than a carousel at phone size. A redesign with
+bigger horses (dropping the edge mirrors) is worth doing before July.**
+
+How they were built: ordinary agents at medium effort, up to four at a
+time, in scratchpad worktree `season-wt` (branch `season-build`); each
+item built, then reviewed and fixed by a second agent from its own
+pictures; each season then ported alone to a clean copy stacked on the
+last (`shield-wt`, `wind-wt`, `bamboo-wt`, `bigtop-wt`), wired, full
+suite. Briefs: scratchpad `briefs/`. Running more than about three
+builders at once makes wall-clock tests (arenaSpeed, fastStart) fail
+from load alone.
+
+WARNING learned the hard way: the dev branch records the season branch
+with `merge -s ours`, so `git merge <dev>` INSIDE season-wt fast-forwards
+and silently drops every unfinished item from the working tree. To level
+it, use `git merge-recursive <last common published commit> -- HEAD
+<season tip>` instead (done on 13 Dec, base `9e1e771`). The `-s ours`
+recording itself continues, because it is the only way the unfinished
+work survives a lost container.
+
+## The launch plan, 11 Dec 2026
+
+David asked for everything in the launch plan (Docs artifact "Dice
+Battles launch plan") to be done.
+
+- **Featuring nomination for Fire & Ice: SUBMITTED** 11 Dec 2026 through
+  the App Store Connect API (`POST /v1/nominations`, NEW_CONTENT, publish
+  1 Jan 2027 05:00 UTC), id `2191a9c8-3ed4-45ea-9679-606116cb8d7d`. The
+  API works with the existing key; asc.py has no command for it yet.
+  The February season's nomination is due about 10 Jan.
+- **v1.192.0 shipped the three fixes** (update group `d3a13db2-a70a-49bf-a7da-5287edc3395e`): Easy rival 3 s, typed names for
+  players Game Center has not named, real-money shelf under the chest.
+  **v1.193.0 put the real-money shelf back at the bottom** (David: "it
+  feels like we're being money hungry", update group
+  `bfe6d5b8-c0e1-48ab-9a6a-9e67e31ef71e`). Keep it last.
+- **Subtitle and keywords** are changed in `store/` and wait for the next
+  App Store version (no editable version exists; 1.60.0 is the live one).
+  That is a submission, so the full test on Fable comes first.
+- **Fire & Ice In-App Event: SUBMITTED for review 12 Dec 2026** (id
+  `6846191513`, 1 to 31 Jan 2027, USA, shown from 18 Dec; pictures from
+  the game's own renders). Apple requires a deep link; it uses
+  `dicebattles://cups`, copied from the Weekly Cup event. The game has no
+  handler for that path, so the link just opens the game. David said "Submit the fire and ice stuff".
+- **Post drafts** are in the Docs artifact "Dice Battles post drafts".
+- **Not done by Claude, needs a person:** filming clips, posting in
+  family and parent groups, sending press emails, the Product Hunt day.
+  Claude drafts; David or Marc posts and sends.
+- Still open from the same list: quitting mid-battle escapes a loss; the
+  server should run the same name filter once `hq/` can deploy.
+
 ## Found on 10 Dec 2026, waiting on David
 
 v1.189.0 (update group in the look section above) fixed what was plainly
 broken. These were found by the same read-through and NOT changed,
 because each one changes what the game is:
 
-- **Easy is not easier than Medium.** The rival rolls every 2 s on every
+- **FIXED in v1.192.0 (Easy's rival now 3 s).** Easy is not easier than Medium. The rival rolls every 2 s on every
   difficulty (deliberate: ai.ts), and the hill barely slows anybody, so
   only Hard's pit matters. A simulation with the game's own physics gave
   an attentive player 47% wins on Easy AND on Medium, and somebody who
@@ -190,7 +406,7 @@ because each one changes what the game is:
 - **Seven of the ten cups cannot realistically be won in their week**
   (8 in a row on Hard is about 500 battles at even odds). By design so
   far; the number is one field per cup.
-- **Android players are all called "New Player"** and cannot change it
+- **FIXED in v1.192.0 (typed names, nameFilter.ts).** Android players were all called "New Player" and cannot change it
   (names come from Game Center). Needs a decision about names.
 - **Android: a Gold Pass bought before a reinstall cannot be restored**
   (it is consumed there). Needs a decision, not wording.

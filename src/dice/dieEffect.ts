@@ -8,6 +8,20 @@ import { DiceMoon } from './diceMoon';
 import { DiceOcean } from './diceOcean';
 import { DiceGingerbread } from './diceGingerbread';
 import { DiceSnowGlobe } from './diceSnowGlobe';
+import { DiceThunder } from './diceThunder';
+import { DiceButterfly } from './diceButterfly';
+import { DiceBamboo } from './diceBamboo';
+import { DiceRaindrop } from './diceRaindrop';
+import { DiceLotus } from './diceLotus';
+import { DiceDragon } from './diceDragon';
+import { DiceKnight } from './diceKnight';
+import { DiceKite } from './diceKite';
+import { DiceCircus } from './diceCircus';
+import { DiceCarousel } from './diceCarousel';
+import { DicePenguin } from './dicePenguin';
+import { DiceIceCream } from './diceIceCream';
+import { DiceFireworks } from './diceFireworks';
+import { DiceRocket } from './diceRocket';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -64,6 +78,20 @@ export type DieEffectId =
   | 'ocean'
   // Season 1, Sugar & Snow (8 Nov 2026).
   | 'gingerbread' | 'snowglobe'
+  | 'thunder'
+  | 'butterfly'
+  | 'bamboo'
+  | 'raindrop'
+  | 'lotus'
+  | 'knight'
+  | 'dragon'
+  | 'kite'
+  | 'circus'
+  | 'carousel'
+  | 'penguin'
+  | 'icecream'
+  | 'fireworks'
+  | 'rocket'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -83,5 +111,29 @@ export function createDieEffect(
   // Season 1, Sugar & Snow (8 Nov 2026): crumbs and sugar; swirling snow.
   if (id === 'gingerbread') return new DiceGingerbread(dice);
   if (id === 'snowglobe') return new DiceSnowGlobe(dice);
+  // Rumble & Rain (11 Dec 2026): a flash on the forks and a cloud where it lands.
+  if (id === 'thunder') return new DiceThunder(dice);
+  // Wind & Wings (11 Dec 2026): wing dust, and two butterflies that fly off where it lands.
+  if (id === 'butterfly') return new DiceButterfly(dice);
+  // Bamboo & Blossom (11 Dec 2026): leaves that spin off, and a ring of them where it comes to rest.
+  if (id === 'bamboo') return new DiceBamboo(dice, moat);
+  // Rumble & Rain (11 Dec 2026): a spray of drops, and ripples on the floor where it lands.
+  if (id === 'raindrop') return new DiceRaindrop(dice, moat);
+  // Bamboo & Blossom (11 Dec 2026): petals that drift off, and a lotus that blooms on the floor where it lands.
+  if (id === 'lotus') return new DiceLotus(dice, moat);
+  // Shield & Scale (13 Dec 2026): a spark of gold where it lands, and the light on its steel.
+  if (id === 'knight') return new DiceKnight(dice);
+  if (id === 'dragon') return new DiceDragon(dice);
+  // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
+  if (id === 'kite') return new DiceKite(dice, moat);
+  if (id === 'circus') return new DiceCircus(dice);
+  if (id === 'carousel') return new DiceCarousel(dice);
+  // The Penguin, a coin-shop dice (14 Dec 2026): a light frost.
+  if (id === 'penguin') return new DicePenguin(dice);
+  // The Ice Cream, a coin-shop dice (14 Dec 2026): sprinkles.
+  if (id === 'icecream') return new DiceIceCream(dice);
+  if (id === 'fireworks') return new DiceFireworks(dice);
+  // The Rocket, a coin-shop dice (14 Dec 2026): sparks and exhaust.
+  if (id === 'rocket') return new DiceRocket(dice);
   return id === 'ice' ? new DiceIce(dice, moat) : new DiceFire(dice, moat);
 }

@@ -1,5 +1,316 @@
 # Changelog
 
+## v1.200.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want you to make another 20 dice and 10 arenas.
+Spend the next bunch of hours doing this. Also do whatever you need to
+do to make the game better." Then: "Make most of these items available
+now, but make some of them unobtainable now ... Make some special event
+or holiday themed dice like new years or valentines day or any other
+stuff like that". Built overnight while he slept; each item was built,
+then reviewed and fixed by a second pass from its own pictures. JS only,
+runtime 4.0.0. No news post (a post needs his or Marc's yes). Numbers:
+`docs/mystery-boxes.md`; holidays: `docs/holiday-items.md`.
+
+### Added
+- **Ten coin-shop battlefields:** Bakery, Skate Park, Hedge Maze,
+  Aquarium, Swimming Pool, Train Station, Construction Site, Bowling
+  Alley, Arcade, Ice Rink. Each has its own floor, walls, jail, bump,
+  pit, scenery and moving life.
+- **Fifteen coin-shop dice:** Rubber Duck, Pretzel, Flamingo, Crayon,
+  Avocado, Toy Blocks, Koala, Taco, Fox, Pancakes, Robot, Owl, and three
+  with an effect: Penguin (frost), Ice Cream (sprinkles), Rocket
+  (exhaust sparks).
+- **Six holiday dice, and holiday items as a thing:** Fireworks (New
+  Year's, Dec 26 to Jan 5), Sweetheart (Valentine's Day, Feb 1 to 14),
+  Lucky Clover (St. Patrick's Day, Mar 8 to 17), Easter Egg (the 14 days
+  ending Easter Monday), Stars (Fourth of July, Jun 27 to Jul 6), Pumpkin
+  (Halloween, Oct 17 to 31). New York days, worked out on every phone
+  alike (`src/game/holidays.ts`). A holiday dice is bought for coins from
+  a LIMITED TIME shelf that exists only while its holiday is on; it is
+  never in a box or Today's Six; it is hidden everywhere until its first
+  holiday opens and listed in the Index for ever after.
+
+### Changed
+- **Final prices for all of it, and a longer battlefield ladder.** The
+  coin shop is 60 dice and 22 battlefields. The ladder test wants every
+  step bigger than the last, so with 22 rungs eleven existing battlefield
+  prices moved (Treasure Beach 1,450 to 1,275 ... Toy Room 5,400 to
+  7,025) and four changed rarity; three dice moved one slot (Leopard,
+  Cactus, Sprinkles). Tables in `docs/mystery-boxes.md`. FOR DAVID: this
+  made some battlefields cheaper and five Legendary; relaxing the rule
+  would undo it.
+- Box odds and prices are unchanged.
+
+### Fixed (found by a read-through of the new Shop)
+- A box sheet or the chest popup no longer comes back after a battle
+  that started while it was open.
+- The free chest no longer stays locked for days after the phone's clock
+  is set forward and back; it unlocks at the next New York midnight.
+- The Index no longer builds every card in one frame when reopened.
+- "Buy for 5,400", not "5400". Long names fit on the sliding strip.
+- A double tap on Confirm no longer skips the box opening.
+- A battle invitation shows above an open box or chest.
+- The free chest honors Reduce Motion.
+- The Penguin's frost clears off a resting dice like other effects.
+- Store text outside the game (`tools/google-play/google_play.py`,
+  `store/app-review-reply-2.1b.txt`) gives the new pack sizes and the
+  Shop as it is. `store/iap-review-screenshot.png` still needs a retake.
+
+### Not checked
+- Nothing here has run on a phone: ten new boards (five new pit shader
+  modes, 24 to 31, and the Swimming Pool's own water shader), the new
+  effects, the holiday shelf. Seen only in the software-rendered preview
+  and measured by tests.
+
+## v1.199.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026, after the Shop's coin prices went up: "adjust the
+coin packs to give a little more". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **Coin packs give more for the same money:** Pouch 500 to 650 ($0.99),
+  Chest 3,000 to 4,000 ($4.99), Vault 7,000 to 9,500 ($9.99). The
+  starter pack gives 2,000 coins, up from 1,500. Prices in dollars are
+  unchanged.
+
+### Not checked
+- The product names and descriptions typed into App Store Connect and
+  Google Play cannot be read from this repo. If any of them states a
+  coin amount, it has to be changed there by hand to match.
+
+## v1.198.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want the dice and arenas to be gotten from mystery
+boxes. Give every item in the game different rarities ... There should
+also be 6 random dice/arenas available in the shop every day and the
+prices should all be raised a decent bit." Then "Make another 10 dice and
+4 arenas for the shop", "In the inventory tab there should be a sub-tab
+... called Index", "Boxes should not give trophies. Box names should be:
+wood box, silver box, and gold box ... The free chest should say jackpot
+if you get the max payout", and "The free chest should have an animation
+and sound effect and ... a slight glow ... The mystery boxes should have
+a glow to them also and ... an opening animation." JS only, runtime
+4.0.0. News post (major), read and approved by David in chat. Every
+number: `docs/mystery-boxes.md`.
+
+### Added
+- **Mystery Boxes:** Wood Box (400), Silver Box (1,000), Gold Box
+  (1,500). One prize each: a coin-shop dice or battlefield the player
+  does not own, or coins. No trophies. The odds are shown ("What's
+  inside") and equal the real odds; the prize is saved in one write
+  before anything is shown. A box shakes, pops open and then the strip
+  slides to the prize; a tap skips.
+- **Rarities** on every item: Common, Rare, Epic, Legendary
+  (`src/game/rarity.ts`).
+- **Today's Six:** six coin-shop items a New York day, rarer ones less
+  often (`src/game/dailySix.ts`). This replaces the full coin shelves.
+- **Index** sub-tab in the Inventory: everything there is, unowned ones
+  grayed out; unreleased seasons are not shown or counted anywhere.
+- **Ten shop dice:** Dalmatian, Checkered Flag, Patchwork, Ladybug,
+  Popcorn, Cactus, Sprinkles, Panda, Sushi, Treasure Map.
+- **Four shop battlefields:** Mini Golf, Campsite, Treehouse, Speedway.
+- **Glow** on the ready free chest and on each box; opening sounds for
+  the chest (and a brighter one for its top prize) and the boxes.
+
+### Changed
+- **Coin prices raised**, roughly 40 to 60% (dice 350 to 2,250,
+  battlefields 1,250 to 5,400; Treasure Beach, Candy Meadow and Glow
+  Glade rose 24 to 35% so twelve battlefields fit a widening ladder).
+- The free chest says "JACKPOT!" only for its biggest prize, read from
+  its prize table rather than a fixed number.
+- The real-money shelf is still last in the Shop.
+
+### Not checked
+- Nothing here has run on a phone: the animations, the glow on Android
+  and the three new sounds have only been measured and seen as stills.
+- Before the App Store or Google Play submission, the age-rating forms
+  need "random items for purchase" answered Yes by David.
+
+## v1.197.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "change die to say dice because die sounds too much
+like die as in death. i would rather it not say die anywhere in the
+game". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The game never says "die".** Every message for dice falling in a pit
+  ("Splash! A dice fell in the pond!", 44 of them) and one quest hint now
+  say "dice". Code and comments still use the word; words on screen may
+  not, and `tests/launchFixes.test.ts` holds that for the messages,
+  blurbs, quests, reward text and the screens.
+
+## v1.196.0 — 2026-12-14 · requested by David
+
+David, 13 Dec 2026: "Build the seasons in the order that they are in and
+so continue building the dice and arenas now", and of the finished four
+seasons, 14 Dec: "do whatever you think is best and then put them into
+the game". JS only, runtime 4.0.0. No news post. Everything here is
+hidden until its month (`tests/shieldScale.test.ts`, `windWings.test.ts`,
+`bambooBlossom.test.ts`, `bigTopBoardwalk.test.ts`).
+
+### Added (hidden until their month)
+- **Season 4, Shield & Scale (March 2027):** Jousting Field, Knight dice,
+  Dragon dice (free row), Dragon's Peak.
+- **Season 5, Wind & Wings (April):** Kite Hill, Kite dice, Butterfly
+  dice (free row), Butterfly House.
+- **Season 6, Bamboo & Blossom (May):** Panda Grove, Bamboo dice, Lotus
+  dice (free row), Lotus Pond.
+- **Season 8, Big Top & Boardwalk (July, after June's Sun & Moon):** Big
+  Top, Big Top dice, Carousel dice (free row), Seaside Fair.
+- Every item was built, reviewed by a second builder from their own
+  pictures, and fixed. Every month from October 2026 to July 2027 now has
+  its own season; August 2027 is the first with nothing built.
+
+### Decided for David, who left the open calls to Claude
+- Kite dice stay sky blue (the plan's white read as washed-out
+  patchwork); Big Top dice stay raspberry (the plan's navy read as stars
+  and stripes); the dragon's chin stays on the wall (its head was too
+  small on the ground); Panda Grove keeps its raked gravel; Bamboo &
+  Blossom is May and Big Top & Boardwalk is July.
+- **Carousel dice ship as built** and read as fairground lights more than
+  a carousel at phone size. It is July's free die; a redesign with bigger
+  horses can go out any time before then.
+
+### Not checked
+- Nothing here has been seen on a phone. New shader work (the Dragon
+  dice's view-angle shimmer, three pit modes, the pond and sea sheets, the
+  carousel bulb chase) has only run in the browser preview.
+
+## v1.195.0 — 2026-12-13 · requested by David
+
+David, 13 Dec 2026, of Lighthouse Point: "the water and the arena floor
+are not good"; then of the rework, "Darken the sea and tone down the
+compass"; then "It's good, put it in". JS only, runtime 4.0.0. No news
+post. Lighthouse Point is still hidden until 1 February 2027.
+
+### Changed
+- **Lighthouse Point's sea**: dark blue-green offshore, a deeper teal
+  over the shelf, a band of surf round the shore and rocks. It was one
+  flat grey slab with white scribbles.
+- **Its floor**: warm oiled planks with a soft navy border and a compass
+  rose that reads as paint worn into the deck. It was pale, striped and
+  blotchy.
+- Greener turf with a few flowers, a dimmer lighthouse beam across the
+  board, and a new shop picture to match.
+
+## v1.194.0 — 2026-12-13 · requested by David
+
+David, 12 Dec 2026: "Work on the stuff for the next unbuilt season", and
+on 13 Dec, of the pictures: "The dice look good and so does rainforest
+falls. Put it into the game but obviously not available or viewable until
+the gold pass for that season". JS only, runtime 4.0.0. No news post.
+
+### Added (hidden until 1 February 2027)
+- **Season 3, Rumble & Rain**, in `SEASONS` for `2027-02`: Lighthouse
+  Point (Gold, level 6), the Thunder dice (Gold, 12), the Raindrop dice
+  (free row, 20) and Rainforest Falls (Gold, 30). Each was built,
+  reviewed from an independent reviewer's own pictures, and fixed. Nothing
+  of it shows in the Shop, the collection or the pass before February
+  (`tests/rumbleRain.test.ts`). March is now the first month with no
+  season built.
+
+### Known, to fix before February
+- **David does not like Lighthouse Point**: "the water and the arena
+  floor are not good". It ships hidden as it is and gets reworked.
+
+## v1.193.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.192.0: "I don't like the real money purchases
+at the top because it feels like we're being money hungry, move them back
+down". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The Shop's WITH REAL MONEY shelf is back at the bottom**, below the
+  dice and battlefields, exactly where it was before v1.192.0. The test
+  now keeps it there.
+
+## v1.192.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, from the launch plan ("Three fixes so new players
+stick around"), asking for everything in it to be done. JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Easy's computer rival rolls every 3 seconds instead of 2.** A
+  simulation with the game's own physics gave a slow tapper (a
+  five-year-old, a grandparent) only a third of Easy games. Medium and
+  Hard keep the human 2-second pace, so online play and friend battles
+  are untouched. The Easy cups get easier with it.
+- **A player Game Center has not named can type a name** (every Android
+  player, and an iPhone not signed into Game Center). Friends tab, new
+  YOUR NAME card, "Change name". Checked by `src/game/nameFilter.ts`:
+  2 to 16 letters, digits, spaces and `.'-`, and a short list of words a
+  family game should not show, with the usual disguises (5h1t, s.h.i.t)
+  undone. The server still only trims names (`hq/` deploys are on hold),
+  so the filter lives in the game for now.
+- **The Shop's WITH REAL MONEY shelf is under the free chest**, above
+  the dice and battlefields. It was last on the page, and App Review
+  could not find the purchases.
+
+### Store listing (not in this update)
+- `store/subtitle.txt` is "Family board game, 2 players" and
+  `store/keywords.txt` drops the words now in the name or subtitle for
+  ones families search. They go live with the next App Store version.
+
+## v1.191.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.189.0 on his phone: "In split screen, both
+players cannot throw at the same time". JS only, runtime 4.0.0. No news
+post.
+
+### Fixed
+- **Split screen: a tap throws again, and both players can throw at
+  once.** v1.189.0 moved the touch handling from one handler per half to
+  one for the whole screen, and proved it in a browser. On a phone it was
+  WORSE than before, for three reasons a browser does not show:
+  1. **The view over each board was not really there.** It had no props
+     but a position, and React Native leaves such a view out on a phone
+     ("view flattening"). The touch fell through to the 3D canvas, whose
+     own touch layer claims every touch before anything above it is asked
+     (r3f's `onStartShouldSetPanResponderCapture`). The screen only got a
+     touch once the finger had moved, so a clean tap threw nothing. The
+     view is `collapsable={false}` now, and the canvas's touch layer is
+     off (`pointerEvents="none"`): nothing in the scene is tapped.
+  2. **Two fingers in one event.** A phone reports two fingers that land
+     or lift in the same instant as ONE event, with both in
+     `changedTouches` and only the first in the top-level fields
+     (`TouchEventEmitter.cpp`). The handlers read the top level, so the
+     second finger was never seen. They walk `changedTouches` now.
+  3. **The same event twice.** It is delivered once for each view a
+     changed finger is on. A repeat is ignored.
+- The browser stand-in now has the canvas's touch layer in it
+  (`tools/screen-preview/split-touch.tsx`, `?mode=v189`) and shows the
+  failure David saw: v1.189.0, 0 throws from clean taps; this version,
+  every one, including two fingers down and up in the same instant.
+
+### Not proved
+- Still not seen on a phone by anybody but David, and the first fix was
+  "proved" in a browser too. The difference this time is that the browser
+  stand-in reproduces the failure before it shows the fix.
+
+## v1.190.0 — 2026-12-10 · requested by David
+
+David, 10 Dec 2026: "Get rid of the white background behind the logo on
+the startup screen". JS and one small picture, runtime 4.0.0. No news post.
+
+### Changed
+- **The white card behind "A game by Paper Ship Studio" on the loading
+  screen is gone.** The words and the ship sit straight on the blue.
+- The ship there is the studio's REVERSED mark, the one drawn for dark
+  backgrounds: a paper-white hull and the same cyan sail
+  (`assets/logo/ship-light.png`, made from `ship.png` with only the ink
+  changed; the colours are the ones in hq's `Logo.tsx`). The ink-hulled
+  ship would have vanished into the blue.
+
+### Not changed, and why
+- For the first instant of a launch, before the game's own code is
+  running, the screen is still the old cream with the logo on it. That
+  picture is in app.json, which is inside the installed app, so it only
+  changes with a new build (STATE.md, "Still the old paper colour"). The
+  loading screen starts in that cream and glides to blue in under half a
+  second so there is no flash between the two.
+
 ## v1.189.0 — 2026-12-10 · requested by David
 
 David, 10 Dec 2026: "Make sure everything from every design to every

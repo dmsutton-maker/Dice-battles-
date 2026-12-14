@@ -39,3 +39,33 @@ the coins come out of the wrong place.
 The pictures are full-colour PNGs, about 100 KB each. Cutting them to 256
 colours makes them a fifth of the size and puts rings in the shadow and
 inside the lid, so they are not cut.
+
+## The three Mystery Boxes
+
+`boxes.ts` builds the Wood, Silver and Gold boxes the Shop sells
+(`src/demo/MysteryBoxes.tsx`, 14 Dec 2026) the same way, under the
+chest's own light, one picture each in `assets/boxes/`:
+
+```sh
+npx esbuild tools/chest-art/boxes.ts --bundle --outfile=tools/chest-art/boxes-bundle.js
+node tools/chest-art/shoot-boxes.js /tmp     # six 720px PNGs, clear background
+python3 - <<'PY'
+from PIL import Image
+for n in ['wooden', 'silver', 'golden']:
+    for lid in ['', '-open']:
+        Image.open(f'/tmp/box-{n}{lid}.png').convert('RGBA').resize((360, 360), Image.LANCZOS) \
+            .save(f'assets/boxes/box-{n}{lid}.png', optimize=True)
+PY
+```
+
+Each box is drawn twice from the one view: shut, and (`&lid=open`,
+`box-<name>-open.png`) with its lid popped up off the rim and a light
+inside. The game shows the second over the first at the moment a box
+opens (David, 14 Dec 2026: "they should have an opening animation"), so
+the two must line up; the shut pictures came out byte for byte the same
+when the lid was made its own group. If the camera moves, look at
+`BOX_BODY` and `BOX_MOUTH` in `src/ui/BoxArt.tsx`: the glow sits on the
+first and the light comes out of the second.
+
+Nothing here reflects anything, so the "metal" is mostly paint: a high
+`metalness` with no surroundings to mirror renders as dark grey.

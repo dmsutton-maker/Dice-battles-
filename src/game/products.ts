@@ -13,10 +13,32 @@
  * better chance of winning, a game two people play at one table stops
  * being fair, and fair is the entire point of it.
  *
- * The family wrote that rule themselves — "paying for luck" was on the
- * NOT ON THE MENU list, alongside mystery boxes, which are a slot
- * machine with extra steps and have no place in front of a five-year-old.
- * `tests/purchases.test.ts` enforces both.
+ * The family wrote that rule themselves on 31 Aug 2026: "paying for
+ * luck" was on the NOT ON THE MENU list, and so was paying money for a
+ * random prize, "a slot machine with extra steps" and the wrong thing
+ * to put in front of a five-year-old.
+ *
+ * WHAT IS TRUE SINCE 14 DEC 2026. The game has Mystery Boxes now
+ * (mysteryBox.ts, docs/mystery-boxes.md): David asked for them that
+ * day. They are bought with COINS, the chance of every prize is shown
+ * on the box before it is bought, a box always holds something, and
+ * what comes out is a decoration or coins, never anything that touches
+ * a roll. NOTHING IN THIS FILE IS A BOX. No product here is one, opens
+ * one, or has an outcome that is left to chance, and
+ * `tests/purchases.test.ts` holds both lines: nothing sold changes how
+ * the dice land, and nothing in the purchase path may reach for
+ * randomness at all.
+ *
+ * To be plain about where that leaves the old rule: the coin packs
+ * below are sold for money, and coins open boxes, so money can reach a
+ * box at one remove. That is nearer the line than the family stood in
+ * August, and it was David's to decide. What keeps it on the right side
+ * is that a box is never bought with money directly, the odds are shown
+ * before buying (which Apple's guideline 3.1.1 requires of any
+ * randomized item that can be paid for), every coin a box costs can be
+ * earned by playing, and the same items are sold outright for coins in
+ * Today's Six. A box sold for money, or a box whose chances are hidden,
+ * is still the thing the family ruled out.
  *
  * ── IDS ARE FOREVER ───────────────────────────────────────────────────
  *
@@ -122,9 +144,15 @@ export const PRODUCTS: Product[] = [
     bigger, which is the ordinary and honest shape.
 
     Sized against the real economy rather than guessed: a hard win pays
-    50-85 coins, and the whole shop — 42 dice sets and 8 battlefields —
-    comes to 46,695. So the biggest pack is about a seventh of
-    everything, and buying the lot outright would take seven of them.
+    50-85 coins, and the whole coin shop (60 dice and 22 battlefields
+    since the overnight round of 14 Dec 2026) comes to 143,800: 72,025
+    of dice and 71,775 of battlefields. It was 84,650 for 45 dice and
+    12 battlefields in v1.198.0. The packs were 500 / 3,000 / 7,000
+    against the old 46,695 shop; when the prices went up David asked
+    (14 Dec 2026) to "adjust the coin packs to give a little more", so
+    they are 650 / 4,000 / 9,500 and the starter pack 2,000. The biggest
+    pack, 9,500, is about a fifteenth of everything (it was a ninth of
+    the 84,650 shop; the packs were not resized for the bigger shelf).
     Playing is still the way you get things; this is a shortcut past a
     particular wall, not a way around the game.
   */
@@ -133,10 +161,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Pouch of coins',
     details:
-      "500 coins to spend in the Shop.",
-    blurb: '500 coins.',
+      "650 coins to spend in the Shop.",
+    blurb: '650 coins.',
     usd: 0.99,
-    coins: 500,
+    coins: 650,
     available: true,
   },
   {
@@ -144,10 +172,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Chest of coins',
     details:
-      "3,000 coins to spend in the Shop. A better deal than pouches.",
-    blurb: '3,000 coins.',
+      "4,000 coins to spend in the Shop. A better deal than pouches.",
+    blurb: '4,000 coins.',
     usd: 4.99,
-    coins: 3000,
+    coins: 4000,
     available: true,
   },
   {
@@ -155,10 +183,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Vault of coins',
     details:
-      "7,000 coins to spend in the Shop. The best deal.",
-    blurb: '7,000 coins.',
+      "9,500 coins to spend in the Shop. The best deal.",
+    blurb: '9,500 coins.',
     usd: 9.99,
-    coins: 7000,
+    coins: 9500,
     available: true,
   },
 
@@ -167,11 +195,11 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Starter pack',
     details:
-      "1,500 coins and the Supporter dice. Only in your first 48 hours.",
-    blurb: '1,500 coins and special dice.',
-    thanks: '1,500 coins and the Supporter dice are yours.',
+      "2,000 coins and the Supporter dice. Only in your first 48 hours.",
+    blurb: '2,000 coins and special dice.',
+    thanks: '2,000 coins and the Supporter dice are yours.',
     usd: 4.99,
-    coins: 1500,
+    coins: 2000,
     grants: ['supporter'],
     starterOnly: true,
     /*
@@ -179,7 +207,7 @@ export const PRODUCTS: Product[] = [
       coming later and into the full store." What held it back was the
       Supporter die, which did not exist; it does now (diceSkins.ts,
       `paid: true`), owned through the purchase record so Apple's Restore
-      brings it back. The 1,500 coins are spent like any coins and are not
+      brings it back. The 2,000 coins are spent like any coins and are not
       restored. Needs its own product in App Store Connect:
       starter_pack, Non-Consumable, $4.99.
     */
