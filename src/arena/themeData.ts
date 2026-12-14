@@ -89,6 +89,8 @@ export type PropKind =
   | 'windSock' | 'oakTree' | 'picnicRug' | 'dandelions' | 'hillWindmill' // kite hill (Wind & Wings)
   | 'tentPole' | 'jugglingPins' | 'circusBall' | 'unicycle' | 'hoopStack' | 'starTub' | 'popcornCart' // big top (Big Top & Boardwalk)
   | 'balloonBunch' | 'pierLamp' | 'deckchairs' | 'flossStall' | 'rowBoat' // seaside fair (Big Top & Boardwalk)
+  | 'grandstand' | 'coneCluster' | 'tireHeap' | 'flagPole' | 'winnersPodium' | 'strawBales' // speedway (coin shop, 14 Dec 2026)
+  | 'tireSwing' | 'birdNest' | 'birdHouse' | 'ropeBridge' | 'acornBasket' // treehouse (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -166,6 +168,8 @@ export type ArenaStructure =
   | 'dryStone' // kite hill: a dry-stone wall, flat field stones laid without mortar under a row of cope stones set on edge, lichen and daisies along it, a windmill on each far corner
   | 'ringKerb' // big top: the circus ring's kerb, padded sections painted cream with a navy star on each, a raspberry band at every joint, a row of bulbs along its outer edge, a drum on a striped podium on each far corner
   | 'pierRail' // seaside fair: a boarded wall painted like a row of beach huts, its top in bays of cream, coral and aqua, a white hand rail on turned posts along it, lifebelts leaned on the rail, bunting strung outside, a helter-skelter on each far corner
+  | 'tireBarrier' // speedway: a white concrete crash barrier, its faces in painted panels of coral, teal and navy, a row of tires laid flat along its top, a start-light gantry on one far corner and a timing tower on the other
+  | 'plankRailing' // treehouse: a railing of mismatched painted planks, a board cap along its top, a rope hand rail on posts, sprigs of oak leaves poking through, a lookout hut on one far corner and a crow's nest on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -233,6 +237,8 @@ export type ThemedArenaId =
   | 'kitehill'
   | 'bigtop'
   | 'seasidefair'
+  | 'speedway'
+  | 'treehouse'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2110,6 +2116,126 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.75, color: '#d8eef6' },
     },
   },
+  speedway: {
+    /*
+      The Speedway, a coin-shop battlefield (built 14 Dec 2026; David:
+      "Make another 10 dice and 4 arenas for the shop"). A toy race
+      track on a sunny race day. The board is the start straight: smooth
+      slate tarmac, a coral and white rumble strip all the way round it,
+      a chequered finish line across the middle and a start grid painted
+      toward it from each end. The walls are white crash barriers, their
+      faces in painted panels, with a row of tires laid flat along the
+      top; the start lights stand on one far corner and the timing
+      tower on the other, a marshal on its roof with the chequered flag.
+      The jail is the pit garage, its roller doors half up; the bump is
+      a stack of tires with a cone on top and the pit is a pothole with
+      roadworks boards round it.
+
+      Outside the walls a ribbon of pale track runs all the way round
+      the tray, a kerb along its outer edge, and four little cars lap
+      it (speedwayLife.tsx), out of sight for a moment behind the pit
+      garage. Beyond the kerb is mown grass. Nothing stands in the
+      strips, because the strips ARE the track (speedwayPlace.ts): what
+      stands still is on the grass beyond the kerb in the far half,
+      where a phone shows enough of it, or in the band beyond the
+      garage.
+
+      No lettering, no numbers and no badges anywhere: the panels are
+      plain colour and the cars are told apart by their paint.
+    */
+    structure: 'tireBarrier',
+    meadow: '#3f8f4c', hill: '#347f42', mountain: '#9cc4b0', cloud: '#ffffff',
+    floor: { a: '#414a5a', b: '#343c4a' },
+    wall: { color: '#e6e3d8', cap: '#f4f1e6' },
+    tower: { body: '#f4f1e6', roof: '#e2725b' },
+    jail: { platform: '#8f949c', bars: '#c6ccd4' },
+    retreat: { padA: '#f1eee4', padB: '#dcdfe2', post: '#394150', canopy: '#e2725b', pool: '#3f93b4' },
+    sky: { sun: { color: '#fff4c8', size: 1.6 }, stars: false, body: null },
+    props: [
+      // Outside the track, on the grass. A phone shows grass beyond the kerb only in the far half of each strip.
+      { kind: 'tireHeap', x: -3.76, z: -4.5, scale: 0.9 },
+      { kind: 'coneCluster', x: -3.76, z: -3.0, scale: 0.9 },
+      { kind: 'strawBales', x: -3.9, z: -6.35, scale: 0.9 },
+      { kind: 'coneCluster', x: 3.72, z: -4.3, scale: 0.9 },
+      { kind: 'tireHeap', x: 3.76, z: -2.8, scale: 0.9 },
+      { kind: 'strawBales', x: 3.9, z: -6.2, scale: 0.9 },
+      // Beyond the track's far corners: a stand of benches each side, full of people.
+      { kind: 'grandstand', x: -3.4, z: -8.65, scale: 1.0, color: '#2f9c95' },
+      { kind: 'grandstand', x: 3.4, z: -8.65, scale: 1.0, color: '#e2725b' },
+      // The band beyond the pit garage: the winners' steps, a flag either side.
+      { kind: 'flagPole', x: -1.3, z: -9.0, scale: 0.85, color: '#e2725b' },
+      { kind: 'winnersPodium', x: 0.0, z: -8.95, scale: 1.0 },
+      { kind: 'flagPole', x: 1.3, z: -9.0, scale: 0.85, color: '#2f9c95' },
+    ],
+    look: look(
+      { kind: 'tireStack', color: '#343a46', roughness: 0.85, metalness: 0 },
+      { kind: 'pothole', depths: '#1d2028', surface: '#3f7896', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#cfe9f4', border: { kind: 'stone', color: '#727986' } },
+      'pothole', 'tire stack', 'Clunk! A dice dropped into the pothole!',
+    ),
+    lighting: DAY,
+  },
+  treehouse: {
+    /*
+      The Treehouse, a coin-shop battlefield (built 14 Dec 2026; David:
+      "Make another 10 dice and 4 arenas for the shop"). A children's
+      clubhouse high in a big oak. The board is the clubhouse deck:
+      honey boards laid ring inside ring round the middle and mitred at
+      the corners the way a deck is built round a trunk, a band of
+      forest-green paint round it with a rope laid along its inner
+      edge, and the club's badge painted in the middle, an acorn in a
+      ring, with an oak leaf toward each end. The walls are a railing
+      of mismatched painted planks with a board cap, a rope hand rail
+      on posts along it and sprigs of oak poking through; a lookout
+      hut with a flag stands on one far corner and a crow's nest with
+      a brass telescope on the other. The jail is the club's cubby,
+      its plank door swinging; the bump is a pile of cushions under a
+      patchwork quilt with a teddy bear on top, and the pit is the
+      open hatch with the rope ladder going down through the leaves.
+
+      Outside the railing there is no ground: it is the oak's crown
+      seen from above (treehouseBoard.tsx), big boughs running out
+      from under the deck, leaves in layers over them with the dark
+      of the tree between, a rope bridge off one side, nests, bird
+      houses, a tire swing and jam-jar lanterns. The life is
+      treehouseLife.tsx: a squirrel runs along a bough and back, a
+      bucket is hauled up and down a rope, the swing turns, a bluebird
+      crosses behind the cubby, leaves drift down. All on timers.
+
+      No lettering anywhere: the club's sign is its acorn badge.
+    */
+    structure: 'plankRailing',
+    meadow: '#3c7a3c', hill: '#2c5f33', mountain: '#7fae4a', cloud: '#ffffff',
+    floor: { a: '#a8783a', b: '#8c6030' },
+    wall: { color: '#8a6238', cap: '#efe3c2' },
+    tower: { body: '#b98a54', roof: '#5a8f8a' },
+    jail: { platform: '#9a7446', bars: '#6f4c2c' },
+    retreat: { padA: '#e9dcb8', padB: '#d3c193', post: '#6f4c2c', canopy: '#5a8f8a', pool: '#4f9fb8' },
+    sky: { sun: { color: '#fff1c4', size: 1.5 }, stars: false, body: null },
+    props: [
+      // The left of the tree: a nest on a bough, the rope bridge to the next tree, a bird house.
+      { kind: 'birdNest', x: -3.5, z: -4.4, scale: 1.0 },
+      { kind: 'ropeBridge', x: -3.62, z: 1.2, scale: 1.0 },
+      { kind: 'birdHouse', x: -3.4, z: 3.5, scale: 0.9, color: '#b5564a' },
+      // The right: the squirrel's stash at the far end of its bough (treehouseLife.tsx), the tire swing, a nest.
+      { kind: 'acornBasket', x: 3.42, z: -4.9, scale: 1.0 },
+      { kind: 'tireSwing', x: 3.42, z: 2.6, scale: 1.0 },
+      { kind: 'birdNest', x: 3.38, z: 4.3, scale: 0.85 },
+      // Beyond the cubby.
+      { kind: 'birdHouse', x: -2.3, z: -8.85, scale: 1.0, color: '#5a8f8a' },
+      { kind: 'acornBasket', x: -0.5, z: -8.9, scale: 1.0 },
+      { kind: 'birdHouse', x: 2.3, z: -8.85, scale: 1.0, color: '#e2bd5a' },
+      { kind: 'birdNest', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'birdHouse', x: 3.95, z: -9.15, scale: 1.0, color: '#b5564a' },
+    ],
+    look: look(
+      { kind: 'cushionPile', color: '#e6d5b0', roughness: 0.95, metalness: 0 },
+      { kind: 'ladderHatch', depths: '#22381f', surface: '#4f8f3f', surfaceOpacity: 1, surfaceRoughness: 1,
+        edge: '#e8d9a8', border: { kind: 'hull', color: '#7a5632' } },
+      'trapdoor', 'cushion pile', 'Whoops! A dice fell through the trapdoor!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -2196,4 +2322,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   bigtop: { name: 'Big Top', short: 'Circus', skyColor: '#2a1e3a', pass: true },
   // Season 8 of the pass, Big Top & Boardwalk (July 2027; built 13 Dec 2026): won on the pass only, the season's big prize.
   seasidefair: { name: 'Seaside Fair', short: 'Fair', skyColor: '#9ad4f5', pass: true },
+  // Bought in the Store with coins (built 14 Dec 2026): a toy race track on race day.
+  speedway: { name: 'Speedway', short: 'Speedway', skyColor: '#a4d6f2', price: 2600 },
+  // Bought in the Store with coins (built 14 Dec 2026): a clubhouse high in a big oak.
+  treehouse: { name: 'Treehouse', short: 'Treehouse', skyColor: '#a9d8ee', price: 2200 },
 };

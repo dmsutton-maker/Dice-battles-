@@ -45,6 +45,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'kitehill',
        'bigtop',
        'seasidefair',
+       'speedway',
+       'treehouse',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1339,6 +1341,97 @@ def g_seasidefair(d, c):
     birds(d, [(34, 104, 1.5), (322, 118, 1.3)], col=(250, 250, 250))
 
 
+def g_speedway(d, c):
+    # The Speedway, coin shop: a chubby coral race car on the track, a
+    # kerb of coral and white blocks behind it, and the chequered flag
+    # flying over it. No number on the car.
+    coral = (226, 114, 91)
+    coral_dark = (190, 86, 68)
+    white = (246, 243, 234)
+    ink = (38, 42, 52)
+    navy = (39, 55, 94)
+    tarmac = (124, 132, 144)
+    # The track across the front, and the kerb along its far edge.
+    d.rectangle([0, 238, 348, 348], fill=tarmac)
+    for i in range(12):
+        d.rectangle([i * 29, 222, i * 29 + 29, 240], fill=(coral if i % 2 == 0 else white))
+    for x in (20, 130, 240):
+        d.rectangle([x, 318, x + 60, 326], fill=(226, 228, 230))
+    # The flag: a pole, and the cloth in squares, each column a little lower than the last as if it were flying.
+    d.rectangle([26, 30, 36, 226], fill=(214, 200, 160))
+    d.ellipse([20, 20, 42, 42], fill=(232, 190, 84))
+    sq = 30
+    for col in range(5):
+        for row in range(4):
+            x = 36 + col * sq
+            y = 40 + row * sq + col * 5
+            d.rectangle([x, y, x + sq, y + sq], fill=(white if (col + row) % 2 == 0 else ink))
+    # The car, from the side, its nose to the right.
+    d.rectangle([64, 196, 82, 262], fill=coral_dark)
+    d.rectangle([44, 188, 108, 206], fill=white)
+    d.ellipse([70, 222, 318, 304], fill=coral)
+    d.polygon([(200, 232), (334, 270), (334, 290), (200, 296)], fill=coral)
+    d.rectangle([292, 284, 344, 298], fill=white)
+    d.polygon([(96, 262), (300, 262), (322, 274), (96, 274)], fill=white)
+    # The cockpit and the driver's helmet.
+    d.ellipse([140, 206, 232, 262], fill=ink)
+    d.ellipse([160, 190, 220, 250], fill=navy)
+    d.rectangle([190, 212, 222, 226], fill=(170, 210, 232))
+    # The wheels.
+    for wx in (112, 262):
+        d.ellipse([wx - 40, 262, wx + 40, 342], fill=ink)
+        d.ellipse([wx - 20, 282, wx + 20, 322], fill=(200, 206, 214))
+        d.ellipse([wx - 8, 294, wx + 8, 310], fill=coral)
+
+
+def g_treehouse(d, c):
+    # The Treehouse, coin shop: the oak's trunk, its crown in three big
+    # greens behind, and the clubhouse sat in the fork: a honey cabin
+    # with a dark window under a teal roof, a deck with a rail, a rope
+    # ladder down to the grass and a butter flag on the roof.
+    bark = (110, 77, 50)
+    bark_dark = (86, 58, 38)
+    honey = (201, 154, 98)
+    honey_dark = (156, 111, 64)
+    teal = (90, 143, 138)
+    cream = (239, 227, 194)
+    hemp = (226, 208, 160)
+    # The crown.
+    d.ellipse([10, 20, 190, 190], fill=(47, 107, 52))
+    d.ellipse([160, 14, 340, 186], fill=(63, 128, 56))
+    d.ellipse([70, -20, 280, 150], fill=(79, 148, 64))
+    d.ellipse([40, 96, 150, 196], fill=(63, 128, 56))
+    d.ellipse([206, 100, 318, 200], fill=(47, 107, 52))
+    d.ellipse([112, 10, 196, 78], fill=(134, 181, 82))
+    d.ellipse([214, 52, 284, 108], fill=(105, 168, 74))
+    # The trunk, and a bough each side holding the deck up.
+    d.polygon([(146, 348), (156, 190), (192, 190), (204, 348)], fill=bark)
+    d.polygon([(156, 250), (84, 196), (104, 190), (164, 226)], fill=bark)
+    d.polygon([(194, 250), (266, 196), (246, 190), (188, 226)], fill=bark)
+    d.rectangle([166, 200, 176, 348], fill=bark_dark)
+    # The deck and its rail.
+    d.rectangle([62, 182, 288, 200], fill=honey_dark)
+    for x in range(66, 290, 28):
+        d.rectangle([x, 150, x + 8, 184], fill=honey)
+    d.rectangle([62, 146, 288, 156], fill=cream)
+    # The cabin.
+    d.rectangle([112, 96, 238, 184], fill=honey)
+    for x in (142, 174, 206):
+        d.rectangle([x, 96, x + 3, 184], fill=honey_dark)
+    d.polygon([(92, 100), (175, 34), (258, 100)], fill=teal)
+    d.polygon([(92, 100), (175, 34), (175, 46), (108, 100)], fill=(70, 118, 114))
+    d.ellipse([152, 112, 198, 158], fill=cream)
+    d.ellipse([159, 119, 191, 151], fill=(58, 44, 34))
+    # The flag.
+    d.rectangle([172, 6, 178, 40], fill=cream)
+    d.polygon([(178, 6), (224, 18), (178, 30)], fill=(226, 189, 90))
+    # The rope ladder, down to the grass.
+    d.rectangle([252, 198, 257, 322], fill=hemp)
+    d.rectangle([284, 198, 289, 322], fill=hemp)
+    for y in range(216, 320, 24):
+        d.rectangle([250, y, 291, y + 7], fill=honey)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -1357,6 +1450,8 @@ GLYPHS = {
     'kitehill': g_kitehill,
     'bigtop': g_bigtop,
     'seasidefair': g_seasidefair,
+    'speedway': g_speedway,
+    'treehouse': g_treehouse,
 }
 
 for tid in IDS:

@@ -2113,6 +2113,109 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(pail, kit.std('#efc45c', { rough: 0.5, side: THREE.DoubleSide }), [-0.24, top + 0.035, 0.16], { rot: [Math.PI / 2 - 0.25, 0, 0.9], flags: { crown: true } });
     kit.mesh(new THREE.TorusGeometry(0.085, 0.008, 5, 12, Math.PI), kit.std('#fbf5e6', { rough: 0.6 }), [-0.285, top + 0.05, 0.215], { rot: [-0.3, 0.9, 0.2], flags: { crown: true } });
   },
+  /*
+    The Speedway's bump (coin shop, 14 Dec 2026): a stack of tires. Four
+    of them, each smaller than the one under it, so from overhead it is
+    four rings one inside another: black rubber at the foot, then one
+    painted white and one coral the way a tire barrier is painted, and a
+    small black one on top with a traffic cone stood in it. Every tire
+    has its tread cut round its shoulder.
+  */
+  tireStack: (kit, look) => {
+    // What shows down between one tire and the next: the dark inside of the stack.
+    kit.mesh(domeGeometry(28, 10, 0, 0.9), kit.std('#22262e', { rough: 1 }), [0, C, 0]);
+    const tires: [number, number, string, number][] = [
+      [0.735, 0.118, look.color, 30],
+      [0.54, 0.114, '#f1eee4', 24],
+      [0.35, 0.108, '#e2725b', 18],
+      [0.165, 0.098, look.color, 12],
+    ];
+    for (const [r, tube, hue, treads] of tires) {
+      // Each sits just inside the sphere the dice bounce off, touching it along its shoulder.
+      const y = Math.sqrt((FIT_R - tube - 0.004) ** 2 - r * r) + C;
+      const g = new THREE.TorusGeometry(r, tube, 10, treads * 4);
+      g.rotateX(Math.PI / 2);
+      const dark = hue === look.color;
+      const tire = paintFaces(g, (c) => {
+        const out = Math.hypot(c.x, c.z) - r;
+        // The tread: blocks round the outer shoulder, a groove between each and the next.
+        const k = Math.floor(((Math.atan2(c.z, c.x) + Math.PI) / (Math.PI * 2)) * treads * 2 + 1e-4);
+        const groove = out > tube * 0.25 && k % 2 === 0;
+        // The side wall catches the light a little more than the tread does.
+        const wall = Math.abs(out) < tube * 0.55 && c.y > 0;
+        return mixed(hue, dark ? '#5a6272' : '#8a8f98', groove ? (dark ? -0.0 : 0.45) : wall ? (dark ? 0.32 : 0.0) : dark ? 0.12 : 0.1);
+      });
+      kit.mesh(tire, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, y, 0]);
+    }
+    // The cone, stood in the top tire: a square foot, a coral cone, a white band round it.
+    const crown = { flags: { crown: true } };
+    const top = MOUND_TOP - 0.05;
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.025, 0.2), kit.std('#e2725b', { rough: 0.7 }), [0, top + 0.012, 0], { ...crown, rot: [0, 0.5, 0] });
+    kit.mesh(new THREE.CylinderGeometry(0.018, 0.085, 0.3, 14), kit.std('#e2725b', { rough: 0.6 }), [0, top + 0.17, 0], crown);
+    kit.mesh(new THREE.CylinderGeometry(0.047, 0.064, 0.075, 14), kit.std('#f6f3ea', { rough: 0.5 }), [0, top + 0.16, 0], crown);
+  },
+  /*
+    The Treehouse's bump (coin shop, 14 Dec 2026): the pile of cushions.
+    A patchwork quilt heaped over the lot, its squares in the children's
+    faded colours with a darker line of stitching between them; cushions
+    and pillows pushed in under its edge all the way round, each plumped
+    in the middle; and the club's teddy bear sat on the very top, round
+    ears, a cream muzzle, a red-brown bow. From overhead: a quilt with a
+    bear in the middle of it.
+  */
+  cushionPile: (kit, look) => {
+    const PATCHES = [look.color, '#c98f84', '#8fb4a8', '#dcc078', '#9fb4d0', '#d7b79c', '#b7c49a'];
+    const GRID = 0.3;
+    const quilt = paintFaces(domeGeometry(56, 18, 0, 0.95), (c) => {
+      // Squares set on the diagonal.
+      const u = (c.x + c.z) / GRID + 20.25;
+      const v = (c.x - c.z) / GRID + 20.25;
+      const iu = Math.floor(u);
+      const iv = Math.floor(v);
+      const s = Math.sin(iu * 127.1 + iv * 311.7) * 43758.5453;
+      const patch = PATCHES[Math.floor((s - Math.floor(s)) * PATCHES.length)];
+      const seam = Math.min(u - iu, 1 - (u - iu), v - iv, 1 - (v - iv));
+      // Quilted: each square is plump in its middle and stitched down at its edges.
+      return mixed(patch, '#6f5a48', seam < 0.09 ? 0.45 : 0.12 - Math.min(seam, 0.5) * 0.24);
+    });
+    kit.mesh(quilt, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    // Cushions pushed in under its edge.
+    const hues = ['#c98f84', '#8fb4a8', '#efe3c2', '#dcc078', '#9fb4d0'];
+    const cushions = domeSpots(1203, 9, 0.6, 0.8).map(({ p, n, rand: r }) => ({
+      position: p.clone().addScaledVector(n, -0.02),
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.17 + r() * 0.05, 0.065, 0.13 + r() * 0.04),
+      color: hues[Math.floor(r() * hues.length)],
+    }));
+    kit.scatter(new THREE.SphereGeometry(1, 12, 8), kit.std('#ffffff', { rough: 1 }), cushions);
+    // A button in the middle of each.
+    kit.scatter(new THREE.SphereGeometry(0.022, 6, 5), kit.std('#6f5a48', { rough: 0.8 }), cushions.map((c) => ({ position: c.position.clone().addScaledVector(c.up, 0.05), up: c.up })));
+
+    // The bear, sat on top, looking up.
+    const crown = { flags: { crown: true } };
+    const top = MOUND_TOP - 0.03;
+    const fur = kit.std('#a8744a', { rough: 1 });
+    const pale = kit.std('#ecd9b4', { rough: 1 });
+    const dark = kit.std('#33261c', { rough: 0.6 });
+    kit.mesh(new THREE.SphereGeometry(0.105, 12, 9), fur, [0, top + 0.085, -0.02], { ...crown, scale: [1, 0.95, 0.95] });
+    kit.mesh(new THREE.SphereGeometry(0.092, 12, 9), fur, [0, top + 0.215, 0.01], crown);
+    for (const s of [-1, 1]) {
+      kit.mesh(new THREE.SphereGeometry(0.036, 8, 6), fur, [s * 0.075, top + 0.29, -0.01], crown);
+      kit.mesh(new THREE.SphereGeometry(0.02, 6, 5), pale, [s * 0.075, top + 0.297, 0.012], crown);
+      kit.mesh(new THREE.SphereGeometry(0.04, 8, 6), fur, [s * 0.105, top + 0.1, 0.06], { ...crown, scale: [0.85, 0.85, 1.5] });
+      kit.mesh(new THREE.SphereGeometry(0.044, 8, 6), fur, [s * 0.07, top + 0.03, 0.1], { ...crown, scale: [0.9, 0.8, 1.5] });
+      kit.mesh(new THREE.SphereGeometry(0.026, 6, 5), pale, [s * 0.07, top + 0.035, 0.163], crown);
+      kit.mesh(new THREE.SphereGeometry(0.013, 6, 5), dark, [s * 0.034, top + 0.255, 0.085], crown);
+    }
+    kit.mesh(new THREE.SphereGeometry(0.042, 8, 6), pale, [0, top + 0.215, 0.085], { ...crown, scale: [1, 0.8, 0.8] });
+    kit.mesh(new THREE.SphereGeometry(0.014, 6, 5), dark, [0, top + 0.232, 0.118], crown);
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), pale, [0, top + 0.09, 0.07], { ...crown, scale: [1.2, 1.3, 0.6] });
+    // Its bow: two loops and a knot.
+    const bow = kit.std('#a8493f', { rough: 0.7 });
+    for (const s of [-1, 1]) kit.mesh(new THREE.SphereGeometry(0.03, 7, 5), bow, [s * 0.04, top + 0.15, 0.085], { ...crown, scale: [1.3, 0.8, 0.6] });
+    kit.mesh(new THREE.SphereGeometry(0.016, 6, 5), bow, [0, top + 0.15, 0.095], crown);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -2266,6 +2369,10 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   rabbitHole: { mode: 'burrow', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Big Top's trap door: the cream of the crash mat, the dark under the ring, the gold of the star on it.
   trapDoor: { mode: 'trapDoor', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Speedway's pothole: the puddle at the bottom, the lining of the shaft, the sun lying in the puddle.
+  pothole: { mode: 'well', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  // The Treehouse's hatch: the green of the leaves below, the dark of the tree between them, the hemp of the rope ladder.
+  ladderHatch: { mode: 'treeHatch', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -3802,6 +3909,78 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.mesh(new THREE.BoxGeometry(0.075, 0.016, 0.17), kit.std('#f2a6b8', { rough: 0.8 }), [-(H + 0.3), 0.068, H + 0.3], { rot: [0, 0.5, 0] });
     kit.mesh(new THREE.TorusGeometry(0.036, 0.008, 5, 10, Math.PI), kit.std('#fbf5e6', { rough: 0.7 }), [-(H + 0.3) + 0.02, 0.076, H + 0.3 + 0.035], { rot: [0, 0.5, 0] });
     void look;
+  },
+  /*
+    The Speedway's pit (coin shop, 14 Dec 2026): a pothole. The tarmac
+    has broken away round a square hole (pitShader.ts, 'well': a lined
+    shaft with a puddle at the bottom and the sun lying in it); the
+    roadworks have been put round it: low boards striped coral and
+    white, a cone at each corner, and the chunks of tarmac that came out
+    of it left lying about.
+  */
+  pothole: (kit, look) => {
+    stripedFrame(kit, 0.17, 0.085, '#e2725b', '#f6f3ea', 0.2);
+    // The lined edge of the hole itself, inside the boards.
+    frame(kit, 0.035, 0.05, kit.std(look.border?.color ?? '#868c96', { rough: 0.9 }));
+    // A cone at each corner: a square foot, the cone, and its white band.
+    const at = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.Vector3(sx * (H + 0.12), 0, sz * (H + 0.12))));
+    kit.scatter(new THREE.BoxGeometry(0.2, 0.024, 0.2), kit.std('#e2725b', { rough: 0.7 }), at.map((p) => ({ position: p.clone().setY(0.097) })));
+    kit.scatter(new THREE.CylinderGeometry(0.018, 0.082, 0.3, 12), kit.std('#e2725b', { rough: 0.6 }), at.map((p) => ({ position: p.clone().setY(0.26) })));
+    kit.scatter(new THREE.CylinderGeometry(0.046, 0.062, 0.075, 12), kit.std('#f6f3ea', { rough: 0.5 }), at.map((p) => ({ position: p.clone().setY(0.25) })));
+    // The tarmac that came out of it: flat dark chunks, lying on the floor outside the boards.
+    const chunks = ringSpots(991, 18, [0.26, 0.6]).map(({ p, rand }) => ({
+      position: p.setY(0.012),
+      spin: rand() * 6,
+      scale: new THREE.Vector3(0.6 + rand() * 0.9, 0.5 + rand() * 0.6, 0.5 + rand() * 0.8),
+      color: ['#7d8490', '#959ba6', '#6a717d'][Math.floor(rand() * 3)],
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.045, 0), kit.std('#ffffff', { rough: 1, flat: true }), chunks);
+  },
+  /*
+    The Treehouse's pit (coin shop, 14 Dec 2026): the hatch in the deck,
+    open. What fills the hole is drawn in pitShader.ts ('treeHatch'):
+    the boarding under the deck, the two leaves of the hatch hanging
+    open from their hinges, the rope ladder going down the far side and
+    on down through the oak's leaves. What stands round it here: the
+    timber frame the hatch closes on, its iron hinges, the two cleats
+    the ladder is tied off to with the rope turned round them, a
+    flashlight somebody left at the edge, and the leaves that have blown
+    in across the boards.
+  */
+  ladderHatch: (kit, look) => {
+    const timber = look.border?.color ?? '#7a5632';
+    frame(kit, 0.14, 0.055, kit.std(timber, { rough: 0.85 }));
+    // A paler board along the inner edge of each side, so the frame reads as two timbers.
+    frame(kit, 0.045, 0.06, kit.std('#b98a54', { rough: 0.85 }));
+    // Iron plates on the corners, and three hinges down each side.
+    const iron = kit.std('#4a4640', { rough: 0.5, metal: 0.4 });
+    const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ position: new THREE.Vector3(sx * (H + 0.075), 0.058, sz * (H + 0.075)) })));
+    kit.scatter(new THREE.BoxGeometry(0.14, 0.012, 0.14), iron, corners);
+    const hinges = [-1, 1].flatMap((sx) => [-0.6, 0, 0.6].map((z) => ({ position: new THREE.Vector3(sx * (H + 0.05), 0.066, z), up: new THREE.Vector3(0, 0, 1) })));
+    kit.scatter(new THREE.CylinderGeometry(0.024, 0.024, 0.2, 8), iron, hinges);
+    // The cleats on the far side, the ladder's ropes turned round them and going over the edge.
+    const hemp = kit.std(look.edge, { rough: 0.9 });
+    for (const sx of [-1, 1]) {
+      const x = sx * 0.3;
+      kit.mesh(new THREE.BoxGeometry(0.05, 0.05, 0.2), iron, [x, 0.08, -(H + 0.1)]);
+      kit.mesh(new THREE.TorusGeometry(0.045, 0.017, 6, 12), hemp, [x, 0.082, -(H + 0.1)], { rot: [Math.PI / 2, 0, 0] });
+      kit.mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.12, 6), hemp, [x, 0.07, -(H + 0.068)], { rot: [Math.PI / 2 - 0.25, 0, 0] });
+      // The loose end, lying on the deck.
+      kit.mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), hemp, [x + sx * 0.08, 0.02, -(H + 0.24)], { rot: [Math.PI / 2, 0, sx * 0.9] });
+    }
+    // The flashlight, by the near corner: a teal barrel, a wider head, its lens.
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.17, 10), kit.std('#5a8f8a', { rough: 0.5 }), [H + 0.3, 0.032, H - 0.2], { rot: [Math.PI / 2, 0, 0.5] });
+    kit.mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.06, 10), kit.std('#c9ccd0', { rough: 0.4, metal: 0.3 }), [H + 0.3 - Math.sin(0.5) * 0.11, 0.045, H - 0.2 - Math.cos(0.5) * 0.11], { rot: [Math.PI / 2, 0, 0.5] });
+    // Leaves blown in across the boards, lying flat outside the frame.
+    const leaf = leafShape();
+    const greens = ['#3f8038', '#69a84a', '#86b552', '#b3c058', '#2f6b34'];
+    const leaves = ringSpots(1207, 16, [0.22, 0.6]).map(({ p, rand }) => ({
+      position: p.setY(0.008 + rand() * 0.004),
+      spin: rand() * 6,
+      scale: 0.17 + rand() * 0.09,
+      color: greens[Math.floor(rand() * greens.length)],
+    }));
+    kit.scatter(leaf, kit.std('#ffffff', { rough: 0.8, side: THREE.DoubleSide }), leaves);
   },
 };
 

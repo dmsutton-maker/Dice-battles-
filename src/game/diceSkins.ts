@@ -275,6 +275,19 @@ export const DICE_SKINS: DiceSkin[] = [
   // a bright warm metal, and the old one was the colour of a dull penny.
   { id: 'copper', name: 'Copper', body: '#cf7a41', pattern: 'sheen', ink: '#ffe6d2', unlock: 'copper-dice' },
 
+  // Five more for the shelf, 14 Dec 2026 (David: "Make another 10 dice and
+  // 4 arenas for the shop"). Painted dice with no effect, each a painter
+  // in its own file (src/dice/paintLadybug.ts and its neighbors), each
+  // one thing wrapped round the whole die, with its own shelf card
+  // (CARD_SAMPLERS in patterns.ts). The Ladybug's red is a pure scarlet
+  // 35 from the muted Red face, and the Cactus a dusty green 40 from the
+  // Green one; a shell needs 28. tests/shopDiceA.test.ts.
+  { id: 'ladybug', name: 'Ladybug', body: '#fa0500', pattern: 'ladybug', price: 575 },
+  { id: 'dalmatian', name: 'Dalmatian', body: '#f6f4ee', pattern: 'dalmatian', price: 345 },
+  { id: 'panda', name: 'Panda', body: '#f1efe6', pattern: 'panda', price: 990 },
+  { id: 'cactus', name: 'Cactus', body: '#3e7d46', pattern: 'cactus', price: 845 },
+  { id: 'checkered', name: 'Checkered Flag', body: '#f4f5f7', pattern: 'checkered', price: 470 },
+
   // Animals.
   { id: 'paws', name: 'Paw Prints', body: '#b98a5e', pattern: 'paws', ink: '#4a2f16', price: 280 },
   { id: 'cow', name: 'Cow', body: '#f7f4ee', pattern: 'patches', ink: '#2e2a26', price: 315 },
@@ -321,6 +334,15 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'watermelon', name: 'Watermelon', body: '#2a6a34', pattern: 'watermelon', ink: '#bfdf96', price: 1240 },
   { id: 'pizza', name: 'Pizza', body: '#e8c078', pattern: 'pizza', ink: '#7a2a3d', price: 1320 },
   { id: 'donut', name: 'Donut', body: '#e8a8b8', pattern: 'donut', ink: '#d9a55c', price: 1360 },
+  // Three more for the shelf (David, 14 Dec 2026: "Make another 10 dice and 4
+  // arenas for the shop"), each painted in its own file. Sprinkles is the top of
+  // a cupcake: ropes of aqua buttercream and big sprinkles, not the Donut's pink
+  // glaze. Popcorn is a cherry-striped box heaped at its open end; its stripes are a
+  // dark cherry, 28 from the Red face. Sushi is rice in a belt of seaweed, with
+  // salmon over one end and roe over the other. No ink: each mixes its own paint.
+  { id: 'popcorn', name: 'Popcorn', body: '#f6e7b4', pattern: 'popcorn', price: 735 },
+  { id: 'sprinkles', name: 'Sprinkles', body: '#58c4bd', pattern: 'sprinkles', price: 860 },
+  { id: 'sushi', name: 'Sushi', body: '#f6f2e8', pattern: 'sushi', price: 1060 },
 
   // Fabrics and oddities.
   { id: 'denim', name: 'Denim', body: '#3d5a80', pattern: 'denim', ink: '#a8c0d9', price: 655 },
@@ -330,6 +352,11 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'circuit', name: 'Circuit Board', body: '#143a2a', pattern: 'circuit', ink: '#57d0c9', price: 1205 },
   { id: 'rainbow', name: 'Rainbow', body: '#f2f7fc', pattern: 'rainbow', ink: '#2a4a8a', price: 1280 },
   { id: 'galaxy', name: 'Galaxy', body: '#1d1440', pattern: 'galaxy', ink: '#8a3d8f', price: 1400 },
+  // Two more for the shelf (David, 14 Dec 2026), each painted in its own file.
+  // Patchwork is a quilt of stuffed squares pulled over the die, every fabric an
+  // off-shade; Treasure Map is old parchment with a dotted trail right around it.
+  { id: 'patchwork', name: 'Patchwork', body: '#4a72b8', pattern: 'patchwork', price: 485 },
+  { id: 'treasuremap', name: 'Treasure Map', body: '#d9bd8a', pattern: 'treasuremap', price: 1300 },
 
   /*
     FIRE — the first die that does something rather than just looking

@@ -22,6 +22,8 @@ import { JoustLife } from './joustLife';
 import { DragonLife } from './dragonLife';
 import { KiteLife } from './kiteLife';
 import { CircusLife } from './circusLife';
+import { SpeedwayLife } from './speedwayLife';
+import { TreehouseLife } from './treehouseLife';
 import { FairLife } from './fairLife';
 import { LotusLife } from './lotusLife';
 
@@ -1603,6 +1605,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'ringKerb' && <CircusLife />}
       {/* Big Top & Boardwalk (13 Dec 2026): the sea, the Ferris wheel, the carousel, walkers with balloons and gulls at the Seaside Fair. */}
       {theme.structure === 'pierRail' && <FairLife />}
+      {/* Coin shop (14 Dec 2026): four little cars lapping the track round the Speedway, a marshal with the chequered flag, a crowd on the benches. */}
+      {theme.structure === 'tireBarrier' && <SpeedwayLife />}
+      {/* Coin shop (14 Dec 2026): a squirrel running along a bough of the Treehouse's oak, a bucket hauled up and down a rope, a tire swing, a bluebird, drifting leaves. */}
+      {theme.structure === 'plankRailing' && <TreehouseLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

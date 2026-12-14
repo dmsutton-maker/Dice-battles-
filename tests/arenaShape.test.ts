@@ -1394,6 +1394,8 @@ suite('arenas · the floor is not cut in half', () => {
       // Seaside Fair (Big Top & Boardwalk), pinned 13 Dec 2026 after it was looked at in the arena preview at 1x and 2x: herringbone boards painted sea teal, a cream border with corner fans, a beach ball and two starfish in line; the pier's planks outside.
       // Re-pinned the same day by its reviewer: the four corner fans taken out, so the court is a border, a ball and two starfish and no more.
       pierRail: [1686063076, 660476249],
+      // Speedway (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: even slate tarmac, a coral and white rumble strip round it with rounded corners, a thin white edge line, a chequered finish line across the middle, a start grid of open boxes toward it from each end and a broken line down the middle; mown grass in big squares outside.
+      tireBarrier: [1797665711, 3807262489],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

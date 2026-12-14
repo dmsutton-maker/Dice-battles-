@@ -63,6 +63,10 @@ export type MoundKind =
   | 'circusCannon'
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's sandcastle, a heap of sand tipped out of a pail and patted round, shells pressed into it, a paper windmill stuck in the top.
   | 'pailCastle'
+  // Coin shop (14 Dec 2026): the Speedway's stack of tires, painted rings one on another, a traffic cone stood in the top.
+  | 'tireStack'
+  // Coin shop (14 Dec 2026): the Treehouse's pile of cushions, a patchwork quilt heaped over pillows with a teddy bear sat on top.
+  | 'cushionPile'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -100,6 +104,10 @@ export type PitKind =
   | 'trapDoor'
   // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair's gap in the boards, broken planks round a hole in the pier with the sea below, a striped trestle put across the end of it.
   | 'pierGap'
+  // Coin shop (14 Dec 2026): the Speedway's pothole, a hole in the tarmac with a puddle at the bottom, roadworks boards and cones round it.
+  | 'pothole'
+  // Coin shop (14 Dec 2026): the Treehouse's open hatch, the trapdoor in the deck thrown back on its hinges, a rope ladder going down through the leaves.
+  | 'ladderHatch'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

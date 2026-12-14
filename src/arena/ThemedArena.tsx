@@ -38,6 +38,8 @@ import { CaveMouth, CoinHeap, HoardChest, PeakCrystal, PeakRock } from './dragon
 import { Dandelions, HillWindmill, OakTree, PicnicRug, SaplingShelter, WindSock } from './kitehillBoard';
 import { CircusBall, HoopStack, JugglingPins, PopcornCart, RingStand, StarTub, TentPole, Unicycle } from './bigtopBoard';
 import { BalloonBunch, Deckchairs, FlossStall, IceCreamKiosk, PierLamp, RowBoat } from './seasidefairBoard';
+import { ConeCluster, FlagPole, Grandstand, PitBoard, StrawBales, TireHeap, WinnersPodium } from './speedwayBoard';
+import { AcornBasket, BirdHouse, BirdNest, BirdTable, RopeBridge, TireSwing } from './treehouseBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1008,6 +1010,19 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'deckchairs': return <Deckchairs color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'flossStall': return <FlossStall seed={p.x * 13 + p.z * 7} />;
       case 'rowBoat': return <RowBoat color={p.color} seed={p.x * 13 + p.z * 7} />;
+      // The Speedway (coin shop, 14 Dec 2026).
+      case 'grandstand': return <Grandstand color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'coneCluster': return <ConeCluster seed={p.x * 13 + p.z * 7} />;
+      case 'tireHeap': return <TireHeap seed={p.x * 13 + p.z * 7} />;
+      case 'flagPole': return <FlagPole color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'winnersPodium': return <WinnersPodium />;
+      case 'strawBales': return <StrawBales seed={p.x * 13 + p.z * 7} />;
+      // The Treehouse (coin shop, 14 Dec 2026).
+      case 'tireSwing': return <TireSwing seed={p.x * 13 + p.z * 7} />;
+      case 'birdNest': return <BirdNest seed={p.x * 13 + p.z * 7} />;
+      case 'birdHouse': return <BirdHouse color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'ropeBridge': return <RopeBridge />;
+      case 'acornBasket': return <AcornBasket seed={p.x * 13 + p.z * 7} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1381,6 +1396,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'pierRail':
       // The Seaside Fair: an ice-cream kiosk's striped roof, a giant cornet or an ice lolly lying on it.
       return <IceCreamKiosk theme={theme} />;
+    case 'tireBarrier':
+      // The Speedway: a pit board, a spare wheel lying flat with a chequered disc for its hub.
+      return <PitBoard theme={theme} />;
+    case 'plankRailing':
+      // The Treehouse: a bird table on a bracket, a flat tray of seed with a bird at it.
+      return <BirdTable theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1632,6 +1653,10 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'ringKerb':
     // Big Top & Boardwalk (13 Dec 2026): the Seaside Fair.
     case 'pierRail':
+    // Coin shop (14 Dec 2026): the Speedway.
+    case 'tireBarrier':
+    // Coin shop (14 Dec 2026): the Treehouse.
+    case 'plankRailing':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1691,6 +1716,8 @@ function ThemedCorners({
       case 'dryStone':
       case 'ringKerb':
       case 'pierRail':
+      case 'tireBarrier':
+      case 'plankRailing':
       default:
         return <StoreCorner theme={theme} />;
     }
