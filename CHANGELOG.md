@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.203.0 — 2026-12-15 · found by the test suite
+
+JS only, runtime 4.0.0. No news post.
+
+### Fixed
+- **Lotus dice: a petal could lie on the pit's water for a moment.** A
+  falling petal is tipped, so its low end reaches the water before its
+  middle, and one coming down across the pit's rim hung over it. About
+  one throw in eighty over a pit; the pit test caught it now and then.
+  Now a petal over the pit, or within half a petal of its rim, is gone
+  when its low end reaches the surface (`src/dice/diceLotus.ts`). 6,000
+  repeats of the pit test: none.
+
 ## v1.202.0 — 2026-12-15 · requested by David
 
 David: "Add a way in the inventory and index to sort by rarity, when you

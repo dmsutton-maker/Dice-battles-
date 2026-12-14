@@ -623,8 +623,14 @@ export class DiceLotus implements DieEffect {
       p.x = clamp(p.x + p.vx * dt, -ROOM_X, ROOM_X);
       p.z = clamp(p.z + p.vz * dt, -ROOM_Z, ROOM_Z);
       p.y += p.vy * dt;
-      // Over the pit there is no floor to lie on: it is gone as it reaches the surface.
-      if (p.y <= WATER_Y + 0.02 && overMoat(this.moat, p.x, p.z, 0)) {
+      // Over the pit there is no floor to lie on: it is gone as it reaches
+      // the surface. A falling petal is tipped, so its low end touches the
+      // water while its middle is still up to half a petal above it; going
+      // by the middle alone left a tipped petal lying across the water for
+      // a frame or two (about one throw in eighty over a pit, 15 Dec 2026).
+      // And one coming down across the pit's rim would hang over the water,
+      // so the rim counts as the pit for half a petal's length.
+      if (p.y - PETAL_REACH * 0.5 <= WATER_Y + 0.02 && overMoat(this.moat, p.x, p.z, PETAL_REACH * 0.5)) {
         p.mode = PETAL_IDLE;
         return;
       }
