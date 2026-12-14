@@ -122,9 +122,12 @@ export const PRODUCTS: Product[] = [
     bigger, which is the ordinary and honest shape.
 
     Sized against the real economy rather than guessed: a hard win pays
-    50-85 coins, and the whole shop — 42 dice sets and 8 battlefields —
-    comes to 46,695. So the biggest pack is about a seventh of
-    everything, and buying the lot outright would take seven of them.
+    50-85 coins, and the whole coin shop (45 dice and 12 battlefields
+    since v1.198.0) comes to 84,650. The packs were 500 / 3,000 / 7,000
+    against the old 46,695 shop; when the prices went up David asked
+    (14 Dec 2026) to "adjust the coin packs to give a little more", so
+    they are 650 / 4,000 / 9,500 and the starter pack 2,000. The biggest
+    pack is about a ninth of everything.
     Playing is still the way you get things; this is a shortcut past a
     particular wall, not a way around the game.
   */
@@ -133,10 +136,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Pouch of coins',
     details:
-      "500 coins to spend in the Shop.",
-    blurb: '500 coins.',
+      "650 coins to spend in the Shop.",
+    blurb: '650 coins.',
     usd: 0.99,
-    coins: 500,
+    coins: 650,
     available: true,
   },
   {
@@ -144,10 +147,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Chest of coins',
     details:
-      "3,000 coins to spend in the Shop. A better deal than pouches.",
-    blurb: '3,000 coins.',
+      "4,000 coins to spend in the Shop. A better deal than pouches.",
+    blurb: '4,000 coins.',
     usd: 4.99,
-    coins: 3000,
+    coins: 4000,
     available: true,
   },
   {
@@ -155,10 +158,10 @@ export const PRODUCTS: Product[] = [
     kind: 'consumable',
     name: 'Vault of coins',
     details:
-      "7,000 coins to spend in the Shop. The best deal.",
-    blurb: '7,000 coins.',
+      "9,500 coins to spend in the Shop. The best deal.",
+    blurb: '9,500 coins.',
     usd: 9.99,
-    coins: 7000,
+    coins: 9500,
     available: true,
   },
 
@@ -167,11 +170,11 @@ export const PRODUCTS: Product[] = [
     kind: 'once',
     name: 'Starter pack',
     details:
-      "1,500 coins and the Supporter dice. Only in your first 48 hours.",
-    blurb: '1,500 coins and special dice.',
-    thanks: '1,500 coins and the Supporter dice are yours.',
+      "2,000 coins and the Supporter dice. Only in your first 48 hours.",
+    blurb: '2,000 coins and special dice.',
+    thanks: '2,000 coins and the Supporter dice are yours.',
     usd: 4.99,
-    coins: 1500,
+    coins: 2000,
     grants: ['supporter'],
     starterOnly: true,
     /*
@@ -179,7 +182,7 @@ export const PRODUCTS: Product[] = [
       coming later and into the full store." What held it back was the
       Supporter die, which did not exist; it does now (diceSkins.ts,
       `paid: true`), owned through the purchase record so Apple's Restore
-      brings it back. The 1,500 coins are spent like any coins and are not
+      brings it back. The 2,000 coins are spent like any coins and are not
       restored. Needs its own product in App Store Connect:
       starter_pack, Non-Consumable, $4.99.
     */

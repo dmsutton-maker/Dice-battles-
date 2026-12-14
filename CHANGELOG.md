@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.199.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026, after the Shop's coin prices went up: "adjust the
+coin packs to give a little more". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **Coin packs give more for the same money:** Pouch 500 to 650 ($0.99),
+  Chest 3,000 to 4,000 ($4.99), Vault 7,000 to 9,500 ($9.99). The
+  starter pack gives 2,000 coins, up from 1,500. Prices in dollars are
+  unchanged.
+
+### Not checked
+- The product names and descriptions typed into App Store Connect and
+  Google Play cannot be read from this repo. If any of them states a
+  coin amount, it has to be changed there by hand to match.
+
 ## v1.198.0 — 2026-12-14 · requested by David
 
 David, 14 Dec 2026: "I want the dice and arenas to be gotten from mystery

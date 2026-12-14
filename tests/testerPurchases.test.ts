@@ -142,7 +142,7 @@ suite('tester mode · an override, never a purchase record', () => {
 });
 
 suite('tester mode · coin packs add their coins without the App Store', () => {
-  const pack = forSale.find((p) => p.kind === 'consumable' && p.coins === 500)!;
+  const pack = forSale.find((p) => p.kind === 'consumable' && p.coins === 650)!;
 
   test('tapping a pack adds its coins and says nothing was charged', fresh(async () => {
     setUnlockAll(true);
@@ -150,7 +150,7 @@ suite('tester mode · coin packs add their coins without the App Store', () => {
     const result = await buy(pack.id);
     assert(result.ok, 'the tester purchase went through');
     assert(result.ok && result.tester === true, 'and says it was a tester one');
-    assertEqual(getWallet().coins, 510, 'the coins arrived');
+    assertEqual(getWallet().coins, 660, 'the coins arrived');
   }));
 
   test('every pack pays its own amount, as often as it is tapped', fresh(async () => {
