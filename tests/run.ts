@@ -54,10 +54,13 @@ async function main(): Promise<void> {
   await import('./minigolf.test');
   await import('./bakery.test');
   await import('./bowlingalley.test');
+  await import('./swimmingpool.test');
   await import('./trainstation.test');
   await import('./skatepark.test');
   await import('./arcade.test');
+  await import('./icerink.test');
   await import('./aquarium.test');
+  await import('./hedgemaze.test');
   await import('./diceCircus.test');
   await import('./diceCarousel.test');
   await import('./bigTopBoardwalk.test');
@@ -164,6 +167,7 @@ async function main(): Promise<void> {
   await import('./itemIndex.test');
   await import('./boxesReview.test');
   await import('./shopShow.test');
+  await import('./shopFixes.test');
   await import('./holidays.test');
   process.exit(await runAll());
 }

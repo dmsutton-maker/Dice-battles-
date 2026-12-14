@@ -54,10 +54,10 @@ CONTACT_WEBSITE = "https://papershipstudio.com"
 # dino_valley is hidden from the Shop and is not sold on Google Play.
 PRODUCTS = [
     ("remove_ads", "No more ads", "No more ads, ever.", "3.99"),
-    ("coins_pouch", "Pouch of coins", "500 coins to spend in the Shop.", "0.99"),
-    ("coins_chest", "Chest of coins", "3,000 coins to spend in the Shop.", "4.99"),
-    ("coins_vault", "Vault of coins", "7,000 coins to spend in the Shop.", "9.99"),
-    ("starter_pack", "Starter pack", "1,500 coins and the Supporter dice.", "4.99"),
+    ("coins_pouch", "Pouch of coins", "650 coins to spend in the Shop.", "0.99"),
+    ("coins_chest", "Chest of coins", "4,000 coins to spend in the Shop.", "4.99"),
+    ("coins_vault", "Vault of coins", "9,500 coins to spend in the Shop.", "9.99"),
+    ("starter_pack", "Starter pack", "2,000 coins and the Supporter dice.", "4.99"),
     ("neon_dice", "Neon dice", "Glowing dice with a light trail.", "0.99"),
     ("gold_pass", "Gold Pass", "This season's Gold row of prizes on the season track.", "2.99"),
 ]

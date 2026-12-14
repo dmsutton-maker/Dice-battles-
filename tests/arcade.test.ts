@@ -10,6 +10,7 @@ import {
   airHockeyParts, ALL_BAYS, AMBER, AQUA, BAYS_LONG, BAYS_SHORT, cabinetParts, CABINETS, changeMachineParts, CRANE, craneParts, FINGER_SWING, GLOBE, gumballParts,
   lampsOf, LILAC, marqueeOf, PINK, pinballParts, PLAYED_KIND, plushParts, popcornBoxParts, postCupParts, postStickParts, SCREEN_LOOKS, screenOf, SHAPE, ROLLER,
   rollerParts, snackCounterParts, SOFT, standCabinetParts, standScreen, stoolParts, STRIPE, stripeGeometry, ticketMachineParts, ticketParts, tokenParts, TRIMS, unitOf,
+  aisleParts, propSeed, screenParts, standingParts,
 } from '../src/arena/arcadeBoard';
 import { armParts, HAND, kidParts, malletParts, OUTFITS, puckParts, SHOULDER, TAP_SWING } from '../src/arena/arcadeLife';
 import { PIT_MODES } from '../src/arena/pitShader';
@@ -922,5 +923,75 @@ suite(`${WHAT.name} · the button, the chute, the counter and the picture`, () =
     for (const name of ['pac-man', 'pacman', 'mario', 'sonic', 'tetris', 'pong', 'galaga', 'zelda', 'atari', 'nintendo', 'sega', 'namco', 'kong', 'frogger', 'asteroids', 'skee']) {
       assert(!new RegExp(`\\b${name}\\b`).test(all), `the arcade names "${name}"`);
     }
+  });
+});
+
+suite('Arcade · what the review of 14 Dec 2026 changed', () => {
+  test('everything that stands still in the aisles is one draw call, and its lights ride in the cabinets\' own', () => {
+    // Every piece the theme places is built by the board's own file, where the theme puts it.
+    const still = theme.props.map((p) => ({ p, parts: standingParts(p) }));
+    for (const { p, parts } of still) {
+      assert(parts !== null, `nothing draws the ${p.kind} at (${p.x}, ${p.z})`);
+      const geo = fuse(parts!.solid);
+      for (const part of parts!.lit) part.g.dispose();
+      geo.computeBoundingBox();
+      const b = geo.boundingBox!;
+      assert(b.max.x - b.min.x < 1.3 && b.max.z - b.min.z < 1.3 && b.min.y > -0.03, `the ${p.kind} is not a small thing standing on its own origin (${(b.max.x - b.min.x).toFixed(2)} by ${(b.max.z - b.min.z).toFixed(2)}, foot ${b.min.y.toFixed(3)})`);
+      geo.dispose();
+    }
+    const aisles = aisleParts();
+    assertEqual(aisles.solid.length, theme.props.length, 'pieces standing about');
+    // Each is set down where the theme says, on the carpet (a hand below the tray's zero), at the theme's own scale.
+    aisles.solid.forEach((part, i) => {
+      const p = theme.props[i];
+      part.g.computeBoundingBox();
+      const b = part.g.boundingBox!;
+      assert(Math.abs((b.min.x + b.max.x) / 2 - p.x) < 0.3 && Math.abs((b.min.z + b.max.z) / 2 - p.z) < 0.45, `the ${p.kind} is not where the theme puts it`);
+      assert(Math.abs(b.min.y - GROUND * (p.scale ?? 1)) < 0.03, `the ${p.kind} at (${p.x}, ${p.z}) floats, or is sunk: its foot is at ${b.min.y.toFixed(3)}`);
+      assert(Math.abs(b.min.x) > outX - 0.02 || b.max.z < -outZ, `the ${p.kind} at (${p.x}, ${p.z}) is over the tray`);
+    });
+    const lit = aisles.lit.length;
+    assert(lit >= 8, `only ${lit} of the machines standing about are lit`);
+    const whole = fuse(aisles.solid);
+    const glow = fuse(aisles.lit);
+    note(`Arcade: what stands in the aisles is ${whole.getAttribute('position').count} vertices in one draw call, and ${glow.getAttribute('position').count} of light in the cabinets' own`);
+    assert(whole.getAttribute('position').count < 60000, 'the aisles are too heavy');
+    whole.dispose();
+    glow.dispose();
+    // The same number sets one piece apart from the next here as in ThemedArena.tsx, and the same two rules say which cabinet is played and which table lies across.
+    const arena = code('src/arena/ThemedArena.tsx');
+    assert(arena.includes("case 'playCabinet': return <PlayCabinet seed={p.x * 13 + p.z * 7} played={p.z > -8} />;"), 'ThemedArena.tsx mounts the cabinets differently');
+    assertEqual(propSeed({ x: 2, z: 3 }), 2 * 13 + 3 * 7, 'the seed of a piece');
+    // Nothing draws a piece a second time: the components the theme mounts are empty (the snack counter keeps its glass).
+    const board = code(BOARD_FILE);
+    for (const name of ['AirHockey', 'ArcadeStools', 'ChangeMachine', 'TicketMachine', 'PlayCabinet', 'PinballTable']) {
+      const at = board.indexOf(`export function ${name}(`);
+      assert(at >= 0 && /^[^{]*\{[^{}]*\}\) \{\s*return null;\s*\}|^[^{]*\(\) \{\s*return null;\s*\}/.test(board.slice(at, at + 200)), `${name} draws itself as well`);
+    }
+    assert(/<Fused geo=\{stock\}/.test(board) && /fuse\(\[\.\.\.parts\.lit, \.\.\.aisles\.lit\]\)/.test(board), 'the aisles are not drawn with the cabinets');
+  });
+
+  test('no door is a face and no screen is a shooting game', () => {
+    const board = code(BOARD_FILE);
+    // One lit slot to a coin door, at one side of it: never a row of them, never a pair.
+    assert(!/for \([^)]*\) lit\.push\(\{ g: card\(0\.0\d+, 0\.0\d+\), p: F\(/.test(board), 'a cabinet front has a row of lit slots');
+    assert(!/for \(const s of \[-1, 1\]\) lit\.push\(\{ g: card\(/.test(board), 'a cabinet front has a pair of lit slots');
+    assert(/lit\.push\(\{ g: card\(0\.034, 0\.13\), p: F\(-W \* 0\.11,/.test(board), 'the coin door has no slot at one side');
+    // Nothing that stands still on any screen is a pointed thing at the foot of it with the rest above.
+    const panel = screenOf(ALL_BAYS.find((bay) => bay.what === 'cabinet')!);
+    for (let kind = 0; kind < SCREEN_KINDS.length; kind++) {
+      const parts = screenParts(panel, kind, 7.3);
+      if (SCREEN_KINDS[kind] !== 'road') assert(parts.every((part) => part.g.getAttribute('position').count !== 3), `the ${SCREEN_KINDS[kind]} screen has a triangle standing on it`);
+      for (const part of parts) part.g.dispose();
+    }
+  });
+
+  test('the chute is drawn in the shader\'s ordinary branch shape: one color, written once', () => {
+    const shader = readFileSync('src/arena/pitShader.ts', 'utf8');
+    const main = shader.slice(shader.indexOf('void main() {\n    vec2 p = vWorld.xz'), shader.indexOf('/** How far below the floor'));
+    assert(!/return;/.test(main), 'the shader leaves main early');
+    assertEqual((main.match(/gl_FragColor = /g) ?? []).length, 1, 'how many times the color is written');
+    assertEqual((main.match(/#include <tonemapping_fragment>/g) ?? []).length, 1, 'how many times the tone is mapped');
+    assert(/#if MODE == 27\s*\/\/[^\n]*\n\s*col = hopper\(p, rd, t\);\s*#else/.test(main), 'the chute is not a branch of main');
   });
 });

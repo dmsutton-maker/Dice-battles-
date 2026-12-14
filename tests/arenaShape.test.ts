@@ -1407,9 +1407,14 @@ suite('arenas · the floor is not cut in half', () => {
       // Re-pinned the same day by the review: the chequer turned down from a clear step to a faint one (it read as a chessboard on a phone), and the flour tidied from drifts and wisps into one thin even dusting between the groove and the walls.
       glassCase: [138439251, 2595539231],
       // Bowling Alley (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a deep plum carpet with a fine pile, set all over with small boomerangs, stars, triangles, rings and squiggles in muted teal, mustard and coral, a plain bound edge inside two thin lines, and a round of maple lane boards let into the middle in a ring of walnut and brass with a pin and a ball inlaid in it; outside, a deep teal carpet with a small mustard diamond and a dark cross turn about.
-      laneWood: [3889127443, 2238940059],
+      // Re-pinned the same day by the review: the carpet turned from plum to a deep wine (beside the Skate Park's plum gray concrete the two floors looked alike at a glance), its coral shapes to a dusty rose further from the Red face, and the round of lane wood toned down a step.
+      laneWood: [4194921385, 2238940059],
+      // Swimming Pool (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a mosaic of small cobalt and navy tiles, forty across, a band of paler blue with a stepped wave round the edge and a sun of ochre and dull coral in a medallion in the middle; outside, square pavers of warm stone with a terracotta diamond where four meet.
+      poolCoping: [502319890, 489857792],
       // Arcade (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a charcoal carpet drawn all over in thin lines of aqua, amber and pink, floor lamps round its edge, a dark metal plate in the middle with a ring of lamps and a stick with eight arrows; outside, ink blue carpet with wavy ribbons.
       cabinetRow: [2933366544, 3039387891],
+      // Ice Rink (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: evening ice, a blue violet going through indigo to teal, scored with the pale arcs of skates, a seafoam circle with a snowflake in it and thin rose and seafoam lines under the ice; outside, dark mulberry rubber matting, studded and flecked.
+      dasherBoard: [112205270, 1542235440],
       // Train Station (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: slate blue paving brick laid in a herringbone, a dull gold band of studs inside a pale stone kerb, a round of dark slate in a brass ring in the middle with a steam engine on it in brass; mown grass with clover outside.
       // Re-pinned the same day by the review: the kerb's stone (the wall's cap color) a shade deeper, sandstone and no longer the palest thing on the board. The bricks, the studs and the engine are untouched.
       paintedIron: [3949466881, 131678727],
@@ -1418,6 +1423,8 @@ suite('arenas · the floor is not cut in half', () => {
       quarterPipe: [145393781, 1744403239],
       // Aquarium (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: deep teal tiles seven across and fifteen down inside a border of darker stone and a thin steel line, a soft net of the tanks' light over them and a paler spill of it along the walls, and a compass in the middle whose ring is eight fish; dark blue carpet woven with bubbles outside.
       tankGlass: [807865753, 752719748],
+      // The Hedge Maze (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: terracotta setts laid in rings, a walking labyrinth drawn on them in lines of ochre setts, a mosaic compass sun in the middle; raked gravel outside.
+      boxHedge: [3845044884, 1310966433],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

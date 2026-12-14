@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
-import { BLUSH, CREAM, LIGHT, MazeGrounds, NEW, STRAW, sunHatParts, TUB_BALL } from './hedgemazeBoard';
+import { LIGHT, MazeGrounds, NEW, sunHatParts, TUB_BALL } from './hedgemazeBoard';
 import {
   butterflyAt, butterflyHeading, BUTTERFLIES, clippingAt, CLIPPINGS, FAR_KID, FAR_WALK, farKidAt, GARDENER, GROUND, jit, KID_SCALE, lookBack, MEET_AT,
   NEAR_KID, NEAR_WALK, nearKidAt, PART_AT, RABBIT, rabbitHeading, rabbitHop, rabbitOut, rabbitSitUp, rabbitSize, rabbitX, rabbitZ, ROUND, snipAt, TOPIARY,
@@ -178,11 +178,11 @@ function Kid({ which }: { which: 'far' | 'near' }) {
 /* ── the gardener ─────────────────────────────────────────────────── */
 
 const APRON = '#5f7f5a';
-const SHIRT = '#e9dcc0';
+const SHIRT = '#4f6f80';
 const GLOVE = '#c79a5a';
 const STEEL = '#cfd6d8';
 /** Where the shears' pivot is, measured from where the gardener stands, facing +z: out in front, at the height of the ball of box. */
-export const SHEARS = { y: 0.3, z: 0.27, blade: 0.16, open: 0.5 } as const;
+export const SHEARS = { y: 0.36, z: 0.3, blade: 0.12, open: 0.55 } as const;
 
 /**
  * The gardener standing on the origin and facing +z: boots, trousers, a
@@ -206,13 +206,13 @@ export function gardenerParts(): Part[] {
   // The apron's two straps over the shoulders.
   for (const s of [-1, 1]) parts.push({ g: box(0.026, 0.012, 0.15), p: [s * 0.05, 0.432, 0.0], c: APRON });
   parts.push({ g: ball(0.064, 10, 8), p: [0, 0.46, 0.01], c: '#d9a880' });
-  parts.push({ g: fuse(sunHatParts(0.17)), p: [0, 0.49, 0], r: [0, -PI / 2, 0] });
+  parts.push({ g: fuse(sunHatParts(0.15)), p: [0, 0.49, 0], r: [0, -PI / 2, 0] });
   return parts;
 }
 /** One half of the shears, measured from the pivot and pointing along +z: a long steel blade, and a wooden handle back toward the hand. */
 export function shearParts(): Part[] {
   return [
-    { g: box(0.022, 0.008, SHEARS.blade), p: [0.006, 0, SHEARS.blade / 2], c: STEEL },
+    { g: box(0.028, 0.008, SHEARS.blade), p: [0.008, 0, SHEARS.blade / 2], c: STEEL },
     { g: box(0.014, 0.01, 0.045), p: [0.004, 0, SHEARS.blade - 0.01], r: [0, 0.25, 0], c: '#e3e8ea' },
     rod([0, 0, 0], [0.03, 0, -0.085], 0.012, '#8a6a48', 0.012, 4),
   ];
@@ -294,8 +294,8 @@ const BIT_HUES = [new THREE.Color(NEW), new THREE.Color(LIGHT)];
 
 /* ── the rabbit ───────────────────────────────────────────────────── */
 
-const FUR = '#a88a68';
-const FUR_DARK = '#8a6e52';
+const FUR = '#7a5c44';
+const FUR_DARK = '#5f4634';
 const FUR_PALE = '#efe6d2';
 
 /** A rabbit on the origin and facing +z, without its ears: a round back, haunches, a white tail, a head with a pale nose and two dark eyes on top. */
@@ -366,8 +366,8 @@ function Rabbit() {
 /* ── the butterflies ──────────────────────────────────────────────── */
 
 /** How long a butterfly's wing is, and how far up it folds, in radians. */
-export const WING = { reach: 0.1, fold: 1.15 } as const;
-const WING_HUES = ['#f3dd8c', '#f0c4b8', '#b9d2ee', '#f4ecd8', '#e9b6c8', '#f3dd8c'].map((c) => new THREE.Color(c));
+export const WING = { reach: 0.125, fold: 1.15 } as const;
+const WING_HUES = ['#efd683', '#ecb9ab', '#a9c6e6', '#efe4c8', '#e3a9bd', '#efd683'].map((c) => new THREE.Color(c));
 
 /**
  * One wing, lying flat and reaching out along +x from the butterfly's
@@ -385,7 +385,7 @@ export function wingParts(): Part[] {
     { g: flat(new THREE.CircleGeometry(R * 0.62, 7)), p: [R * 0.5, 0, -R * 0.3], s: [1, 1, 0.8], c: '#ffffff' },
     { g: flat(new THREE.CircleGeometry(R * 0.46, 6)), p: [R * 0.38, 0, R * 0.36], c: '#f2f2f2' },
     { g: flat(new THREE.CircleGeometry(R * 0.2, 5)), p: [R * 0.82, 0.001, -R * 0.42], c: '#8a8078' },
-    { g: flat(new THREE.PlaneGeometry(R * 0.12, R * 1.25)), p: [R * 0.05, 0.001, 0], c: '#4a4038' },
+    { g: flat(new THREE.PlaneGeometry(R * 0.12, R * 1.25)), p: [R * 0.06, 0.001, 0], c: '#4a4038' },
   ];
 }
 
@@ -427,7 +427,7 @@ function Butterflies() {
   }, [tick]);
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, BUTTERFLIES.length * 2]} geometry={geo} frustumCulled={false}>
-      <meshStandardMaterial vertexColors roughness={0.7} side={THREE.DoubleSide} />
+      <meshBasicMaterial vertexColors side={THREE.DoubleSide} />
     </instancedMesh>
   );
 }

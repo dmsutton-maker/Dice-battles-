@@ -29,7 +29,10 @@ import { MinigolfLife } from './minigolfLife';
 import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
+import { ConstructionsiteLife } from './constructionsiteLife';
+import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
+import { IcerinkLife } from './icerinkLife';
 import { TrainstationLife } from './trainstationLife';
 import { SkateparkLife } from './skateparkLife';
 import { HedgemazeLife } from './hedgemazeLife';
@@ -1634,8 +1637,14 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'boxHedge' && <HedgemazeLife />}
       {/* Coin shop (14 Dec 2026): the Bowling Alley's two outer lanes, a kid bowling in each, the pins going over and being swept and set again, the ball coming back up the ball return, and lamps chasing along the walls. */}
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
+      {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
+      {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Coin shop (14 Dec 2026): the Swimming Pool's two lap pools, their moving water and lane ropes, swimmers doing lengths with a kick of white water behind them, a child coming down the slide and landing with a splash, a swim ring adrift, the sun glinting on the water. */}
+      {theme.structure === 'poolCoping' && <SwimmingpoolLife />}
       {/* Coin shop (14 Dec 2026): the Arcade's two kids, one at the air hockey with the puck sliding about the table and one at a cabinet tapping its buttons, the strip of tickets feeding out of the ticket machine and the popcorn hopping in its kettle. */}
       {theme.structure === 'cabinetRow' && <ArcadeLife />}
+      {/* Coin shop (14 Dec 2026): the Ice Rink's four skaters going round the public loop at one pace, one with a long scarf, a child pushing a skating aid, one turning a slow spin, one with hands behind; the strings of lamps twinkling; steam off the hot-chocolate urn. */}
+      {theme.structure === 'dasherBoard' && <IcerinkLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );

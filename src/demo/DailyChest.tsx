@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { playChestOpen, playClack, playClick } from '../audio/sounds';
 import {
@@ -10,6 +10,7 @@ import {
   chestWait,
   getChest,
   openChest,
+  settleChest,
   waitLabel,
 } from '../game/dailyChest';
 import {
@@ -63,7 +64,15 @@ export function DailyChestCard({
   const [, redraw] = useState(0);
   useEffect(() => {
     if (hidden) return;
-    const id = setInterval(() => redraw((n) => n + 1), 15000);
+    // A time of opening that is ahead of the clock (the clock was set
+    // forward, a chest opened, and the clock set back) is noticed each
+    // time this looks, so the wait is one night and no more
+    // (settledChest in dailyChest.ts).
+    settleChest();
+    const id = setInterval(() => {
+      settleChest();
+      redraw((n) => n + 1);
+    }, 15000);
     return () => clearInterval(id);
   }, [hidden]);
 
@@ -77,8 +86,11 @@ export function DailyChestCard({
   // A ready chest rocks a little every few seconds, so it reads as
   // something to tap rather than as a picture.
   const rock = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
   useEffect(() => {
-    if (!ready || hidden) {
+    // Not with Reduce Motion on: the glow (which holds still then, too)
+    // and the words say it is ready.
+    if (!ready || hidden || reduceMotion) {
       rock.setValue(0);
       return;
     }
@@ -92,7 +104,7 @@ export function DailyChestCard({
     );
     loop.start();
     return () => loop.stop();
-  }, [ready, hidden, rock]);
+  }, [ready, hidden, reduceMotion, rock]);
 
   return (
     <Pressable
@@ -162,6 +174,33 @@ const CARD_GLOW = 230;
 const BIG_GLOW = BIG * 1.25;
 /** One step of the lid, in millis (shopShow.ts). */
 const STEP_MS = CHEST_LID_STEP_MS;
+
+/**
+ * Is Reduce Motion on? Asked once, when whatever uses it comes up, the
+ * way the Mystery Boxes and the glows ask (MysteryBoxes.tsx, Glow.tsx).
+ * False until the phone answers, and false if it cannot.
+ *
+ * The chest was the one part of the Shop that did not ask: the card
+ * rocked, the chest shook and jumped, coins flew and the rays turned
+ * with it on, while the boxes beside it stood still. With it on the
+ * chest still takes its three taps, makes every sound and shows the
+ * prize; nothing shakes, flies or turns.
+ */
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((on) => {
+        if (!gone && on) setReduce(true);
+      });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return reduce;
+}
 const PROMPTS = ['Tap the chest!', 'Again!', 'One more!'];
 
 /**
@@ -179,6 +218,7 @@ export function DailyChestPopup({
 }) {
   const [taps, setTaps] = useState(0);
   const [won, setWon] = useState<number | null>(null);
+  const reduceMotion = useReduceMotion();
   const shake = useRef(new Animated.Value(0)).current;
   const bump = useRef(new Animated.Value(1)).current;
   // Which picture of the lid is showing: 0 shut, CHEST_OPEN open.
@@ -236,6 +276,11 @@ export function DailyChestPopup({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       // The second shake is harder than the first: it is giving way.
       const hard = next === 1 ? 0.7 : 1;
+      if (reduceMotion) {
+        // Reduce Motion: the sound and the brighter light, and no shake.
+        glow.setValue(CHEST_TAP_GLOW[next] ?? 1);
+        return;
+      }
       Animated.timing(glow, {
         toValue: CHEST_TAP_GLOW[next] ?? 1,
         duration: CHEST_TAP_GLOW_MS,
@@ -267,6 +312,15 @@ export function DailyChestPopup({
     // Its own sound, and a brighter one for the most it can hold.
     playChestOpen(coins >= CHEST_MAX);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (reduceMotion) {
+      // Reduce Motion: the open chest, its light at rest and the prize,
+      // all at once. No jump, no flying coins (`burst` stays at 0, where
+      // they cannot be seen) and no turning rays.
+      setFrame(CHEST_OPEN);
+      rays.setValue(2);
+      prize.setValue(1);
+      return;
+    }
     // The lid goes up a picture at a time, then the chest gives a jump.
     for (let i = 1; i <= CHEST_OPEN; i++) {
       steps.current.push(setTimeout(() => setFrame(i), i * STEP_MS));

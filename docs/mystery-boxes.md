@@ -152,8 +152,9 @@ Checked against the rest of the economy:
   chests for a Wood Box.
 - Weekly cups pay 350 to 2,000 coins: the easiest cup is about a Wood
   Box, the hardest a Gold one and a Wood one besides.
-- Coin packs for money are 500, 3,000 and 7,000 coins: 1, 7 and 17
-  Wood Boxes, or 4 Gold Boxes from the biggest.
+- Coin packs for money are 650, 4,000 and 9,500 coins (raised from
+  500, 3,000 and 7,000 the same day, when the prices went up): 1, 10
+  and 23 Wood Boxes, or 6 Gold Boxes from the biggest.
 - Winning something already owned on a cup or a pass pays its coin
   price, so those payouts rose with the prices (`prizes.ts`). A test
   that had Treasure Beach's old price in it was updated.

@@ -45,10 +45,13 @@ import { BallPail, FlowerTub, FountainPond, GolfCastle, ParkBench, ScoreFlag } f
 import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquariumBoard';
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
+import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
 import { BikeRack, Boombox, ConeRow, DrinkFountain, GrindLedge, MiniRamp, ParkTree, SkateBench, SkateShelter } from './skateparkBoard';
 import { BirdBath, GardenBench, GateArch, HedgeShelter, RoseTub, StoneUrn, TopiaryTub, Wheelbarrow } from './hedgemazeBoard';
+import { AidRack, RinkBanner, RinkBench, RinkLockers, RinkShelter } from './icerinkBoard';
 import { StoreBackdrop, StoreCorner, StoreCrest } from './storeBoards';
 import {
   AdobeCorner,
@@ -1068,6 +1071,20 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'snackTable': return <SnackTable seed={p.x * 13 + p.z * 7} />;
       case 'prizeShelf': return <PrizeShelf seed={p.x * 13 + p.z * 7} />;
       case 'jukebox': return <Jukebox />;
+      // The Construction Site (coin shop, 14 Dec 2026).
+      case 'brickPallet': return <BrickPallet seed={p.x * 13 + p.z * 7} />;
+      case 'cementBags': return <CementBags seed={p.x * 13 + p.z * 7} />;
+      case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
+      case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
+      case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'roadRoller': return <RoadRoller turn={0.5} />;
+      case 'culvertRings': return <CulvertRings seed={p.x * 13 + p.z * 7} />;
+      // The Swimming Pool (coin shop, 14 Dec 2026).
+      case 'sunLounger': return <SunLounger color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'poolParasol': return <PoolParasol color={p.color} seed={p.x * 13 + p.z * 7} />;
+      case 'towelRack': return <TowelRack seed={p.x * 13 + p.z * 7} />;
+      case 'showerPost': return <ShowerPost />;
+      case 'palmTub': return <PalmTub seed={p.x * 13 + p.z * 7} />;
       // The Arcade (coin shop, 14 Dec 2026).
       case 'airHockey': return <AirHockey />;
       case 'arcadeStools': return <ArcadeStools seed={p.x * 13 + p.z * 7} />;
@@ -1100,6 +1117,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'topiaryTub': return <TopiaryTub seed={p.x * 13 + p.z * 7} />;
       case 'roseTub': return <RoseTub seed={p.x * 13 + p.z * 7} />;
       case 'birdBath': return <BirdBath />;
+      // The Ice Rink (coin shop, 14 Dec 2026).
+      case 'rinkBench': return <RinkBench seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
+      case 'aidRack': return <AidRack seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} />;
+      case 'rinkLockers': return <RinkLockers seed={p.x * 13 + p.z * 7} />;
+      case 'rinkBanner': return <RinkBanner seed={p.x * 13 + p.z * 7} out={p.x < 0 ? 1 : -1} across={p.z < -8} />;
       // Lotus Pond (Bamboo & Blossom, 11 Dec 2026).
       case 'paperLantern': return <PaperLantern seed={p.x * 13 + p.z * 7} />;
       case 'lotusBloom': return <LotusBloom seed={p.x * 13 + p.z * 7} out={p.x < 0 ? -1 : 1} />;
@@ -1506,6 +1528,15 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'boxHedge':
       // The Hedge Maze: the gardener's sun hat on one post and a trug of cut roses on the other, both seen from above.
       return <HedgeShelter theme={theme} />;
+    case 'poolCoping':
+      // The Swimming Pool: a lifebuoy on one post and a kickboard with a pair of flip-flops on the other, both seen from above.
+      return <PoolShelter theme={theme} />;
+    case 'dasherBoard':
+      // The Ice Rink: a pair of mittens on one post and a mug of hot chocolate on the other, both seen from above.
+      return <RinkShelter theme={theme} />;
+    case 'blockFormwork':
+      // The Construction Site: a hard hat on one post and a traffic cone on the other, both seen from above.
+      return <SiteShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1779,6 +1810,12 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'cabinetRow':
     // Coin shop (14 Dec 2026): the Hedge Maze.
     case 'boxHedge':
+    // Coin shop (14 Dec 2026): the Swimming Pool.
+    case 'poolCoping':
+    // Coin shop (14 Dec 2026): the Ice Rink.
+    case 'dasherBoard':
+    // Coin shop (14 Dec 2026): the Construction Site.
+    case 'blockFormwork':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1849,6 +1886,9 @@ function ThemedCorners({
       case 'laneWood':
       case 'cabinetRow':
       case 'boxHedge':
+      case 'poolCoping':
+      case 'dasherBoard':
+      case 'blockFormwork':
       default:
         return <StoreCorner theme={theme} />;
     }

@@ -66,7 +66,10 @@ export type JailKind =
   | 'skateHut'      // skate park: the skate hut, a seafoam weatherboard kiosk with its steel shutter rolled half up over the counter, a rack of boards one side and a shelf of helmets the other, a giant skateboard for a sign on its roof and a wheel turning on a post
   | 'shoeCounter'   // bowling alley: the shoe counter, a wall of cubbyholes with a pair of two-tone shoes in most of them, more pairs on the shelf above, a low counter at each end, a chrome foot rail, and a mirror ball turning over the middle
   | 'prizeCounter'  // arcade: the prize counter, two shelves of soft toys stepped one behind the other, lamps along the top that swell and fade by turns, a low counter at each end with a cup of tokens on one and the big roll of tickets turning on the other
-  | 'gardenGazebo'  // hedge maze: the garden gazebo, a screen of cream lattice before a clipped hedge with roses climbing it, a copper dome behind the middle of it, low lattice rails down the ends and a basket of flowers hung in it that swings
+  | 'gardenGazebo'  // hedge maze: the garden gazebo, a screen of cream lattice before a clipped hedge with roses climbing it, a copper dome over the middle of it, low lattice rails down the ends and a basket of flowers hung in it that swings
+  | 'skateRental'   // ice rink: the skate rental booth, a plum board wall hung with two rows of skates on pegs, pairs of every color, a wooden counter under them with a bell on it, benches of rubber matting at each end and a big skate for a sign that swings from a bracket
+  | 'cabanaRow'     // swimming pool: a row of changing cabanas, striped canvas in coral and cream under peaked roofs with a scalloped edge, a towel line strung between two posts and swaying, a lifebuoy hung on each end
+  | 'siteOffice'    // construction site: the site office, a portable cabin seen from the front and above, its ribbed roof with a hatch, two hard hats and a breathing lamp on it, a window with a blind, a door and a row of hats on pegs, a steel stair at one end and a rack of plans at the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -122,5 +125,8 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   skatepark: 'skateHut',
   bowlingalley: 'shoeCounter',
   arcade: 'prizeCounter',
+  icerink: 'skateRental',
   hedgemaze: 'gardenGazebo',
+  swimmingpool: 'cabanaRow',
+  constructionsite: 'siteOffice',
 };

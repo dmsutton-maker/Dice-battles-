@@ -85,6 +85,12 @@ export type MoundKind =
   | 'pushButton'
   // Coin shop (14 Dec 2026): the Hedge Maze's sundial, a round stone plinth in two steps with a bronze dial on it, plain ticks round the dial and a gnomon standing in the middle.
   | 'sundial'
+  // Coin shop (14 Dec 2026): the Ice Rink's giant curling stone, polished speckled granite with a pale striking band round it and a teal handle on top.
+  | 'curlingStone'
+  // Coin shop (14 Dec 2026): the Swimming Pool's giant swim ring, a fat inflatable ring in coral and cream stripes with a beach ball in pastel panels sat in the middle of it.
+  | 'swimRing'
+  // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
+  | 'sandHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -144,6 +150,12 @@ export type PitKind =
   | 'tokenChute'
   // Coin shop (14 Dec 2026): the Hedge Maze's wishing well, real water in two courses of cut stone, lily pads on it, a frog on the rim, the bucket on one corner and coins lying on the stones.
   | 'wishingWell'
+  // Coin shop (14 Dec 2026): the Ice Rink's hole in the ice, sawn square, blue white cut sides going down to dark moving water with chips of ice afloat in it, the sawn blocks stacked beside it.
+  | 'iceCut'
+  // Coin shop (14 Dec 2026): the Swimming Pool's hot tub, real bubbling water in a coping of cream stone, a step down into it, a chrome rail and a small swim ring afloat.
+  | 'hotTub'
+  // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
+  | 'shoredDig'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

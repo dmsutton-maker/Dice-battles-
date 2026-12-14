@@ -121,11 +121,23 @@ export function InventoryScreen({
   const now = Date.now();
   const dice = inventoryDice(trophies, now);
   const arenas = inventoryArenas(trophies, now);
-  // Only worked out, and only drawn, while the Index is the one showing.
+  // Only worked out while the Index is the one showing, and not built at
+  // all until the first time it is.
   const index = view === 'index' && !hidden ? itemIndex(trophies, now) : null;
   const shownIndex = useRef(index);
   if (index) shownIndex.current = index;
-  const everything = view === 'index' ? shownIndex.current : null;
+  /*
+    ONCE OPENED, THE INDEX STAYS BUILT, out of sight and out of layout
+    while Mine is showing (styles.hidden on its wrapper below). It used
+    to be taken down on a tap of Mine, and `built` was by then past the
+    end of the list, so the next tap on Index put all hundred cards up
+    in one frame: the very thing the staged build below is there to
+    prevent. Kept up, coming back to it builds nothing, the cards are
+    memoised (sameEntry) so a hidden one costs a comparison, and the
+    page is as long as it was, so its place on the page is put back.
+  */
+  const everything = shownIndex.current;
+  const indexShowing = view === 'index';
   /*
     THE INDEX IS BUILT A FEW CARDS AT A TIME. It is about a hundred
     cards, and building seventy in one go is what made the old Shop take
@@ -143,10 +155,12 @@ export function InventoryScreen({
   );
   const indexSize = everything ? everything.total : 0;
   useEffect(() => {
-    if (hidden || built >= indexSize) return;
+    // Only while it is the one being looked at: a build half done when
+    // Mine is tapped waits there and carries on from where it stopped.
+    if (hidden || !indexShowing || built >= indexSize) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + INDEX_STEP));
     return () => cancelAnimationFrame(id);
-  }, [hidden, built, indexSize]);
+  }, [hidden, indexShowing, built, indexSize]);
   const builtDice = everything ? everything.dice.slice(0, built) : [];
   const builtArenas = everything ? everything.arenas.slice(0, Math.max(0, built - everything.dice.length)) : [];
   /*
@@ -212,7 +226,7 @@ export function InventoryScreen({
         scrollEventThrottle={64}
       >
         {everything && (
-          <>
+          <View style={!indexShowing && styles.hidden}>
             <Text style={styles.count}>
               You have {everything.have} of {everything.total}
             </Text>
@@ -232,7 +246,7 @@ export function InventoryScreen({
                 </View>
               </>
             )}
-          </>
+          </View>
         )}
         {view === 'mine' && (
           <>

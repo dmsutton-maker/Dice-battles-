@@ -102,8 +102,13 @@ const styles = StyleSheet.create({
       thing that must never be drawn through: `npm test` fails if
       anything in this folder climbs past it, and it caught this at 900
       on the first run.
+
+      One above the free chest's popup and a Mystery Box's sheet (45
+      each, DailyChest.tsx and MysteryBoxes.tsx), which are drawn later
+      in the tree: at the same number they covered it, and a friend's
+      challenge ran out unseen behind a box.
     */
-    zIndex: 45,
+    zIndex: 46,
     paddingHorizontal: 10,
     // Clear of the status bar and the notch: 54 under a status bar across
     // the top, moved with the pills where there is none (useHudFrame,

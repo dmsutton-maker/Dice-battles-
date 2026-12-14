@@ -52,12 +52,14 @@ const WH = wallHeight;
 const PI = Math.PI;
 
 /** The greens of clipped box, from the shade inside it to the new growth on top. */
-export const DEEP = '#234a2f';
-export const DARK = '#2e5c38';
-export const MID = '#3b7040';
-export const LIGHT = '#548c49';
-export const NEW = '#7dab58';
+export const DEEP = '#1e4029';
+export const DARK = '#285231';
+export const MID = '#32643a';
+export const LIGHT = '#447a41';
+export const NEW = '#679a4c';
 export const GREENS = [DEEP, DARK, MID, LIGHT, NEW];
+/** The greens of the topiary: yew, cooler and deeper than the box it stands on, so that a piece shows against the hedge under it. */
+export const YEW = ['#173a2e', '#1f4a39', '#2a5e46', '#3f7d58'] as const;
 export const STONE = '#b3a688';
 export const STONE_DARK = '#8b8068';
 export const STONE_LIGHT = '#c9bd9f';
@@ -140,13 +142,14 @@ function moved(parts: Part[], at: V3, yaw = 0, scale = 1): Part {
  * height its top is at). `span` is how far below the crown the new
  * growth reaches.
  */
-export function leafy(g: THREE.BufferGeometry, seed: number, crown: number, span: number): THREE.BufferGeometry {
+export function leafy(g: THREE.BufferGeometry, seed: number, crown: number, span: number, yew = false): THREE.BufferGeometry {
+  const [deep, dark, mid, light, fresh] = yew ? [YEW[0], YEW[0], YEW[1], YEW[2], YEW[3]] : GREENS;
   return paintByFace(g, (x, y, z) => {
     const k = jit(Math.round(x * 61) + Math.round(y * 37) * 7 + Math.round(z * 53) * 13 + seed, 2);
     const up = 1 - (crown - y) / span;
-    if (up > 0.55) return k > 0.62 ? NEW : k > 0.2 ? LIGHT : MID;
-    if (up > 0.1) return k > 0.72 ? LIGHT : k > 0.3 ? MID : DARK;
-    return k > 0.7 ? MID : k > 0.3 ? DARK : DEEP;
+    if (up > 0.55) return k > 0.62 ? fresh : k > 0.2 ? light : mid;
+    if (up > 0.1) return k > 0.72 ? light : k > 0.3 ? mid : dark;
+    return k > 0.7 ? mid : k > 0.3 ? dark : deep;
   });
 }
 
@@ -156,7 +159,7 @@ export function leafy(g: THREE.BufferGeometry, seed: number, crown: number, span
  * is clipped, every facet its own green and the new growth along the
  * crown. Its two long edges lie exactly on the hedge's own edges.
  */
-export function hedgeTop(len: number, width: number, rise: number, seed: number, step = 0.14, across = 6): THREE.BufferGeometry {
+export function hedgeTop(len: number, width: number, rise: number, seed: number, step = 0.11, across = 8): THREE.BufferGeometry {
   const n = Math.max(2, Math.round(len / step));
   const pos: number[] = [];
   const hue: number[] = [];
@@ -167,7 +170,7 @@ export function hedgeTop(len: number, width: number, rise: number, seed: number,
     // Rounded off at each end, and lumpy between: never at its edges, which stay on the wall.
     const end = Math.min(1, Math.min(u, 1 - u) * (len / 0.16));
     const inside = j > 0 && j < across && i > 0 && i < n ? 1 : 0;
-    const lump = (jit(i * 17 + j * 131 + seed, 4) - 0.5) * 0.055 * inside;
+    const lump = (jit(i * 17 + j * 131 + seed, 4) - 0.5) * 0.03 * inside;
     return [(u - 0.5) * len + (jit(i * 7 + j * 3 + seed, 5) - 0.5) * step * 0.4 * inside, rise * arch * (0.55 + 0.45 * Math.sqrt(end)) + lump, (v - 0.5) * width];
   };
   const c = new THREE.Color();
@@ -226,8 +229,8 @@ export function roseParts(r: number, blush: boolean, at: V3, tilt: V3 = [0, 0, 0
   };
   return [
     { g: make(r, 7, 0), p: at, r: tilt, c: petal },
-    { g: make(r * 0.56, 6, 0.004), p: at, r: tilt, c: heart },
-    { g: make(r * 0.24, 5, 0.008), p: at, r: tilt, c: blush ? '#f3d2c8' : '#f6edd6' },
+    { g: make(r * 0.56, 6, 0.003), p: at, r: tilt, c: heart },
+    { g: make(r * 0.24, 5, 0.006), p: at, r: tilt, c: blush ? '#f0cdc2' : '#ecdcb4' },
   ];
 }
 /** A rose leaf: one small pointed face, facing along z or lying flat. */
@@ -285,7 +288,7 @@ export const LONG_TOPS: readonly Topiary[] = ['roses', 'ball', 'spiral', 'urn', 
 export const FAR_TOPS: readonly Topiary[] = ['lowBall', 'roses', 'urn', 'roses', 'lowBall'];
 export const NEAR_TOPS: readonly Topiary[] = ['spiral', 'roses', 'ball', 'roses', 'cone'];
 /** How high each piece stands above the hedge's top. */
-export const TOPIARY_HIGH: Record<Topiary, number> = { ball: 0.42, spiral: 0.56, cone: 0.56, tiers: 0.58, urn: 0.3, roses: 0.14, lowBall: 0.26 };
+export const TOPIARY_HIGH: Record<Topiary, number> = { ball: 0.44, spiral: 0.56, cone: 0.56, tiers: 0.58, urn: 0.3, roses: 0.14, lowBall: 0.26 };
 
 /** Where each stretch of a wall is: its middle along the wall, and how long it is. */
 function baysOf(run: Run): { mid: number; len: number; k: number }[] {
@@ -296,43 +299,50 @@ function baysOf(run: Run): { mid: number; len: number; k: number }[] {
   return Array.from({ length: n }, (_v, k) => ({ mid: from + (k + 0.5) * len, len, k }));
 }
 
-/** A clipped ball of box on a short stem, standing on the origin. */
+/** The shade a piece of topiary throws on the hedge it stands on: one dark round, so that the piece has a foot. */
+const SHADE = '#14301d';
+const shadeUnder = (r: number): Part => disc(r, SHADE, [0, 0.052, 0], 14);
+
+/** A clipped ball of yew on a short stem, standing on the origin. */
 function ballParts(r: number, seed: number): Part[] {
   return [
+    shadeUnder(r * 1.12),
     { g: cyl(r * 0.2, r * 0.26, r * 0.5, 6), p: [0, r * 0.25, 0], c: WOOD_DARK },
-    { g: leafy(new THREE.IcosahedronGeometry(r, 1), seed, r, r * 1.5), p: [0, r * 1.1, 0], s: [1, 0.94, 1] },
+    { g: leafy(new THREE.IcosahedronGeometry(r, 1), seed, r, r * 1.5, true), p: [0, r * 1.1, 0], s: [1, 0.94, 1] },
   ];
 }
 /**
- * A topiary spiral: a ribbon of box wound up round a stem, wide at the
+ * A topiary spiral: a ribbon of yew wound up round a stem, wide at the
  * foot and coming to a tuft at the top. From above it is a swirl.
  */
 function spiralParts(h: number, seed: number): Part[] {
-  const parts: Part[] = [{ g: cyl(0.018, 0.03, h, 5), p: [0, h / 2, 0], c: WOOD_DARK }];
+  const parts: Part[] = [shadeUnder(0.235), { g: cyl(0.018, 0.03, h, 5), p: [0, h / 2, 0], c: WOOD_DARK }];
   const N = 13;
   for (let i = 0; i < N; i++) {
     const k = i / (N - 1);
     const a = k * PI * 4.4 + seed;
-    const out = 0.15 * (1 - k * 0.78);
-    const size = 0.098 * (1 - k * 0.5);
-    const green = k > 0.7 ? NEW : i % 3 === 0 ? MID : LIGHT;
-    parts.push({ g: new THREE.IcosahedronGeometry(size, 0), p: [Math.cos(a) * out, 0.06 + k * (h - 0.1), Math.sin(a) * out], s: [1.25, 0.8, 1.25], r: [0, -a, 0], c: i % 4 === 1 ? DARK : green, flat: true });
+    const out = 0.13 * (1 - k * 0.78);
+    const size = 0.085 * (1 - k * 0.45);
+    // Lighter as it winds up: the top of the swirl is what the camera is nearest.
+    const green = k > 0.72 ? YEW[3] : k > 0.34 ? YEW[2] : YEW[1];
+    parts.push({ g: new THREE.IcosahedronGeometry(size, 0), p: [Math.cos(a) * out, 0.06 + k * (h - 0.1), Math.sin(a) * out], s: [1.25, 0.8, 1.25], r: [0, -a, 0], c: i % 4 === 1 ? YEW[0] : green, flat: true });
   }
   return parts;
 }
-/** A clipped cone of box with a ball on its point. */
+/** A clipped cone of yew with a ball on its point. */
 function coneParts(h: number, seed: number): Part[] {
   return [
-    { g: leafy(new THREE.ConeGeometry(0.19, h - 0.08, 9, 3), seed, (h - 0.08) / 2, h * 0.9), p: [0, (h - 0.08) / 2, 0] },
-    { g: new THREE.IcosahedronGeometry(0.055, 0), p: [0, h - 0.06, 0], c: NEW, flat: true },
+    shadeUnder(0.225),
+    { g: leafy(new THREE.ConeGeometry(0.19, h - 0.08, 9, 3), seed, (h - 0.08) / 2, h * 0.9, true), p: [0, (h - 0.08) / 2, 0] },
+    { g: new THREE.IcosahedronGeometry(0.055, 0), p: [0, h - 0.06, 0], c: YEW[3], flat: true },
   ];
 }
-/** A tiered tree: three rounds of box on one stem, each smaller than the one under it. */
+/** A tiered tree: three rounds of yew on one stem, each smaller than the one under it. */
 function tiersParts(h: number, seed: number): Part[] {
-  const parts: Part[] = [{ g: cyl(0.02, 0.03, h - 0.06, 5), p: [0, (h - 0.06) / 2, 0], c: WOOD_DARK }];
+  const parts: Part[] = [shadeUnder(0.235), { g: cyl(0.02, 0.03, h - 0.06, 5), p: [0, (h - 0.06) / 2, 0], c: WOOD_DARK }];
   const tiers: [number, number, number][] = [[0.2, 0.12, 1], [0.15, 0.31, 0], [0.1, 0.47, 0]];
   tiers.forEach(([r, y, detail], i) => {
-    parts.push({ g: leafy(new THREE.IcosahedronGeometry(r, detail), seed + i * 9, r * 0.6, r * 1.2), p: [0, y * (h / 0.58), 0], s: [1, 0.6, 1], flat: true });
+    parts.push({ g: leafy(new THREE.IcosahedronGeometry(r, detail), seed + i * 9, r * 0.6, r * 1.2, true), p: [0, y * (h / 0.58), 0], s: [1, 0.6, 1], flat: true });
   });
   return parts;
 }
@@ -354,9 +364,14 @@ function urnParts(h: number, seed: number): Part[] {
 }
 /** A mound of climbing rose come up over the top of the hedge: leaves, and roses in cream and blush lying open to the sky. */
 function roseMoundParts(len: number, seed: number): Part[] {
+  const bush = (r: number, k: number) =>
+    paintByFace(new THREE.IcosahedronGeometry(r, 1), (x, y, z) => {
+      const pick = jit(Math.round(x * 71) + Math.round(y * 43) * 5 + Math.round(z * 59) * 11 + seed + k, 2);
+      return pick > 0.66 ? '#5c8a4c' : pick > 0.3 ? ROSE_LEAF : '#3f6c3a';
+    });
   const parts: Part[] = [
-    { g: new THREE.IcosahedronGeometry(0.17, 0), p: [-len * 0.16, 0.03, 0.01], s: [1.5, 0.5, 1.1], c: ROSE_LEAF, flat: true },
-    { g: new THREE.IcosahedronGeometry(0.15, 0), p: [len * 0.17, 0.03, -0.02], s: [1.4, 0.5, 1.15], r: [0, 0.7, 0], c: '#457540', flat: true },
+    { g: bush(0.15, 1), p: [-len * 0.17, 0.035, 0.01], s: [1.6, 0.5, 1.2] },
+    { g: bush(0.14, 2), p: [len * 0.17, 0.035, -0.02], s: [1.6, 0.5, 1.25], r: [0, 0.7, 0] },
   ];
   const N = 9;
   for (let i = 0; i < N; i++) {
@@ -374,9 +389,9 @@ function roseMoundParts(len: number, seed: number): Part[] {
 export function topiaryParts(kind: Topiary, seed: number, len = 0.9): Part[] {
   switch (kind) {
     case 'ball':
-      return ballParts(0.2, seed);
+      return ballParts(0.21, seed);
     case 'lowBall':
-      return [{ g: leafy(new THREE.IcosahedronGeometry(0.19, 1), seed, 0.1, 0.24), p: [0, 0.07, 0], s: [1, 0.72, 1] }];
+      return [shadeUnder(0.22), { g: leafy(new THREE.IcosahedronGeometry(0.19, 1), seed, 0.1, 0.24, true), p: [0, 0.07, 0], s: [1, 0.72, 1] }];
     case 'spiral':
       return spiralParts(TOPIARY_HIGH.spiral, seed);
     case 'cone':
@@ -424,7 +439,7 @@ export function hedgeWallParts(): Part[] {
       const kind = tops[bay.k % tops.length];
       const sink = kind === 'roses' ? TOP_RISE - 0.02 : TOP_RISE - 0.05;
       const turn = yaw + (kind === 'roses' ? 0 : jit(q, 4) * 3);
-      parts.push(moved(topiaryParts(kind, q, bay.len), on(run, bay.mid, kind === 'roses' ? 0 : (jit(q, 2) - 0.5) * 0.05, top + sink), turn));
+      parts.push(moved(topiaryParts(kind, q, bay.len), on(run, bay.mid + (kind === 'roses' ? 0 : (jit(q, 2) - 0.5) * 0.1), 0, top + sink), turn));
       // Roses trailing along the outside edge between the pieces, a cluster at every joint between two stretches.
       if (bay.k > 0) {
         const s = bay.mid - bay.len / 2;
@@ -445,17 +460,17 @@ export function hedgeWallParts(): Part[] {
     // Clipped leaves down to the plinth: fine on the far wall, which the camera looks at; coarser on the long ones, which it looks along.
     parts.push({
       g: run.long ? leafPanel(L, face, 0.3, 4, run.id * 77 + 3) : leafPanel(L, face, 0.15, 7, run.id * 77 + 3),
-      p: on(run, mid, proud(0.004), PLINTH_HIGH + face / 2),
+      p: on(run, mid, proud(0.002), PLINTH_HIGH + face / 2),
       r: [0, yaw, 0],
     });
     // The plinth: blocks of stone, a paler ledge along its top and a line of shade under the ledge.
     const BLOCK = 0.46;
     const blocks = Math.round(L / BLOCK);
     const stone = paintByFace(new THREE.PlaneGeometry(L, PLINTH_HIGH, blocks, 1), (x) => tone(STONE, Math.floor((x + L / 2) / (L / blocks) + 0.001) * 3 + run.id * 31, 0.07));
-    parts.push({ g: stone, p: on(run, mid, proud(0.004), PLINTH_HIGH / 2), r: [0, yaw, 0] });
-    parts.push({ g: card(L, 0.04), p: on(run, mid, proud(0.007), PLINTH_HIGH - 0.02), r: [0, yaw, 0], c: STONE_LIGHT });
-    parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.007), PLINTH_HIGH - 0.052), r: [0, yaw, 0], c: STONE_DARK });
-    for (let i = 1; i < blocks; i++) parts.push({ g: card(0.014, PLINTH_HIGH - 0.06), p: on(run, from + (i * L) / blocks, proud(0.007), (PLINTH_HIGH - 0.06) / 2), r: [0, yaw, 0], c: STONE_DARK });
+    parts.push({ g: stone, p: on(run, mid, proud(0.002), PLINTH_HIGH / 2), r: [0, yaw, 0] });
+    parts.push({ g: card(L, 0.04), p: on(run, mid, proud(0.004), PLINTH_HIGH - 0.02), r: [0, yaw, 0], c: STONE_LIGHT });
+    parts.push({ g: card(L, 0.022), p: on(run, mid, proud(0.004), PLINTH_HIGH - 0.052), r: [0, yaw, 0], c: STONE_DARK });
+    for (let i = 1; i < blocks; i++) parts.push({ g: card(0.014, PLINTH_HIGH - 0.06), p: on(run, from + (i * L) / blocks, proud(0.004), (PLINTH_HIGH - 0.06) / 2), r: [0, yaw, 0], c: STONE_DARK });
     // Roses. On the far wall they climb: a stem up from the plinth, leaves and roses along it.
     const facing: V3 = [0, run.long ? (run.nx < 0 ? PI / 2 : -PI / 2) : 0, 0];
     if (!run.long) {
@@ -470,12 +485,12 @@ export function hedgeWallParts(): Part[] {
           const ny = PLINTH_HIGH + 0.1 + ((i + 1) / 7) * (face - 0.16);
           // The stem, as one thin face from the last rose to this one.
           const len = Math.hypot(ns - s, ny - y);
-          parts.push({ g: card(0.016, len), p: on(run, (s + ns) / 2, proud(0.006), (y + ny) / 2), r: [0, 0, -Math.atan2(ns - s, ny - y)], c: '#3f5a34' });
+          parts.push({ g: card(0.016, len), p: on(run, (s + ns) / 2, proud(0.004), (y + ny) / 2), r: [0, 0, -Math.atan2(ns - s, ny - y)], c: '#3f5a34' });
           s = ns;
           y = ny;
-          parts.push(...roseParts(0.062 + jit(q + i, 3) * 0.03, blush ? i % 4 !== 3 : i % 4 === 3, on(run, s, proud(0.008), y), [0, 0, jit(q + i, 4) * 3]));
-          parts.push(leafPart(0.055, on(run, s + 0.085, proud(0.007), y - 0.05), 0.6 + jit(q + i, 5), false));
-          parts.push(leafPart(0.05, on(run, s - 0.08, proud(0.007), y + 0.035), 2.4 + jit(q + i, 6), false, '#5c8a4c'));
+          parts.push(...roseParts(0.062 + jit(q + i, 3) * 0.03, blush ? i % 4 !== 3 : i % 4 === 3, on(run, s, proud(0.004), y), [0, 0, jit(q + i, 4) * 3]));
+          parts.push(leafPart(0.055, on(run, s + 0.085, proud(0.005), y - 0.05), 0.6 + jit(q + i, 5), false));
+          parts.push(leafPart(0.05, on(run, s - 0.08, proud(0.005), y + 0.035), 2.4 + jit(q + i, 6), false, '#5c8a4c'));
         }
       }
     } else {
@@ -485,7 +500,7 @@ export function hedgeWallParts(): Part[] {
         for (let i = 0; i < 3; i++) {
           const s = bay.mid + (i - 1) * 0.16 + (jit(q + i, 1) - 0.5) * 0.2;
           const y = WH - 0.14 - i * 0.2 - jit(q + i, 2) * 0.08;
-          parts.push(...roseParts(0.062, (bay.k + i) % 2 === 0, on(run, s, proud(0.008), y), facing));
+          parts.push(...roseParts(0.062, (bay.k + i) % 2 === 0, on(run, s, proud(0.004), y), facing));
         }
       }
     }
@@ -565,9 +580,9 @@ export function peacockParts(): Part[] {
   tail.translate(0, 0.2, -0.06);
   bird.push({ g: tail });
   // The body, the neck and the head.
-  bird.push({ g: leafy(new THREE.IcosahedronGeometry(0.17, 1), 21, 0.1, 0.25), p: [0, 0.3, 0.06], s: [0.92, 0.88, 1.3] });
-  bird.push({ ...rod([0, 0.37, 0.2], [0, 0.63, 0.31], 0.062, MID, 0.04, 6), flat: true });
-  bird.push({ g: new THREE.IcosahedronGeometry(0.07, 1), p: [0, 0.67, 0.33], s: [1, 0.95, 1.15], c: LIGHT, flat: true });
+  bird.push({ g: leafy(new THREE.IcosahedronGeometry(0.17, 1), 21, 0.1, 0.25, true), p: [0, 0.3, 0.06], s: [0.92, 0.88, 1.3] });
+  bird.push({ ...rod([0, 0.37, 0.2], [0, 0.63, 0.31], 0.062, YEW[2], 0.04, 6), flat: true });
+  bird.push({ g: new THREE.IcosahedronGeometry(0.07, 1), p: [0, 0.67, 0.33], s: [1, 0.95, 1.15], c: YEW[3], flat: true });
   bird.push({ g: cone(0.026, 0.085, 5), p: [0, 0.665, 0.44], r: [PI / 2, 0, 0], c: '#c9a24a' });
   for (const s of [-1, 1]) bird.push({ g: ball(0.014, 5, 4), p: [s * 0.045, 0.7, 0.37], c: '#1f2a22' });
   for (let i = -1; i <= 1; i++) {
@@ -766,7 +781,7 @@ export function mazeHedgeParts(run: HedgeRun, seed: number, fine: boolean): Part
   const rise = 0.09;
   const high = HEDGE_HIGH - rise;
   const parts: Part[] = [{ g: lid(w + 0.1, d + 0.1), p: [cx, 0.004, cz], c: SOIL }];
-  parts.push({ g: hedgeTop(len, wide, rise, seed, fine ? 0.2 : 0.42, fine ? 4 : 2), p: [cx, high, cz], r: [0, alongZ ? -PI / 2 : 0, 0] });
+  parts.push({ g: hedgeTop(len, wide, rise, seed, fine ? 0.15 : 0.4, fine ? 4 : 2), p: [cx, high, cz], r: [0, alongZ ? -PI / 2 : 0, 0] });
   const cell = fine ? 0.24 : 0.5;
   // The faces toward the player and away, and the two toward each side.
   parts.push({ g: leafPanel(w, high, cell, 2, seed + 1, 0.1), p: [cx, high / 2, z1] });

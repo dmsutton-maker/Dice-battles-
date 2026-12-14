@@ -46,6 +46,7 @@ import {
   BOX_OPEN_MS,
   BOX_REEL_IN_MS,
   BOX_SLIDE_MS,
+  skipTapCounts,
   boxOpeningCurves,
   KNOCK_HOP,
   KNOCK_LEAN_DEG,
@@ -350,6 +351,10 @@ const STEP = CARD_W + CARD_GAP;
 const SLIDE_MS = BOX_SLIDE_MS;
 /** The strip starts with this card under the pointer. */
 const REEL_START = 2;
+/** A clock that only runs forward, for the gap between Confirm and a tap. */
+const tick = (): number =>
+  typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+
 /** The side of the box's picture while it opens, and of the stage it stands on. */
 const OPENING_ART = 190;
 /** The curves of the opening: worked out once, they never change. */
@@ -474,6 +479,8 @@ export function MysteryBoxFlow({
   const done = useRef(false);
   const bought = useRef(false);
   const reeling = useRef(false);
+  /** When Confirm was pressed, for the double tap that is not a skip (shopShow.ts). */
+  const confirmedAt = useRef(0);
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
@@ -522,6 +529,7 @@ export function MysteryBoxFlow({
     const result = openBox(box);
     if (!result.ok) return;
     bought.current = true;
+    confirmedAt.current = tick();
     setPrize(result.prize);
     onOpened(result);
     if (reduceMotion.current) {
@@ -547,6 +555,10 @@ export function MysteryBoxFlow({
 
   /** The opening is over (or was skipped with a tap): the strip slides. */
   const startReel = () => {
+    // The second tap of a double tap on Confirm lands on the skip layer:
+    // it is not a skip (BOX_SKIP_GUARD_MS). The opening ending by itself
+    // comes through here too, a second after Confirm and long past it.
+    if (!skipTapCounts(tick() - confirmedAt.current)) return;
     if (reeling.current || done.current) return;
     reeling.current = true;
     opening.stopAnimation();
@@ -899,11 +911,29 @@ const ReelCard = memo(function ReelCard({ prize }: { prize: BoxPrize }) {
       ]}
     >
       <ItemIcon picture={pictureOf(prize)} size={52} />
-      <Text style={styles.reelName} numberOfLines={1} allowFontScaling={false}>
-        {prize.kind === 'dice' || prize.kind === 'arena'
-          ? prize.name
-          : `${prize.amount.toLocaleString('en-US')} coins`}
-      </Text>
+      {/*
+        Two lines, in a space that is two lines tall on every card. On
+        one line "Chicken & Waffles", "Checkered Flag" and "Construction
+        Site" ended in an ellipsis: the card is 80 points wide inside and
+        the longest names are nearly twenty letters. Every long name is
+        two words or more, so it breaks between them; the shrinking is
+        for one long word, and stops well short of unreadable. The space
+        is the same height whether one line is used or two, so the
+        pictures and the rarity tags stay in a row as the strip slides.
+      */}
+      <View style={styles.reelNameSpace}>
+        <Text
+          style={styles.reelName}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          allowFontScaling={false}
+        >
+          {prize.kind === 'dice' || prize.kind === 'arena'
+            ? prize.name
+            : `${prize.amount.toLocaleString('en-US')} coins`}
+        </Text>
+      </View>
       {isItem ? (
         <RarityTag rarity={(prize as { rarity: CoinItem['rarity'] }).rarity} />
       ) : (
@@ -1111,7 +1141,10 @@ const styles = StyleSheet.create({
     borderColor: THEME.edge,
     paddingHorizontal: 4,
   },
-  reelName: { color: THEME.ink, fontSize: 11, fontWeight: '800', marginTop: 5, textAlign: 'center' },
+  // Two lines of the name: 2 x 13. With the picture (52), the tag (17)
+  // and the gaps this is 100 of the 110 points inside the card's border.
+  reelNameSpace: { height: 26, marginTop: 3, alignSelf: 'stretch', justifyContent: 'center' },
+  reelName: { color: THEME.ink, fontSize: 11, lineHeight: 13, fontWeight: '800', textAlign: 'center' },
   reelTagSpace: { height: 17, marginTop: 4 },
   pointer: {
     position: 'absolute',

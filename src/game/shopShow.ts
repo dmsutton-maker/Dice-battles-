@@ -122,6 +122,29 @@ export const BOX_OPEN_MS = BOX_OPENING.shakeMs + BOX_OPENING.popMs + BOX_OPENING
  */
 export const BOX_OPEN_LIMIT_MS = 1200;
 
+/**
+ * How long after Confirm a tap on the opening is NOT a skip, in millis.
+ *
+ * Confirm is at the bottom of the sheet and the "Tap to skip" layer that
+ * replaces the sheet covers the whole screen, so the second tap of a
+ * double tap on Confirm landed on it and the box's opening was skipped
+ * before a knock of it had been seen. Longer than a double tap (about
+ * 300 ms at most) and well inside the shake, so a tap that IS meant
+ * still skips nearly all of it.
+ */
+export const BOX_SKIP_GUARD_MS = 350;
+
+/**
+ * Does a tap this long after Confirm skip the opening? Not inside the
+ * guard. The opening ending by itself, BOX_OPEN_MS after Confirm, is
+ * always past it, so the strip is never held back. A time that reads as
+ * before Confirm (a clock put back) counts: nobody is ever left unable
+ * to skip.
+ */
+export function skipTapCounts(sinceConfirmMs: number): boolean {
+  return !(sinceConfirmMs >= 0 && sinceConfirmMs < BOX_SKIP_GUARD_MS);
+}
+
 /** When each knock lands, and how hard (0 to 1). The same four as in the sound. */
 export const KNOCKS: readonly { atMs: number; hard: number }[] = [
   { atMs: 0, hard: 0.45 },

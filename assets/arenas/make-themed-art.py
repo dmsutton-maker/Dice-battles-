@@ -56,6 +56,9 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'bowlingalley',
        'arcade',
        'hedgemaze',
+       'icerink',
+       'swimmingpool',
+       'constructionsite',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -1959,84 +1962,257 @@ def g_arcade(d, c):
     d.ellipse([96, 164, 128, 196], fill=pink)
     d.ellipse([160, 206, 186, 226], fill=aqua)
     d.ellipse([196, 206, 222, 226], fill=amber)
-    # The coin door, two lit slots in it, and the kick plate.
+    # The coin door, one lit slot at one side of it and the flap the change
+    # comes back through low at the other (two slots side by side were a
+    # pair of eyes: the review of 14 Dec 2026), and the kick plate.
     d.rectangle([124, 256, 186, 314], fill=cab_dark)
-    d.rectangle([136, 268, 148, 290], fill=amber)
-    d.rectangle([162, 268, 174, 290], fill=amber)
+    d.rectangle([136, 266, 148, 296], fill=amber)
+    d.rectangle([158, 288, 178, 304], fill=ink)
     d.rectangle([70, 326, 240, 340], fill=ink)
 
 
 def g_hedgemaze(d, c):
-    # The Hedge Maze, coin shop: the way in, seen from the front. A
-    # clipped box hedge right across, rounded along its top and lighter
-    # there, an arch cut through the middle of it with the paved court
-    # showing beyond and a second hedge behind that; a ball of topiary
-    # on a stem standing on the hedge either side of the arch, roses in
-    # cream and blush climbing round the opening, a low stone plinth
-    # along the hedge's foot and the gravel path leading in.
-    sky = (246, 226, 180)
-    deep = (46, 92, 56)
-    box = (59, 112, 64)
-    light = (88, 144, 76)
-    new = (128, 174, 92)
-    stone = (190, 178, 148)
-    stone_dark = (150, 138, 112)
+    # The Hedge Maze, coin shop: the maze from straight above, which is
+    # how the game shows it. (The first picture, 14 Dec 2026, was the way
+    # in seen from the front, and said "a garden with a rose arch".) Three
+    # rings of clipped hedge with gravel paths between them, a way in at
+    # the front, a gap in each ring and a dead end or two, and at the
+    # heart of it the paved court with its gold compass.
+    gravel = (222, 204, 160)
+    gravel_dark = (196, 176, 132)
+    deep = (38, 80, 48)
+    box = (58, 114, 64)
+    light = (100, 156, 80)
+    new = (140, 184, 98)
     terra = (176, 100, 62)
-    terra_dark = (138, 76, 48)
-    ochre = (206, 160, 86)
+    terra_dark = (130, 72, 46)
+    ochre = (214, 168, 90)
+    gold = (240, 204, 120)
     cream = (243, 230, 200)
     blush = (232, 176, 164)
     heart = (204, 132, 120)
-    trunk = (112, 84, 58)
-    # The afternoon sky, and a far hedge low across it.
-    d.rectangle([0, 0, 348, 210], fill=sky)
-    d.ellipse([196, 30, 262, 96], fill=(255, 240, 200))
-    d.rounded_rectangle([-20, 130, 368, 230], radius=26, fill=light)
-    # The gravel in front.
-    d.rectangle([0, 286, 348, 348], fill=c['meadow'])
-    # The hedge: its body, the lighter round of its top, new growth along the crown.
-    d.rounded_rectangle([-30, 118, 378, 330], radius=44, fill=box)
-    d.rounded_rectangle([-30, 118, 378, 176], radius=40, fill=light)
-    d.rectangle([-30, 160, 378, 182], fill=box)
-    for x in range(-6, 360, 44):
-        d.ellipse([x, 114, x + 54, 150], fill=new if (x // 44) % 2 == 0 else light)
-    for x, y in ((24, 214), (70, 250), (292, 226), (326, 262), (262, 268), (36, 276)):
-        d.ellipse([x - 13, y - 9, x + 13, y + 9], fill=deep)
-    # The arch through it: the court beyond, its rings of paving, the hedge behind.
-    d.pieslice([112, 138, 236, 262], 180, 360, fill=sky)
-    d.rectangle([112, 200, 236, 300], fill=sky)
-    d.rounded_rectangle([112, 196, 236, 250], radius=16, fill=box)
-    d.rectangle([112, 214, 236, 250], fill=box)
-    d.ellipse([146, 172, 202, 228], fill=light)
-    d.rectangle([168, 222, 180, 250], fill=trunk)
-    d.rectangle([112, 244, 236, 300], fill=terra)
-    d.line([(112, 268), (236, 268)], fill=terra_dark, width=4)
-    d.line([(150, 246), (150, 266)], fill=terra_dark, width=4)
-    d.line([(198, 246), (198, 266)], fill=terra_dark, width=4)
-    d.line([(174, 270), (174, 298)], fill=terra_dark, width=4)
-    # The plinth along the foot of the hedge, either side of the way in, and the path's paving through it.
-    for x0, x1 in ((-10, 112), (236, 358)):
-        d.rectangle([x0, 294, x1, 318], fill=stone)
-        d.rectangle([x0, 314, x1, 320], fill=stone_dark)
-        for x in range(x0 + 34, x1, 40):
-            d.line([(x, 296), (x, 314)], fill=stone_dark, width=3)
-    d.polygon([(112, 300), (236, 300), (262, 348), (86, 348)], fill=terra)
-    d.line([(120, 322), (228, 322)], fill=terra_dark, width=4)
-    d.line([(174, 302), (174, 320)], fill=terra_dark, width=4)
-    d.line([(144, 324), (140, 348)], fill=terra_dark, width=4)
-    d.line([(204, 324), (208, 348)], fill=terra_dark, width=4)
-    # A ball of topiary on the hedge either side of the arch.
-    for x in (56, 292):
-        d.rectangle([x - 6, 92, x + 6, 126], fill=trunk)
-        d.ellipse([x - 40, 22, x + 40, 102], fill=box)
-        d.ellipse([x - 34, 24, x + 26, 80], fill=light)
-        d.ellipse([x - 22, 28, x + 10, 56], fill=new)
-    # Roses round the opening: cream and blush, a heart to each.
-    spots = [(112, 232, 0), (106, 196, 1), (118, 162, 0), (142, 138, 1), (174, 128, 0), (206, 138, 1), (230, 162, 0), (242, 196, 1), (236, 232, 0),
-             (88, 256, 1), (260, 258, 0)]
-    for x, y, k in spots:
-        d.ellipse([x - 15, y - 15, x + 15, y + 15], fill=blush if k else cream)
-        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=heart if k else ochre)
+    d.rectangle([0, 0, 348, 348], fill=gravel)
+
+    def hedge(x0, y0, x1, y1):
+        # One clipped hedge seen from above: its shade on the gravel, its body, the lighter crown along it.
+        d.rounded_rectangle([x0 + 3, y0 + 7, x1 + 3, y1 + 7], radius=9, fill=gravel_dark)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=9, fill=box)
+        d.rounded_rectangle([x0, y1 - 8, x1, y1], radius=6, fill=deep)
+        d.rounded_rectangle([x0, y0, x1, y1 - 5], radius=9, fill=box)
+        if x1 - x0 > y1 - y0:
+            d.rounded_rectangle([x0 + 8, y0 + 5, x1 - 8, y0 + 13], radius=4, fill=light)
+        else:
+            d.rounded_rectangle([x0 + 6, y0 + 8, x0 + 14, y1 - 12], radius=4, fill=light)
+
+    T = 26
+    # The rings, from the outside in, each as its four sides with one way through: (inset, which side the gap is in, where along it).
+    for inset, side, at in ((8, 'near', 174), (60, 'right', 126), (112, 'far', 174)):
+        lo, hi = inset, 348 - inset
+        gap = 30 if inset < 100 else 22
+        for name, horizontal, fixed in (('far', True, lo), ('near', True, hi - T), ('left', False, lo), ('right', False, hi - T)):
+            spans = [(lo, hi)] if name != side else [(lo, at - gap), (at + gap, hi)]
+            for a0, a1 in spans:
+                if horizontal:
+                    hedge(a0, fixed, a1, fixed + T)
+                else:
+                    hedge(fixed, a0, fixed + T, a1)
+    # Dead ends: a hedge right across a path, between one ring and the next.
+    hedge(8 + T - 4, 226, 60 + 4, 226 + T)
+    hedge(240, 60 + T - 4, 240 + T, 112 + 4)
+    hedge(86, 8 + T - 4, 86 + T, 60 + 4)
+    # The court at the heart of it: terracotta, a darker line round it, the gold compass in the middle.
+    d.rounded_rectangle([140, 140, 208, 208], radius=6, fill=terra_dark)
+    d.rounded_rectangle([145, 145, 203, 203], radius=4, fill=terra)
+    d.ellipse([156, 156, 192, 192], fill=terra_dark)
+    d.polygon([(174, 152), (180, 174), (174, 196), (168, 174)], fill=gold)
+    d.polygon([(152, 174), (174, 168), (196, 174), (174, 180)], fill=ochre)
+    d.ellipse([169, 169, 179, 179], fill=cream)
+    # Roses on the hedges, cream and blush, a heart to each; new growth here and there along the crowns.
+    for x, y, k in ((30, 30, 0), (318, 44, 1), (40, 300, 1), (306, 318, 0), (128, 76, 1), (262, 270, 0), (76, 160, 0)):
+        d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=cream if k else blush)
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=ochre if k else heart)
+    for x, y in ((200, 14), (120, 322), (14, 120), (326, 200), (190, 66), (66, 250)):
+        d.ellipse([x - 9, y - 6, x + 9, y + 6], fill=new)
+
+
+def g_icerink(d, c):
+    # The Ice Rink, coin shop: a rink at night. The ice in the deep blue
+    # of evening with the circle and its snowflake painted under it,
+    # rink boards across the back with a rose rail and a gold kick
+    # plate, the dark hall beyond with its windows lit, a string of
+    # colored lamps overhead, and standing on the ice one big skate: a cream boot with a rose cuff and laces, a
+    # steel blade under it on two stanchions.
+    ice = (72, 98, 170)
+    ice_far = (52, 120, 150)
+    board = (196, 192, 182)
+    rose = (196, 96, 132)
+    gold = (206, 164, 82)
+    sea = (112, 196, 180)
+    cream = (240, 232, 214)
+    cream_dark = (206, 192, 170)
+    blade = (222, 230, 240)
+    ink = (52, 48, 72)
+    # Beyond the rink, the dark of its hall: a long low roof against the sky, a row of small lit windows in it.
+    hall = (44, 46, 96)
+    d.polygon([(0, 124), (40, 124), (40, 84), (308, 84), (308, 124), (348, 124), (348, 172), (0, 172)], fill=hall)
+    for x in range(58, 300, 34):
+        d.rectangle([x, 132, x + 14, 146], fill=(255, 222, 150))
+    # The ice, and the boards along the back of it.
+    d.rectangle([0, 214, 348, 348], fill=ice)
+    d.rectangle([0, 214, 348, 250], fill=ice_far)
+    d.rectangle([0, 170, 348, 218], fill=board)
+    d.rectangle([0, 164, 348, 176], fill=rose)
+    d.rectangle([0, 206, 348, 218], fill=gold)
+    for x in (58, 174, 290):
+        d.line([(x, 176), (x, 206)], fill=(150, 146, 140), width=3)
+    # The circle under the ice, and the marks of skates.
+    d.ellipse([34, 262, 314, 400], outline=sea, width=7)
+    d.arc([-60, 228, 200, 330], 20, 80, fill=(150, 176, 226), width=3)
+    d.arc([180, 236, 420, 340], 100, 170, fill=(150, 176, 226), width=3)
+    # The lamps: a string from one side to the other, sagging.
+    d.arc([-40, -80, 388, 96], 20, 160, fill=ink, width=3)
+    for i, col in enumerate(((255, 233, 184), (255, 159, 192), (159, 240, 222), (255, 210, 122), (255, 233, 184), (255, 159, 192), (159, 240, 222))):
+        x = 34 + i * 47
+        y = 96 - int(((x - 174) / 174.0) ** 2 * 52)
+        d.ellipse([x - 10, y - 2, x + 10, y + 18], fill=col)
+    # The skate.
+    d.polygon([(96, 96), (164, 88), (172, 188), (262, 206), (282, 236), (282, 262), (96, 262)], fill=cream)
+    d.polygon([(96, 232), (282, 232), (282, 262), (96, 262)], fill=cream_dark)
+    d.polygon([(90, 86), (170, 76), (173, 108), (93, 118)], fill=rose)
+    for i in range(3):
+        y = 140 + i * 26
+        d.line([(150, y), (188 + i * 8, y + 8)], fill=rose, width=8)
+    d.rectangle([112, 262, 138, 292], fill=ink)
+    d.rectangle([232, 262, 258, 292], fill=ink)
+    d.polygon([(78, 290), (296, 290), (320, 268), (328, 280), (304, 312), (78, 312)], fill=blade)
+    d.line([(78, 312), (304, 312)], fill=(150, 162, 184), width=4)
+
+
+def g_swimmingpool(d, c):
+    # The Swimming Pool, coin shop: a pool of bright water in a coping
+    # of cream stone, a lane rope across it, a chrome ladder at its
+    # edge, the water slide coming down into it from a coral tower,
+    # and one big lifebuoy afloat in front.
+    water = (50, 164, 204)
+    water_deep = (30, 126, 176)
+    water_pale = (150, 214, 232)
+    cream = (232, 222, 196)
+    cream_dark = (196, 182, 148)
+    coral = (214, 112, 94)
+    butter = (232, 196, 96)
+    butter_dark = (196, 158, 66)
+    chrome = (196, 204, 214)
+    # The sky over the fence, a sun in it, and a row of striped cabanas along the back of the paving.
+    sky = c['sky']
+    d.rectangle([0, 0, 348, 200], fill=sky)
+    d.rectangle([0, 0, 348, 80], fill=lighten(sky, 0.14))
+    d.ellipse([262, 22, 318, 78], fill=(255, 238, 170))
+    for i, hue in enumerate(((214, 112, 94), (95, 176, 164), (227, 192, 92), (95, 176, 164), (214, 112, 94))):
+        x = 96 + i * 52
+        d.rectangle([x, 150, x + 46, 204], fill=cream)
+        for k in range(3):
+            d.rectangle([x + 3 + k * 16, 150, x + 11 + k * 16, 204], fill=hue)
+        d.polygon([(x - 4, 152), (x + 23, 122), (x + 50, 152)], fill=hue)
+        d.rectangle([x + 16, 172, x + 30, 204], fill=(39, 64, 94))
+    d.rectangle([0, 200, 348, 214], fill=c['meadow'])
+    # The pool: its coping, then the water, deeper toward the far side.
+    d.polygon([(34, 206), (314, 206), (348, 340), (0, 340)], fill=cream_dark)
+    d.polygon([(40, 200), (308, 200), (348, 330), (0, 330)], fill=cream)
+    d.polygon([(54, 212), (294, 212), (336, 348), (12, 348)], fill=water)
+    d.polygon([(54, 212), (294, 212), (302, 238), (46, 238)], fill=water_deep)
+    # Light on the water.
+    for x0, y0, w in ((70, 262, 40), (150, 250, 30), (36, 304, 46), (120, 322, 50), (286, 300, 34)):
+        d.arc([x0, y0, x0 + w, y0 + 16], 190, 350, fill=water_pale, width=4)
+    # The lane rope, coral and cream floats by turns.
+    for i in range(12):
+        t = i / 11
+        x = 196 + 34 * t
+        y = 214 + 132 * t
+        r = 4 + 4 * t
+        d.ellipse([x - r, y - r, x + r, y + r], fill=coral if i % 2 == 0 else cream)
+    # The slide's tower and its flume, water running down it.
+    d.rectangle([44, 70, 58, 206], fill=coral)
+    d.rectangle([30, 62, 72, 74], fill=cream)
+    pts = []
+    for i in range(25):
+        t = i / 24
+        a = -math.pi / 2 + t * math.pi * 1.15
+        pts.append((60 + math.cos(a) * (10 + 86 * t) + 50 * t, 84 + 56 * t + math.sin(a) * 26 + 70 * t * t))
+    d.line(pts, fill=butter_dark, width=30, joint='curve')
+    d.line(pts, fill=butter, width=22, joint='curve')
+    d.line(pts, fill=water_pale, width=8, joint='curve')
+    # A splash where it lets out.
+    ex, ey = pts[-1]
+    for dx, dy, r in ((-16, 4, 9), (14, 0, 10), (0, -12, 8), (26, 12, 7)):
+        d.ellipse([ex + dx - r, ey + dy - r, ex + dx + r, ey + dy + r], fill=(240, 250, 252))
+    # The ladder at the pool's edge.
+    for x in (286, 310):
+        d.arc([x - 14, 176, x + 14, 236], 180, 360, fill=chrome, width=6)
+    # The lifebuoy: a fat ring, four bands of coral.
+    cx, cy, ro, ri = 110, 292, 50, 22
+    d.ellipse([cx - ro - 3, cy - ro + 5, cx + ro + 3, cy + ro + 9], fill=water_deep)
+    d.ellipse([cx - ro, cy - ro, cx + ro, cy + ro], fill=cream)
+    for k in range(4):
+        d.pieslice([cx - ro, cy - ro, cx + ro, cy + ro], k * 90 + 25, k * 90 + 65, fill=coral)
+    d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=water)
+    d.arc([cx - ro + 8, cy - ro + 8, cx + ro - 8, cy + ro - 8], 200, 250, fill=(250, 246, 232), width=5)
+
+
+def g_constructionsite(d, c):
+    # The Construction Site, coin shop: one big teal excavator on its
+    # tracks, its arm reaching down to a heap of sand, an ochre tower
+    # crane behind with a bundle of boards on its hook, and a cone.
+    teal = (47, 138, 134)
+    teal_deep = (33, 100, 98)
+    cream = (224, 216, 194)
+    ink = (38, 40, 44)
+    steel = (120, 128, 136)
+    ochre = (196, 146, 52)
+    ochre_deep = (150, 108, 38)
+    sand = (196, 166, 110)
+    sand_deep = (160, 130, 82)
+    rust = (190, 96, 46)
+    plank = (190, 154, 100)
+    # The crane: a mast, a jib right across, the counterweight, the rope and the boards on the hook.
+    d.rectangle([40, 36, 58, 214], fill=ochre)
+    for k in range(6):
+        y = 44 + k * 28
+        d.line([(40, y), (58, y + 26)], fill=ochre_deep, width=4)
+    d.rectangle([14, 30, 300, 44], fill=ochre)
+    d.rectangle([14, 30, 46, 62], fill=(132, 130, 124))
+    d.polygon([(40, 30), (58, 30), (49, 6)], fill=ochre)
+    d.line([(49, 8), (220, 30)], fill=ink, width=3)
+    d.line([(250, 44), (250, 66)], fill=ink, width=4)
+    d.rectangle([214, 66, 286, 78], fill=plank)
+    d.rectangle([220, 78, 280, 88], fill=(168, 130, 78))
+    d.rectangle([226, 64, 232, 90], fill=ink)
+    d.rectangle([268, 64, 274, 90], fill=ink)
+    # The heap of sand the bucket is in.
+    d.ellipse([-30, 262, 170, 400], fill=sand)
+    d.ellipse([10, 290, 150, 400], fill=sand_deep)
+    # The excavator's arm: boom up and over, stick down, bucket in the sand.
+    d.line([(262, 196), (168, 84)], fill=teal, width=30)
+    d.line([(168, 84), (92, 214)], fill=teal, width=22)
+    d.ellipse([150, 66, 186, 102], fill=teal_deep)
+    d.line([(250, 150), (190, 96)], fill=steel, width=7)
+    d.polygon([(64, 206), (122, 206), (128, 262), (92, 286), (56, 258)], fill=ink)
+    for x in (58, 78, 98):
+        d.polygon([(x, 262), (x + 14, 262), (x + 5, 292)], fill=cream)
+    # Its house and cab.
+    d.polygon([(196, 190), (322, 190), (332, 262), (186, 262)], fill=teal)
+    d.rectangle([286, 204, 332, 262], fill=teal_deep)
+    d.rectangle([200, 128, 262, 196], fill=teal)
+    d.rectangle([194, 118, 268, 134], fill=cream)
+    d.rectangle([208, 142, 254, 184], fill=(170, 210, 226))
+    d.line([(231, 142), (231, 184)], fill=teal, width=5)
+    # Its tracks.
+    d.rounded_rectangle([170, 262, 340, 318], radius=28, fill=ink)
+    for x in (198, 232, 266, 300):
+        d.ellipse([x - 14, 276, x + 14, 304], fill=steel)
+    # A cone.
+    d.rectangle([2, 334, 54, 344], fill=ink)
+    d.polygon([(12, 334), (44, 334), (32, 276), (24, 276)], fill=rust)
+    d.polygon([(16, 316), (40, 316), (37, 300), (19, 300)], fill=cream)
 
 
 GLYPHS = {
@@ -2068,6 +2244,9 @@ GLYPHS = {
     'bowlingalley': g_bowlingalley,
     'arcade': g_arcade,
     'hedgemaze': g_hedgemaze,
+    'icerink': g_icerink,
+    'swimmingpool': g_swimmingpool,
+    'constructionsite': g_constructionsite,
 }
 
 for tid in IDS:

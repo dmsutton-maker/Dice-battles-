@@ -41,13 +41,27 @@ export const ease = (k: number) => {
 export const HEDGE_HIGH = 0.5;
 export const HEDGE_WIDE = 0.6;
 /** Where the hedge on the far side of each corridor begins. */
-export const OUTER_X = 3.8;
+export const OUTER_X = 3.72;
 
 /** One clipped hedge of the maze, as the ground it stands on: x from, x to, z from, z to. */
 export type HedgeRun = readonly [number, number, number, number];
 
 /** The hedge across the left-hand corridor: the dead end the two children walk into, one from each side. */
 export const DEAD_END: HedgeRun = [-OUTER_X, -2.86, -1.14, -0.7];
+/**
+ * Every hedge that stands right across a corridor beside the board, the
+ * children's among them: the dead ends, which are what tells a maze from
+ * a garden with a path round it. Each is clear of whatever stands in its
+ * corridor and of whoever walks there, and the left-hand corridor's are
+ * not where the right-hand one's are.
+ */
+export const DEAD_ENDS: readonly HedgeRun[] = [
+  DEAD_END,
+  [-OUTER_X, -2.86, 2.28, 2.7],
+  [2.86, OUTER_X, -4.72, -4.3],
+  [2.86, OUTER_X, -0.38, 0.04],
+  [2.86, OUTER_X, 2.0, 2.42],
+];
 
 /**
  * Every hedge of the maze that a phone can see, the widest phone
@@ -58,20 +72,21 @@ export const DEAD_END: HedgeRun = [-OUTER_X, -2.86, -1.14, -0.7];
  * player's end two short rows stand beyond the pads.
  */
 export const HEDGES: readonly HedgeRun[] = (() => {
-  const runs: HedgeRun[] = [DEAD_END];
+  const runs: HedgeRun[] = [...DEAD_ENDS];
   const O = OUTER_X;
   const W = HEDGE_WIDE;
   // The outer hedge of each corridor, with its openings: the left one's are not where the right one's are.
   const outer: Record<number, [number, number][]> = {
-    [-1]: [[-10.7, -9.75], [-8.55, -3.75], [-2.85, 2.6], [3.5, 9.2]],
-    [1]: [[-10.7, -9.75], [-8.55, -5.9], [-5.0, -0.95], [0.0, 4.4], [5.3, 9.2]],
+    // (Every stretch of a corridor between two dead ends has an opening of its own: nobody is walled in.)
+    [-1]: [[-10.7, -9.75], [-8.55, -3.75], [-2.85, 0.95], [1.85, 3.62], [4.5, 6.3]],
+    [1]: [[-10.7, -9.75], [-8.55, -5.9], [-5.0, -1.75], [-0.85, 0.3], [1.1, 4.4], [5.3, 9.2]],
   };
   for (const side of [-1, 1]) {
     for (const [z0, z1] of outer[side]) runs.push(side < 0 ? [-O - W, -O, z0, z1] : [O, O + W, z0, z1]);
     // The hedge beyond the next corridor, and two hedges across that corridor.
     const far = O + W + 0.62;
     runs.push(side < 0 ? [-far - W, -far, -10.7, 9.2] : [far, far + W, -10.7, 9.2]);
-    for (const z of side < 0 ? [-6.4, 0.6] : [-3.2, 2.2]) runs.push(side < 0 ? [-far, -O - W, z, z + 0.45] : [O + W, far, z, z + 0.45]);
+    for (const z of side < 0 ? [-6.4, 0.2] : [-3.2, 2.2]) runs.push(side < 0 ? [-far, -O - W, z, z + 0.45] : [O + W, far, z, z + 0.45]);
     // Behind the alcove in the far corner, where a tub stands.
     runs.push(side < 0 ? [-far, -O - W + 0.02, -9.75, -9.3] : [O + W - 0.02, far, -9.75, -9.3]);
   }
@@ -175,7 +190,7 @@ export function waveSwing(t: number): number {
 
 /** The gardener stands in the right-hand corridor and clips the topiary in the tub beyond. */
 export const TOPIARY = { x: STRIP_X, z: -3.3 } as const;
-export const GARDENER = { x: STRIP_X, z: -2.56, scale: 1.75 } as const;
+export const GARDENER = { x: STRIP_X, z: -2.5, scale: 1.75 } as const;
 /**
  * How far open the shears are at `t`, 0 (shut) to 1: four snips, then
  * the gardener stands back to look for a moment, every seven seconds.
@@ -231,7 +246,7 @@ export function rabbitHeading(t: number): number {
   const along = RABBIT.farX < RABBIT.burrowX ? -Math.PI / 2 : Math.PI / 2;
   if (u < 5) return along * ease((hop - 0.6) / 0.6);
   if (u < 8.4) return along - 2 * along * ease((u - 5.6) / 2.4);
-  return -along - (Math.PI + along) * ease((1.2 - hop) / 0.6);
+  return -along + (Math.PI + along) * ease((1.2 - hop) / 0.6);
 }
 /** How high off the ground it is `k` of the way out: one arc a hop. */
 export function rabbitHop(k: number): number {
@@ -290,7 +305,7 @@ export function wingFold(t: number, i: number): number {
  * the corner of the wall: how wide its basin, how high the basin's water
  * and the urn's lip are above the wall's top.
  */
-export const FOUNTAIN = { basin: 0.37, water: 0.2, lip: 0.62, urn: 0.13 } as const;
+export const FOUNTAIN = { basin: 0.35, water: 0.2, lip: 0.62, urn: 0.13 } as const;
 /** The water that spills from the urn: how many streams, how many drops in each, how long a drop takes to fall. */
 export const STREAMS = 6;
 export const DROPS = 4;
@@ -302,7 +317,7 @@ export function dropAt(t: number, stream: number, j: number): number {
 }
 /** How far out from the urn's middle a drop is `k` of the way down, and how high above the basin's water. */
 export function dropOut(k: number): number {
-  return FOUNTAIN.urn + 0.14 * k;
+  return FOUNTAIN.urn + 0.12 * k;
 }
 export function dropHigh(k: number): number {
   return (FOUNTAIN.lip - FOUNTAIN.water) * (1 - k * k) + 0.04 * Math.sin(k * Math.PI);

@@ -87,9 +87,12 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   minigolf: require('../../assets/arenas/minigolf.png'),
   bakery: require('../../assets/arenas/bakery.png'),
   bowlingalley: require('../../assets/arenas/bowlingalley.png'),
+  constructionsite: require('../../assets/arenas/constructionsite.png'),
+  swimmingpool: require('../../assets/arenas/swimmingpool.png'),
   trainstation: require('../../assets/arenas/trainstation.png'),
   skatepark: require('../../assets/arenas/skatepark.png'),
   arcade: require('../../assets/arenas/arcade.png'),
+  icerink: require('../../assets/arenas/icerink.png'),
   aquarium: require('../../assets/arenas/aquarium.png'),
   hedgemaze: require('../../assets/arenas/hedgemaze.png'),
 };

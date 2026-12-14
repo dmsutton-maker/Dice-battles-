@@ -13,10 +13,32 @@
  * better chance of winning, a game two people play at one table stops
  * being fair, and fair is the entire point of it.
  *
- * The family wrote that rule themselves — "paying for luck" was on the
- * NOT ON THE MENU list, alongside mystery boxes, which are a slot
- * machine with extra steps and have no place in front of a five-year-old.
- * `tests/purchases.test.ts` enforces both.
+ * The family wrote that rule themselves on 31 Aug 2026: "paying for
+ * luck" was on the NOT ON THE MENU list, and so was paying money for a
+ * random prize, "a slot machine with extra steps" and the wrong thing
+ * to put in front of a five-year-old.
+ *
+ * WHAT IS TRUE SINCE 14 DEC 2026. The game has Mystery Boxes now
+ * (mysteryBox.ts, docs/mystery-boxes.md): David asked for them that
+ * day. They are bought with COINS, the chance of every prize is shown
+ * on the box before it is bought, a box always holds something, and
+ * what comes out is a decoration or coins, never anything that touches
+ * a roll. NOTHING IN THIS FILE IS A BOX. No product here is one, opens
+ * one, or has an outcome that is left to chance, and
+ * `tests/purchases.test.ts` holds both lines: nothing sold changes how
+ * the dice land, and nothing in the purchase path may reach for
+ * randomness at all.
+ *
+ * To be plain about where that leaves the old rule: the coin packs
+ * below are sold for money, and coins open boxes, so money can reach a
+ * box at one remove. That is nearer the line than the family stood in
+ * August, and it was David's to decide. What keeps it on the right side
+ * is that a box is never bought with money directly, the odds are shown
+ * before buying (which Apple's guideline 3.1.1 requires of any
+ * randomized item that can be paid for), every coin a box costs can be
+ * earned by playing, and the same items are sold outright for coins in
+ * Today's Six. A box sold for money, or a box whose chances are hidden,
+ * is still the thing the family ruled out.
  *
  * ── IDS ARE FOREVER ───────────────────────────────────────────────────
  *

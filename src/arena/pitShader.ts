@@ -63,6 +63,10 @@ export const PIT_MODES = {
   ballReturn: 26,
   // The Arcade's token chute, coin shop, 14 Dec 2026.
   tokenChute: 27,
+  // The Ice Rink's hole in the ice, coin shop, 14 Dec 2026. (28 is spoken for.)
+  iceCut: 29,
+  // The Construction Site's dig, coin shop, 14 Dec 2026. (30 is spoken for.)
+  dig: 31,
 } as const;
 
 export type PitMode = keyof typeof PIT_MODES;
@@ -396,6 +400,55 @@ const FRAGMENT = `
       col = mix(col, uC * 0.92, smoothstep(0.13, 0.09, abs(up - arch)) * step(abs(u), 0.72) * step(up, 0.93));
       col = mix(col, vec3(0.006, 0.005, 0.01), inside);
     }
+    return col;
+  #elif MODE == 31
+    // The sides of the Construction Site's dig: shored. Upright boards
+    // edge to edge, no two quite the same brown, a gap of dark between
+    // each and the next; two walers along them, each with its shadow
+    // under it and a bolt in every board; and the boards stained dark
+    // at the bottom where they stand in the wet. Against the far side
+    // stands a ladder, two pale rails and its rungs, with its shadow on
+    // the boards beside it.
+    float bu = u * 4.6 + 0.37;
+    float bid = floor(bu);
+    float bf = fract(bu);
+    vec3 col = uC * (0.62 + 0.3 * hash(vec2(bid, 5.0 + n.x * 3.0 + n.y * 7.0)));
+    col *= 0.86 + 0.22 * noise(vec2(u * 34.0, y * 5.0 + bid * 3.0));
+    col *= 1.0 - 0.6 * smoothstep(0.09, 0.02, min(bf, 1.0 - bf));
+    float w1 = abs(d - 0.2);
+    float w2 = abs(d - 0.64);
+    float wd = min(w1, w2);
+    col *= 1.0 - 0.4 * smoothstep(0.045, 0.1, d - 0.2) * smoothstep(0.17, 0.1, d - 0.2);
+    col *= 1.0 - 0.4 * smoothstep(0.045, 0.1, d - 0.64) * smoothstep(0.17, 0.1, d - 0.64);
+    vec3 waler = uC * (0.98 + 0.2 * noise(vec2(u * 7.0, d * 60.0))) * (wd < 0.02 ? 1.12 : 1.0);
+    waler = mix(waler, srgb(vec3(0.3, 0.32, 0.34)), smoothstep(0.1, 0.06, length(vec2(bf - 0.5, wd * 9.0))));
+    col = mix(col, waler, smoothstep(0.055, 0.045, wd));
+    col *= 1.12 - 0.5 * d;
+    col = mix(col, uB * 0.5, smoothstep(0.8, 1.0, d) * 0.7);
+    if (n.y > 0.5) {
+      float lu = u - 0.36;
+      float rail = smoothstep(0.03, 0.02, abs(abs(lu) - 0.13));
+      float rung = smoothstep(0.022, 0.012, abs(fract(y * 5.6 + 0.3) - 0.5) * 0.178) * step(abs(lu), 0.13);
+      float sh = smoothstep(0.03, 0.02, abs(abs(lu + 0.05) - 0.13)) * 0.4;
+      col *= 1.0 - sh * (1.0 - rail);
+      vec3 alu = srgb(vec3(0.72, 0.75, 0.77)) * (1.05 - 0.45 * d);
+      col = mix(col, alu * 0.82, rung);
+      col = mix(col, alu, rail);
+    }
+    return col;
+  #elif MODE == 29
+    // The sides of the Ice Rink's hole: sawn ice. Blue white at the lip
+    // where the lamps reach it, going down through clear blue to a deep
+    // blue green at the water. The saw's strokes stand in it as faint
+    // upright lines, beds of cloudy ice lie across it, a few bubbles are
+    // caught in it, and at the waterline it is wet and dark.
+    float saw = 0.88 + 0.12 * smoothstep(0.3, 0.5, abs(fract(u * 10.0 + 0.4 * noise(vec2(u * 3.0, 1.7))) - 0.5) * 2.0);
+    float bed = noise(vec2(u * 1.6, y * 30.0));
+    vec3 col = mix(uC, mix(uC, uA, 0.8), smoothstep(0.0, 0.9, d));
+    col *= saw * (0.88 + 0.22 * bed);
+    col = mix(col, uC * 1.06, smoothstep(0.12, 0.02, d));
+    col = mix(col, uC * 1.1, 0.5 * smoothstep(0.9, 0.97, noise(vec2(u * 26.0, y * 52.0))));
+    col *= 1.0 - 0.5 * smoothstep(0.84, 1.0, d);
     return col;
   #else
     // The lip round a liquid: the bank or the stone it sits in.
@@ -987,6 +1040,83 @@ const FRAGMENT = `
       col = mix(col, ballc, smoothstep(0.0, 0.006, disc));
     }
     return col;
+  #elif MODE == 31
+    // The bottom of the dig. Wet earth, every clod its own brown; a
+    // blue water main lying across it with a collar where two lengths
+    // join; a clay drain crossing under the main, toward the player;
+    // and in the low corner a puddle. The puddle moves: the sky lies on
+    // it in slow glints, and a drip from the main rings it, one ring
+    // going out as the next begins.
+    vec2 st = cells(q * 9.0 + 4.7, 0.0);
+    vec3 col = uB * (0.62 + 0.5 * st.y) * (0.7 + 0.3 * smoothstep(0.0, 0.2, st.x));
+    col *= 0.85 + 0.3 * fbm(q * 2.6 + 9.0);
+    // The puddle: its edge wanders, the earth is dark and wet for a hand round it.
+    vec2 pc = q - vec2(-0.34, 0.36);
+    float pr = length(pc * vec2(0.82, 1.1)) - (0.36 + 0.07 * noise(q * 5.0 + 2.0) + 0.05 * sin(atan(pc.y, pc.x) * 3.0 + 1.0));
+    col = mix(col, uB * 0.42, smoothstep(0.14, 0.0, pr) * 0.75);
+    float glint = noise(q * 5.5 + vec2(t * 0.1, -t * 0.07) + 1.6 * noise(q * 2.4 + t * 0.06));
+    vec3 water = mix(uA * 0.62, uA * 1.2 + 0.05, smoothstep(0.38, 0.82, glint));
+    for (int i = 0; i < 2; i++) {
+      float ph = fract(t * 0.3 + float(i) * 0.5);
+      float rr = abs(length(pc - vec2(0.05, -0.04)) - ph * 0.36);
+      water += vec3(0.16) * smoothstep(0.022, 0.0, rr) * (1.0 - ph) * (1.0 - ph);
+    }
+    water = mix(water, uB * 0.6, smoothstep(-0.06, 0.0, pr) * 0.6);
+    col = mix(col, water, smoothstep(0.012, -0.012, pr));
+    // The clay drain, running toward the player, under the main.
+    float dx2 = (q.x - 0.44) / 0.095;
+    col *= 1.0 - 0.45 * smoothstep(1.6, 0.9, abs((q.x - 0.38) / 0.095));
+    if (abs(dx2) < 1.0) {
+      float round2 = sqrt(1.0 - dx2 * dx2);
+      vec3 clay = srgb(vec3(0.62, 0.37, 0.25)) * (0.4 + 0.75 * round2) * (0.92 + 0.14 * noise(vec2(q.y * 20.0, 3.0)));
+      clay += vec3(0.1) * smoothstep(0.25, 0.0, abs(dx2 - 0.35));
+      clay *= 1.0 - 0.3 * smoothstep(0.035, 0.015, abs(fract(q.y * 1.7 + 0.2) - 0.5) * 0.59);
+      col = clay;
+    }
+    // The water main, lying across, over the drain: its shadow first, then the pipe, then the collar.
+    float pz = (q.y + 0.38);
+    col *= 1.0 - 0.5 * smoothstep(0.26, 0.12, abs(pz - 0.07));
+    float collar = smoothstep(0.085, 0.07, abs(q.x + 0.1));
+    float pradius = 0.15 + 0.03 * collar;
+    float dz2 = pz / pradius;
+    if (abs(dz2) < 1.0) {
+      float round1 = sqrt(1.0 - dz2 * dz2);
+      vec3 pipe = srgb(vec3(0.2, 0.46, 0.6)) * (0.36 + 0.8 * round1);
+      pipe = mix(pipe, pipe * 0.72, collar);
+      pipe += vec3(0.14) * smoothstep(0.22, 0.0, abs(dz2 + 0.38));
+      // Bolts round the collar, and a bead of water under the joint.
+      pipe = mix(pipe, srgb(vec3(0.62, 0.66, 0.7)), collar * smoothstep(0.3, 0.2, abs(fract(dz2 * 1.6 + 0.5) - 0.5)) * step(0.055, abs(q.x + 0.1)));
+      col = pipe;
+    }
+    return col;
+  #elif MODE == 29
+    // Dark water under the ice, and it moves: slow swells cross it two
+    // ways, the lamps lie on it as broken glints that slide with the
+    // swell, the blue of the sawn sides comes up off its edge, and three
+    // chips of ice drift on it, turning.
+    vec2 w = q * 3.0 + vec2(t * 0.22, -t * 0.16);
+    float n1 = noise(w + 2.0 * noise(w * 0.7 - t * 0.1));
+    float n2 = noise(q * 7.0 - vec2(t * 0.3, t * 0.21) + n1 * 1.5);
+    float swell = n1 * 0.65 + n2 * 0.35;
+    vec3 col = mix(uB, uA, 0.12 + smoothstep(0.25, 0.9, swell) * 0.8);
+    float crest = smoothstep(0.03, 0.0, abs(swell - 0.6)) + 0.5 * smoothstep(0.02, 0.0, abs(swell - 0.42));
+    col += uC * crest * 0.22 * (0.3 + 0.7 * n2);
+    float e = uHalf - max(abs(q.x), abs(q.y));
+    col = mix(col, mix(uA, uC, 0.35), smoothstep(0.32, 0.0, e) * 0.5);
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      vec2 at = vec2(sin(fi * 2.4 + 0.7) * 0.52 + 0.06 * sin(t * 0.4 + fi), cos(fi * 1.9 + 0.3) * 0.5 + 0.06 * cos(t * 0.33 + fi * 2.0));
+      vec2 lp = q - at;
+      float a = t * 0.15 * (fi - 1.0) + fi * 1.3;
+      lp = mat2(cos(a), -sin(a), sin(a), cos(a)) * lp;
+      float size = 0.12 + 0.04 * fi;
+      float sd = max(abs(lp.x) * (1.0 + 0.3 * fi) + lp.y * 0.32, abs(lp.y) + lp.x * 0.18) - size;
+      float chip = smoothstep(0.012, -0.012, sd);
+      vec3 ice = mix(uA, uC, 0.72) * (0.8 + 0.3 * smoothstep(-size, 0.0, sd)) * (0.94 + 0.1 * noise(lp * 30.0));
+      col *= 1.0 - 0.4 * smoothstep(0.07, 0.0, sd) * (1.0 - chip);
+      col = mix(col, ice, chip);
+    }
+    return col;
   #else
     return liquid(q, t);
   #endif
@@ -1095,14 +1225,11 @@ const FRAGMENT = `
     float dy = max(-rd.y, 0.001);
     float t = uTime;
 
+    vec3 col;
     #if MODE == 27
     // The token chute is a hopper, not a shaft with a floor: it is followed to its own four sides.
-    gl_FragColor = vec4(hopper(p, rd, t), 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    return;
-    #endif
-
+    col = hopper(p, rd, t);
+    #else
     // Where does the ray leave the shaft: through a wall, or the bottom?
     float tb = uDepth / dy;
     float tx = abs(rd.x) > 1e-4 ? ((rd.x > 0.0 ? uHalf : -uHalf) - p.x) / rd.x : 1e4;
@@ -1111,7 +1238,6 @@ const FRAGMENT = `
     vec3 h = vec3(p.x, 0.0, p.y) + rd * min(tw, tb);
     float d = clamp(-h.y / uDepth, 0.0, 1.0);
 
-    vec3 col;
     if (tw < tb) {
       vec2 n = tx < tz ? vec2(-sign(rd.x), 0.0) : vec2(0.0, -sign(rd.z));
       float u = tx < tz ? h.z : h.x;
@@ -1124,6 +1250,7 @@ const FRAGMENT = `
       col *= 0.6 + 0.4 * smoothstep(0.0, 0.25, edge);
     #endif
     }
+    #endif
 
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
@@ -1159,6 +1286,8 @@ const DEPTHS: Record<PitMode, number> = {
   miniBowl: 0.05,
   ballReturn: 0.75,
   tokenChute: 0.5,
+  iceCut: 0.55,
+  dig: 0.95,
 };
 
 /**

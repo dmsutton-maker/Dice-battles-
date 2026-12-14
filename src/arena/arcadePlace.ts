@@ -50,7 +50,7 @@ export function tri(k: number): number {
  * What is on a cabinet's screen. All six are made up for this arcade
  * and are shapes only: columns of blocks that rise and fall, a dot
  * bouncing about among three squares, a road with a block going from
- * side to side on it, dots drifting down past a triangle, a square
+ * side to side on it, dots drifting down past a hollow square, a square
  * going round a ring of squares, and a square hopping up a stair.
  */
 export const SCREEN_KINDS = ['bars', 'bounce', 'road', 'drift', 'ring', 'stair'] as const;

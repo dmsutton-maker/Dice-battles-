@@ -1560,6 +1560,18 @@ export function DiceDemoScreen() {
       previewRef.current = null;
       setPreview(null);
     }
+    // The free chest's popup and a Mystery Box's sheet belong to the home
+    // screen too, and they are CLOSED here, not only hidden. They were
+    // drawn only while the phase was 'pick', so a friend's challenge
+    // accepted with one up hid it for the battle and put it back over the
+    // home screen afterwards. Every way off the home screen comes through
+    // this function (quick match, a cup, the tutorial, an online match, a
+    // friend battle), so this is the one place. Nothing is lost: the
+    // prize is in the save before either show starts (openChest, openBox).
+    if (next !== 'pick') {
+      setChestUp(false);
+      setBoxUp(null);
+    }
   }, []);
 
   /*

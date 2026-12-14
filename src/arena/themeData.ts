@@ -100,6 +100,9 @@ export type PropKind =
   | 'ballRack' | 'laneSeats' | 'snackTable' | 'prizeShelf' | 'jukebox' // bowling alley (coin shop, 14 Dec 2026)
   | 'airHockey' | 'arcadeStools' | 'changeMachine' | 'ticketMachine' | 'playCabinet' | 'pinballTable' | 'snackCounter' // arcade (coin shop, 14 Dec 2026)
   | 'gateArch' | 'gardenBench' | 'wheelbarrow' | 'stoneUrn' | 'topiaryTub' | 'roseTub' | 'birdBath' // hedge maze (coin shop, 14 Dec 2026)
+  | 'rinkBench' | 'aidRack' | 'rinkLockers' | 'rinkBanner' // ice rink (coin shop, 14 Dec 2026)
+  | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
+  | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -188,6 +191,9 @@ export type ArenaStructure =
   | 'laneWood' // bowling alley: bowling lanes, the two long walls each a lane of maple and pine boards with a gutter each side, arrows, a foul line and ten pins at the far end, the near wall a rack of house balls either side of a hood, the far wall a score desk with screens of shapes, a pinsetter on one far corner and a star sign in glowing tube on the other
   | 'cabinetRow' // arcade: rows of game cabinets, each seen from above as a dark deck with a stick and buttons, a lit screen leaned back and a lit marquee with lamps along its top, a pinball table lying among them here and there and a lane that balls are rolled up into rings in the middle of each long wall, coin doors and painted shapes on the fronts that face the board
   | 'boxHedge' // hedge maze: clipped box hedges, rounded along the top with the lighter new growth showing, a stone plinth along the foot of the faces that look onto the board and roses climbing them, one piece of topiary on every stretch of the top, a topiary peacock on one far corner and an urn fountain on the other
+  | 'dasherBoard' // ice rink: rink boards of gray cream panels with a rose rail along the top of the inside edge and a gold kick plate at the foot, a ledge of slats along the top with what skaters leave on it, and a string of colored lamps on short posts along the outside
+  | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
+  | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -266,6 +272,9 @@ export type ThemedArenaId =
   | 'bowlingalley'
   | 'arcade'
   | 'hedgemaze'
+  | 'icerink'
+  | 'swimmingpool'
+  | 'constructionsite'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -2816,8 +2825,8 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ],
     look: look(
       { kind: 'pushButton', color: '#35b4c6', roughness: 0.22, metalness: 0 },
-      { kind: 'tokenChute', depths: '#14161a', surface: '#7f8a98', surfaceOpacity: 1, surfaceRoughness: 0.35,
-        edge: '#d9aa3c', border: { kind: 'stone', color: '#b9c0c8' } },
+      { kind: 'tokenChute', depths: '#14161a', surface: '#667180', surfaceOpacity: 1, surfaceRoughness: 0.35,
+        edge: '#d9aa3c', border: { kind: 'stone', color: '#9aa3ae' } },
       'token chute', 'giant button', 'Clink! A dice dropped down the token chute!',
     ),
     // Indoors with the house lights low: a white lamp over the floor so the dice are plainly lit, the shade a soft pink off the machines.
@@ -2833,7 +2842,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       second round of shop items). The heart of a formal garden's
       hedge maze on a golden afternoon, seen from above, and the board
       is the paved court at its center: small setts of terracotta laid
-      in rings, one in seven fired ochre, a walking labyrinth drawn on
+      in rings, one in ten fired ochre, a walking labyrinth drawn on
       them in lines of paler setts, and in the very middle a mosaic
       compass sun of sixteen rays. The walls are clipped box hedges,
       rounded along the top with the lighter new growth showing there,
@@ -2865,13 +2874,13 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       ticks.
     */
     structure: 'boxHedge',
-    meadow: '#bda982', hill: '#a48f68', mountain: '#e4ada2', cloud: '#ffffff',
-    floor: { a: '#a65d3a', b: '#7f442b' },
+    meadow: '#b5a17a', hill: '#9c8862', mountain: '#e4ada2', cloud: '#ffffff',
+    floor: { a: '#8f5a3e', b: '#683f2d' },
     wall: { color: '#2e5c38', cap: '#b3a688' },
     tower: { body: '#2e5c38', roof: '#b3a688' },
     jail: { platform: '#bdb094', bars: '#e6dcc6' },
     // The round basin by the pads is a lily pond in a ring of stone: its water moves, as the well's does.
-    retreat: { padA: '#efe7d6', padB: '#ddd2bc', post: '#3b4843', canopy: '#e4ada2', pool: '#6fb3ba' },
+    retreat: { padA: '#e4dac5', padB: '#d3c8b0', post: '#3b4843', canopy: '#e4ada2', pool: '#6fb3ba' },
     sky: { sun: { color: '#ffe2a8', size: 1.7 }, stars: false, body: null },
     props: [
       // The left-hand corridor is the children's: a stone urn beyond the far end of their walk, and by the player's end a bird bath and a tub of roses.
@@ -2891,7 +2900,7 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       { kind: 'roseTub', x: 3.95, z: -9.15, scale: 0.95 },
     ],
     look: look(
-      { kind: 'sundial', color: '#b8ab8e', roughness: 0.9, metalness: 0 },
+      { kind: 'sundial', color: '#a99d82', roughness: 0.9, metalness: 0 },
       { kind: 'wishingWell', water: true, depths: '#1d4a52', surface: '#4f9aa2', surfaceOpacity: 0.92, surfaceRoughness: 0.1,
         edge: '#e6f4f2', border: { kind: 'stone', color: '#b3a688' } },
       'wishing well', 'sundial', 'Splash! A dice fell in the wishing well!',
@@ -2901,6 +2910,221 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       hemisphere: { sky: '#fff3dc', ground: '#7a7a5c', intensity: 1.0 },
       key: { position: [4, 12, 6], intensity: 2.4, color: '#ffe8c0' },
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#dde8f2' },
+    },
+  },
+  swimmingpool: {
+    /*
+      The Swimming Pool, a coin-shop battlefield (built 14 Dec 2026,
+      the second round of shop items). A sunny backyard pool seen from
+      above. The board is a tiled basin in the middle of it: a floor of
+      small mosaic tiles in deep cobalt and navy, a paler band of waves
+      inlaid round it and a sun in mosaic in the middle. Its walls are
+      a pool's walls: aqua tile with a navy wave along it, a coping of
+      cream stone round the top, a candy-striped lane rope along the
+      coping's outer edge, chrome ladder rails arching over it, and
+      what swimmers leave lying about: lifebuoys, kickboards, pool
+      noodles, towels and flip-flops. A lifeguard's chair under a sun
+      shade stands on one far corner and a spiral water slide on the
+      other. The jail is a row of changing cabanas; the bump is a
+      giant swim ring with a beach ball in it and the pit is the hot
+      tub, real water.
+
+      The WATER is all around the board: a lap pool in the strip each
+      side (swimmingpoolLife.tsx), real moving water over a tiled
+      bottom with a lane line on it, a lane rope down it, swimmers
+      doing lengths with a kick of white water behind them, a child
+      coming down the slide and landing with a splash, a swim ring
+      adrift, and the sun glinting on the water. Beyond the pools is
+      warm stone paving, sun loungers with towels on them, parasols, a
+      towel rack, a shower and palms in tubs (swimmingpoolPlace.ts
+      says where everything is).
+
+      No lettering and no numbers anywhere.
+    */
+    structure: 'poolCoping',
+    meadow: '#b8a07c', hill: '#a18866', mountain: '#96604c', cloud: null,
+    // Cobalt going to navy: a long way darker and bluer than the Aquarium's teal, and nothing like the Train Station's blue gray.
+    floor: { a: '#1f3f9c', b: '#141f5a' },
+    wall: { color: '#3f8fb4', cap: '#dcd0b4' },
+    tower: { body: '#e3c05c', roof: '#da7e6a' },
+    jail: { platform: '#b08c64', bars: '#da7e6a' },
+    retreat: { padA: '#e6dcc4', padB: '#d6caae', post: '#b4bcc6', canopy: '#da7e6a', pool: '#2590b8' },
+    sky: { sun: { color: '#fff2c0', size: 1.6 }, stars: false, body: null },
+    props: [
+      // The left: a lounger beside the cabanas, beyond the pool's far end; a palm and the shower on the paving at its near end.
+      { kind: 'sunLounger', x: -3.62, z: -6.45, scale: 0.9, color: '#da7e6a' },
+      { kind: 'palmTub', x: -3.42, z: 3.98, scale: 0.8 },
+      { kind: 'showerPost', x: -3.2, z: 4.72, scale: 0.85 },
+      // The right: the same the other way about, the towel rack for the shower.
+      { kind: 'sunLounger', x: 3.62, z: -6.45, scale: 0.9, color: '#5fb0a4' },
+      { kind: 'towelRack', x: 3.3, z: 3.98, scale: 0.85 },
+      { kind: 'palmTub', x: 3.3, z: 4.72, scale: 0.7 },
+      // Beyond the cabanas: loungers under two parasols, a towel rack between, a palm in each corner.
+      { kind: 'palmTub', x: -3.9, z: -9.15, scale: 0.95 },
+      { kind: 'sunLounger', x: -2.75, z: -8.75, scale: 1.0, color: '#5fb0a4' },
+      { kind: 'poolParasol', x: -1.75, z: -8.8, scale: 1.0, color: '#da7e6a' },
+      { kind: 'sunLounger', x: -0.75, z: -8.75, scale: 1.0, color: '#e3c05c' },
+      { kind: 'towelRack', x: 0.3, z: -8.8, scale: 1.0 },
+      { kind: 'sunLounger', x: 1.3, z: -8.75, scale: 1.0, color: '#da7e6a' },
+      { kind: 'poolParasol', x: 2.3, z: -8.8, scale: 1.0, color: '#5fb0a4' },
+      { kind: 'palmTub', x: 3.9, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'swimRing', color: '#da7e6a', roughness: 0.35, metalness: 0 },
+      { kind: 'hotTub', water: true, depths: '#0e3a5c', surface: '#2496c0', surfaceOpacity: 0.9, surfaceRoughness: 0.08,
+        edge: '#f0fbff', border: { kind: 'stone', color: '#dcd0b4' } },
+      'hot tub', 'swim ring', 'Splash! A dice dove into the hot tub!',
+    ),
+    // A sunny afternoon.
+    lighting: DAY,
+  },
+  icerink: {
+    /*
+      The Ice Rink, a coin-shop battlefield (built 14 Dec 2026, the
+      second round of shop items). A family skating rink at night,
+      seen from above, and the board is the ice: not pale (the game
+      has three snowy boards, and a pale floor hides the dice) but
+      evening ice under a darkened hall, a deep blue violet at the
+      player's end going through indigo to teal at the far end, the
+      color of the lamps lying in it along the boards, scored all over
+      with the fine pale arcs skates leave, and under it the rink's
+      painted lines: a circle in the middle with a snowflake in it, a
+      line across, a spot in a ring toward each end.
+      The walls are rink boards, gray cream with a gold kick plate
+      along the foot, a rose rail along the top and a panel of color
+      with a shape on it on every board (a snowflake, a mug, a mitten,
+      a skate: never a word). Along their tops is a ledge of slats and
+      rubber mats with what skaters leave lying on it, skates on their
+      sides, scarves, mittens, trays of hot chocolate, bobble hats,
+      and strings of colored lamps on short posts along the outside.
+      The hot-chocolate hut stands on one far corner, its urn
+      steaming, and the ice-resurfacing machine is parked in its bay
+      on the other. The jail is the skate rental, two rows of skates
+      hung on pegs; the bump is a giant curling stone and the pit is a
+      hole sawn in the ice, dark water moving in it.
+
+      Outside the boards is rubber matting, and round the rink on it a
+      ribbon of ice between two banks of shaved snow: the public
+      skating loop. Four skaters go round it at one pace, a quarter of
+      a lap apart: one with a long scarf out behind, a child pushing a
+      skating aid, one turning a slow spin while gliding on, one with
+      hands clasped behind (icerinkLife.tsx). Benches with skates on
+      them and shoes under, a rack of skating aids, lockers and
+      banners stand about on the matting (icerinkPlace.ts says where
+      everything is).
+
+      No lettering and no numbers anywhere: what is on the boards and
+      the banners is shapes.
+    */
+    structure: 'dasherBoard',
+    meadow: '#514659', hill: '#40384a', mountain: '#c9a04e', cloud: null,
+    floor: { a: '#38357e', b: '#1b6b78' },
+    wall: { color: '#aeaba3', cap: '#a9c2e4' },
+    tower: { body: '#aeaba3', roof: '#b9577a' },
+    jail: { platform: '#57495f', bars: '#3a3346' },
+    // The round basin by the pads is a little round of ice for whoever is learning.
+    retreat: { padA: '#dfe6f0', padB: '#c9d3e2', post: '#5d6676', canopy: '#b9577a', pool: '#5f8fc6' },
+    sky: { sun: null, stars: true, body: null },
+    props: [
+      // The left, outside the loop: a bench, a banner, the rack of skating aids.
+      { kind: 'rinkBench', x: -3.8, z: -3.2, scale: 0.9 },
+      { kind: 'rinkBanner', x: -3.82, z: -4.6, scale: 0.8 },
+      { kind: 'aidRack', x: -3.84, z: -5.95, scale: 0.9 },
+      // The right, outside the loop: the same, a step further along.
+      { kind: 'rinkBench', x: 3.8, z: -3.35, scale: 0.9 },
+      { kind: 'rinkBanner', x: 3.82, z: -4.75, scale: 0.8 },
+      { kind: 'aidRack', x: 3.84, z: -6.05, scale: 0.9 },
+      // Beyond the skate rental: lockers, a bench, a banner, and lockers and a rack in the corners.
+      { kind: 'rinkLockers', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'rinkBench', x: -1.85, z: -8.9, scale: 1.0 },
+      { kind: 'rinkBanner', x: 0.0, z: -8.85, scale: 1.0 },
+      { kind: 'rinkLockers', x: 1.85, z: -8.9, scale: 1.0 },
+      { kind: 'rinkBench', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'curlingStone', color: '#8f96a3', roughness: 0.32, metalness: 0 },
+      { kind: 'iceCut', depths: '#103a52', surface: '#2a86a0', surfaceOpacity: 1, surfaceRoughness: 0.2,
+        edge: '#bcd4f0', border: { kind: 'stone', color: '#a9c7e6' } },
+      'hole in the ice', 'curling stone', 'Brrr! A dice slipped under the ice!',
+    ),
+    // Night under the rink's lamps: a violet sky in the shade, and a warm bright key so that ivory stays ivory.
+    lighting: {
+      hemisphere: { sky: '#9aa2ea', ground: '#3a3458', intensity: 0.95 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff1dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#c7a6e0' },
+    },
+  },
+  constructionsite: {
+    /*
+      The Construction Site, a coin-shop battlefield (built 14 Dec
+      2026, the second round of shop items). A friendly building site
+      out of a picture book of diggers, seen from above, and the board
+      is the foundation slab, poured that morning and troweled smooth:
+      a deep graphite green, with the plan of the house chalked on it
+      in fine blue line (rooms, the swing of every door, dimension
+      lines with a tick at each end and nothing written on them), the
+      steel mesh still showing in a few squares along the edges, and a
+      surveyor's mark in ochre at the middle, a compass rose with a
+      plumb bob hanging in it. The walls are a course of concrete
+      blocks under a scaffold deck: boards, a guard rail of tube, black
+      and ochre chevrons along the inside edge, and on every bay one
+      thing a builder left there. A tower crane stands on one far
+      corner, its jib slewing slowly over the yard with a bundle of
+      boards on its hook, and a cement mixer on the other, its drum
+      turning. The jail is the site office, a portable cabin; the bump
+      is a heap of sand with a shovel stuck in it and a little flag,
+      and the pit is the dig, a square excavation with timber sides, a
+      ladder, two pipes across the bottom and a puddle.
+
+      Outside the walls a haul road of beaten earth goes right round
+      the tray, and a dump truck goes round it (constructionsiteLife.tsx):
+      it is loaded by the excavator on the left, two buckets, drives
+      round the near end, tips its load down the grate on the right
+      and comes back round the far end. While it is away the excavator
+      moves earth from one heap to another. A worker holds a paddle up
+      as the truck comes and waves it on. Pallets of bricks, bags of
+      cement, pipes, a cable drum, a skip, a road roller and concrete
+      rings stand about (constructionsitePlace.ts says where
+      everything is).
+
+      No lettering and no numbers anywhere, and no machine is painted
+      the way any real maker paints theirs: the excavator is teal, the
+      truck coral and slate, the roller denim, the crane ochre.
+    */
+    structure: 'blockFormwork',
+    meadow: '#7b6048', hill: '#69503b', mountain: '#94785a', cloud: null,
+    floor: { a: '#34473f', b: '#23322d' },
+    wall: { color: '#8d8c85', cap: '#73726c' },
+    tower: { body: '#b8862e', roof: '#2f8a86' },
+    jail: { platform: '#66655f', bars: '#4f7396' },
+    // The round basin by the pads is a tub of wet concrete: there is no pond on a building site.
+    retreat: { padA: '#d9d3c2', padB: '#c6bfab', post: '#98a1a9', canopy: '#b8862e', pool: '#8f9590' },
+    sky: { sun: { color: '#fff4d2', size: 1.6 }, stars: false, body: null },
+    props: [
+      // The left: beyond the excavator, in the wide of the strip, bricks and cement.
+      { kind: 'brickPallet', x: -3.8, z: -6.2, scale: 0.6 },
+      { kind: 'cementBags', x: -3.8, z: -7.05, scale: 0.6 },
+      // The right: the same place the other side, pipes and a cable drum.
+      { kind: 'pipeStack', x: 3.8, z: -6.2, scale: 0.6 },
+      { kind: 'cableDrum', x: 3.8, z: -7.05, scale: 0.72 },
+      // Beyond the haul road, behind the site office: the road roller, the skip, the concrete rings, and more in the corners.
+      { kind: 'pipeStack', x: -3.8, z: -9.05, scale: 0.85 },
+      { kind: 'roadRoller', x: -1.95, z: -8.9, scale: 0.95 },
+      { kind: 'siteSkip', x: 0.05, z: -8.9, scale: 0.9 },
+      { kind: 'culvertRings', x: 2.0, z: -8.9, scale: 0.95 },
+      { kind: 'brickPallet', x: 3.8, z: -9.05, scale: 0.85 },
+    ],
+    look: look(
+      { kind: 'sandHeap', color: '#b3955f', roughness: 0.95, metalness: 0 },
+      { kind: 'shoredDig', depths: '#4a3828', surface: '#5f7c8c', surfaceOpacity: 1, surfaceRoughness: 0.3,
+        edge: '#a8824e', border: { kind: 'bank', color: '#a8824e' } },
+      'dig', 'sand heap', 'Thunk! A dice fell in the dig!',
+    ),
+    // A bright working morning: a warm key, a cool sky in the shade.
+    lighting: {
+      hemisphere: { sky: '#eaf4fb', ground: '#7a7568', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff3dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6e6f4' },
     },
   },
 };
@@ -3020,4 +3244,10 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   arcade: { name: 'Arcade', short: 'Arcade', skyColor: '#2b2550', price: 3700 },
   // Bought in the Store with coins (built 14 Dec 2026): the heart of a hedge maze, the board the paved court at its center.
   hedgemaze: { name: 'Hedge Maze', short: 'Maze', skyColor: '#f2d9a6', price: 2250 },
+  // Bought in the Store with coins (built 14 Dec 2026): a sunny backyard pool, the board its tiled basin with the water all around it.
+  swimmingpool: { name: 'Swimming Pool', short: 'Pool', skyColor: '#8fd3ee', price: 2650 },
+  // Bought in the Store with coins (built 14 Dec 2026): a family skating rink at night, the board its ice.
+  icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4300 },
+  // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
+  constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3000 },
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, hoop, rod, useBuilt } from './fairKit';
@@ -8,7 +8,8 @@ import {
   TICKETS_AT,
 } from './arcadePlace';
 import { useSceneryTick } from './sceneryClock';
-import type { ArenaTheme } from './themeData';
+import { ARENA_THEMES } from './themeData';
+import type { ArenaTheme, PropPlacement } from './themeData';
 
 /*
   The Arcade's own pieces (coin shop, built 14 Dec 2026): the rows of
@@ -280,8 +281,13 @@ export function screenParts(p: Panel, kind: number, seed: number): Part[] {
       break;
     }
     case 'drift':
-      // A triangle at the foot, and small dim dots that never move.
-      parts.push(onTri(p, 0, 0.2, 0.11, '#f4c964'));
+      // A hollow square in the middle for the dots to drift past, and small dim dots that never move.
+      // (It was a triangle at the foot until the review of 14 Dec 2026: a pointed thing at the bottom
+      // with dots coming down at it reads as a shooting game, and no screen here is a game that exists.)
+      for (const s of [-1, 1]) {
+        parts.push(onRect(p, (s * 0.13 * unitOf(p)) / p.w, 0.5, 0.035, 0.295, '#f4c964'));
+        parts.push(onRect(p, 0, 0.5 + (s * 0.13 * unitOf(p)) / p.h, 0.295, 0.035, '#f4c964'));
+      }
       for (let i = 0; i < 6; i++) sq((jit(seed, i + 10) - 0.5) * 0.84, 0.3 + jit(seed, i + 20) * 0.62, 0.04, look.dim);
       break;
     case 'ring':
@@ -612,7 +618,7 @@ function deckParts(kind: number, w: number, trim: string, seed: number): Part[] 
  * that with lamps along its top; a cheek of the cabinet's own color
  * each side with a line of trim along it. On the faces a player can
  * see (the far wall's and the two long walls' inner faces) is the
- * cabinet's front: a kick plate, a coin door with two lit slots, and
+ * cabinet's front: a kick plate, a coin door with one lit slot, and
  * shapes painted on it.
  *
  * Everything on an inner face stands under a centimetre proud of the
@@ -705,10 +711,12 @@ export function cabinetParts(): { solid: Part[]; lit: Part[] } {
         solid.push({ g: card(W, WH - 0.03), p: F(0, WH / 2, 0.005), r: [0, yaw, 0], c: cab });
         solid.push({ g: card(W, 0.13), p: F(0, 0.065, 0.007), r: [0, yaw, 0], c: INK });
         solid.push({ g: card(W, 0.03), p: F(0, WH - 0.05, 0.007), r: [0, yaw, 0], c: trim });
-        // The coin door, two lit slots in it.
+        // The coin door: one lit slot at one side of it, tall and thin, and the dark flap the change comes
+        // back through low at the other. (Three lit slots in a row over a dark bar made a little face of
+        // every door, the review of 14 Dec 2026; one slot, off to a side, is a slot.)
         solid.push({ g: card(W * 0.42, 0.34), p: F(0, 0.4, 0.007), r: [0, yaw, 0], c: dark(cab, 0.62) });
-        for (let i = -1; i <= 1; i++) lit.push({ g: card(0.045, 0.07), p: F(i * 0.085, 0.47, 0.009), r: [0, yaw, 0], c: AMBER });
-        solid.push({ g: card(W * 0.3, 0.1), p: F(0, 0.32, 0.009), r: [0, yaw, 0], c: dark(cab, 0.42) });
+        lit.push({ g: card(0.034, 0.13), p: F(-W * 0.11, 0.45, 0.009), r: [0, yaw, 0], c: AMBER });
+        solid.push({ g: card(W * 0.15, 0.085), p: F(W * 0.09, 0.31, 0.009), r: [0, yaw, 0], c: dark(cab, 0.42) });
         // The art: shapes, a different set on each.
         const art = Math.floor(jit(bay.seed, 11) * 3);
         if (art === 0) {
@@ -928,7 +936,11 @@ function RollerBalls() {
   );
 }
 
-/** The rows of cabinets: their solid parts in one draw call, what is lit in a second, what moves on the screens in a third, the lamps in a fourth and the line on the carpet in a fifth. */
+/**
+ * The rows of cabinets: their solid parts in one draw call, what is lit in a second, what moves on the screens in a third, the lamps in a fourth and the
+ * line on the carpet in a fifth. Everything that stands still in the aisles rides along: its solid parts are one more draw call, and its lights are in the
+ * cabinets' own lit geometry.
+ */
 export function CabinetRows() {
   const solid = useBuilt(() => {
     const parts = cabinetParts();
@@ -937,8 +949,14 @@ export function CabinetRows() {
   });
   const lit = useBuilt(() => {
     const parts = cabinetParts();
-    for (const part of parts.solid) part.g.dispose();
-    return fuse(parts.lit);
+    const aisles = aisleParts();
+    for (const part of [...parts.solid, ...aisles.solid]) part.g.dispose();
+    return fuse([...parts.lit, ...aisles.lit]);
+  });
+  const stock = useBuilt(() => {
+    const aisles = aisleParts();
+    for (const part of aisles.lit) part.g.dispose();
+    return fuse(aisles.solid);
   });
   const stripe = useBuilt(() => stripeGeometry());
   const played = useMemo(() => ALL_BAYS.filter((bay) => bay.what === 'cabinet'), []);
@@ -949,6 +967,7 @@ export function CabinetRows() {
   return (
     <group>
       <Fused geo={solid} rough={0.62} />
+      <Fused geo={stock} rough={0.52} />
       <Lit geo={lit} />
       <ScreenSprites panels={panels} kinds={kinds} seeds={seeds} />
       <MarqueeLamps spots={lamps} />
@@ -1325,33 +1344,64 @@ export function ArcadeShelter({ theme }: { theme: ArenaTheme }) {
 
 /* ── what stands about in the aisles ──────────────────────────────── */
 
-/** Props are mounted on the tray's own zero (ThemedArena.tsx); the carpet is a hand lower. This stands a piece on the carpet. */
-function grounded(parts: Part[]): THREE.BufferGeometry {
-  const g = fuse(parts);
-  g.translate(0, GROUND, 0);
-  return g;
+/*
+  Everything that stands still in the aisles is drawn TOGETHER, not
+  piece by piece (the review of 14 Dec 2026: sixteen pieces were
+  twenty-six draw calls, and the board cost 140 against 112 to 115 for
+  the boards built beside it). What the lamps light is one geometry of
+  its own (AisleStock, below) and what lights itself goes into the
+  cabinets' own lit geometry, so the sixteen are one draw call.
+
+  The theme still says where each stands (themeData.ts) and
+  ThemedArena.tsx still mounts a component for each, so that a piece
+  moved in the theme moves here; but the components below (AirHockey,
+  ArcadeStools, ChangeMachine, TicketMachine, PlayCabinet, PinballTable)
+  draw nothing themselves, and SnackCounter only its glass.
+*/
+
+/** The number that sets one piece apart from the next: the same one ThemedArena.tsx hands every prop. */
+export const propSeed = (p: { x: number; z: number }) => p.x * 13 + p.z * 7;
+
+/** What one piece that stands about is made of, on its own origin: what the lamps light, and what lights itself. */
+export function standingParts(p: PropPlacement): { solid: Part[]; lit: Part[] } | null {
+  const seed = propSeed(p);
+  switch (p.kind) {
+    case 'airHockey': return { solid: airHockeyParts(), lit: [] };
+    case 'arcadeStools': return { solid: stoolsParts(seed), lit: [] };
+    case 'changeMachine': return changeMachineParts(seed);
+    case 'ticketMachine': return ticketMachineParts(seed);
+    // The cabinet in the aisle is the one somebody is at; the pinball table beyond the prize counter lies across.
+    case 'playCabinet': return playCabinetParts(seed, p.z > -8);
+    case 'pinballTable': return pinballTableParts(seed, p.z < -8);
+    case 'snackCounter': return { solid: snackCounterParts(seed), lit: [] };
+    default: return null;
+  }
 }
 
-/** A piece in two draw calls: what the lamps light, and what lights itself. Built once, and freed with the piece. */
-function Machine({ build, rough = 0.6 }: { build: () => { solid: Part[]; lit: Part[] }; rough?: number }) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const geos = useMemo(() => {
-    const parts = build();
-    return { solid: grounded(parts.solid), lit: grounded(parts.lit) };
-  }, []);
-  useEffect(
-    () => () => {
-      geos.solid.dispose();
-      geos.lit.dispose();
-    },
-    [geos],
-  );
-  return (
-    <group>
-      <Fused geo={geos.solid} rough={rough} />
-      <Lit geo={geos.lit} />
-    </group>
-  );
+/**
+ * Every piece that stands about, where the theme puts it. A prop is
+ * mounted on the tray's own zero and the carpet is a hand lower, so
+ * each is stood on the carpet first, then scaled and set down exactly
+ * as ThemedArena.tsx's own group would have done it.
+ */
+export function aisleParts(): { solid: Part[]; lit: Part[] } {
+  const solid: Part[] = [];
+  const lit: Part[] = [];
+  const place = (parts: Part[], p: PropPlacement): Part => {
+    const g = fuse(parts);
+    const k = p.scale ?? 1;
+    g.translate(0, GROUND, 0);
+    g.scale(k, k, k);
+    g.translate(p.x, 0, p.z);
+    return { g };
+  };
+  for (const p of ARENA_THEMES.arcade.props) {
+    const parts = standingParts(p);
+    if (!parts) continue;
+    solid.push(place(parts.solid, p));
+    if (parts.lit.length) lit.push(place(parts.lit, p));
+  }
+  return { solid, lit };
 }
 
 /** The screen and the marquee of a cabinet standing on the origin and facing +z: `w` wide, `d` deep, its deck at `deck`. */
@@ -1381,10 +1431,11 @@ export function standCabinetParts(w: number, d: number, deck: number, cab: strin
     solid.push({ g: lid(0.014, d * 0.64), p: [s * (w / 2 - 0.007), top + 0.002, -d * 0.18], c: trim });
     solid.push({ g: card(0.014, top - deck), p: [s * (w / 2 - 0.007), (top + deck) / 2, d * 0.14 + 0.002], c: trim });
   }
-  // The front: a kick plate, the coin door with its two lit slots, a stripe of art.
+  // The front: a kick plate, the coin door with its one lit slot at one side (two side by side were a pair of eyes), a stripe of art.
   solid.push({ g: card(w, 0.1), p: [0, 0.05, d / 2 + 0.003], c: INK });
   solid.push({ g: card(w * 0.4, 0.2), p: [0, 0.25, d / 2 + 0.003], c: dark(cab, 0.6) });
-  for (const s of [-1, 1]) lit.push({ g: card(0.04, 0.06), p: [s * 0.05, 0.28, d / 2 + 0.005], c: AMBER });
+  lit.push({ g: card(0.03, 0.09), p: [-0.055, 0.27, d / 2 + 0.005], c: AMBER });
+  solid.push({ g: card(0.07, 0.045), p: [0.045, 0.2, d / 2 + 0.005], c: dark(cab, 0.4) });
   solid.push({ g: card(w, 0.025), p: [0, deck - 0.05, d / 2 + 0.003], c: trim });
   // The deck, leaned a little toward the player.
   solid.push({ g: box(w - 0.07, 0.02, d * 0.42), p: [0, deck, d * 0.28], r: [0.1, 0, 0], c: DECK });
@@ -1411,13 +1462,13 @@ export const PLAYED_SEED = 41;
  * aisle that somebody is at: what moves on its screen is the life's
  * (arcadeLife.tsx).
  */
-export function PlayCabinet({ seed, played = false }: { seed: number; played?: boolean }) {
-  const build = () => {
-    const pick = Math.floor(jit(seed, 1) * 1000);
-    const kind = played ? PLAYED_KIND : pick % SCREEN_KINDS.length;
-    return standCabinetParts(PLAYED.width, PLAYED.depth, PLAYED.deck, CABINETS[pick % CABINETS.length], TRIMS[(pick >> 2) % TRIMS.length], kind, played ? PLAYED_SEED : seed);
-  };
-  return <Machine build={build} />;
+export function playCabinetParts(seed: number, played: boolean): { solid: Part[]; lit: Part[] } {
+  const pick = Math.floor(jit(seed, 1) * 1000);
+  const kind = played ? PLAYED_KIND : pick % SCREEN_KINDS.length;
+  return standCabinetParts(PLAYED.width, PLAYED.depth, PLAYED.deck, CABINETS[pick % CABINETS.length], TRIMS[(pick >> 2) % TRIMS.length], kind, played ? PLAYED_SEED : seed);
+}
+export function PlayCabinet(_at: { seed: number; played?: boolean }) {
+  return null;
 }
 
 /**
@@ -1454,8 +1505,7 @@ export function airHockeyParts(): Part[] {
   return parts;
 }
 export function AirHockey() {
-  const geo = useBuilt(() => grounded(airHockeyParts()));
-  return <Fused geo={geo} rough={0.45} />;
+  return null;
 }
 
 /** A stool seen from above: a chrome foot, a round padded seat with a button in the middle and a line of piping round it. */
@@ -1473,19 +1523,18 @@ export function stoolParts(color: string, seed: number): Part[] {
 }
 
 /** Stools: two of them, not quite in a line, and what somebody put down between them: a paper cup with a lid and a straw, and a token that got away. */
-export function ArcadeStools({ seed }: { seed: number }) {
-  const geo = useBuilt(() => {
-    const parts: Part[] = [
-      moved(stoolParts('#b05582', seed), [0.02, 0, -0.2], jit(seed, 1)),
-      moved(stoolParts('#3f8f96', seed + 3), [-0.04, 0, 0.2], jit(seed, 2)),
-      { g: cyl(0.045, 0.035, 0.1, 8), p: [0.19, 0.05, 0.02], c: CREAM },
-      { g: cyl(0.048, 0.048, 0.012, 8), p: [0.19, 0.104, 0.02], c: '#cfc4a8' },
-      rod([0.19, 0.1, 0.02], [0.215, 0.18, 0.0], 0.006, PINK, 0.006, 4),
-      moved(tokenParts(0.04, seed), [-0.2, 0.002, 0.0]),
-    ];
-    return grounded(parts);
-  }, [seed]);
-  return <Fused geo={geo} rough={0.5} />;
+export function stoolsParts(seed: number): Part[] {
+  return [
+    moved(stoolParts('#b05582', seed), [0.02, 0, -0.2], jit(seed, 1)),
+    moved(stoolParts('#3f8f96', seed + 3), [-0.04, 0, 0.2], jit(seed, 2)),
+    { g: cyl(0.045, 0.035, 0.1, 8), p: [0.19, 0.05, 0.02], c: CREAM },
+    { g: cyl(0.048, 0.048, 0.012, 8), p: [0.19, 0.104, 0.02], c: '#cfc4a8' },
+    rod([0.19, 0.1, 0.02], [0.215, 0.18, 0.0], 0.006, PINK, 0.006, 4),
+    moved(tokenParts(0.04, seed), [-0.2, 0.002, 0.0]),
+  ];
+}
+export function ArcadeStools(_at: { seed: number }) {
+  return null;
 }
 
 /**
@@ -1529,8 +1578,8 @@ export function changeMachineParts(seed: number): { solid: Part[]; lit: Part[] }
   solid.push(moved(tokenParts(0.036, seed + 30), [-0.15, H + 0.016, 0.02]));
   return { solid, lit };
 }
-export function ChangeMachine({ seed }: { seed: number }) {
-  return <Machine build={() => changeMachineParts(seed)} rough={0.45} />;
+export function ChangeMachine(_at: { seed: number }) {
+  return null;
 }
 
 /** A ticket lying along z on the origin: a card with a notch nipped out of each end and a diamond in the middle. A shape, never a number. */
@@ -1581,26 +1630,26 @@ export function ticketMachineParts(seed: number): { solid: Part[]; lit: Part[] }
   }
   return { solid, lit };
 }
-export function TicketMachine({ seed }: { seed: number }) {
-  return <Machine build={() => ticketMachineParts(seed)} />;
+export function TicketMachine(_at: { seed: number }) {
+  return null;
 }
 
 /** A pinball table on its four legs, its back box at the far end: `across` turns it to lie across the back of the arcade. */
-export function PinballTable({ seed, across = false }: { seed: number; across?: boolean }) {
-  const build = () => {
-    const pick = Math.floor(jit(seed, 2) * 1000);
-    const table = pinballParts(1.0, 0.52, CABINETS[pick % CABINETS.length], TRIMS[(pick >> 3) % TRIMS.length], seed);
-    const H = 0.42;
-    // The table is built lying along x with its back box at -x: stood here with the back box away from the player.
-    const yaw = across ? 0 : -PI / 2;
-    const legs: Part[] = [];
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) legs.push(rod([sx * 0.44, 0, sz * 0.22], [sx * 0.42, H, sz * 0.2], 0.018, CHROME, 0.018, 5));
-    return {
-      solid: [moved(table.solid, [0, H, 0], yaw), moved(legs, [0, 0, 0], yaw)],
-      lit: [moved(table.lit, [0, H, 0], yaw)],
-    };
+export function pinballTableParts(seed: number, across: boolean): { solid: Part[]; lit: Part[] } {
+  const pick = Math.floor(jit(seed, 2) * 1000);
+  const table = pinballParts(1.0, 0.52, CABINETS[pick % CABINETS.length], TRIMS[(pick >> 3) % TRIMS.length], seed);
+  const H = 0.42;
+  // The table is built lying along x with its back box at -x: stood here with the back box away from the player.
+  const yaw = across ? 0 : -PI / 2;
+  const legs: Part[] = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) legs.push(rod([sx * 0.44, 0, sz * 0.22], [sx * 0.42, H, sz * 0.2], 0.018, CHROME, 0.018, 5));
+  return {
+    solid: [moved(table.solid, [0, H, 0], yaw), moved(legs, [0, 0, 0], yaw)],
+    lit: [moved(table.lit, [0, H, 0], yaw)],
   };
-  return <Machine build={build} rough={0.5} />;
+}
+export function PinballTable(_at: { seed: number; across?: boolean }) {
+  return null;
 }
 
 /** A box of popcorn seen from above: a square carton in stripes with popcorn heaped out of the top of it. */
@@ -1671,8 +1720,7 @@ export function snackCounterParts(seed: number): Part[] {
   for (let i = 0; i < 4; i++) parts.push({ g: ball(0.02, 5, 4), p: [-0.22 + jit(seed, i + 90) * 0.3, base + 0.012, 0.1 + jit(seed, i + 95) * 0.08], c: '#ecdca2' });
   return parts;
 }
-export function SnackCounter({ seed }: { seed: number }) {
-  const geo = useBuilt(() => grounded(snackCounterParts(seed)), [seed]);
+export function SnackCounter(_at: { seed: number }) {
   const glass = useBuilt(() => {
     const S = 0.19;
     const y = GROUND + 0.46 + 0.035 + 0.27;
@@ -1684,11 +1732,8 @@ export function SnackCounter({ seed }: { seed: number }) {
     return fuse(parts);
   });
   return (
-    <group>
-      <Fused geo={geo} rough={0.6} />
-      <mesh geometry={glass} renderOrder={2}>
-        <meshStandardMaterial color="#d6ecf4" roughness={0.08} transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-    </group>
+    <mesh geometry={glass} renderOrder={2}>
+      <meshStandardMaterial color="#d6ecf4" roughness={0.08} transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
   );
 }

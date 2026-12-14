@@ -186,6 +186,15 @@ export function previewAction(state: PreviewState): PreviewAction {
   return { kind: 'locked', needTrophies: need, short: Math.max(0, need - state.trophies) };
 }
 
+/**
+ * A count the way the Shop's cards write one: "5,400", not "5400". The
+ * same call the box cards and the Records page make, so a price reads
+ * the same on the card and on the button under it.
+ */
+function count(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
 /** The words on the button. Kept here so the tests can read them too. */
 export function actionLabel(action: PreviewAction): string {
   switch (action.kind) {
@@ -194,15 +203,15 @@ export function actionLabel(action: PreviewAction): string {
     case 'equip':
       return 'Use this one';
     case 'buy':
-      return `Buy for ${action.price}`;
+      return `Buy for ${count(action.price)}`;
     case 'unaffordable':
-      return `${action.short} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
+      return `${count(action.short)} more ${action.short === 1 ? 'coin' : 'coins'} to go`;
     case 'in-store':
       return "In Mystery Boxes or Today's Six";
     case 'event':
       return action.label;
     case 'locked':
-      return `${action.short} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
+      return `${count(action.short)} more ${action.short === 1 ? 'trophy' : 'trophies'} to go`;
     case 'prize':
       return 'Win it in a cup';
     case 'pass':
