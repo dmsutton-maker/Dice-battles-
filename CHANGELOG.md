@@ -1,5 +1,68 @@
 # Changelog
 
+## v1.200.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want you to make another 20 dice and 10 arenas.
+Spend the next bunch of hours doing this. Also do whatever you need to
+do to make the game better." Then: "Make most of these items available
+now, but make some of them unobtainable now ... Make some special event
+or holiday themed dice like new years or valentines day or any other
+stuff like that". Built overnight while he slept; each item was built,
+then reviewed and fixed by a second pass from its own pictures. JS only,
+runtime 4.0.0. No news post (a post needs his or Marc's yes). Numbers:
+`docs/mystery-boxes.md`; holidays: `docs/holiday-items.md`.
+
+### Added
+- **Ten coin-shop battlefields:** Bakery, Skate Park, Hedge Maze,
+  Aquarium, Swimming Pool, Train Station, Construction Site, Bowling
+  Alley, Arcade, Ice Rink. Each has its own floor, walls, jail, bump,
+  pit, scenery and moving life.
+- **Fifteen coin-shop dice:** Rubber Duck, Pretzel, Flamingo, Crayon,
+  Avocado, Toy Blocks, Koala, Taco, Fox, Pancakes, Robot, Owl, and three
+  with an effect: Penguin (frost), Ice Cream (sprinkles), Rocket
+  (exhaust sparks).
+- **Six holiday dice, and holiday items as a thing:** Fireworks (New
+  Year's, Dec 26 to Jan 5), Sweetheart (Valentine's Day, Feb 1 to 14),
+  Lucky Clover (St. Patrick's Day, Mar 8 to 17), Easter Egg (the 14 days
+  ending Easter Monday), Stars (Fourth of July, Jun 27 to Jul 6), Pumpkin
+  (Halloween, Oct 17 to 31). New York days, worked out on every phone
+  alike (`src/game/holidays.ts`). A holiday dice is bought for coins from
+  a LIMITED TIME shelf that exists only while its holiday is on; it is
+  never in a box or Today's Six; it is hidden everywhere until its first
+  holiday opens and listed in the Index for ever after.
+
+### Changed
+- **Final prices for all of it, and a longer battlefield ladder.** The
+  coin shop is 60 dice and 22 battlefields. The ladder test wants every
+  step bigger than the last, so with 22 rungs eleven existing battlefield
+  prices moved (Treasure Beach 1,450 to 1,275 ... Toy Room 5,400 to
+  7,025) and four changed rarity; three dice moved one slot (Leopard,
+  Cactus, Sprinkles). Tables in `docs/mystery-boxes.md`. FOR DAVID: this
+  made some battlefields cheaper and five Legendary; relaxing the rule
+  would undo it.
+- Box odds and prices are unchanged.
+
+### Fixed (found by a read-through of the new Shop)
+- A box sheet or the chest popup no longer comes back after a battle
+  that started while it was open.
+- The free chest no longer stays locked for days after the phone's clock
+  is set forward and back; it unlocks at the next New York midnight.
+- The Index no longer builds every card in one frame when reopened.
+- "Buy for 5,400", not "5400". Long names fit on the sliding strip.
+- A double tap on Confirm no longer skips the box opening.
+- A battle invitation shows above an open box or chest.
+- The free chest honors Reduce Motion.
+- The Penguin's frost clears off a resting dice like other effects.
+- Store text outside the game (`tools/google-play/google_play.py`,
+  `store/app-review-reply-2.1b.txt`) gives the new pack sizes and the
+  Shop as it is. `store/iap-review-screenshot.png` still needs a retake.
+
+### Not checked
+- Nothing here has run on a phone: ten new boards (five new pit shader
+  modes, 24 to 31, and the Swimming Pool's own water shader), the new
+  effects, the holiday shelf. Seen only in the software-rendered preview
+  and measured by tests.
+
 ## v1.199.0 — 2026-12-14 · requested by David
 
 David, 14 Dec 2026, after the Shop's coin prices went up: "adjust the
