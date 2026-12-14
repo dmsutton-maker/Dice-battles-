@@ -14,7 +14,7 @@ import {
 import { Text } from '../ui/Text';
 import { ARENAS, ArenaId } from '../arena/arenas';
 import { ARENA_ART } from '../arena/arenaArt';
-import { playClick, playEquip, playPurchase } from '../audio/sounds';
+import { playBoxOpen, playClick, playEquip, playPurchase } from '../audio/sounds';
 import { waitLabel } from '../game/dailyChest';
 import { nextSixChange, todaysSix } from '../game/dailySix';
 import { skinById } from '../game/diceSkins';
@@ -36,7 +36,19 @@ import {
 } from '../game/mysteryBox';
 import { CoinItem, RARITY_INFO } from '../game/rarity';
 import { getWallet } from '../game/currency';
-import { BoxArt } from '../ui/BoxArt';
+import {
+  BOX_BURST_SIZE,
+  BOX_GLOW,
+  BOX_LAND_MS,
+  BOX_OPEN_MS,
+  BOX_REEL_IN_MS,
+  BOX_SLIDE_MS,
+  boxOpeningCurves,
+  KNOCK_HOP,
+  KNOCK_LEAN_DEG,
+} from '../game/shopShow';
+import { BOX_BODY, BOX_MOUTH, BoxArt } from '../ui/BoxArt';
+import { GlowArt, PulsingGlow, useGlowPulse } from '../ui/Glow';
 import { Card } from '../ui/Card';
 import { GROUND_NOTE, MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
 import { DiceSwatch } from './DiceSwatch';
@@ -67,11 +79,21 @@ import { RarityTag } from './RarityTag';
  * built afterwards around a prize that already exists. Closing the game
  * mid-slide loses nothing.
  *
- * NOT A SLOT MACHINE. One strip, sliding once and stopping. No lights,
- * no spinning wheels, no sound of its own, nothing staged to look like a
- * near miss (the filler cards are honest openings of the same box for the
- * same cupboard, and none is ever drawn again; see reelStrip), and no
- * "again!" button on the result. A tap skips it.
+ * NOT A SLOT MACHINE. One strip, sliding once and stopping. No rows of
+ * flashing lights, no wheels, nothing staged to look like a near miss
+ * (the filler cards are honest openings of the same box for the same
+ * cupboard, and none is ever drawn again; see reelStrip), and no "again!"
+ * button on the result. A tap skips it.
+ *
+ * THE GLOW AND THE OPENING. David, 14 Dec 2026: "The mystery boxes should
+ * have a glow to them also and they should have an opening animation."
+ * Each box on the shelf has a soft glow behind it, tinted to what it is
+ * made of and strongest on the Gold Box. After Confirm, and before the
+ * strip, the box itself opens: it shakes (four knocks from inside), the
+ * lid pops, light comes out once, and it clears for the strip. That is
+ * BOX_OPEN_MS, about a second, with a sound made for it; a tap skips it,
+ * and with Reduce Motion on it does not play. Every time and strength is
+ * in src/game/shopShow.ts. The prize is saved before any of it.
  */
 
 /* ── Today's Six ───────────────────────────────────────────────── */
@@ -184,11 +206,21 @@ const SixCard = memo(function SixCard({
 
 export const BoxShelf = memo(function BoxShelf({
   cardWidth,
+  hidden = false,
   onOpen,
 }: {
   cardWidth: number;
+  /** The Shop is mounted but not on screen: the glows hold still. */
+  hidden?: boolean;
   onOpen: (id: BoxId) => void;
 }) {
+  // One breath for all three glows: one animation, on the native driver.
+  const pulse = useGlowPulse(!hidden);
+  const art = Math.min(cardWidth - 16, 104);
+  // The glow's picture is wider than the card and cut to the card's
+  // shape, so the card is lit from behind the box and nothing spills
+  // onto the page or the next card.
+  const glow = cardWidth * BOX_SHELF_GLOW;
   // Up to three across: on a wide screen the cards keep the grid's width.
   return (
     <View style={styles.grid}>
@@ -200,7 +232,18 @@ export const BoxShelf = memo(function BoxShelf({
           accessibilityLabel={`${box.name}. ${box.price} coins. See what is inside.`}
           style={({ pressed }) => [styles.card, styles.boxCard, { width: cardWidth }, pressed && styles.pressed]}
         >
-          <BoxArt box={box.id} size={Math.min(cardWidth - 16, 104)} />
+          <View style={styles.cardLight} pointerEvents="none">
+            <PulsingGlow
+              look={BOX_GLOW[box.id]}
+              size={glow}
+              pulse={pulse}
+              style={[
+                styles.glow,
+                { left: cardWidth / 2 - glow / 2, top: BOX_CARD_TOP + art * BOX_BODY.y - glow / 2 },
+              ]}
+            />
+          </View>
+          <BoxArt box={box.id} size={art} />
           <Text style={styles.cardName} numberOfLines={1}>
             {box.name}
           </Text>
@@ -222,16 +265,88 @@ function pictureOf(prize: BoxPrize): ItemPicture {
   return { kind: 'coins' };
 }
 
+/** The box card's padding above its picture, and the glow's width in card widths. */
+const BOX_CARD_TOP = 4;
+const BOX_SHELF_GLOW = 1.9;
+
 /** The reel's card, and the gap between two. */
 const CARD_W = 96;
 const CARD_GAP = 8;
 const STEP = CARD_W + CARD_GAP;
-/** How long the strip slides. Fast, then slower and slower. */
-const SLIDE_MS = 4600;
+/** How long the strip slides. Fast, then slower and slower (shopShow.ts). */
+const SLIDE_MS = BOX_SLIDE_MS;
 /** The strip starts with this card under the pointer. */
 const REEL_START = 2;
+/** The side of the box's picture while it opens, and of the stage it stands on. */
+const OPENING_ART = 190;
+/** The curves of the opening: worked out once, they never change. */
+const OPENING = boxOpeningCurves();
 
-type Stage = 'sheet' | 'odds' | 'reel' | 'result';
+type Stage = 'sheet' | 'odds' | 'opening' | 'reel' | 'result';
+
+/**
+ * The box opening, between Confirm and the strip: it shakes, the lid
+ * pops, light comes out. Every part reads ONE number, `opening`, which
+ * the native driver runs from 0 to 1; nothing here holds state, so it is
+ * drawn once.
+ */
+const BoxOpening = memo(function BoxOpening({ box, opening }: { box: BoxId; opening: Animated.Value }) {
+  const glowSize = OPENING_ART * 1.9;
+  const burstSize = OPENING_ART * BOX_BURST_SIZE;
+  return (
+    <Animated.View style={[styles.openingStage, { opacity: opening.interpolate(OPENING.stage) }]}>
+      {/* The soft light behind the box, brighter as it gives way. */}
+      <Animated.View
+        style={[
+          styles.glow,
+          {
+            left: OPENING_ART * BOX_BODY.x - glowSize / 2,
+            top: OPENING_ART * BOX_BODY.y - glowSize / 2,
+            opacity: opening.interpolate(OPENING.glow),
+          },
+        ]}
+      >
+        <GlowArt size={glowSize} color={BOX_GLOW[box].color} />
+      </Animated.View>
+      <Animated.View
+        style={{
+          transform: [
+            { translateY: opening.interpolate({ ...OPENING.hop, outputRange: OPENING.hop.outputRange.map((v) => -v * KNOCK_HOP) }) },
+            {
+              rotate: opening.interpolate({
+                inputRange: OPENING.lean.inputRange,
+                outputRange: OPENING.lean.outputRange.map((v) => `${v * KNOCK_LEAN_DEG}deg`),
+              }),
+            },
+            { scale: opening.interpolate(OPENING.scale) },
+          ],
+        }}
+      >
+        {/* The light out of the open box: behind the lid, in front of nothing else. */}
+        <Animated.View
+          style={[
+            styles.glow,
+            {
+              left: OPENING_ART * BOX_MOUTH.x - burstSize / 2,
+              top: OPENING_ART * BOX_MOUTH.y - burstSize / 2,
+              opacity: opening.interpolate(OPENING.burst),
+              transform: [{ scale: opening.interpolate(OPENING.burstScale) }],
+            },
+          ]}
+        >
+          <GlowArt size={burstSize} color="#fff1b8" rays />
+        </Animated.View>
+        {/* Both pictures are drawn from the start, so the pop never waits for one. */}
+        <Animated.View style={{ opacity: opening.interpolate(OPENING.shut) }}>
+          <BoxArt box={box} size={OPENING_ART} />
+        </Animated.View>
+        <Animated.View style={[styles.glow, { left: 0, top: 0, opacity: opening.interpolate(OPENING.open) }]}>
+          <BoxArt box={box} size={OPENING_ART} open />
+        </Animated.View>
+      </Animated.View>
+    </Animated.View>
+  );
+});
 
 export function MysteryBoxFlow({
   boxId,
@@ -252,7 +367,8 @@ export function MysteryBoxFlow({
   onClose: () => void;
   /**
    * For the picture tool only: start on a later step with a prize in
-   * hand, and `progress` (0 to 1) holds the strip part way along.
+   * hand, and `progress` (0 to 1) holds the opening or the strip part
+   * way along.
    */
   startAt?: { stage: Stage; prize?: BoxPrize; progress?: number };
 }) {
@@ -275,18 +391,35 @@ export function MysteryBoxFlow({
     [box, prize],
   );
   const oddsList = useRef<ScrollView>(null);
-  const slide = useRef(new Animated.Value(startAt?.progress ?? 0)).current;
+  const slide = useRef(new Animated.Value(startAt?.stage === 'opening' ? 0 : (startAt?.progress ?? 0))).current;
+  /** The box opening before the strip: 0 shut and still, 1 cleared away. */
+  const opening = useRef(new Animated.Value(startAt?.stage === 'opening' ? (startAt.progress ?? 0) : 0)).current;
+  /** The strip coming in as the opening clears. */
+  const reelIn = useRef(new Animated.Value(startAt ? 1 : 0)).current;
   const landed = useRef(new Animated.Value(startAt?.stage === 'result' ? 1 : 0)).current;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const done = useRef(false);
   const bought = useRef(false);
+  const reeling = useRef(false);
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
+      opening.stopAnimation();
       slide.stopAnimation();
     },
-    [slide],
+    [opening, slide],
   );
+  // Asked once, when the sheet comes up, so Confirm does not have to
+  // wait for the answer before it makes a sound.
+  const reduceMotion = useRef(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        reduceMotion.current = reduce;
+      });
+  }, []);
+  const sheetGlow = useGlowPulse(stage === 'sheet');
 
   const short = Math.max(0, box.price - coins);
 
@@ -294,15 +427,17 @@ export function MysteryBoxFlow({
   const finish = () => {
     if (done.current) return;
     done.current = true;
+    opening.stopAnimation();
     slide.stopAnimation();
     slide.setValue(1);
+    reelIn.setValue(1);
     playEquip();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     timers.current.push(
       setTimeout(() => {
         setStage('result');
         Animated.spring(landed, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start();
-      }, 550),
+      }, BOX_LAND_MS),
     );
   };
 
@@ -314,33 +449,75 @@ export function MysteryBoxFlow({
     const result = openBox(box);
     if (!result.ok) return;
     bought.current = true;
-    playPurchase();
     setPrize(result.prize);
     onOpened(result);
+    if (reduceMotion.current) {
+      // Reduce Motion: no shaking box and no sliding strip, only the prize.
+      playPurchase();
+      setStage('reel');
+      finish();
+      return;
+    }
+    // The box opens first: its own sound, written to these same times.
+    playBoxOpen();
+    setStage('opening');
+    Animated.timing(opening, {
+      toValue: 1,
+      duration: BOX_OPEN_MS,
+      // The curves carry the easing; the clock under them runs straight.
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) startReel();
+    });
+  };
+
+  /** The opening is over (or was skipped with a tap): the strip slides. */
+  const startReel = () => {
+    if (reeling.current || done.current) return;
+    reeling.current = true;
+    opening.stopAnimation();
     setStage('reel');
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((reduce) => {
-        if (reduce) {
-          finish();
-          return;
-        }
-        Animated.timing(slide, {
-          toValue: 1,
-          duration: SLIDE_MS,
-          // Quick at first, then slower and slower until it stops.
-          easing: Easing.out(Easing.poly(4)),
-          useNativeDriver: true,
-        }).start(({ finished }) => {
-          if (finished) finish();
-        });
-      });
+    Animated.timing(reelIn, { toValue: 1, duration: BOX_REEL_IN_MS, useNativeDriver: true }).start();
+    Animated.timing(slide, {
+      toValue: 1,
+      duration: SLIDE_MS,
+      // Quick at first, then slower and slower until it stops.
+      easing: Easing.out(Easing.poly(4)),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) finish();
+    });
   };
 
   const close = () => {
     playClick();
     onClose();
   };
+
+  if (stage === 'opening' && prize) {
+    // The title and the words under it stand where the strip's do, so
+    // nothing jumps when the strip takes the box's place.
+    return (
+      <Pressable
+        style={[styles.backdrop, styles.reelBackdrop]}
+        onPress={startReel}
+        accessibilityRole="button"
+        accessibilityLabel="Opening the box. Tap to skip."
+      >
+        {/* The name waits for the strip: the lid needs the room. */}
+        <Text style={[styles.reelTitle, styles.unseen]} maxFontSizeMultiplier={1.3} accessibilityElementsHidden>
+          {box.name}
+        </Text>
+        <View style={styles.openingWindow}>
+          <BoxOpening box={box.id} opening={opening} />
+        </View>
+        <Text style={styles.skip} maxFontSizeMultiplier={1.3}>
+          Tap to skip
+        </Text>
+      </Pressable>
+    );
+  }
 
   if (stage === 'sheet' || stage === 'odds') {
     return (
@@ -350,6 +527,12 @@ export function MysteryBoxFlow({
           {stage === 'sheet' ? (
             <>
               <View style={styles.sheetArt}>
+                <PulsingGlow
+                  look={BOX_GLOW[box.id]}
+                  size={190}
+                  pulse={sheetGlow}
+                  style={[styles.glow, { left: 150 * BOX_BODY.x - 95, top: 150 * BOX_BODY.y - 95 }]}
+                />
                 <BoxArt box={box.id} size={150} />
               </View>
               <Text style={styles.sheetTitle} maxFontSizeMultiplier={1.3}>
@@ -460,10 +643,12 @@ export function MysteryBoxFlow({
         accessibilityRole="button"
         accessibilityLabel="Opening the box. Tap to skip."
       >
-        <Text style={styles.reelTitle} maxFontSizeMultiplier={1.3}>
-          {box.name}
-        </Text>
-        <View style={styles.reelWindow}>
+        <Animated.View style={{ opacity: reelIn }}>
+          <Text style={styles.reelTitle} maxFontSizeMultiplier={1.3}>
+            {box.name}
+          </Text>
+        </Animated.View>
+        <Animated.View style={[styles.reelWindow, { opacity: reelIn }]}>
           <Animated.View
             style={[
               styles.reelStrip,
@@ -486,7 +671,7 @@ export function MysteryBoxFlow({
           {/* The pointer: a mark above and below the middle card's place. */}
           <View pointerEvents="none" style={[styles.pointer, styles.pointerTop]} />
           <View pointerEvents="none" style={[styles.pointer, styles.pointerBottom]} />
-        </View>
+        </Animated.View>
         <Text style={styles.skip} maxFontSizeMultiplier={1.3}>
           Tap to skip
         </Text>
@@ -668,7 +853,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: SHAPE.lip,
     borderColor: THEME.edge,
   },
-  boxCard: { paddingTop: 4 },
+  boxCard: { paddingTop: BOX_CARD_TOP },
+  // The card's own shape, to cut the glow to.
+  cardLight: { ...StyleSheet.absoluteFillObject, borderRadius: SHAPE.radius, overflow: 'hidden' },
   cardOwned: { borderColor: THEME.good },
   // Sunk, not dimmed: see StoreScreen's old shelf for why.
   cardLocked: { backgroundColor: THEME.sunk, borderColor: 'rgba(29,26,46,0.35)' },
@@ -828,7 +1015,15 @@ const styles = StyleSheet.create({
   },
   oddsBack: { marginTop: 10 },
 
+  /** A glow sits behind what it lights and takes no room of its own. */
+  glow: { position: 'absolute' },
   reelBackdrop: { paddingHorizontal: 0 },
+  // The strip's window, for the box: the same height, so the title and
+  // "Tap to skip" do not move when one gives way to the other.
+  openingWindow: { alignSelf: 'stretch', height: 150, alignItems: 'center', justifyContent: 'center' },
+  // Lifted a little: the name above is not drawn, the words below are.
+  openingStage: { width: OPENING_ART, height: OPENING_ART, marginTop: -30 },
+  unseen: { opacity: 0 },
   reelTitle: { color: THEME.onGround, fontSize: 26, fontWeight: '900', marginBottom: 22 },
   reelWindow: { alignSelf: 'stretch', height: 150, justifyContent: 'center', overflow: 'hidden' },
   reelStrip: { flexDirection: 'row', gap: CARD_GAP, position: 'absolute', left: 0 },

@@ -268,7 +268,7 @@ export function StoreScreen({
         <Text style={styles.sectionNote}>
           One surprise in every box. Tap a box to see what's inside.
         </Text>
-        <BoxShelf cardWidth={cardWidth} onOpen={openBox} />
+        <BoxShelf cardWidth={cardWidth} hidden={hidden} onOpen={openBox} />
 
         {/*
           Six dice and battlefields for coins, the same six on every

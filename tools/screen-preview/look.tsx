@@ -165,10 +165,13 @@ const frames: Record<string, React.ReactNode> = {
       {chrome('inventory')}
     </>
   ),
-  // The Mystery Box flow: its sheet, the odds, the strip at three
-  // places along its slide (?p=0..1 for any other), and what was won.
+  // The Mystery Box flow: its sheet, the odds, the box opening (held at
+  // ?p=0..1 of BOX_OPEN_MS: 0.2 is mid-shake, 0.66 the pop, 0.9 clearing),
+  // the strip at three places along its slide (?p=0..1 for any other),
+  // and what was won.
   boxsheet: boxFlow('sheet'),
   boxodds: boxFlow('odds'),
+  boxopen: boxFlow('opening', Number(params.get('p') ?? 0.66)),
   reelfast: boxFlow('reel', Number(params.get('p') ?? 0.3)),
   reelslow: boxFlow('reel', Number(params.get('p') ?? 0.93)),
   reelland: boxFlow('reel', 1),

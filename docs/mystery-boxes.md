@@ -61,7 +61,10 @@ over-the-air update.
 | The Shop page | `src/demo/StoreScreen.tsx` |
 | The Inventory with Mine and Index | `src/demo/InventoryScreen.tsx` |
 | The box pictures and how they are made | `assets/boxes/`, `tools/chest-art/boxes.ts` |
-| Tests | `tests/rarity.test.ts`, `mysteryBox.test.ts`, `dailySix.test.ts`, `shop.test.ts`, `itemIndex.test.ts` |
+| Every time and strength of the glows and the openings | `src/game/shopShow.ts` |
+| The glow itself, and its two pictures | `src/ui/Glow.tsx`, `assets/ui/glow-*.png`, `tools/glow-art/make-glow.js` |
+| The opening sounds | `assets/sounds/chest-open.m4a`, `chest-big.m4a`, `box-open.m4a`, `tools/music/openings.py` |
+| Tests | `tests/rarity.test.ts`, `mysteryBox.test.ts`, `dailySix.test.ts`, `shop.test.ts`, `itemIndex.test.ts`, `shopShow.test.ts` |
 
 Nothing new is stored. A box's prize goes into the wallet (`owned`,
 `coins`), already saved on the phone and in the
@@ -348,8 +351,10 @@ or a battlefield.
 - The strip is one transform on the native driver; no state changes
   while it slides. A tap skips it. With Reduce Motion on it does not
   slide at all.
-- Its sounds are ones the game has: the purchase sound on Confirm and
-  the equip sound when it stops. Both follow the sound-effects slider.
+- Its sounds: the box's own opening sound on Confirm (the purchase
+  sound until 14 Dec 2026, and still with Reduce Motion; see "The glow
+  and the openings") and the equip sound when the strip stops. Both
+  follow the sound-effects slider.
 - **The other cards are honest.** Each is a separate opening of the same
   box with its real chances, for the player's own cupboard as it stood
   when the box was bought: nothing already owned slides past, and a
@@ -359,6 +364,78 @@ or a battlefield.
   beside the pointer 30% more often than the Wood Box's list says. A
   test now holds the cards beside the pointer to the list.)
 - The result card has no "open another" button.
+
+## The glow and the openings
+
+David, 14 Dec 2026, on seeing the Shop:
+
+> The free chest should have an animation and sound effect and it should
+> have a slight glow to it. The mystery boxes should have a glow to them
+> also and they should have an opening animation.
+
+**What was there already.** The chest had its animation: three taps, two
+that shake it, the lid going up in four pictures, coins flying out, the
+cheer and the amount. It rocked a little on its Shop card when ready. Its
+sounds were borrowed: the dice clack on a tap and the purchase sound when
+it opened. Nothing glowed. A box had one picture, shut; Confirm went
+straight to the sliding strip, with the purchase sound on Confirm and the
+equip sound when the strip stopped.
+
+**What was added.** Every number is in `src/game/shopShow.ts`.
+
+- **A glow is a picture.** Two small white pictures with soft edges
+  (`assets/ui/glow-soft.png`, `glow-rays.png`, drawn by
+  `tools/glow-art/make-glow.js`), colored by `tintColor` and scaled and
+  faded on the native driver (`src/ui/Glow.tsx`). No shadows and no blur:
+  an animated shadow is redrawn every frame on iOS and is a gray drop
+  shadow on Android. It breathes once every 3.4 s, never below 55% of its
+  strength, holds still with Reduce Motion, and stops while the Shop is
+  hidden.
+- **The chest's card** glows amber behind the chest while it is ready,
+  and not at all once it has been opened (`chestGlows`).
+- **Each box's card** glows behind the box, cut to the card: warm for
+  wood (strength 0.5), cool for silver (0.62), gold for gold (0.95). One
+  animation breathes all three. The box on its sheet glows too.
+- **The chest's own screen** has a soft light behind the shut chest that
+  steps up with each tap, and rays that burst out as the lid comes up,
+  settle, and turn slowly behind the open chest. The biggest prize gets a
+  bigger, brighter burst. The taps, lid, coins and amount keep their
+  times: nothing was made longer.
+- **A box opens before the strip.** Each box has a second picture, its
+  lid popped and a light inside (`box-<id>-open.png`, the same model from
+  the same view). After Confirm the box shakes with four knocks from
+  inside, each harder (560 ms), the lid pops and rays come out (240 ms),
+  and it clears (200 ms) as the strip fades in: one second,
+  `BOX_OPEN_MS`, and a test holds it under 1.2 s. It is one native-driven
+  number with every part a curve over it, so no state changes while it
+  plays. A tap skips it (to the strip; a second tap skips the strip).
+  With Reduce Motion on it does not play, as the strip does not.
+- **Three sounds of our own** (`tools/music/openings.py`, the purchase
+  sound's instrument, no samples): `chest-open` (latch, lid, seven
+  coins, 0.95 s), `chest-big` for the 250 (the same with more coins and a
+  run up to a bell, 1.18 s) and `box-open` (the four knocks, the pop, four
+  bells, 1.10 s). The chest's replaces the purchase sound it borrowed.
+  The box's replaces the purchase sound on Confirm, so the two are never
+  heard together; with Reduce Motion, where there is no opening, Confirm
+  keeps the purchase sound. All three go through `src/audio/sounds.ts`
+  and the sound-effects slider.
+
+The prize is still decided and saved before any of it: `openBox` and
+`openChest` return before a sound is asked for or a picture moves, and
+`tests/shopShow.test.ts` holds the order.
+
+**"No lights, no sound of its own."** The first version of the box flow
+said so in its header, to keep it from looking like a slot machine, and
+a test held it to three borrowed sounds. David has now asked for a glow
+and an opening, so it has one light and one sound: a single burst as the
+lid comes off, and the opening's own sound. Still true: one strip that
+slides once, no rows of flashing lights, nothing staged as a near miss,
+honest filler, no "again" button, and the paid boxes never say JACKPOT.
+
+**For David to judge on a phone** (none of this can be judged from
+pictures): whether the glow is slight enough or too slight, whether the
+second of opening feels right before the strip or should be shorter,
+and all three sounds, which nobody has heard on a speaker.
 
 ## Today's Six
 

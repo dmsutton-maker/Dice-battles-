@@ -107,12 +107,21 @@ suite('shop · opening a box', () => {
     assert(!/setInterval|requestAnimationFrame|addListener/.test(flow.slice(flow.indexOf('export function MysteryBoxFlow'))), 'the slide is driven a frame at a time');
   });
 
-  test('a tap skips it, Reduce Motion skips it, and the sound is one the game already has', () => {
+  test('a tap skips it, Reduce Motion skips it, and every sound comes from the sound module', () => {
     const reel = flow.slice(flow.indexOf("if (stage === 'reel' && prize)"), flow.indexOf('if (!prize) return null;'));
     assert(/onPress=\{finish\}/.test(reel) && /Tap to skip/.test(reel), 'the slide cannot be skipped');
     assert(/isReduceMotionEnabled\(\)/.test(flow), 'Reduce Motion still gets the long slide');
-    assert(/import \{ playClick, playEquip, playPurchase \} from '\.\.\/audio\/sounds';/.test(flow), 'the flow reaches for a sound of its own');
-    assert(!/expo-audio|createAudioPlayer|require\([^)]*\.(mp3|wav|m4a)/.test(flow), 'a new sound was added');
+    /*
+      As built, the flow borrowed three sounds the game had and this line
+      held it to exactly those. David, the same day (14 Dec 2026): "The
+      mystery boxes ... should have an opening animation." The opening
+      has a sound made for it (playBoxOpen, tools/music/openings.py), so
+      the list is four. Still held, as before: the list is exact, and the
+      flow never loads or plays a sound file itself, so the slider and a
+      muted game rule all of it (tests/shopShow.test.ts holds the rest).
+    */
+    assert(/import \{ playBoxOpen, playClick, playEquip, playPurchase \} from '\.\.\/audio\/sounds';/.test(flow), 'the flow reaches for a sound outside its four');
+    assert(!/expo-audio|createAudioPlayer|require\([^)]*\.(mp3|wav|m4a)/.test(flow), 'the flow loads a sound file itself');
   });
 
   test('too few coins: the gentle words, and no Confirm', () => {

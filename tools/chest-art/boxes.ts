@@ -13,12 +13,18 @@ import * as THREE from 'three';
  *   ?box=silver   silver panels and blue steel
  *   ?box=golden   gold panels and berry enamel
  *
+ *   &lid=open     the same box with its lid popped up and light inside:
+ *                 the second picture of each, for the moment it opens
+ *                 (David, 14 Dec 2026: "they should have an opening
+ *                 animation")
+ *
  * The game shows the pictures (assets/boxes/), not the models. See
  * README.md for how they are made.
  */
 const q = new URLSearchParams(location.search);
 const KIND = (q.get('box') ?? 'wooden') as 'wooden' | 'silver' | 'golden';
 const SIZE = Number(q.get('size') ?? 720);
+const OPEN = q.get('lid') === 'open';
 
 let seed = 20261214;
 const rnd = () => {
@@ -129,17 +135,19 @@ const B = 0.04; // how far the bands stand off the panels
 const scene = new THREE.Scene();
 const model = new THREE.Group();
 scene.add(model);
+// What box() and stud() add to: the model, or the lid while it is built.
+let into: THREE.Group = model;
 
 const box = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   mesh.position.set(x, y, z);
-  model.add(mesh);
+  into.add(mesh);
   return mesh;
 };
 const stud = (x: number, y: number, z: number, r = 0.05) => {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), look.stud);
   mesh.position.set(x, y, z);
-  model.add(mesh);
+  into.add(mesh);
 };
 
 const FOOT = 0.1;
@@ -159,17 +167,47 @@ for (const sx of [1, -1])
     }
   }
 
-// The lid: a slab that overhangs, a smaller one on it, and a knob.
+// The lid: a slab that overhangs, a smaller one on it, and a knob. Its
+// own group, standing on the rim, so the open picture can lift it.
 const LID_Y = FOOT + H;
-box(W + 0.16, 0.2, W + 0.16, look.lid(), 0, LID_Y + 0.1, 0);
-box(W + 0.2, 0.07, W + 0.2, look.trim, 0, LID_Y + 0.035, 0);
-box(W - 0.3, 0.14, W - 0.3, look.lid(), 0, LID_Y + 0.27, 0);
-box(W - 0.26, 0.05, W - 0.26, look.trim, 0, LID_Y + 0.215, 0);
+const lid = new THREE.Group();
+lid.position.y = LID_Y;
+model.add(lid);
+into = lid;
+box(W + 0.16, 0.2, W + 0.16, look.lid(), 0, 0.1, 0);
+box(W + 0.2, 0.07, W + 0.2, look.trim, 0, 0.035, 0);
+box(W - 0.3, 0.14, W - 0.3, look.lid(), 0, 0.27, 0);
+box(W - 0.26, 0.05, W - 0.26, look.trim, 0, 0.215, 0);
 const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), look.stud);
 knob.scale.y = 0.7;
-knob.position.set(0, LID_Y + 0.4, 0);
-model.add(knob);
-for (const sx of [1, -1]) for (const sz of [1, -1]) stud(sx * (W / 2 - 0.02), LID_Y + 0.21, sz * (W / 2 - 0.02), 0.045);
+knob.position.set(0, 0.4, 0);
+lid.add(knob);
+for (const sx of [1, -1]) for (const sz of [1, -1]) stud(sx * (W / 2 - 0.02), 0.21, sz * (W / 2 - 0.02), 0.045);
+into = model;
+
+if (OPEN) {
+  // Popped: up off the rim and tipped back a little, a corner leading.
+  lid.position.y = LID_Y + 0.5;
+  lid.rotation.set(-0.3, 0, 0.14);
+  // What shows under it: the dark inside of the rim, and a light in it.
+  box(W - 0.12, 0.02, W - 0.12, new THREE.MeshStandardMaterial({ color: '#2a1d12', roughness: 1 }), 0, LID_Y + 0.011, 0);
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  const light = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  light.addColorStop(0, 'rgba(255,255,255,1)');
+  light.addColorStop(0.45, 'rgba(255,244,190,1)');
+  light.addColorStop(1, 'rgba(255,214,110,0.9)');
+  g.fillStyle = light;
+  g.fillRect(0, 0, 256, 256);
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(W - 0.26, W - 0.26),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), toneMapped: false }),
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = LID_Y + 0.024;
+  model.add(glow);
+}
 
 // The badge on the front, and on the side that shows: a disc with a star.
 function star(points: number, outer: number, inner: number): THREE.Shape {

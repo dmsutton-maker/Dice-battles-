@@ -153,6 +153,7 @@ async function main(): Promise<void> {
   await import('./shop.test');
   await import('./itemIndex.test');
   await import('./boxesReview.test');
+  await import('./shopShow.test');
   process.exit(await runAll());
 }
 
