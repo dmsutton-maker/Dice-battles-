@@ -438,9 +438,14 @@ Battles launch plan") to be done.
   **v1.193.0 put the real-money shelf back at the bottom** (David: "it
   feels like we're being money hungry", update group
   `bfe6d5b8-c0e1-48ab-9a6a-9e67e31ef71e`). Keep it last.
-- **Subtitle and keywords** are changed in `store/` and wait for the next
-  App Store version (no editable version exists; 1.60.0 is the live one).
-  That is a submission, so the full test on Fable comes first.
+- **Store search (15 Dec 2026, store/marketing/search-report.md).** New
+  subtitle "Family Dice Game for All Ages", new keywords and one new
+  description line are SAVED ON THE 1.61.0 DRAFT in App Store Connect
+  (not submitted; they go live with 1.61.0, and the Fable full test comes
+  first). Google Play short description and description are LIVE (listing
+  upload 15 Dec, about 2 Actions minutes, David said go). The website game
+  page title is live. papershipstudio.com/get is the one share link.
+  Re-measure the searches about two weeks after 1.61.0 is out.
 - **Fire & Ice In-App Event: SUBMITTED for review 12 Dec 2026** (id
   `6846191513`, 1 to 31 Jan 2027, USA, shown from 18 Dec; pictures from
   the game's own renders). Apple requires a deep link; it uses
