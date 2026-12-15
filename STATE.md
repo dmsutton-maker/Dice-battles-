@@ -356,6 +356,15 @@ into it first.
   Speedway cars are small, the Treehouse robin moved to the rope coil,
   golfers 5% smaller. No holiday BATTLEFIELDS exist; what one would
   need is listed in `docs/holiday-items.md`.
+- **v1.205.0 shipped** (update group
+  `d945b56f-f693-4c3d-9302-6b857f718a4c`, 15 Dec): three dice repainted
+  from David's design-board picks: Fireworks "Grand Finale" (glowing
+  night sky, six different sides, glow map in `src/dice/fireworksGlow.ts`;
+  still hidden until 26 Dec), Ladybug "On a Leaf" plus a quality pass,
+  Pretzel "Pretzel Stand". Dice textures are fixed at 64 px a side in
+  `src/dice/patterns.ts`, so quality comes from anti-aliased drawing,
+  not resolution. tsc, full suite 2985/0, both exports. Not yet seen on
+  a phone.
 - **Store state, 15 Dec (from Claude in Chrome, David's browser):**
   App Store Connect: all four coin purchases have new descriptions saved
   as "Prepare for Submission", not sent; Review Notes still give the old
