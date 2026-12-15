@@ -49,6 +49,13 @@ const H = Number(P.get('h') ?? 720);
 const REEL = P.get('reel') ?? 'trailer';
 /** The App Store reels, as opposed to the website trailer. */
 const STORE = REEL !== 'trailer';
+/**
+ * The ad reels (David, 15 Dec 2026): video ads for other games' ad slots.
+ * Loud captions, a battle HUD, staged near-misses, hard cuts. `ad-*`.
+ */
+const AD = REEL.startsWith('ad-');
+/** Seconds of the reel already played before this shot (shoot.js passes it). */
+const ELAPSED = Number(P.get('elapsed') ?? 0);
 /** Where Baloo 2 is (see README): the store reels caption in it. */
 const FONTS = P.get('fonts') ?? '/tmp/fonts';
 /** A tablet, rather than a phone: the iPad reel frames wider. */
@@ -68,7 +75,8 @@ if (STORE) {
 }
 
 type V3 = [number, number, number];
-interface Key { t: number; pos: V3; look: V3; fov?: number }
+/** `call`: t counts from the moment the roll is called, not the shot's start (ads). */
+interface Key { t: number; pos: V3; look: V3; fov?: number; call?: true }
 interface Throw {
   skin: string;
   at: number;
@@ -97,11 +105,21 @@ interface Floater {
 /** A camera that drifts and comes back: pos + amp·(sin θ, sin 2θ, cos θ−1)... */
 interface LoopCamera { pos: V3; look: V3; fov: number; amp: V3; lookAmp?: V3 }
 interface Caption { text: string; from: number; to: number; big?: boolean }
+interface Slam { text: string; from: number; to: number; sub?: string; gold?: true }
 interface Shot {
   arena?: ArenaId;
   seconds: number;
   /** Paper title cards instead of a battlefield. */
-  card?: 'open' | 'end' | 'store-end';
+  card?: 'open' | 'end' | 'store-end' | 'ad-end';
+  /** Ads: the battle HUD. Clock is the reel's clock at its first frame. */
+  hud?: { free: number; rival: number; clock: number };
+  /** Ads: big words slammed onto the middle of the screen. */
+  slams?: Slam[];
+  /** Ads: slammed when the roll misses / when the prisoner is freed. */
+  onMiss?: string;
+  onWin?: string;
+  /** Ads: the camera for a 16:9 frame, where the phone's would frame it badly. */
+  cameraWide?: Key[];
   effect?: 'fire' | 'ice';
   /** Each die wears its own skin's effect (store reels: Fire beside Ice). */
   skinEffects?: true;
@@ -125,7 +143,7 @@ interface Shot {
   speed?: [number, number][];
   /** Moments to shake the camera, in shot seconds. */
   shakes?: number[];
-  captions: Caption[];
+  captions?: Caption[];
   /**
    * The prisoners, as in a round: these jail slots (0-5) already free at
    * the retreat, the rest in jail. A shot with prisoners plays the rule:
@@ -142,6 +160,10 @@ interface Shot {
     want?: PrisonerColorId[];
     /** When the roll may be called, in shot seconds, so the captions line up. */
     window?: [number, number];
+    /** Ads: film a near-miss instead: ONE die on a wanted colour, the other not. */
+    miss?: true;
+    /** Ads: the shot ends this many seconds after the call, wherever that falls. */
+    tail?: number;
   };
 }
 
@@ -531,6 +553,212 @@ function collect(arena: ArenaId, skins: string[], k: number): Shot {
 }
 
 Object.assign(SHOTS, STORE_SHOTS);
+/* ------------------------------ the ad reels ------------------------------ */
+
+/*
+  David, 15 Dec 2026: video ads to run inside other games — "make the
+  videos get what you want like the near win", and "videos that are not
+  just real gameplay, but ... the whole universe of the dice battles game
+  ... that make it look really exciting."
+
+  Staging, not faking: a near-miss is a real throw whose real landing
+  shows the last jailed colour on ONE die (roll.miss), and the win is a
+  real throw that lands it on both. The search only picks which throw to
+  film, exactly as for the store reels. Only dice and battlefields a
+  player can have from January 2027 (Fire & Ice is that month's season).
+*/
+
+/** Two dice from the player's end of the board, as in a round. */
+const pair = (skin: string, k = 0): Throw[] => [
+  { skin, at: 0, pos: [-0.7, 2.4, 3.6], vel: [0.5 + k * 0.1, 2.5, -8.5], spin: [14, 5, -8] },
+  { skin, at: 0, pos: [0.7, 2.6, 3.9], vel: [-0.6, 3, -8 - k * 0.2], spin: [-9, 11, 12] },
+];
+/** Behind the throw, then over the dice as they stop, so both faces read. */
+const overDice = (end: number): Key[] => [
+  { t: 0, pos: [0, 4.4, 10.2], look: [0, 1.2, 0.5], fov: 50 },
+  { t: 1.5, pos: [0, 8.4, 4.8], look: [0, 0.2, -1.0], fov: 50 },
+  { t: end, pos: [0, 7.4, 3.6], look: [0, 0, -1.4], fov: 50 },
+];
+/** Behind the throw, over the dice, then up to the game's own view for the leap. */
+const toJail: Key[] = [
+  { t: 0, pos: [0, 4.4, 10.2], look: [0, 1.2, 0.5], fov: 50 },
+  { t: 1.5, pos: [0, 8.4, 4.8], look: [0, 0.2, -1.0], fov: 50 },
+  { t: 0.15, pos: [0, 7.6, 3.8], look: [0, 0, -1.4], fov: 50, call: true },
+  { t: 1.1, pos: [0, 16.0, 8.0], look: [0, 0, -0.75], fov: 50, call: true },
+  { t: 8, pos: [0, 15.6, 7.8], look: [0, 0, -0.75], fov: 50, call: true },
+];
+/** Red is the last one in jail (slot 0). */
+const LAST_RED = { free: [1, 2, 3, 4, 5] };
+/** Slow at the end of the roll, where the near-miss happens. */
+const SETTLE_SLOW: [number, number][] = [[0, 0.55], [0.6, 0.55], [1.1, 1], [1.5, 0.4], [4, 0.4], [4.6, 1]];
+
+const AD_SHOTS: Record<string, Shot> = {
+  /* AD A — "Last prisoner": a near-miss, then the win. */
+  'a-miss': {
+    arena: 'castleSunset',
+    seconds: 12,
+    prisoners: LAST_RED,
+    hud: { free: 5, rival: 5, clock: 10 },
+    roll: { want: ['red'], miss: true, window: [1.6, 4.0], tail: 1.3 },
+    throws: pair('gold'),
+    camera: overDice(4.5),
+    speed: SETTLE_SLOW,
+    slams: [{ text: 'LAST ONE!', sub: 'Roll RED + RED to win', from: 0.05, to: 1.5 }],
+    onMiss: 'SO CLOSE!',
+  },
+  'a-win': {
+    arena: 'castleSunset',
+    seconds: 12,
+    prisoners: LAST_RED,
+    hud: { free: 5, rival: 5, clock: 10 },
+    roll: { want: ['red'], window: [1.5, 3.4], tail: 2.6 },
+    throws: pair('gold', 1),
+    camera: toJail,
+    speed: [[0, 0.6], [0.8, 1], [1.3, 0.45], [3.2, 0.45], [3.6, 1]],
+    onWin: 'VICTORY!',
+  },
+
+  /* AD B — "Clutch": Fire dice, the clock running out. */
+  'b-miss': {
+    arena: 'volcano',
+    effect: 'fire',
+    seconds: 12,
+    prisoners: LAST_RED,
+    hud: { free: 5, rival: 5, clock: 7.5 },
+    roll: { want: ['red'], miss: true, window: [1.6, 3.8], tail: 1.1 },
+    throws: pair('fire', 2),
+    camera: overDice(4.5),
+    speed: SETTLE_SLOW,
+    slams: [{ text: 'TIED 5–5', sub: 'Next match wins', from: 0.05, to: 1.4 }],
+    onMiss: 'NOOO!',
+  },
+  'b-win': {
+    arena: 'volcano',
+    effect: 'fire',
+    seconds: 12,
+    prisoners: LAST_RED,
+    hud: { free: 5, rival: 5, clock: 7.5 },
+    roll: { want: ['red'], window: [1.4, 3.0], tail: 2.6 },
+    throws: pair('fire', 3),
+    camera: toJail,
+    speed: [[0, 0.7], [0.7, 1], [1.2, 0.45], [3.0, 0.45], [3.4, 1]],
+    slams: [{ text: 'LAST SECOND...', from: 0.05, to: 1.1 }],
+    onWin: 'CLUTCH WIN!',
+  },
+
+  /* AD C — the universe: no HUD, no rules, just the dice and the places. */
+  'u-space': {
+    arena: 'space',
+    seconds: 3.2,
+    throws: storm(12, ['galaxy', 'rainbow', 'galaxy', 'circuit', 'gold', 'ruby'], 0.0, 0.9, [3.8, 6.5]),
+    camera: [
+      { t: 0, pos: [0.5, 4.2, 9.5], look: [0, 3.2, 0], fov: 46 },
+      { t: 3.2, pos: [4.5, 3.4, 7.5], look: [0, 0.4, -0.5], fov: 44 },
+    ],
+    speed: [[0, 0.3], [1.6, 0.3], [2.2, 1]],
+    shakes: [1.9],
+    slams: [{ text: 'ROLL.', from: 0.15, to: 1.4 }, { text: 'MATCH.', from: 1.5, to: 3.2 }],
+  },
+  'u-fire': {
+    arena: 'volcano',
+    effect: 'fire',
+    seconds: 3.4,
+    throws: [
+      { skin: 'fire', at: 0.0, pos: [-0.8, 1.5, 4.0], vel: [0.6, 7, -15], spin: [18, 4, -9] },
+      { skin: 'fire', at: 0.08, pos: [0.8, 1.6, 4.2], vel: [-0.8, 8, -14], spin: [-12, 9, 15] },
+      { skin: 'fire', at: 0.16, pos: [-0.1, 1.8, 4.1], vel: [0.2, 9, -16], spin: [9, -14, 6] },
+    ],
+    camera: [
+      { t: 0, pos: [1.6, 4.8, 9.4], look: [0, 1.6, 1.2], fov: 50 },
+      { t: 3.4, pos: [3.0, 7.6, 2.2], look: [0, 0.4, -3.0], fov: 48 },
+    ],
+    speed: [[0, 1], [0.5, 0.28], [2.6, 0.28], [3.0, 0.8]],
+    shakes: [0.6],
+    slams: [{ text: 'THROW FIRE.', from: 0.4, to: 3.4 }],
+  },
+  'u-ice': {
+    arena: 'snow',
+    effect: 'ice',
+    pond: [0, -0.5],
+    seconds: 3.4,
+    throws: [
+      { skin: 'ice', at: 0.0, pos: [-1.2, 5.5, 3.2], vel: [1.3, 2, -5.6], spin: [10, -6, 8] },
+      { skin: 'ice', at: 0.12, pos: [1.3, 6, 3.5], vel: [-1.4, 1, -6.2], spin: [-9, 12, 5] },
+    ],
+    camera: [
+      { t: 0, pos: [0.8, 7.0, 7.0], look: [0, 0.4, -0.2], fov: 48 },
+      { t: 3.4, pos: [-1.8, 3.6, 3.8], look: [0, 0, -0.6], fov: 44 },
+    ],
+    speed: [[0, 0.9], [0.6, 0.3], [2.6, 0.5], [3.4, 0.8]],
+    slams: [{ text: 'FREEZE THE BOARD.', from: 0.5, to: 3.4 }],
+  },
+  'u-aurora': flyby('aurora', 0, ['ice', 'frost', 'starry']),
+  'u-cavern': flyby('cavern', 1, ['amethyst', 'galaxy', 'ruby']),
+  'u-city': flyby('city', 2, ['circuit', 'neon', 'rocket']),
+  'u-reef': flyby('reef', 3, ['ocean', 'fish', 'turtle']),
+  'u-arcade': flyby('arcade', 4, ['robot', 'rainbow', 'checkered']),
+  /* Fire meets Ice in mid-air, in very slow motion. */
+  'u-clash': {
+    arena: 'castleSunset',
+    seconds: 3.6,
+    skinEffects: true,
+    throws: [
+      { skin: 'fire', at: 0, pos: [0, 1.6, 2.6], vel: [0, 3, -10], spin: [16, 3, -6] },
+      { skin: 'ice', at: 0, pos: [0, 1.6, -2.6], vel: [0, 3, 10], spin: [-12, 7, 10] },
+    ],
+    camera: [
+      { t: 0, pos: [7.5, 2.7, 0.6], look: [0, 2.2, 0], fov: 40 },
+      { t: 3.6, pos: [5.6, 2.5, -1.4], look: [0, 1.9, 0], fov: 38 },
+    ],
+    cameraWide: [
+      { t: 0, pos: [8.5, 2.6, 0.6], look: [0, 2.0, 0], fov: 32 },
+      { t: 3.6, pos: [6.4, 2.4, -1.4], look: [0, 1.8, 0], fov: 30 },
+    ],
+    speed: [[0, 0.15], [2.5, 0.15], [3.0, 0.8]],
+    shakes: [1.63],
+    slams: [{ text: 'ONE WINNER.', from: 1.6, to: 3.6, gold: true }],
+  },
+  'u-finale': {
+    arena: 'castleSunset',
+    seconds: 4.2,
+    throws: storm(24, ['gold', 'galaxy', 'ruby', 'rainbow', 'fire', 'ice', 'amethyst', 'tiger', 'peacock', 'circuit', 'pizza', 'rocket'], 0.0, 1.8, [8, 14]),
+    camera: [
+      { t: 0, pos: [3, 15, 10], look: [0, 0.5, 0], fov: 48 },
+      { t: 4.2, pos: [8.0, 6.5, 6.5], look: [0, 0.6, 0], fov: 44 },
+    ],
+    speed: [[0, 0.45], [2.4, 0.45], [3.2, 1]],
+    shakes: [2.6, 3.0],
+    slams: [{ text: '80+ DICE', sub: '30+ BATTLEFIELDS', from: 0.3, to: 4.2 }],
+  },
+
+  'ad-end': { card: 'ad-end', seconds: 3.0, throws: [], camera: [], captions: [] },
+};
+
+function flyby(arena: ArenaId, k: number, skins: string[]): Shot {
+  const a = k % 2 === 0 ? 1 : -1;
+  return {
+    arena,
+    seconds: 1.1,
+    throws: skins.map((skin, i) => ({
+      skin,
+      at: 0,
+      pos: [(i - 1) * 1.2, 2.4 + i * 0.3, 0.3 * i] as V3,
+      vel: [0.4 * a, 5.5, -1.2] as V3,
+      spin: [12 - i * 9, 9, -7 + i * 8] as V3,
+    })),
+    camera: [
+      { t: 0, pos: [6.5 * a, 6.4, 6.5], look: [0, 1.2, 0], fov: 46 },
+      { t: 1.1, pos: [7.5 * a, 5.0, -2.5], look: [0, 1.2, 0], fov: 44 },
+    ],
+    speed: [[0, 0.5]],
+    // One line across all five: the slam lands on the first and stays.
+    slams: [{ text: '30+ BATTLEFIELDS', from: k === 0 ? 0.05 : -1, to: 99 }],
+  };
+}
+// Shots have empty captions unless they say otherwise.
+for (const sh of Object.values(AD_SHOTS)) sh.captions ??= [];
+Object.assign(SHOTS, AD_SHOTS);
+
 
 /**
  * Every reel: its shots in order, the crossfade between them (seconds,
@@ -547,6 +775,13 @@ export const REELS: Record<string, { order: string[]; fade: number; loopFade: nu
   },
 };
 REELS.ipad = REELS.iphone;
+REELS['ad-lastroll'] = { order: ['a-miss', 'a-win', 'ad-end'], fade: 0, loopFade: 0 };
+REELS['ad-clutch'] = { order: ['b-miss', 'b-win', 'ad-end'], fade: 0, loopFade: 0 };
+REELS['ad-universe'] = {
+  order: ['u-space', 'u-fire', 'u-ice', 'u-aurora', 'u-cavern', 'u-city', 'u-reef', 'u-arcade', 'u-clash', 'u-finale', 'ad-end'],
+  fade: 0,
+  loopFade: 0,
+};
 
 /* ------------------------------------------------------------------ */
 
@@ -731,9 +966,10 @@ const AFTER_CALL = 1.6;
  * shows the same colour on both dice, flat, for a prisoner still in jail,
  * early enough for the leap to finish on screen.
  */
-function chooseRoll(shot: Shot): Throw[] {
-  if (!shot.roll) return shot.throws;
-  const frames = Math.round(shot.seconds * FPS);
+function chooseRoll(shot: Shot): { throws: Throw[]; frames: number; callAt?: number } {
+  const all = Math.round(shot.seconds * FPS);
+  if (!shot.roll) return { throws: shot.throws, frames: all };
+  const frames = Math.round((shot.roll.tail ? 12 : shot.seconds) * FPS);
   const jailed = PRISONER_COLORS.filter((_, i) => !shot.prisoners?.free.includes(i)).map((c) => c.id);
   const want = shot.roll.want ?? jailed;
   let s = 99;
@@ -754,12 +990,17 @@ function chooseRoll(shot: Shot): Throw[] {
     for (let i = 0; i < frames && !sim.called; i++) sim.step(i);
     const c = sim.called;
     if (!c) continue;
-    if (c.colors[0] !== c.colors[1] || !want.includes(c.colors[0]) || !jailed.includes(c.colors[0])) continue;
+    if (shot.roll.miss) {
+      // A near-miss: exactly one die shows a colour still in jail.
+      const hits = c.colors.filter((x) => want.includes(x) && jailed.includes(x)).length;
+      if (c.colors[0] === c.colors[1] || hits !== 1) continue;
+    } else if (c.colors[0] !== c.colors[1] || !want.includes(c.colors[0]) || !jailed.includes(c.colors[0])) continue;
     if (c.flat < 0.96) continue;
+    const tail = shot.roll.tail;
     const [from, by] = shot.roll.window ?? [0, shot.seconds - AFTER_CALL];
-    if (c.frame / FPS < from || c.frame / FPS > Math.min(by, shot.seconds - AFTER_CALL)) continue;
-    console.log(`roll: attempt ${attempt}, ${c.colors[0]} at ${(c.frame / FPS).toFixed(2)}s`);
-    return throws;
+    if (c.frame / FPS < from || c.frame / FPS > (tail ? by : Math.min(by, shot.seconds - AFTER_CALL))) continue;
+    console.log(`roll: attempt ${attempt}, ${c.colors.join('+')} at ${(c.frame / FPS).toFixed(2)}s`);
+    return { throws, frames: tail ? c.frame + Math.round(tail * FPS) : all, callAt: c.frame / FPS };
   }
   throw new Error('no matching roll found');
 }
@@ -771,7 +1012,8 @@ function Battle({ shot }: { shot: Shot }) {
   const l = arena.lighting;
   const meshes = useRef<(THREE.Group | null)[]>([]);
   const { camera, advance, size, viewport } = useThree();
-  const throws = useMemo(() => chooseRoll(shot), [shot]);
+  const chosen = useMemo(() => chooseRoll(shot), [shot]);
+  const throws = chosen.throws;
   const floaters = shot.floaters ?? [];
   const skins = useMemo(() => [...throws.map((t) => t.skin), ...floaters.map((f) => f.skin)], [throws]);
 
@@ -821,13 +1063,37 @@ function Battle({ shot }: { shot: Shot }) {
     let threw = false;
     let freedAt = -1;
     const cam = camera as THREE.PerspectiveCamera;
-    const keys = PAD && shot.cameraPad ? shot.cameraPad : shot.camera;
+    const keys = (PAD && shot.cameraPad ? shot.cameraPad : W > H && shot.cameraWide ? shot.cameraWide : shot.camera)
+      .map((k) => (k.call ? { ...k, t: k.t + (chosen.callAt ?? 0) } : k));
+    /** Ads: sound cues for compose (frame, kind), and when the roll resolved. */
+    const events: [number, string][] = [];
+    (window as any).__events = events;
+    const lastVy = throws.map(() => 0);
+    const lastHit = throws.map(() => -99);
+    let lastThrow = -99;
+    let resolved: { at: number; won: boolean } | null = null;
 
-    (window as any).__frames = () => Math.round(shot.seconds * FPS);
+    (window as any).__frames = () => chosen.frames;
     (window as any).__frame = (i: number) => {
       const t = i / FPS;
       const dt = (1 / FPS) * speedAt(shot.speed, t);
+      const had = sim.bodies.map(Boolean);
       sim.step(i);
+      sim.bodies.forEach((b, k) => {
+        if (!b) return;
+        if (!had[k] && i - lastThrow > 4) { events.push([i, 'throw']); lastThrow = i; }
+        const vy = b.velocity.y;
+        const jump = vy - lastVy[k];
+        if (had[k] && jump > 2.2 && i - lastHit[k] > 4) {
+          events.push([i, Math.min(9, jump) > 5 ? 'hit-big' : 'hit']);
+          lastHit[k] = i;
+        }
+        lastVy[k] = vy;
+      });
+      if (shot.skinEffects && sim.bodies.length === 2 && sim.bodies.every(Boolean) && !(window as any).__met) {
+        const [p, q] = sim.bodies as CANNON.Body[];
+        if (p.position.distanceTo(q.position) < 1.3) { (window as any).__met = t; console.log(`roll: met at ${t.toFixed(2)}s`); events.push([i, 'clash']); }
+      }
 
       sim.bodies.forEach((body, k) => {
         const s = samples[k];
@@ -875,7 +1141,13 @@ function Battle({ shot }: { shot: Shot }) {
         const unit = units.find((u) => u.colorId === a);
         if (a === b && unit && unit.station.kind === 'jail') {
           unit.station = { kind: 'retreat', index: unit.jailIndex };
+          resolved = { at: t, won: true };
+          events.push([i, 'win']);
         }
+      }
+      if (units && sim.called && !resolved && shot.roll?.miss && i >= sim.called.frame + 3) {
+        resolved = { at: t, won: false };
+        events.push([i, 'miss']);
       }
 
       for (const { fx, dice } of effects) {
@@ -901,6 +1173,12 @@ function Battle({ shot }: { shot: Shot }) {
       cam.lookAt(k.look[0], k.look[1], k.look[2]);
 
       drawCaptions(shot, t);
+      if (AD) {
+        const r = resolved as { at: number; won: boolean } | null;
+        const extra = r ? [{ text: r.won ? shot.onWin! : shot.onMiss!, from: r.at, to: 99, gold: r.won || undefined } as Slam] : [];
+        drawAd(shot, t, [...(shot.slams ?? []), ...extra.filter((s) => s.text)], r?.won ? r.at : null);
+        if (r) for (const at of [r.at]) if (Math.abs(t - at) < 0.5 / FPS) shot.shakes = [...(shot.shakes ?? []), at];
+      }
       // The store reels run the scene's clock on simulation time, so the
       // prisoners' leaps and the scenery are the same on every render. The
       // website trailer keeps the wall clock it was made with.
@@ -984,7 +1262,7 @@ Object.assign(captionTag.style, STORE
 captionBox.appendChild(captionTag);
 
 function drawCaptions(shot: Shot, t: number) {
-  const now = shot.captions.find((c) => t >= c.from && t <= c.to);
+  const now = (shot.captions ?? []).find((c) => t >= c.from && t <= c.to);
   if (!now) {
     captionTag.style.opacity = '0';
     return;
@@ -1002,27 +1280,162 @@ function drawCaptions(shot: Shot, t: number) {
   captionTag.style.transform = `translateY(${(1 - ease(inT)) * 40}px) scale(${0.9 + 0.1 * ease(k)}) rotate(-1.5deg)`;
 }
 
+
+/* ------------------------------ the ads ------------------------------ */
+
+/*
+  The ads' own overlay: a battle HUD across the top (your jail, the
+  clock, the rival's jail), words slammed into the middle of the frame,
+  and a white flash and gold rays when the last prisoner gets out.
+  Everything is DOM over the canvas, drawn per frame by drawAd.
+*/
+const AU = Math.min(W, H) / 540;
+const WIDE = W > H;
+const IMPACT = `"Baloo 2", "Arial Black", Arial, sans-serif`;
+const GOLD = '#ffd23f';
+const el = (style: Partial<CSSStyleDeclaration>, parent?: HTMLElement) => {
+  const d = document.createElement('div');
+  Object.assign(d.style, style);
+  (parent ?? document.body).appendChild(d);
+  return d;
+};
+const adLayer = document.createElement('div');
+Object.assign(adLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' });
+// A vignette, so the words and the HUD always have something dark behind them.
+el({ position: 'absolute', inset: '0', background: 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 100%)' }, adLayer);
+const rays = el({
+  position: 'absolute', left: '50%', top: '50%', width: `${Math.max(W, H) * 1.6}px`, height: `${Math.max(W, H) * 1.6}px`,
+  marginLeft: `${-Math.max(W, H) * 0.8}px`, marginTop: `${-Math.max(W, H) * 0.8}px`, opacity: '0',
+  background: `repeating-conic-gradient(from 0deg, rgba(255,210,63,0.55) 0deg 7deg, rgba(255,210,63,0) 7deg 22deg)`,
+  maskImage: 'radial-gradient(circle, black 0%, black 25%, transparent 62%)',
+  webkitMaskImage: 'radial-gradient(circle, black 0%, black 25%, transparent 62%)',
+} as any, adLayer);
+const flash = el({ position: 'absolute', inset: '0', background: '#fff', opacity: '0' }, adLayer);
+
+const hud = el({
+  position: 'absolute', left: `${14 * AU}px`, right: `${14 * AU}px`, top: `${(WIDE ? 14 : 22) * AU}px`,
+  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: `${10 * AU}px`, opacity: '0',
+}, adLayer);
+const side = (name: string, color: string) => {
+  const box = el({
+    display: 'flex', flexDirection: 'column', gap: `${5 * AU}px`, padding: `${7 * AU}px ${12 * AU}px`,
+    background: 'rgba(10,10,24,0.72)', border: `${2.5 * AU}px solid ${color}`, borderRadius: `${14 * AU}px`,
+    boxShadow: `0 ${4 * AU}px 0 rgba(0,0,0,0.35)`,
+  }, hud);
+  el({ font: `800 ${17 * AU}px/1 ${IMPACT}`, color, letterSpacing: `${1.5 * AU}px` }, box).textContent = name;
+  const row = el({ display: 'flex', gap: `${5 * AU}px` }, box);
+  const dots = PRISONER_COLORS.map((c) => el({
+    width: `${17 * AU}px`, height: `${17 * AU}px`, borderRadius: '50%', boxSizing: 'border-box',
+    border: `${2.5 * AU}px solid ${c.hex}`, background: 'transparent',
+  }, row));
+  return dots;
+};
+const youDots = side('YOU', '#5fe08a');
+const clock = el({
+  font: `800 ${34 * AU}px/1 ${IMPACT}`, color: '#fff', padding: `${8 * AU}px ${14 * AU}px ${4 * AU}px`,
+  background: 'rgba(10,10,24,0.8)', borderRadius: `${12 * AU}px`, border: `${2.5 * AU}px solid #fff`,
+  minWidth: `${74 * AU}px`, textAlign: 'center',
+}, hud);
+const rivalDots = side('RIVAL', '#ff5a5a');
+rivalDots.forEach((d) => d.parentElement!.style.flexDirection = 'row-reverse');
+
+const slamBox = el({
+  position: 'absolute', left: '0', right: '0', top: WIDE ? '56%' : '60%', display: 'flex', flexDirection: 'column',
+  alignItems: 'center', textAlign: 'center', opacity: '0',
+}, adLayer);
+const slamText = el({
+  font: `800 ${(WIDE ? 74 : 82) * AU}px/0.95 ${IMPACT}`, color: '#fff', maxWidth: `${W * 0.92}px`,
+  webkitTextStroke: `${7 * AU}px #14101f`, paintOrder: 'stroke fill', letterSpacing: `${1 * AU}px`,
+  textShadow: `0 ${7 * AU}px 0 #14101f`,
+} as any, slamBox);
+const slamSub = el({
+  font: `800 ${34 * AU}px/1 ${IMPACT}`, color: GOLD, marginTop: `${8 * AU}px`,
+  webkitTextStroke: `${5 * AU}px #14101f`, paintOrder: 'stroke fill',
+} as any, slamBox);
+
+const lit = (dots: HTMLDivElement[], free: number[]) =>
+  dots.forEach((d, j) => {
+    const on = free.includes(j);
+    d.style.background = on ? PRISONER_COLORS[j].hex : 'transparent';
+    d.style.boxShadow = on ? `0 0 ${8 * AU}px ${PRISONER_COLORS[j].hex}` : 'none';
+  });
+
+function drawAd(shot: Shot, t: number, slams: Slam[], wonAt: number | null) {
+  // The HUD.
+  if (shot.hud) {
+    hud.style.opacity = '1';
+    const freeSlots = shot.prisoners?.free ?? [];
+    lit(youDots, wonAt !== null && t >= wonAt ? [0, 1, 2, 3, 4, 5] : freeSlots);
+    lit(rivalDots, [0, 1, 2, 3, 4, 5].slice(0, shot.hud.rival));
+    const left = Math.max(0, shot.hud.clock - (ELAPSED + t));
+    const shown = wonAt !== null && t >= wonAt ? Math.max(0, shot.hud.clock - (ELAPSED + wonAt)) : left;
+    const secs = Math.ceil(shown - 1e-6);
+    clock.textContent = `0:${String(secs).padStart(2, '0')}`;
+    const urgent = secs <= 5;
+    const beat = urgent && wonAt === null ? 1 + 0.12 * Math.max(0, Math.cos(((shown % 1) * Math.PI * 2))) ** 8 : 1;
+    clock.style.color = urgent ? '#ff4d4d' : '#fff';
+    clock.style.borderColor = urgent ? '#ff4d4d' : '#fff';
+    clock.style.transform = `scale(${beat})`;
+  } else hud.style.opacity = '0';
+
+  // The words.
+  const now = [...slams].reverse().find((c) => t >= c.from && t <= c.to);
+  if (now) {
+    const u = Math.min(1, (t - now.from) / 0.18);
+    const out = Math.min(1, (now.to - t) / 0.15);
+    // Slammed in from big to size, with a little overshoot.
+    const sc = u < 1 ? 2.2 - 1.3 * ease(u) : 1 + 0.06 * Math.exp(-(t - now.from - 0.18) * 9) * Math.cos((t - now.from) * 30);
+    slamBox.style.opacity = String(Math.min(u * 1.5, out, 1));
+    slamBox.style.transform = `translateY(-50%) scale(${sc}) rotate(-3deg)`;
+    slamText.textContent = now.text;
+    // Long words shrink to fit a narrow frame; no HUD means the words sit high.
+    const longest = Math.max(...now.text.split(' ').map((w) => w.length), now.text.length * 0.55);
+    slamText.style.fontSize = `${(WIDE ? 74 : 82) * AU * Math.min(1, (WIDE ? 20 : 9.5) / longest)}px`;
+    slamBox.style.top = shot.hud ? (WIDE ? '56%' : '60%') : WIDE ? '20%' : '22%';
+    slamText.style.color = now.gold ? GOLD : '#fff';
+    slamSub.textContent = now.sub ?? '';
+    slamSub.style.display = now.sub ? 'block' : 'none';
+  } else slamBox.style.opacity = '0';
+
+  // The win: a white flash, then gold rays turning behind the words.
+  if (wonAt !== null && t >= wonAt) {
+    const d = t - wonAt;
+    flash.style.opacity = String(Math.max(0, 0.85 - d * 3));
+    rays.style.opacity = String(Math.min(1, d * 4) * 0.9);
+    rays.style.transform = `rotate(${d * 25}deg)`;
+  } else {
+    flash.style.opacity = '0';
+    rays.style.opacity = '0';
+  }
+}
+
 function Card({ shot, kind }: { shot: Shot; kind: 'open' | 'end' | 'store-end' }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     (window as any).__frames = () => Math.round(shot.seconds * FPS);
     (window as any).__frame = (i: number) => {
       const t = i / FPS;
-      const el = root.current!;
+      const node = root.current!;
       const pop = (from: number, dur = 0.45) => {
         const u = Math.max(0, Math.min(1, (t - from) / dur));
         // A little overshoot, like a card slapped down on the table.
         const s = u < 1 ? 0.6 + 0.5 * ease(u) - 0.1 * Math.sin(u * Math.PI) : 1;
         return { opacity: String(Math.min(1, u * 2)), transform: `scale(${s})` };
       };
-      el.querySelectorAll<HTMLElement>('[data-at]').forEach((n) => {
+      node.querySelectorAll<HTMLElement>('[data-at]').forEach((n) => {
         Object.assign(n.style, pop(Number(n.dataset.at)));
+      });
+      node.querySelectorAll<HTMLElement>('[data-spin]').forEach((n) => {
+        n.style.transform = `rotate(${t * 12}deg)`;
+      });
+      node.querySelectorAll<HTMLElement>('[data-pulse]').forEach((n) => {
+        if (t > 1.6) n.style.transform = `scale(${1 + 0.06 * Math.sin((t - 1.6) * 7)})`;
       });
       // Fade to and from black at the edges of the trailer. The store
       // reels loop instead, so compose.py crossfades their edges.
       const fadeIn = kind === 'open' ? Math.min(1, t / 0.4) : 1;
       const fadeOut = kind === 'end' ? Math.min(1, (shot.seconds - t) / 0.6) : 1;
-      el.style.opacity = String(Math.min(fadeIn, fadeOut));
+      node.style.opacity = String(Math.min(fadeIn, fadeOut));
     };
     (window as any).__ready = true;
   }, [shot, kind]);
@@ -1030,6 +1443,42 @@ function Card({ shot, kind }: { shot: Shot; kind: 'open' | 'end' | 'store-end' }
   const line = (at: number, text: string, style: React.CSSProperties) => (
     <div data-at={at} style={{ opacity: 0, ...style }}>{text}</div>
   );
+  if (kind === 'ad-end') {
+    return (
+      <div ref={root} style={{
+        position: 'absolute', inset: 0, overflow: 'hidden',
+        background: 'radial-gradient(ellipse at 50% 40%, #3a2a7a 0%, #160f33 55%, #07050f 100%)',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: 10 * AU, font: `800 ${40 * AU}px/1 ${IMPACT}`, color: '#fff', textAlign: 'center',
+      }}>
+        <div data-spin style={{
+          position: 'absolute', left: '50%', top: '42%', width: Math.max(W, H) * 1.8, height: Math.max(W, H) * 1.8,
+          marginLeft: -Math.max(W, H) * 0.9, marginTop: -Math.max(W, H) * 0.9,
+          background: 'repeating-conic-gradient(from 0deg, rgba(255,210,63,0.16) 0deg 8deg, rgba(255,210,63,0) 8deg 20deg)',
+          maskImage: 'radial-gradient(circle, black 10%, transparent 60%)',
+          WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 60%)',
+        }} />
+        <img data-at="0.05" src={logo} style={{ opacity: 0, width: (WIDE ? 190 : 250) * AU, position: 'relative' }} />
+        {line(0.3, 'DICE BATTLES', {
+          fontSize: (WIDE ? 70 : 76) * AU, position: 'relative', letterSpacing: 2 * AU,
+          WebkitTextStroke: `${7 * AU}px #14101f`, paintOrder: 'stroke fill', textShadow: `0 ${6 * AU}px 0 #14101f`,
+        } as any)}
+        {line(0.45, 'COLOR RUSH', {
+          fontSize: (WIDE ? 44 : 50) * AU, color: GOLD, marginTop: -6 * AU, position: 'relative', letterSpacing: 4 * AU,
+          WebkitTextStroke: `${5 * AU}px #14101f`, paintOrder: 'stroke fill',
+        } as any)}
+        {line(0.8, 'Roll it. Match it. Win it.', {
+          font: `800 ${28 * AU}px/1.1 ${IMPACT}`, color: '#d9d2ff', marginTop: 6 * AU, position: 'relative',
+        })}
+        <div data-at="1.1" data-pulse style={{
+          opacity: 0, position: 'relative', marginTop: 16 * AU, padding: `${12 * AU}px ${44 * AU}px ${8 * AU}px`,
+          background: 'linear-gradient(180deg, #ffe066, #ffb703)', color: '#2a1600', borderRadius: 999,
+          border: `${4 * AU}px solid #14101f`, boxShadow: `0 ${7 * AU}px 0 #14101f`,
+          font: `800 ${40 * AU}px/1 ${IMPACT}`, letterSpacing: 2 * AU,
+        }}>PLAY FREE</div>
+      </div>
+    );
+  }
   if (kind === 'store-end') {
     return (
       <div ref={root} style={{
@@ -1092,6 +1541,7 @@ const mount = document.createElement('div');
 Object.assign(mount.style, { position: 'absolute', inset: '0' });
 host.appendChild(mount);
 host.appendChild(captionBox);
+if (AD) host.appendChild(adLayer);
 
 const start = () =>
   createRoot(mount).render(

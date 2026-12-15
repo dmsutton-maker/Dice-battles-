@@ -17,7 +17,10 @@ const SIZES = {
   iphone: [443, 960, 2], // 886 x 1920
   ipad: [600, 800, 2], // 1200 x 1600
 };
-const [W, H, S] = SIZES[REEL];
+// The ad reels (ad-*) come in the three shapes ad networks take:
+// FORMAT=portrait (1080x1920), landscape (1920x1080) or square (1080x1080).
+const FORMATS = { portrait: [540, 960, 2], landscape: [960, 540, 2], square: [540, 540, 2] };
+const [W, H, S] = REEL.startsWith('ad-') ? FORMATS[process.env.FORMAT || 'portrait'] : SIZES[REEL];
 const OUT = process.env.OUT || '/tmp/trailer-frames';
 const SCALE = Number(process.env.SCALE || S);
 // EVERY=30 keeps one frame a second: a quick look before the full render.
@@ -54,7 +57,7 @@ const url = (q) =>
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
     page.on('pageerror', (e) => console.log('PAGE THROW', shot, e.message));
     page.on('console', (m) => { if (m.text().startsWith('roll:')) console.log(shot, m.text()); });
-    await page.goto(url('shot=' + shot));
+    await page.goto(url(`shot=${shot}&elapsed=${(n / 30).toFixed(4)}`));
     await page.waitForFunction('window.__ready === true', { timeout: 120000 });
     await page.waitForTimeout(1500); // textures painted, images decoded
     const frames = Math.min(UPTO, await page.evaluate('window.__frames()'));
@@ -67,7 +70,9 @@ const url = (q) =>
       await page.screenshot({ path: path.join(OUT, name) });
       n++;
     }
-    shots.push({ shot, first: firstFrame, count: n - firstFrame });
+    // Sound cues (ads): [frame in the reel, kind].
+    const ev = (await page.evaluate('window.__events || []')).map(([f, k]) => [f + firstFrame, k]);
+    shots.push({ shot, first: firstFrame, count: n - firstFrame, events: ev });
     console.log(`${shot}: ${frames} frames in ${((Date.now() - started) / 1000).toFixed(0)}s`);
     await page.close();
   }

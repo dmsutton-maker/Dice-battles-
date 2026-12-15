@@ -138,3 +138,40 @@ No sound: the page autoplays it muted, which is the only way iOS lets a
 video play by itself. The game's music is the studio's own (tools/music),
 so it could be added without crediting anybody — only the muted autoplay
 stands in the way.
+
+## The video ads (`ad-*` reels)
+
+David, 15 Dec 2026: ads to run inside other games — staged near-wins,
+and cinematic videos of the whole Dice Battles world, "make it look
+really exciting." Three reels, each in the three shapes ad networks take
+(`FORMAT=portrait` 1080x1920, `landscape` 1920x1080, `square` 1080x1080):
+
+| reel | what happens | length |
+|---|---|---|
+| `ad-lastroll` | Sunset Castle, 5–5, last prisoner. A real throw lands red + yellow ("SO CLOSE!"), the next lands red + red ("VICTORY!"). | ~10 s |
+| `ad-clutch` | Volcano Rim, Fire dice, tied, the clock running down. A miss ("NOOO!"), then the win at 0:01 ("CLUTCH WIN!"). | ~10 s |
+| `ad-universe` | No HUD: dice raining in space, Fire, Ice, five battlefields, Fire meeting Ice mid-air in slow motion, a sunset downpour. | ~24 s |
+
+All end on the same 3-second card (logo, name, PLAY FREE). The near-miss
+is staged the honest way: `roll.miss` re-spins the throw until the REAL
+physics lands one die on the jailed colour and the other not, exactly as
+`roll` picks a winning throw. `roll.tail` ends the shot a set time after
+the call, and camera keys with `call: true` count from the call.
+
+```sh
+npm ci --legacy-peer-deps --ignore-scripts
+npm i --no-save --legacy-peer-deps --ignore-scripts react-dom@19.1.0 esbuild
+# Baloo 2 into /tmp/fonts, as above; then the bundle command above (with the alias)
+REEL=ad-lastroll FORMAT=portrait OUT=/tmp/ad node tools/trailer/shoot.js
+python3 tools/trailer/compose_ad.py /tmp/ad lastroll-portrait.mp4
+npm uninstall --no-save react-dom   # REQUIRED, see below
+```
+
+`compose_ad.py` lays the sound in from the game's own files: the "hot"
+music, a throw or clack wherever the page logged one, the cheer and
+fanfare on the win, and the announcer (CC0). No credits needed.
+
+The clutch clock (`clock: 7.5`) is set so the win lands on 0:01 with
+today's physics; if a tuning change moves the rolls, the log prints the
+call times (`roll: ... at 2.30s`) — set the clock to (miss call + 1.1 +
+win call + 0.2 + 0.9).
