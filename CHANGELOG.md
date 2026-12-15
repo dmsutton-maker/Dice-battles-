@@ -1,5 +1,61 @@
 # Changelog
 
+## v1.204.0 — 2026-12-15 · requested by David
+
+David watched the new battlefields on his phone and listed what was
+wrong with ten of them ("Fix the following things about the following
+arenas ..."), then: "Make sure that the dice and arenas that are for
+specific holidays or events get what they need like maybe a special
+event cup to win it and make sure they are released on time". JS only,
+runtime 4.0.0. No news post.
+
+### Fixed (battlefield scenery)
+- **Mini Golf:** the golfers hold a putter and putt side-on with a
+  pendulum stroke; the log on the left hole is a whole hollow log.
+- **Skate Park:** riders sit on the ramp, ledge and rail instead of
+  sinking into them (the mini ramp is a gentler curve); each has a pace
+  of their own that changes with where they are.
+- **Hedge Maze:** the girl turns round before the corner pier and no
+  longer touches the hedge; the rabbit slips out from under the near
+  hedge and back under it instead of vanishing.
+- **Campsite:** the owl flies between its stump, the two tents and the
+  near corner logs, sometimes across the board; the raccoon now and then
+  jumps on the table, takes a hot dog (really gone from the tray), runs
+  off for 20 seconds and comes back.
+- **Swimming Pool:** swimmers pass without overlapping; a kick wake that
+  stays behind them; legs that kick; the child follows the slide.
+- **Train Station:** two stops (the station and a halt), with passengers
+  getting off and on at each; a lap is 60 s.
+- **Construction Site:** the earth heaps shrink when dug and grow when
+  tipped on, balancing over a lap.
+- **Bowling Alley:** the hit spreads through the pins and each falls its
+  own way, strikes and leaves varied; the kid walks back to the rack for
+  the ball; the ball reaches the pins in 1.2 s; a turn is 15 s.
+- **Treehouse:** the squirrel bounds smoothly with its tail following;
+  every bird flies now and then.
+- **Speedway:** a real race. Cars 55% of their old size, two abreast;
+  five red lamps count down at the grid and the cars launch 15 s into
+  the round; 10 laps, about fifteen passes, a winner drawn from the
+  round's seed on the line at 1:45 (a 1:30 race); the gantry, the
+  checkered line and the flag marshal are at the grid. New
+  `src/arena/roundClock.ts` hands the battle clock and a seed to the
+  scenery (both phones of a friend battle share them); on the home
+  screen the show repeats on the plain clock.
+
+### Added
+- **Holiday cups** (`src/game/holidayCups.ts`): one for each holiday,
+  live on the same New York days as its shelf, paying that holiday's
+  dice (coins instead if owned): New Year's, Valentine's, St. Patrick's,
+  Easter, Fourth of July, Halloween. Still two cups on screen at most:
+  the week's cup and the holiday cup; a board cup yields for those days.
+  `tests/holidayCups.test.ts` walks every day to the end of 2028.
+  First: Fireworks and the New Year's Cup, 26 Dec 2026.
+
+### Not checked
+- None of the new motion has been seen moving: it was judged from
+  frame-by-frame stills and tests. Speedway cars are small (about 26 by
+  11 points on an iPhone 15).
+
 ## v1.203.0 — 2026-12-15 · found by the test suite
 
 JS only, runtime 4.0.0. No news post.
