@@ -365,9 +365,9 @@ into it first.
   Simulated Gambling None. Draft version 1.61.0 now exists (no build)
   with Loot Boxes = Yes saved: Apple calculates 9+ (171 regions), 12+
   Vietnam, 16+ Australia, 18+ Brazil, Korea needs an RCN. Live 1.60.0
-  still shows 4+. ASKED DAVID (15 Dec): keep boxes as is, make boxes
-  cost play-earned keys that can't be bought (should keep 4+), or stop
-  selling coin packs. Google Play: content rating could not be
+  still shows 4+. DAVID DECIDED (15 Dec): "Leave the boxes as they are";
+  so the ratings go up (Apple 9+, Australia 16+, Brazil 18+ from the next
+  version; Google's questionnaire answered Yes to random items too). Google Play: content rating could not be
   edited, only a new blank questionnaire (a blank draft now shows "Need
   attention"); current ratings ESRB Everyone, PEGI 3, IARC 3+, all with
   "In-Game Purchases"; target audience is ALL age groups including 5 and
