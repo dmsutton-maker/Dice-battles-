@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.205.0 — 2026-12-15 · requested by David
+
+Three dice repainted after David looked at design boards. JS only,
+runtime 4.0.0. No news post.
+
+### Changed (dice looks)
+- **Fireworks** ("Grand Finale"): a near-black night sky with glowing
+  bursts in gold, pink, teal, violet and white, a soft glow that pulses
+  as if lit from within and a finale burst on landing. Every side is a
+  different sky (David: "make sure not every side is the same"); the
+  one big pink ring round the color was replaced by corner bursts
+  ("repaint the pink side to match the others"). Still hidden until the
+  New Year shelf opens on 26 December, New York time.
+- **Ladybug** ("On a Leaf", then "make the ladybug dice look higher
+  quality"): a smooth lit green leaf with faint veins and clear dew
+  drops, one or two glossy ladybugs per side, each side different.
+  Blurb: "Ladybugs on a dewy leaf. Good luck!"
+- **Pretzel** ("Pretzel Stand", David: "I like the pretzel stand one,
+  do it"): golden, shaded pretzels with salt and soft shadows on a
+  blue-and-white diamond cloth, one to three per side, each side
+  different. Blurb: "Golden pretzels on a pretzel-stand cloth."
+
 ## v1.204.0 — 2026-12-15 · requested by David
 
 David watched the new battlefields on his phone and listed what was

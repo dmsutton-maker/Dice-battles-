@@ -1101,7 +1101,9 @@ export const TUNING = {
    * The Fireworks dice (diceFireworks.ts), the New Year's holiday dice
    * of 14 Dec 2026: a small burst of gold, silver, pink and teal sparks
    * thrown out low around its foot where one lands, and nothing in the
-   * air or at rest. Kept smaller than the Ice Cream's. Looks only.
+   * air or at rest. Kept smaller than the Ice Cream's. And since 15 Dec
+   * 2026 the bursts painted on its shell brighten and fade in turn
+   * (fireworksGlow.ts). Looks only.
    */
   fireworks: {
     particles: 160,
@@ -1120,6 +1122,30 @@ export const TUNING = {
     clearSeconds: 0.07,
     /** Sparks that float off when a dice goes under. */
     farewell: 6,
+    /**
+     * The painted bursts brighten and fade in turn (fireworksGlow.ts),
+     * "lit from within". Whole rounds a second (every burst has one turn
+     * a round): while the dice lie still, and while one rolls.
+     */
+    glowIdleCycles: 0.16,
+    glowRollCycles: 0.8,
+    /** How bright a burst's added light is between its turns, of its brightest: while the dice lie still, and while one rolls. */
+    glowIdle: 0.3,
+    glowRoll: 0.7,
+    /** A burst's turn, as shares of a round: how long it takes to come up, how long until it starts to go, and how long going. Up fast and away slowly, as a shell is. */
+    glowRise: 0.1,
+    glowHold: 0.18,
+    glowFall: 0.5,
+    /** How much light the glow adds at a burst's brightest, over the paint. */
+    glowGain: 1.15,
+    /** Seconds for the round to quicken when a dice starts to roll, and to idle again when the dice stop. */
+    glowRiseSeconds: 0.15,
+    glowCalmSeconds: 0.8,
+    /** The finale where a dice lands: every burst at its brightest at once, for this long, fading over the last share of it. One a throw. */
+    flareSeconds: 1.3,
+    flareTail: 0.6,
+    /** What a second dice landing holds the finale up to. */
+    flareJoin: 0.7,
   },
   /**
    * The Rocket dice (diceRocket.ts), a coin-shop dice of 14 Dec 2026:

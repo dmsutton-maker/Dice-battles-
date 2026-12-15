@@ -9,6 +9,7 @@ import { FISH_TICK } from '../../src/dice/fishSwim';
 import { PULSE_TICK } from '../../src/dice/circuitPulse';
 import { NEON_TICK, neonLanded } from '../../src/dice/neonGlow';
 import { OCEAN_TICK } from '../../src/dice/oceanFlow';
+import { FIREWORKS_ROUND, fireworksLanded } from '../../src/dice/fireworksGlow';
 import { DICE_SKINS } from '../../src/game/diceSkins';
 import { TUNING } from '../../src/game/tuning';
 
@@ -36,7 +37,10 @@ import { TUNING } from '../../src/game/tuning';
  *                          seconds (there is no clock here to move them);
  *                          the Circuit pulses, the Neon light and the
  *                          Ocean's sea too
- * ?flare=1                 the Neon die as it is the moment it lands
+ * ?flare=1                 the Neon die as it is the moment it lands, and the
+ *                          Fireworks dice's finale
+ * ?fwRound=0.4             where the Fireworks dice's bursts are in their
+ *                          round of brightening and fading, in rounds
  *
  * Usage (react-dom and playwright must be in node_modules, and taken out
  * again afterwards — see tools/arena-preview/README.md for why):
@@ -60,6 +64,9 @@ PULSE_TICK(Number(P.get('fishT') ?? 0));
 if (P.get('flare') === '1') neonLanded();
 NEON_TICK(Number(P.get('fishT') ?? 0));
 OCEAN_TICK(Number(P.get('fishT') ?? 0));
+// The Fireworks dice's round of brightening and fading: where in it (whole rounds), and the finale of a landing.
+FIREWORKS_ROUND.value = Number(P.get('fwRound') ?? 0);
+if (P.get('flare') === '1') fireworksLanded();
 
 /** Resting orientations that put a different face up, with some yaw. */
 const RESTS: [number, number, number][] = [

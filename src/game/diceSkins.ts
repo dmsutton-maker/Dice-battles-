@@ -303,14 +303,14 @@ export const DICE_SKINS: DiceSkin[] = [
   // 4 arenas for the shop"). Painted dice with no effect, each a painter
   // in its own file (src/dice/paintLadybug.ts and its neighbors), each
   // one thing wrapped round the whole die, with its own shelf card
-  // (CARD_SAMPLERS in patterns.ts). The Ladybug's red is a pure scarlet
-  // 35 from the muted Red face, and the Cactus a dusty green 40 from the
-  // Green one; a shell needs 28. tests/shopDiceA.test.ts. Built at 345 to
+  // (CARD_SAMPLERS in patterns.ts). The Ladybug (repainted 15 Dec 2026 as
+  // ladybugs on a leaf) is an olive leaf green 33 from the Green face,
+  // and the Cactus a dusty green 40 from it; a shell needs 28. tests/shopDiceA.test.ts. Built at 345 to
   // 990 coins and raised with every coin price the same day; the price
   // is what decides the rarity (rarity.ts). The Cactus came down from
   // 1,225 to 1,200 that night (and the Leopard to 1,175, the Sprinkles to
   // 1,225) so that 1,275 could be a battlefield's: no two prices match.
-  { id: 'ladybug', name: 'Ladybug', body: '#fa0500', pattern: 'ladybug', price: 800 },
+  { id: 'ladybug', name: 'Ladybug', body: '#6c9c2a', pattern: 'ladybug', price: 800 },
   { id: 'dalmatian', name: 'Dalmatian', body: '#f6f4ee', pattern: 'dalmatian', price: 550 },
   { id: 'panda', name: 'Panda', body: '#f1efe6', pattern: 'panda', price: 1425 },
   { id: 'cactus', name: 'Cactus', body: '#3e7d46', pattern: 'cactus', price: 1200 },
@@ -773,7 +773,9 @@ export const DICE_SKINS: DiceSkin[] = [
   // tests/shopDiceD.test.ts.
   // Priced with the whole shelf in one pass that night, each at a price
   // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
-  { id: 'pretzel', name: 'Pretzel', body: '#e9d3a4', pattern: 'pretzel', price: 825 },
+  // The Pretzel was repainted on 15 Dec 2026 as "Pretzel Stand": golden pretzels on a blue-and-white diamond
+  // cloth, dealt differently to every side. Its shell is the pale cloth, and its blue is far from the Blue face.
+  { id: 'pretzel', name: 'Pretzel', body: '#e6eff9', pattern: 'pretzel', price: 825 },
   { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 1000 },
   { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1550 },
   { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1875 },
@@ -792,8 +794,10 @@ export const DICE_SKINS: DiceSkin[] = [
   // tests/shopDiceF.test.ts.
   // Priced with the whole shelf in one pass that night, each at a price
   // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
-  // The Fireworks alone does something: a burst of sparks where it lands (diceFireworks.ts).
-  { id: 'fireworks', name: 'Fireworks', body: '#221a5c', pattern: 'fireworks', price: 2000, event: 'newyear', effect: 'fireworks' },
+  // The Fireworks alone does something: a burst of sparks where it lands (diceFireworks.ts), and since 15 Dec 2026
+  // it is a black night sky whose glowing bursts brighten and fade in turn, a different sky on every side
+  // (paintFireworks.ts, fireworksGlow.ts).
+  { id: 'fireworks', name: 'Fireworks', body: '#03040c', pattern: 'fireworks', price: 2000, event: 'newyear', effect: 'fireworks' },
   { id: 'sweetheart', name: 'Sweetheart', body: '#f7bccb', pattern: 'sweetheart', price: 1825, event: 'valentine' },
   { id: 'luckyclover', name: 'Lucky Clover', body: '#0c664a', pattern: 'luckyclover', price: 1525, event: 'stpatrick' },
   { id: 'easteregg', name: 'Easter Egg', body: '#bfe6a4', pattern: 'easteregg', price: 1675, event: 'easter' },

@@ -13,7 +13,7 @@ import { cardSquare, dieFacePixels, FACE_FRAMES, PatternId, shellSampler, STICKE
 import { AVOCADO_LEAN, AVOCADO_SEAT, AVOCADO_SHAPE, AVOCADO_STONE, avocadoAt } from '../src/dice/paintAvocado';
 import { cherriesAt, ICECREAM_CHERRY, ICECREAM_CONE, ICECREAM_PAIR_SEAT, ICECREAM_SCOOPS, ICECREAM_SEAT, iceCreamAt } from '../src/dice/paintIceCream';
 import { PANCAKES_BERRIES, PANCAKES_BUTTER, PANCAKES_CAKE, PANCAKES_DRIPS, PANCAKES_HIGH, PANCAKES_RIM, PANCAKES_SEAT, pancakesAt } from '../src/dice/paintPancakes';
-import { PRETZEL_KNOT, PRETZEL_ROPE, PRETZEL_SALT, PRETZEL_SEAT, pretzelAt } from '../src/dice/paintPretzel';
+import { PRETZEL_BELLY, PRETZEL_DIAMOND, PRETZEL_KNOT, PRETZEL_ROPE, PRETZEL_SALT, PRETZEL_SEATS, PRETZEL_SPILL, pretzelAt, pretzelCloth, pretzelSeat } from '../src/dice/paintPretzel';
 import { TACO_CHEESE, TACO_CHIP, TACO_CHIP_SEAT, TACO_DIP, TACO_SEAT, TACO_SHELL, TACO_TOMATO, tacoAt } from '../src/dice/paintTaco';
 import { cornerSeats, huddleSeats } from '../src/dice/shopPaintKitC';
 import type { Seat } from '../src/dice/shopPaintKitC';
@@ -269,7 +269,7 @@ suite('shop dice D · five things to eat for the coin shelf', () => {
   test('every piece of food lies WHOLE and flat on its own side, clear of the sticker, and is big', () => {
     // The lesson of the animals before these: folded over an edge or round a corner, a picture is a blob on a phone.
     const pieces: [string, Seat[], (lx: number, ly: number) => boolean, number, number, number][] = [
-      ['pretzel', [...huddleSeats(FACE_FRAMES, true, PRETZEL_SEAT, 18), ...huddleSeats(FACE_FRAMES, false, PRETZEL_SEAT, 18)], (x, y) => pretzelAt(x, y).edge < 0, 0.13, 26, 270],
+      // The Pretzel is dealt differently to every side, so it is measured seat by seat in its own suite below.
       ['avocado', [...leanSeats(FACE_FRAMES, true, AVOCADO_SEAT, AVOCADO_LEAN, 21), ...leanSeats(FACE_FRAMES, false, AVOCADO_SEAT, AVOCADO_LEAN, 21)], (x, y) => avocadoAt(x, y).edge < 0, 0.13, 25, 270],
       ['taco', huddleSeats(FACE_FRAMES, true, TACO_SEAT, 18), (x, y) => tacoAt(x, y).edge < 0, 0.12, 22.5, 260],
       ['tortilla chip', cornerSeats(FACE_FRAMES, false, TACO_CHIP_SEAT, 12).map((s) => ({ ...s, rot: s.rot + 0.42 })), (x, y) => wedge(x, y, TACO_CHIP, 1.3) < 0, 0.12, 13, 95],
@@ -326,20 +326,33 @@ suite('shop dice D · five things to eat for the coin shelf', () => {
 });
 
 suite('shop dice D · Pretzel', () => {
-  test('a pretzel is one rope tied in a knot: two loops, the ends crossed, and three holes', () => {
-    // The rope covers every point of the knot.
-    for (const [x, y] of PRETZEL_KNOT) assert(pretzelAt(x, y).edge < -PRETZEL_ROPE * 0.8, `no dough at ${x}, ${y}`);
-    // The two ends are the first and last points, pressed onto the bottom of the loop, either side of the middle.
+  // Repainted on 15 Dec 2026 as "Pretzel Stand", the take David picked: golden pretzels on a blue-and-white diamond cloth.
+  const CRUST = (r: number, g: number, b: number) => r > g * 1.25 && g > b * 1.25 && r < 235 && r + g + b < 470;
+  const SKY = (r: number, g: number, b: number) => b > 190 && b - r > 45 && b - r < 130 && g > r;
+  const WHITE = (r: number, g: number, b: number) => r > 195 && g > 210 && b > 225 && b - r < 45;
+
+  test('a pretzel is one rope tied the way a pretzel is: a fat belly, two loops, thin arms crossed in a twist, three holes', () => {
+    // The rope covers every point of the knot, as thick as the knot says it is there.
+    for (const [x, y, r] of PRETZEL_KNOT) assert(pretzelAt(x, y).edge < -r * 0.8, `no dough at ${x}, ${y}`);
+    // The two ends are the first and last points, pressed onto the belly either side of the middle, below the crossing.
     const first = PRETZEL_KNOT[0];
     const last = PRETZEL_KNOT[PRETZEL_KNOT.length - 1];
-    assert(first[0] > 3 && last[0] < -3 && Math.abs(first[1] - last[1]) < 0.01, 'the ends are not either side of the middle');
-    // They cross: where they do, both halves of the rope cover the point.
-    const cross = pretzelAt(0, -0.5);
-    assert(cross.first.d < 0.3 && cross.second.d < 0.3, 'the ends do not cross');
-    // Three holes: one in each loop and a small one under the crossing.
-    for (const [x, y] of [[-7, 0.6], [7, 0.6], [0, -5.4]]) assert(pretzelAt(x, y).edge > 0.6, `no hole at ${x}, ${y}`);
+    assert(first[0] < -3 && last[0] > 3 && Math.abs(first[1] - last[1]) < 0.01, 'the ends are not either side of the middle');
+    const bottom = Math.min(...PRETZEL_KNOT.map((k) => k[1]));
+    const top = Math.max(...PRETZEL_KNOT.map((k) => k[1]));
+    assert(first[1] < bottom + (top - bottom) * 0.35, 'the ends are not down on the belly');
+    assert(pretzelAt(first[0], first[1] - first[2] - 0.6).edge < 0, 'the end is not pressed onto the belly: there is cloth under it');
+    // The belly is fat and the arms thin, as a pretzel is rolled.
+    assert(PRETZEL_BELLY > PRETZEL_ROPE * 1.4, 'the belly is no fatter than the arms');
+    // The arms cross: where they do, both cover the point, and one lies over the other.
+    const cross = pretzelAt(0, 1.17);
+    assert(cross.parts[0].edge < -1 && cross.parts[2].edge < -1, 'the arms do not cross');
+    assert(cross.below !== null && cross.top !== cross.below, 'at the crossing neither arm is on top');
+    // Three holes, wide enough to show the cloth through them on a phone: one in each loop and one under the crossing.
+    for (const [x, y, open] of [[-5.5, 0.7, 1.8], [5.5, 0.7, 1.8], [0, -3.7, 1.1]]) assert(pretzelAt(x, y).edge > open, `no hole at ${x}, ${y}`);
     // It is symmetric, and wider across its loops than it is tall.
-    for (const [x, y] of [[3, 2], [9, -1], [5, -6], [11, 3]]) assert(Math.abs(pretzelAt(x, y).edge - pretzelAt(-x, y).edge) < 0.2, 'the knot is lopsided');
+    for (const [x, y] of [[3, 2], [9, -1], [5, -6], [11, 3], [2, -8]]) assert(Math.abs(pretzelAt(x, y).edge - pretzelAt(-x, y).edge) < 0.2, 'the knot is lopsided');
+    assert(pretzelAt(11.5, 2).edge < 0 && pretzelAt(0, 6).edge > 0 && pretzelAt(0, -9.6).edge < 0, 'it is not wider than it is tall');
     // Salt: a few coarse grains, each ON the rope.
     assert(PRETZEL_SALT.length >= 4 && PRETZEL_SALT.length <= 8, 'salt');
     let grains = 0;
@@ -350,21 +363,162 @@ suite('shop dice D · Pretzel', () => {
     assert(grains > PRETZEL_SALT.length * 20, 'the salt is specks');
   });
 
-  test('every side is pale paper with a brown pretzel in each corner, and it is not a brown dice', () => {
+  test('every pretzel lies WHOLE and flat on its own side, clear of the sticker, and the big ones are big', () => {
+    for (const p of PRETZEL_SEATS) {
+      assert(p.scale >= 0.75 && p.scale <= 1.05, `a pretzel at scale ${p.scale}`);
+      // Measured against the kit's full-width ring (0.13), which is what the painter draws round the sticker.
+      const at = seated(pretzelSeat(p), (x, y) => pretzelAt(x, y, p.scale).edge < 0, 0.13);
+      const name = `the pretzel on side ${p.face} at ${p.su}, ${p.sv}`;
+      assert(at.off < 0.005, `${(at.off * 100).toFixed(1)}% of ${name} is folded round the edge of its side`);
+      assert(at.hidden < 0.03 && at.under === 0, `${(at.hidden * 100).toFixed(1)}% of ${name} is under the ring, ${at.under} points under the sticker`);
+      // As big as a corner beside the full ring holds: about 24 texels across and 17 tall, a third of the side.
+      assert(Math.max(at.wide, at.tall) >= 23 * p.scale && Math.min(at.wide, at.tall) >= 15 * p.scale, `${name} is only ${Math.max(at.wide, at.tall).toFixed(1)} texels across`);
+      assert(at.all / 4 > 230 * p.scale * p.scale, `${name} covers only ${(at.all / 4).toFixed(0)} texels`);
+    }
+    const big = seated(pretzelSeat(PRETZEL_SEATS[0]), (x, y) => pretzelAt(x, y, PRETZEL_SEATS[0].scale).edge < 0, 0.13);
+    note(`a big pretzel: ${big.wide.toFixed(1)} by ${big.tall.toFixed(1)} texels, ${(big.all / 4).toFixed(0)} of them covered`);
+  });
+
+  test('no two sides are dealt the same: how many pretzels, which corners, how big and how turned all vary', () => {
+    // David, of the Fireworks: "make sure not every side is identical".
+    const deals = [0, 1, 2, 3, 4, 5].map((f) => PRETZEL_SEATS.filter((p) => p.face === f));
+    for (let f = 0; f < 6; f++) {
+      // Never a bare side and never a crowd: one to three, at least one of them big, each in a corner of its own, a corner left bare.
+      assert(deals[f].length >= 1 && deals[f].length <= 3, `side ${f} has ${deals[f].length} pretzels`);
+      assert(deals[f].some((p) => p.scale >= 1), `side ${f} has no big pretzel`);
+      assert(deals[f].filter((p) => p.scale >= 1).length <= 2, `side ${f} is crowded with big knots again`);
+      assertEqual(new Set(deals[f].map((p) => `${p.su},${p.sv}`)).size, deals[f].length, `side ${f}: two pretzels in one corner`);
+    }
+    // What a side is dealt, however it is turned or flipped: how big its pretzels are, and whether its big ones are across from each other.
+    const dealt = deals.map((d) => {
+      const bigs = d.filter((p) => p.scale >= 1);
+      const across = bigs.length === 2 && bigs[0].su === -bigs[1].su && bigs[0].sv === -bigs[1].sv;
+      return `${d.map((p) => (p.scale >= 1 ? 'B' : p.scale >= 0.86 ? 'm' : 's')).sort().join('')}${bigs.length === 2 ? (across ? ' across' : ' beside') : ''}`;
+    });
+    note(`the six sides: ${dealt.join(' | ')}`);
+    assert(new Set(dealt).size >= 5, `only ${new Set(dealt).size} different deals on six sides`);
+    assert(new Set(deals.map((d) => d.length)).size >= 3, 'every side has the same number of pretzels');
+    assert(new Set(PRETZEL_SEATS.map((p) => p.turn.toFixed(2))).size >= 8, 'the pretzels are all turned the same way');
+    assert(PRETZEL_SEATS.some((p) => p.turn > 0.15) && PRETZEL_SEATS.some((p) => p.turn < -0.15), 'no pretzel is turned much');
+    // And the paint agrees: lay any side over any other, turned and flipped every way, and a good part of it is different.
+    const sides = [0, 1, 2, 3, 4, 5].map((f) => side('pretzel', f));
+    let nearest = 1;
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+      for (let way = 0; way < 8; way++) {
+        let differ = 0;
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          let [tx, ty] = way & 4 ? [y, x] : [x, y];
+          if (way & 1) tx = S - 1 - tx;
+          if (way & 2) ty = S - 1 - ty;
+          const i = (y * S + x) * 3;
+          const j = (ty * S + tx) * 3;
+          if (Math.abs(sides[a][i] - sides[b][j]) + Math.abs(sides[a][i + 1] - sides[b][j + 1]) + Math.abs(sides[a][i + 2] - sides[b][j + 2]) > 90) differ++;
+        }
+        nearest = Math.min(nearest, differ / (S * S));
+      }
+    }
+    note(`the two most alike sides, laid over each other the best way, differ over ${(nearest * 100).toFixed(1)}% of a side`);
+    assert(nearest > 0.035, `two sides differ over only ${(nearest * 100).toFixed(1)}% of a side`);
+  });
+
+  test('the shell is a blue-and-white diamond cloth that turns every edge, and its blue is a soft sky blue far from the Blue face', () => {
     for (let face = 0; face < 6; face++) {
       const px = side('pretzel', face);
-      const paper = shareOutside(px, (r, g, b) => r > 185 && g > 160 && b > 110 && r - b < 110);
-      const crust = shareOutside(px, (r, g, b) => r > g * 1.3 && g > b * 1.3 && r < 215 && r + g + b < 420);
-      const salt = shareOutside(px, (r, g, b) => r > 240 && g > 238 && b > 225);
-      // Four pretzels cover half of what shows of a side; the paper between them and in their loops is the rest.
-      assert(paper > 0.28, `side ${face} is only ${(paper * 100).toFixed(0)}% paper`);
-      assert(crust > 0.3 && crust < 0.58, `side ${face} is ${(crust * 100).toFixed(0)}% crust`);
-      assert(salt > 0.004, `side ${face} has no salt on it (${(salt * 100).toFixed(2)}%)`);
-      assertEqual(quartersWith(px, (r, g, b) => r > g * 1.3 && g > b * 1.3 && r < 215 && r + g + b < 420, 60).join(), '1,1,1,1', `side ${face}: pretzels by quarter`);
+      const sky = shareOutside(px, SKY);
+      const white = shareOutside(px, WHITE);
+      const crust = shareOutside(px, CRUST);
+      const salt = shareOutside(px, (r, g, b) => r > 245 && g > 240 && b > 225 && r >= b);
+      assert(sky > 0.2 && sky < 0.5, `side ${face} is ${(sky * 100).toFixed(0)}% blue`);
+      assert(white > 0.1, `side ${face} is only ${(white * 100).toFixed(0)}% white`);
+      // The brown is the pretzels alone: enough to see on a side with one, and nowhere near the brown cube the first one was (it was half crust).
+      assert(crust > 0.06 && crust < 0.4, `side ${face} is ${(crust * 100).toFixed(0)}% crust`);
+      assert(salt > 0.002, `side ${face} has no salt on it (${(salt * 100).toFixed(2)}%)`);
+      if (face === 0) note(`side 0: ${(sky * 100).toFixed(0)}% blue, ${(white * 100).toFixed(0)}% white, ${(crust * 100).toFixed(0)}% crust`);
     }
-    // The Cookie and the Gingerbread are brown all over; this shell is far paler than either.
+    // A diamond is a square stood on its corner: its middle is blue, the middle of the white between four is white.
+    assertEqual(H % PRETZEL_DIAMOND, 0, 'a diamond does not sit on every corner');
+    assert(pretzelCloth(H, H) > 0.99 && Math.abs(pretzelCloth(H - PRETZEL_DIAMOND, H)) < 1e-9 && pretzelCloth(H - PRETZEL_DIAMOND, H - PRETZEL_DIAMOND) < -0.99, 'the diamonds are not where they should be');
+    // The cloth is measured the same from both sides of an edge, whichever way the two sides are turned to each other.
+    for (let t = -31.5; t < 32; t += 1) {
+      const here = pretzelCloth(H, t);
+      for (const there of [pretzelCloth(t, H), pretzelCloth(-H, t), pretzelCloth(t, -H), pretzelCloth(H, -t), pretzelCloth(-t, H)]) {
+        assert(Math.abs(here - there) < 1e-9, `the diamonds break at the edge at ${t}`);
+      }
+    }
+    // Every texel of the whole dice, mixed or not, against the two faces a blue could be taken for.
+    const blue = dieGap('pretzel', 'Blue');
+    const purple = dieGap('pretzel', 'Purple');
+    note(`the nearest any texel comes to the Blue face is ΔLab ${blue.toFixed(0)}, to the Purple face ${purple.toFixed(0)}`);
+    assert(blue > 60, `a texel is ΔLab ${blue.toFixed(0)} from the Blue face`);
+    assert(purple > 35, `a texel is ΔLab ${purple.toFixed(0)} from the Purple face`);
+    // The shell's own color is the pale cloth: far paler than the Cookie and the Gingerbread, which are brown all over.
     const lab = toLab(skinById('pretzel').body);
-    for (const other of ['cookie', 'gingerbread']) assert(lab[0] > toLab(skinById(other).body)[0] + 12, `the paper is as dark as the ${other}`);
+    assert(lab[0] > 88, 'the shell is not pale cloth');
+    for (const other of ['cookie', 'gingerbread']) assert(lab[0] > toLab(skinById(other).body)[0] + 12, `the cloth is as dark as the ${other}`);
+  });
+
+  test('the color spot stays clear: a pale ring round it, no pretzel or salt on the ring, and loose salt never in a heap', () => {
+    for (let face = 0; face < 6; face++) {
+      const px = side('pretzel', face);
+      // The ring's own band: pale all the way round, never crust.
+      let dark = 0;
+      let band = 0;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const d = Math.hypot(x - 31.5, y - 31.5);
+        if (d < RADIUS * 1.03 + 0.4 || d > RADIUS * 1.12 - 0.5) continue;
+        band++;
+        const i = (y * S + x) * 3;
+        assert(!CRUST(px[i], px[i + 1], px[i + 2]), `side ${face}: crust on the ring`);
+        if (toLab(hexOf(px[i], px[i + 1], px[i + 2]))[0] < 55) dark++;
+      }
+      assert(band > 60 && dark === 0, `side ${face}: ${dark} of ${band} texels of the ring are dark`);
+    }
+    for (const [face, u, v, half] of PRETZEL_SPILL) {
+      assert(half <= 1.1, 'a loose grain of salt is a lump');
+      assert(Math.hypot(u, v) - half * 1.5 > RADIUS * 1.12 + 1 && Math.max(Math.abs(u), Math.abs(v)) + half < H, `a loose grain on side ${face} is on the ring or off the side`);
+      // Alone: three white dots together in a corner of a dice are pips, and this game has none.
+      const near = PRETZEL_SPILL.filter((g) => g[0] === face && Math.hypot(g[1] - u, g[2] - v) < 14).length;
+      assertEqual(near, 1, `loose salt on side ${face} is in a heap`);
+      // And not under a pretzel.
+      for (const p of PRETZEL_SEATS.filter((q) => q.face === face)) {
+        const seat = pretzelSeat(p);
+        const c = Math.cos(seat.rot);
+        const n = Math.sin(seat.rot);
+        const lx = (u - seat.u) * c + (v - seat.v) * n;
+        const ly = -(u - seat.u) * n + (v - seat.v) * c;
+        assert(pretzelAt(lx, ly, p.scale).edge > 2, `a loose grain on side ${face} is under a pretzel`);
+      }
+    }
+    assert(PRETZEL_SPILL.length >= 6 && PRETZEL_SPILL.length <= 18, 'loose salt');
+  });
+
+  test('the pretzels are shaded, not flat: a lit crust, a dark underside, a shine, and a shadow thrown on the cloth', () => {
+    // David turns down looks that are "too flat and cartoony".
+    for (let face = 0; face < 6; face++) {
+      const px = side('pretzel', face);
+      let lit = 0;
+      let deep = 0;
+      let shine = 0;
+      let shadow = 0;
+      for (let i = 0; i < px.length; i += 3) {
+        // Outside the ring: the plate under the sticker is nobody's shadow.
+        if (Math.hypot(((i / 3) % S) - 31.5, Math.floor(i / 3 / S) - 31.5) < RADIUS * 1.22) continue;
+        const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+        if (CRUST(r, g, b)) {
+          const L = toLab(hexOf(r, g, b))[0];
+          if (L > 60) lit++;
+          if (L < 33) deep++;
+        }
+        // The wet shine: pale and warm, on the crust.
+        if (r > 225 && g > 175 && g < 232 && b > 110 && b < 200 && r - b > 40) shine++;
+        // A shadow on the cloth: blue-grey and not brown, darker than the deepest blue or far greyer than the white.
+        if (b > r + 12 && b >= g && r + g + b > 200 && (r + g + b < 440 || (r + g + b < 520 && b - r < 60))) shadow++;
+      }
+      if (face === 4) note(`side 4: ${lit} lit texels of crust, ${deep} dark ones, ${shine} of shine, ${shadow} of shadow on the cloth`);
+      assert(lit > 25 && deep > 25, `side ${face}: the crust is flat (${lit} lit texels, ${deep} dark)`);
+      assert(shine > 8, `side ${face}: no shine on the crust (${shine})`);
+      assert(shadow > 40, `side ${face}: the pretzels throw no shadow (${shadow})`);
+    }
   });
 });
 
