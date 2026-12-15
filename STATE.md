@@ -322,7 +322,9 @@ into it first.
   Google Play's screenshots 04-06 (phone and tablets) now show the new
   Home, Shop and Mystery Box/Index (run 49408683414, action `listing`,
   14 Dec); the App Store set in `store/screenshots/` is updated in the
-  repo but reaches Apple only with a new version;
+  repo; on 15 Dec they were uploaded to the 1.61.0 draft (all 12 COMPLETE),
+  but the live 1.60.0 page keeps the old ones until 1.61.0 is approved
+  (build 22, 1.61.0, is valid in App Store Connect and could be attached);
   (7) a News post about all this needs his or Marc's yes.
   Build worktree: scratchpad `season-wt`, branch `season-build`, now
   level with dev (a true merge this time, not `-s ours`).
