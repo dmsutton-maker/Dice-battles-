@@ -342,6 +342,20 @@ into it first.
   on the pit's water (a real flaw the pit test caught about 1 run in 80;
   6,000 repeats clean after). Note: the Butterfly side-by-side test was
   seeded on 14 Dec for the same kind of rare failure.
+- **v1.204.0 shipped** (update group
+  `d4e07d7d-7fca-41aa-9639-a109f4504540`, 15 Dec): David's list of
+  scenery faults on ten battlefields fixed (Mini Golf, Skate Park, Hedge
+  Maze, Campsite, Swimming Pool, Train Station, Construction Site,
+  Bowling Alley, Treehouse, Speedway: a real 90 s race keyed to the
+  battle clock through new `src/arena/roundClock.ts`), and holiday cups
+  (`src/game/holidayCups.ts`, six cups, the holiday's dice as prize,
+  two-cup rule kept; calendar proved to end of 2028; first is the New
+  Year's Cup with Fireworks, 26 Dec 2026). tsc, full suite 2969/0, both
+  exports. Judged from stills, NOT seen moving on a phone. Open points
+  for David: Bowling walk is short (ball return sits by the foul line),
+  Speedway cars are small, the Treehouse robin moved to the rope coil,
+  golfers 5% smaller. No holiday BATTLEFIELDS exist; what one would
+  need is listed in `docs/holiday-items.md`.
 - **Store state, 15 Dec (from Claude in Chrome, David's browser):**
   App Store Connect: all four coin purchases have new descriptions saved
   as "Prepare for Submission", not sent; Review Notes still give the old
