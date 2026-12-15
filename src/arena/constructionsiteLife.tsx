@@ -2,10 +2,12 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { fuse, useBuilt } from './fairKit';
 import {
-  bedParts, boomParts, bucketParts, Fused, houseParts, loadParts, paddleArmParts, scoopParts, SiteYard, stickParts, tracksParts, truckParts, workerParts,
+  bedParts, boomParts, bucketParts, EARTH, Fused, HEAP_HUE, heapParts, houseParts, loadParts, paddleArmParts, scoopParts, SiteYard, stickParts, tracksParts,
+  truckParts, workerParts,
 } from './constructionsiteBoard';
 import {
-  beaconAt, BED_LIFT, bedAt, DIGGER, diggerAt, FLAGGER, flaggerAt, GROUND, loadAt, roadAt, TRUCK, truckAt, WORKER,
+  beaconAt, BED_LIFT, bedAt, clodAt, CLODS, DIGGER, diggerAt, FLAGGER, flaggerAt, GROUND, HEAP_FROM, HEAP_TO, heapAt, heapSize, loadAt, roadAt, TRUCK, truckAt,
+  WORKER,
 } from './constructionsitePlace';
 import { useSceneryTick } from './sceneryClock';
 
@@ -21,8 +23,12 @@ import { useSceneryTick } from './sceneryClock';
  * stops with its tail over the grate, lifts its bed, and the earth runs
  * out and down between the bars. It lets its bed down and drives on
  * round the far end, behind the site office, to the excavator again.
- * While the truck is away the excavator goes on working: it moves earth
- * from the heap in front of it to the heap behind, a bucket at a time.
+ * The truck's buckets are dug out of the trench at the excavator's
+ * feet. While the truck is away the excavator goes on working: it
+ * moves five buckets from the heap in front of it to the heap behind,
+ * and then the same five back, and each heap is as big as what is on
+ * it: it sinks and narrows as the bucket bites, and grows as the
+ * bucket is poured on it, a little dirt falling as it is.
  * The worker by the road holds a paddle up, red-brown side showing, as
  * the truck comes, turns it to green and waves it on. A lamp on the
  * truck's cab breathes. (The crane, the mixer and the lamp by the grate
@@ -133,7 +139,7 @@ function Excavator() {
       <Fused geo={tracksGeo} rough={0.8} />
       <group ref={house}>
         <Fused geo={houseGeo} rough={0.5} />
-        <group ref={boom} position={[0.07, DIGGER.hingeY, DIGGER.hingeZ]}>
+        <group ref={boom} position={[DIGGER.armX, DIGGER.hingeY, DIGGER.hingeZ]}>
           <Fused geo={boomGeo} rough={0.5} />
           <group ref={stick} position={[0, 0, DIGGER.boom]}>
             <Fused geo={stickGeo} rough={0.5} />
@@ -147,6 +153,82 @@ function Excavator() {
         </group>
       </group>
     </group>
+  );
+}
+
+/* ── the two heaps ────────────────────────────────────────────────── */
+
+const HM = new THREE.Matrix4();
+const HQ = new THREE.Quaternion();
+const HV = new THREE.Vector3();
+const HS = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const HEAP_NOW: [number, number] = [0, 0];
+const HEAP_BIG: [number, number] = [0, 0];
+const CLOD: [number, number, number, number] = [0, 0, 0, 0];
+/** How far round each heap is turned, so that the two are not the one heap twice, and how much lower the far one is built. */
+export const HEAP_TURNS: readonly number[] = [0, 2.2];
+/** What the near heap is tinted, from the paler earth the far one is: the site's own darker earth. */
+export const HEAP_TINTS: readonly string[] = (() => {
+  const pale = new THREE.Color(HEAP_HUE);
+  const dark = new THREE.Color(EARTH);
+  return ['#' + new THREE.Color(Math.min(1, dark.r / pale.r), Math.min(1, dark.g / pale.g), Math.min(1, dark.b / pale.b)).getHexString(), '#ffffff'];
+})();
+/** One heap at its full size, on the origin: both heaps, and every clod that falls from the bucket, are this one piece, drawn in one call. */
+export function heapGeometry(): THREE.BufferGeometry {
+  return fuse(heapParts(HEAP_FROM.r, HEAP_FROM.high, 3, HEAP_HUE));
+}
+export const HEAP_PIECES = 2 + CLODS.count;
+
+/**
+ * The excavator's two heaps, and the dirt that falls from its bucket.
+ * Each heap is drawn as wide and as high as the earth on it just then
+ * (constructionsitePlace.ts's heapAt and heapSize): narrower and lower
+ * as the bucket bites into it, bigger as the bucket is poured on it.
+ */
+function Heaps() {
+  const ref = useRef<THREE.InstancedMesh | null>(null);
+  const geo = useBuilt(() => heapGeometry());
+  const tick = useMemo(
+    () => (t: number) => {
+      const mesh = ref.current;
+      if (!mesh) return;
+      heapAt(t, HEAP_NOW);
+      for (let i = 0; i < 2; i++) {
+        heapSize(HEAP_NOW[i], HEAP_BIG);
+        const heap = i ? HEAP_TO : HEAP_FROM;
+        HV.set(DIGGER.x, GROUND, heap.z);
+        HQ.setFromAxisAngle(UP, HEAP_TURNS[i]);
+        HS.set((HEAP_BIG[0] * heap.r) / HEAP_FROM.r, (HEAP_BIG[1] * heap.high) / HEAP_FROM.high, (HEAP_BIG[0] * heap.r) / HEAP_FROM.r);
+        mesh.setMatrixAt(i, HM.compose(HV, HQ, HS));
+      }
+      // The dirt: the same piece, very small, and as round as it is wide.
+      for (let j = 0; j < CLODS.count; j++) {
+        clodAt(t, j, CLOD);
+        const size = Math.max(CLOD[3], 0.0001) * CLODS.size;
+        HV.set(CLOD[0], GROUND + CLOD[1], CLOD[2]);
+        HQ.setFromAxisAngle(UP, j * 1.9);
+        HS.set(size / HEAP_FROM.r, size / HEAP_FROM.high, size / HEAP_FROM.r);
+        mesh.setMatrixAt(2 + j, HM.compose(HV, HQ, HS));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    [],
+  );
+  useSceneryTick(tick);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (mesh) {
+      const hue = new THREE.Color();
+      for (let i = 0; i < HEAP_PIECES; i++) mesh.setColorAt(i, hue.set(HEAP_TINTS[i === 1 ? 1 : 0]));
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    tick(0);
+  }, [tick]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, HEAP_PIECES]} geometry={geo} frustumCulled={false}>
+      <meshStandardMaterial vertexColors roughness={0.95} side={THREE.DoubleSide} />
+    </instancedMesh>
   );
 }
 
@@ -186,6 +268,7 @@ export function ConstructionsiteLife() {
   return (
     <group>
       <SiteYard />
+      <Heaps />
       <DumpTruck />
       <Excavator />
       <Flagger />

@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
-import { bucketParts, HEMP, leafGeometry, WOODS } from './treehouseBoard';
-import { BIRD, birdAt, birdFlies, BUCKET, bucketY, bucketZ, GROUND, jit, lineY, SQUIRREL, squirrelHeading, squirrelRuns, squirrelZ } from './treehousePlace';
+import { birdParts, bucketParts, HEMP, leafGeometry, WOODS } from './treehouseBoard';
+import {
+  BIRD, birdAt, birdFlies, BUCKET, bucketY, bucketZ, GROUND, jit, lineY, SMALL_BIRDS, smallBirdAt, smallBirdWings, SQUIRREL, squirrelHeading,
+  squirrelLift, squirrelPitch, squirrelReach, squirrelTailAngle, squirrelZ,
+} from './treehousePlace';
 
 /**
  * The Treehouse's life (coin shop, built 14 Dec 2026): what moves in
@@ -12,13 +15,18 @@ import { BIRD, birdAt, birdFlies, BUCKET, bucketY, bucketZ, GROUND, jit, lineY, 
  *
  * A red squirrel sits at the near end of its bough along the right of
  * the deck, turns round, runs to the far end where the basket of acorns
- * is, sits there, and runs back, nose first each way, its tail up over
- * its back. A tin bucket with the picnic in it rides a haul line that
+ * is, sits there, and runs back, nose first each way: in bounds that
+ * keep pace with the bough, gathering as it sets off and settling as it
+ * pulls up, its tail streaming after it and standing up over its back
+ * again once it has stopped. A tin bucket with the picnic in it rides a haul line that
  * slopes along the left of the deck, up to a pulley on a beam over the
  * railing and down again to a stake on a bough.
  * A bluebird sits on the roof of one bird house beyond the cubby, flies
- * across over the cubby's roof to the other, and comes back. Now and
- * then a leaf lets go and drifts down past the railing.
+ * across over the cubby's roof to the other, and comes back. Four
+ * little brown birds (the robin at the bird table, and the mother on
+ * each of the three nests) sit, look about and hop, and each in its own
+ * turn flies off to another perch and later home. Now and then a leaf
+ * lets go and drifts down past the railing.
  *
  * All of it is on a timer (treehousePlace.ts is the one sum the pieces,
  * the life and the tests share): scenery is told nothing about the
@@ -105,15 +113,15 @@ function Squirrel() {
     () => (t: number) => {
       const g = whole.current;
       if (!g) return;
-      const runs = squirrelRuns(t);
-      // It runs in bounds: up and down, and rocking nose to tail as it goes.
-      const bound = runs ? Math.abs(Math.sin(t * 7)) : 0;
-      g.position.set(SQUIRREL.x, SQUIRREL.y + bound * 0.06, squirrelZ(t));
-      g.scale.setScalar(SQUIRREL.scale);
-      g.rotation.set(runs ? -0.18 * Math.cos(t * 7) * (Math.sin(t * 7) > 0 ? 1 : -1) * 0.5 : -0.12, squirrelHeading(t), 0);
+      // Every part of how it moves is a smooth sum of the clock (treehousePlace.ts): the arc of each bound, the
+      // rock of its back, the stretch and the gather, all swelling with its speed and dying away with it.
+      const reach = squirrelReach(t);
+      g.position.set(SQUIRREL.x, SQUIRREL.y + squirrelLift(t), squirrelZ(t));
+      g.scale.set(SQUIRREL.scale, SQUIRREL.scale / reach, SQUIRREL.scale * reach);
+      g.rotation.set(squirrelPitch(t), squirrelHeading(t), 0);
       const b = brush.current;
-      // The tail streams out behind while it runs, and stands up and flicks while it sits.
-      if (b) b.rotation.x = runs ? -0.75 + 0.12 * Math.sin(t * 7) : 0.12 * Math.sin(t * 2.3) * Math.max(0, Math.sin(t * 0.7));
+      // The tail follows a moment after: streaming out behind at a run, up over its back and flicking at rest.
+      if (b) b.rotation.x = squirrelTailAngle(t);
     },
     [],
   );
@@ -293,6 +301,88 @@ function Bluebird() {
   );
 }
 
+/* ── the little birds ─────────────────────────────────────────────── */
+
+const ROBIN = '#8a6a4a';
+const ROBIN_BREAST = '#d9764e';
+const WING_AT = new THREE.Vector3();
+const WING_Q = new THREE.Quaternion();
+const WING_S = new THREE.Vector3();
+const BIRD_M = new THREE.Matrix4();
+const WING_M = new THREE.Matrix4();
+const BIRD_Q = new THREE.Quaternion();
+const BIRD_E = new THREE.Euler();
+const BIRD_S = new THREE.Vector3();
+
+/** One wing of a little bird, hinged at the shoulder (the origin) and reaching toward +x: a short rounded blade, darker toward the tip, pale along its hind edge. */
+export function smallWing(): Part[] {
+  const reach = (SMALL_BIRDS.wingspan / SMALL_BIRDS.scale - 0.1) / 2;
+  const blade = (r0: number, r1: number, chord0: number, chord1: number, hue: string): Part => {
+    const s = new THREE.Shape();
+    s.moveTo(r0, chord0 * 0.4);
+    s.lineTo(r1, chord1 * 0.3);
+    s.lineTo(r1, -chord1 * 0.7);
+    s.lineTo(r0, -chord0 * 0.6);
+    const g = new THREE.ShapeGeometry(s);
+    g.rotateX(-Math.PI / 2);
+    return { g, c: hue };
+  };
+  return [blade(0, reach * 0.55, 0.15, 0.13, ROBIN), blade(reach * 0.55, reach * 0.85, 0.13, 0.09, '#6f5238'), blade(reach * 0.85, reach, 0.09, 0.025, '#5a4230')];
+}
+
+/**
+ * The four little brown birds, in two draw calls: the four bodies, and
+ * their eight wings. The board used to build each bird into whatever it
+ * sat on. Sitting, a bird's wings are the two folded along its sides
+ * that its body is built with, and the flying pair is drawn down to
+ * nothing; as it springs off they open, beat, and fold again as it
+ * lands (treehousePlace.ts has where each goes, and when).
+ */
+function SmallBirds() {
+  const body = useBuilt(() => fuse(birdParts(ROBIN, ROBIN_BREAST)));
+  const wing = useBuilt(() => fuse(smallWing()));
+  const bodies = useRef<THREE.InstancedMesh>(null);
+  const wings = useRef<THREE.InstancedMesh>(null);
+  const tick = useMemo(
+    () => (t: number) => {
+      const bm = bodies.current;
+      const wm = wings.current;
+      if (!bm || !wm) return;
+      for (let k = 0; k < SMALL_BIRDS.count; k++) {
+        const heading = smallBirdAt(k, t, P);
+        const open = smallBirdWings(k, t);
+        // In the air it tips its beak up a little, most as it climbs away and as it flares to land.
+        BIRD_E.set(-0.28 * open, heading, 0, 'YXZ');
+        BIRD_M.compose(P, BIRD_Q.setFromEuler(BIRD_E), BIRD_S.setScalar(SMALL_BIRDS.scale));
+        bm.setMatrixAt(k, BIRD_M);
+        const beat = 0.12 + SMALL_BIRDS.flap * Math.sin(t * SMALL_BIRDS.beat + k * 1.9);
+        for (let w = 0; w < 2; w++) {
+          const side = w === 0 ? -1 : 1;
+          // Opening: out from along the body to straight across it, and from nothing to its full reach.
+          BIRD_E.set(0, (side < 0 ? Math.PI : 0) + side * 1.2 * (1 - open), beat * open, 'YXZ');
+          WING_M.compose(WING_AT.set(side * 0.05, 0.11, 0), WING_Q.setFromEuler(BIRD_E), WING_S.set(Math.max(0.001, open), 1, Math.max(0.001, open)));
+          wm.setMatrixAt(k * 2 + w, WING_M.premultiply(BIRD_M));
+        }
+      }
+      bm.instanceMatrix.needsUpdate = true;
+      wm.instanceMatrix.needsUpdate = true;
+    },
+    [],
+  );
+  useSceneryTick(tick);
+  useLayoutEffect(() => tick(0), [tick]);
+  return (
+    <group>
+      <instancedMesh ref={bodies} args={[body, undefined, SMALL_BIRDS.count]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors roughness={0.85} side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={wings} args={[wing, undefined, SMALL_BIRDS.count * 2]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors roughness={0.85} side={THREE.DoubleSide} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 /* ── leaves letting go ────────────────────────────────────────────── */
 
 /** How many leaves are in the air at once, and where they fall from. */
@@ -357,6 +447,7 @@ export function TreehouseLife() {
       <Squirrel />
       <Bucket />
       <Bluebird />
+      <SmallBirds />
       <FallingLeaves />
     </group>
   );

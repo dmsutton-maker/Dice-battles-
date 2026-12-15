@@ -4,7 +4,8 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { ballParts, BALLS, CHROME, CREAM, Fused, glintParts, LaneBeds, pinGeometry, Shine } from './bowlingalleyBoard';
 import {
-  armAt, BALL_R, ballAt, BULBS, chaseAt, cheerAt, GROUND, hopAt, KID, KID_AT, KID_SCALE, LANE, PIN, PIN_SPOTS, pinAt, sweepY, sweepZ, turnAt,
+  BALL_R, ballAt, BULBS, chaseAt, GROUND, KID, KID_PICK, KID_SCALE, kidAt, LANE, PIN, PIN_SPOTS, pinAt, playOf, type Pose, sweepY, sweepZ, turnAt,
+  turnNumber,
 } from './bowlingalleyPlace';
 import { useSceneryTick } from './sceneryClock';
 
@@ -12,18 +13,26 @@ import { useSceneryTick } from './sceneryClock';
  * The Bowling Alley's life (coin shop, built 14 Dec 2026): a game going
  * on in the lane each side of the board, and the lamps.
  *
- * In each outer lane a kid swings and lets a ball go at the foul line.
- * It rolls down the boards at a steady walk and goes in among the ten
- * pins, which tip over away from it, each its own way, and it rolls on
- * under the pinsetter's hood. The kid throws both arms up and hops,
- * twice. The sweep bar comes out from under the hood over the fallen
- * pins, is let down in front of them and draws them back under; ten
- * new pins are set; and the ball comes up out of the ball return
- * beside the kid, rolls along its rack and waits there until the kid
- * picks it up again. The two lanes are half a turn apart, so there is
- * always something rolling. Lamps chase slowly along the far wall,
- * along the near one and across the front of each hood. (The star
- * sign's breath is bowlingalleyBoard.tsx's, on the same clock.)
+ * In each outer lane a kid walks to the foul line swinging a ball and
+ * lays it on the boards. It is at the pins in a little over a second
+ * and goes in among the ten of them: the hit spreads back through the
+ * triangle, each pin thrown its own way, some turning as they slide,
+ * one or two rocking first, and the ball rolls on under the
+ * pinsetter's hood. Some turns it is a strike and some turns a few
+ * pins are left standing (bowlingalleyPlace.ts's plays, picked by a
+ * hash of the turn's number). The kid throws both arms up and hops,
+ * twice, for a strike, and gives a small cheer otherwise; then turns
+ * round and walks back up the approach to the ball return. The sweep
+ * bar comes out from under the hood over the pins, is let down in
+ * front of them and draws them back under, standing or lying; ten new
+ * pins are set; the ball comes up out of the return and rolls along
+ * its rack; and the kid bends, picks it up, turns to the lane and
+ * lines up. The ball is in the kid's hand from the rack to the line:
+ * it never crosses the air by itself. The two lanes are half a turn
+ * apart, so there is always something going on. Lamps chase slowly
+ * along the far wall, along the near one and across the front of each
+ * hood. (The star sign's breath is bowlingalleyBoard.tsx's, on the
+ * same clock.)
  *
  * All of it on a timer: scenery is told nothing about the game.
  *
@@ -93,9 +102,9 @@ export function armParts(k: number): Part[] {
   ];
 }
 
-const B: [number, number, number] = [0, 0, 0];
-/** How far the arms go up in a cheer, in radians from hanging down. */
-export const CHEER_UP = 2.75;
+const B: [number, number, number, number] = [0, 0, 0, 0];
+const POSE: Pose = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+export { CHEER_UP } from './bowlingalleyPlace';
 
 /** One lane's kid and its ball. `side` is -1 for the left-hand lane, 1 for the right. */
 function Bowler({ side }: { side: number }) {
@@ -112,19 +121,21 @@ function Bowler({ side }: { side: number }) {
   const tick = useMemo(
     () => (t: number) => {
       const s = turnAt(t, side);
-      const cheer = cheerAt(s);
-      const a = armAt(s);
+      const play = playOf(turnNumber(t, side), side);
+      kidAt(s, play, POSE);
       if (root.current) {
-        root.current.position.y = GROUND + LANE.top + hopAt(s) * KID_SCALE;
-        // A lean into the throw as the arm comes through.
-        root.current.rotation.x = -0.2 * Math.max(0, Math.sin((Math.min(Math.max(s, 0.3), 2.3) - 0.3) * (Math.PI / 2)));
+        // Turned first, then leaned the way it faces, then the shoulders rolled: the left-hand kid is the mirror of the right.
+        root.current.rotation.order = 'YXZ';
+        root.current.position.set(side * (LANE.x + POSE[0]), GROUND + LANE.top + POSE[2] * KID_SCALE, POSE[1]);
+        root.current.rotation.set(-POSE[4], side * POSE[3], side * POSE[7]);
       }
-      if (arm.current) arm.current.rotation.x = a + (CHEER_UP - a) * cheer;
-      if (off.current) off.current.rotation.x = CHEER_UP * cheer;
-      ballAt(s, B);
+      // The bowling arm: swung from the shoulder, and held in under the body for the swing.
+      if (arm.current) arm.current.rotation.set(POSE[5], 0, -POSE[8]);
+      if (off.current) off.current.rotation.x = POSE[6];
+      ballAt(s, play, B);
       if (roller.current) roller.current.position.set(side * (LANE.x + B[0]), GROUND + B[1], B[2]);
-      // It turns as far as it has rolled.
-      if (spin.current) spin.current.rotation.x = B[2] / BALL_R;
+      // It turns as far as it has rolled, and not at all while it is carried.
+      if (spin.current) spin.current.rotation.x = B[3];
     },
     [side],
   );
@@ -132,7 +143,7 @@ function Bowler({ side }: { side: number }) {
   useLayoutEffect(() => tick(0), [tick]);
   return (
     <group>
-      <group ref={root} position={[side * (LANE.x + KID_AT.dx), GROUND + LANE.top, KID_AT.z]} scale={[side * KID_SCALE, KID_SCALE, KID_SCALE]}>
+      <group ref={root} position={[side * (LANE.x + KID_PICK.dx), GROUND + LANE.top, KID_PICK.z]} scale={[side * KID_SCALE, KID_SCALE, KID_SCALE]}>
         <Fused geo={bodyGeo} rough={0.8} />
         <group ref={arm} position={[KID.shoulderX, KID.shoulderY, 0]}>
           <Fused geo={armGeo} rough={0.8} />
@@ -161,7 +172,7 @@ const AXIS = new THREE.Vector3();
 const P: [number, number, number, number, number] = [0, 0, 0, 0, 0];
 const PINS = PIN_SPOTS.length;
 
-/** The ten pins of each lane: twenty in one instanced mesh, each standing, going over, lying, drawn away or being set. */
+/** The ten pins of each lane: twenty in one instanced mesh, each standing, rocking, going over, sliding, lying, drawn away or being set. */
 function Pins() {
   const ref = useRef<THREE.InstancedMesh | null>(null);
   const geo = useBuilt(() => pinGeometry(PIN.tall, 8));
@@ -172,13 +183,15 @@ function Pins() {
       for (let lane = 0; lane < 2; lane++) {
         const side = lane ? 1 : -1;
         const s = turnAt(t, side);
+        const play = playOf(turnNumber(t, side), side);
         for (let i = 0; i < PINS; i++) {
-          pinAt(s, i, P);
+          pinAt(s, i, play, P);
           const dx = Math.cos(P[3]) * side;
           const dz = Math.sin(P[3]);
-          // Tipped over the way it falls: about the line that lies across that way.
-          Q.setFromAxisAngle(AXIS.set(dz, 0, -dx).normalize(), P[2] * (Math.PI / 2));
-          V.set(side * (LANE.x + P[0]), GROUND + LANE.top + P[2] * PIN.r * 0.85, P[1]);
+          const over = P[2] * (Math.PI / 2);
+          // Tipped over the way its head points: about the line that lies across that way. Its base is lifted as it goes, so that it lies on the deck and not in it.
+          Q.setFromAxisAngle(AXIS.set(dz, 0, -dx).normalize(), over);
+          V.set(side * (LANE.x + P[0]), GROUND + LANE.top + Math.abs(Math.sin(over)) * PIN.r, P[1]);
           S.setScalar(Math.max(P[4], 0.0001));
           mesh.setMatrixAt(lane * PINS + i, M.compose(V, Q, S));
         }

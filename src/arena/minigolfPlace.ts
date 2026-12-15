@@ -10,8 +10,9 @@
   only 3.66 at the near end, and the wall's own top hides it out to
   about x 3.0. Each strip is therefore the NEXT hole of the course: a
   thin fairway of felt in a brick kerb running the length of the wall,
-  with a golfer standing at its tee at the far end, where a phone
-  shows room for somebody to stand. The golfer putts on a timer; the
+  with a golfer standing beside its tee at the far end, where a phone
+  shows room for somebody to stand: side-on to the putt, on the paving
+  just outside the kerb. The golfer putts on a timer; the
   ball rolls down the fairway toward the player. On the left it goes
   through a hollow log and drops into the cup; on the right it runs in
   under a big toy frog and out of its mouth, which opens for it, and
@@ -46,7 +47,14 @@ export const HOLES = {
 } as const;
 export const holeOf = (side: number) => (side < 0 ? HOLES.left : HOLES.right);
 /** The hollow log on the left-hand hole: the ball goes in one end and comes out of the other. */
-export const LOG = { z: -1.0, length: 1.0, radius: 0.21 } as const;
+export const LOG = {
+  z: -1.0,
+  length: 1.0,
+  radius: 0.21,
+  /** How thick its wall of wood is, and how far above the felt its middle line lies: it is bedded a little into the fairway, so the ball rolls in along the felt. */
+  wall: 0.04,
+  axis: 0.11,
+} as const;
 /**
  * The frog on the right-hand hole: where it sits and how big it is. It
  * faces the player. The ball runs in under its tail and out of its
@@ -64,21 +72,37 @@ export const GOLFERS: readonly { side: -1 | 1; shirt: string; hat: string; trous
 ];
 
 /**
- * A golfer before scaling: how wide across the shoulders, how far the
- * putter reaches in front, how far the heels are behind, how tall.
+ * A golfer before scaling, facing the ball: how wide across the
+ * shoulders (which lie ALONG the putt), how far in front of the feet
+ * the ball's line is, how far the toes are in front of the ankles and
+ * the heels and seat behind them, and how tall.
  */
-export const GOLFER = { width: 0.36, reach: 0.27, back: 0.12, height: 0.66 } as const;
+export const GOLFER = { width: 0.36, stand: 0.205, toe: 0.05, back: 0.07, height: 0.66 } as const;
 /**
- * How big a golfer is drawn. A strip shows a phone under a unit of
- * ground, so a golfer cannot stand beside the ball as on a real course:
- * there is no room for anybody big enough to see. Each stands ON the
- * fairway behind the ball and faces the player, the putter between the
- * feet, the way a small child putts, and is twice the size the rest of
- * the course would make them: 35 points across the shoulders.
+ * How big a golfer is drawn: 34 points across the shoulders on a phone,
+ * a little under twice the size the rest of the course would make
+ * them, which is what fits a strip a unit wide with the golfer standing
+ * BESIDE the ball (David, 15 Dec 2026: "that's not how you hit a golf
+ * ball"). It was 2.0 while they stood astride the line.
  */
-export const GOLFER_SCALE = 2.0;
-/** Where a golfer stands: on the fairway, behind the ball. */
-export const GOLFER_Z = TEE_Z - GOLFER.reach * GOLFER_SCALE - 0.03;
+export const GOLFER_SCALE = 1.9;
+/**
+ * The putter, before scaling: a thin shaft and a small flat blade. The
+ * blade is `blade` long (toe to heel, across the putt), `face` thick
+ * (along the putt) and `tall` high.
+ */
+export const PUTTER = { blade: 0.09, face: 0.03, tall: 0.032, shaft: 0.011 } as const;
+/**
+ * Where a golfer stands: side-on, on the paving outside the kerb, the
+ * toes at the kerb and the ball's line `stand` in front of the feet.
+ * This far out from the middle of the board on the golfer's own side.
+ */
+export const GOLFER_X = FAIRWAY.x + GOLFER.stand * GOLFER_SCALE;
+/**
+ * ...and this far down the board: the putter hangs straight down from
+ * the shoulders at address, its face a hair behind the ball.
+ */
+export const GOLFER_Z = TEE_Z - BALL_R - (PUTTER.face / 2) * GOLFER_SCALE - 0.004;
 
 /** One turn of a hole, in seconds: address the ball, putt, watch it roll, cheer, set down another. */
 export const TURN_SECONDS = 13;
@@ -103,20 +127,27 @@ const ease = (k: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** A putt, in seconds either side of the strike: drawn back slowly, a breath at the top, through the ball and as far beyond it, held, let down. */
+export const PUTT = { backFrom: 1.65, backTo: 0.62, through: 0.5, held: 1.35, down: 2.35 } as const;
+
 /**
  * How far the putter is swung at `s` seconds into the turn, -1 (all the
- * way back) to 1 (followed through toward the cup); 0 at address. It
- * passes 0 going forward at STRIKE, and never jumps.
+ * way back) to 1 (followed through toward the cup, as far as it went
+ * back: a pendulum); 0 at address. It passes 0 going forward exactly at
+ * STRIKE, which is when the ball leaves, and never jumps.
  */
 export function swingAt(s: number): number {
-  if (s < STRIKE - 1.3) return 0;
+  const d = s - STRIKE;
+  if (d < -PUTT.backFrom) return 0;
   // Back, slowly.
-  if (s < STRIKE - 0.35) return -ease((s - (STRIKE - 1.3)) / 0.95);
-  // Through the ball: from -1 at 0.35 before the strike to 0.8 at 0.28 after it, passing 0 at the strike.
-  if (s < STRIKE + 0.28) return -1 + 1.8 * ease((s - (STRIKE - 0.35)) / 0.63);
+  if (d < -PUTT.backTo) return -ease((d + PUTT.backFrom) / (PUTT.backFrom - PUTT.backTo));
+  // A breath at the top.
+  if (d < -PUTT.through) return -1;
+  // Through the ball: the same time and the same distance either side of it.
+  if (d < PUTT.through) return -1 + 2 * ease((d + PUTT.through) / (2 * PUTT.through));
   // Held, then let down.
-  if (s < STRIKE + 1.4) return 0.8;
-  return 0.8 * (1 - ease((s - (STRIKE + 1.4)) / 1.2));
+  if (d < PUTT.held) return 1;
+  return 1 - ease((d - PUTT.held) / (PUTT.down - PUTT.held));
 }
 
 /** How far down the fairway the ball is at `s` seconds into the turn, 0 (on the tee) to 1 (gone in). It slows as it goes. */
@@ -186,14 +217,16 @@ export const CASTLE = { x: -3.3, z: -8.3 } as const;
 
 /**
  * The points the life reaches, for the test that holds them inside both
- * phone frames: the outside of each golfer, and the ball at both ends of
- * each fairway.
+ * phone frames: the outside of each golfer (heels and both shoulders),
+ * and the ball at both ends of each fairway.
  */
+const HEEL_X = GOLFER_X + GOLFER.back * GOLFER_SCALE;
+const SHOULDER_DZ = (GOLFER.width / 2) * GOLFER_SCALE;
 export const LANE_POINTS: readonly (readonly [number, number])[] = [
-  [FAIRWAY.x + (GOLFER.width / 2) * GOLFER_SCALE, GOLFER_Z],
-  [-FAIRWAY.x - (GOLFER.width / 2) * GOLFER_SCALE, GOLFER_Z],
-  [FAIRWAY.x, GOLFER_Z - GOLFER.back * GOLFER_SCALE],
-  [-FAIRWAY.x, GOLFER_Z - GOLFER.back * GOLFER_SCALE],
+  [HEEL_X, GOLFER_Z - SHOULDER_DZ],
+  [-HEEL_X, GOLFER_Z - SHOULDER_DZ],
+  [HEEL_X, GOLFER_Z + SHOULDER_DZ],
+  [-HEEL_X, GOLFER_Z + SHOULDER_DZ],
   [FAIRWAY.x + BALL_R, TEE_Z],
   [-FAIRWAY.x - BALL_R, TEE_Z],
   [FAIRWAY.x + BALL_R, HOLES.right.cupZ],

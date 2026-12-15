@@ -197,7 +197,7 @@ const frames: Record<string, React.ReactNode> = {
       <TournamentScreen
         tournaments={withRotation([...TOURNAMENTS], Date.now())}
         states={{}}
-        today={todayStamp(new Date())}
+        today={todayStamp(new Date(Date.now()))}
         onPlay={no}
         season={{ season: 'season-1', xp: 1460, paid: 7 } as any}
         quest={undefined}
@@ -267,7 +267,8 @@ const frames: Record<string, React.ReactNode> = {
       {params.get('bg') && (
         <Image source={{ uri: params.get('bg')! }} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       )}
-      <ItemPreviewBar name="Zebra" note="Black and white stripes." action={{ kind: 'buy', price: 250 } as any} onAct={no} onClose={no} />
+      {/* ?event=<words> draws a holiday dice's dead button with those words (holidays.ts, holidayHow). */}
+      <ItemPreviewBar name="Zebra" note="Black and white stripes." action={(params.get('event') ? { kind: 'event', label: params.get('event') } : { kind: 'buy', price: 250 }) as any} onAct={no} onClose={no} />
     </>
   ),
   banner: (

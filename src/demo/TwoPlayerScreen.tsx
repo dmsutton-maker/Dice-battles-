@@ -11,6 +11,7 @@ import {
 import { Text } from '../ui/Text';
 import { ARENAS, ArenaId } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
+import { beginRound, seedFromText } from '../arena/roundClock';
 import { FLIGHT_SECONDS } from '../game/flight';
 import { playCue } from '../audio/announcer';
 import {
@@ -623,6 +624,21 @@ export function TwoPlayerScreen({
       setBattleMusicClock(null);
     };
   }, [phase, appActive, endOnTime]);
+
+  /*
+    The round's clock, for the scenery (src/arena/roundClock.ts): the
+    Speedway's race starts fifteen seconds into the round, on both
+    boards alike. Nought through the countdown, because the clock is
+    only made new when the battle begins.
+  */
+  const inRound = phase !== 'ready';
+  useEffect(() => {
+    if (!inRound) return;
+    return beginRound(
+      () => (phaseRef.current === 'arm' || phaseRef.current === 'go' ? 0 : clockElapsed(clockRef.current, Date.now())),
+      seedFromText(`two-players-${Date.now()}`),
+    );
+  }, [inRound, matchKey]);
 
   const makeSettleHandler = useCallback(
     (zone: Zone) => (faces: ColorDef[]) => {

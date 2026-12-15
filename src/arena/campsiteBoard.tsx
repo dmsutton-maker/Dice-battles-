@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
-import { GROUND, jit, OWL, POLE_TOP, RACCOON, SAND, shoreZ, STRINGS } from './campsitePlace';
+import { FOOD, GROUND, jit, OWL, POLE_TOP, RACCOON, SAND, shoreZ, STRINGS, TABLE } from './campsitePlace';
 import { ARENA_THEMES } from './themeData';
 import type { ArenaTheme } from './themeData';
 import { LIVE } from './water';
@@ -812,9 +812,10 @@ const WEATHERED = '#a48a6a';
 
 /**
  * The picnic table, end on to the fence: a top of five weathered boards
- * on two A-frames, a bench along each side, and supper left on it (two
- * enamel plates, mugs, a bag of marshmallows and a lantern, lit). The
- * raccoon keeps under it (campsiteLife.tsx).
+ * on two A-frames, a bench along each side, and supper left on it (a
+ * tray for the hot dogs, a plate, mugs and a lantern, lit, at the near
+ * end, a bag of marshmallows on the bench). The far end is kept clear:
+ * it is where the raccoon jumps up (campsiteLife.tsx).
  */
 export function PicnicTable({ seed }: { seed: number }) {
   const [solid, lit] = useMemo(() => {
@@ -834,19 +835,27 @@ export function PicnicTable({ seed }: { seed: number }) {
       parts.push({ g: box(0.5, 0.04, 0.05), p: [0, top - 0.035, z], c: '#7a6548' });
     }
     const y = top + 0.018;
-    // Two enamel plates, cream with a blue rim, and a mug by each.
-    for (const [x, z, turn] of [[-0.12, 0.38, 0.3], [0.13, -0.2, 1.4]] as const) {
-      parts.push({ g: cyl(0.085, 0.07, 0.012, 14), p: [x, y + 0.006, z], c: '#f1ead8' });
-      parts.push({ g: hoop(0.083, 0.008, 16, 4), p: [x, y + 0.013, z], c: '#4a6fa0' });
-      parts.push({ g: cyl(0.035, 0.03, 0.06, 10), p: [x + Math.cos(turn) * 0.15, y + 0.03, z + Math.sin(turn) * 0.1], c: TEAL });
-      parts.push({ g: cyl(0.027, 0.027, 0.006, 10), p: [x + Math.cos(turn) * 0.15, y + 0.061, z + Math.sin(turn) * 0.1], c: '#5a3a26' });
+    // The enamel tray the hot dogs lie on (the hot dogs themselves are the raccoon's to take: campsiteLife.tsx), cream with a blue rim.
+    const fz = FOOD.z - TABLE.z;
+    parts.push({ g: box(0.44, 0.012, 0.34), p: [0, y + 0.006, fz], c: '#f1ead8' });
+    for (const s of [-1, 1]) {
+      parts.push({ g: box(0.014, 0.02, 0.34), p: [s * 0.22, y + 0.01, fz], c: '#4a6fa0' });
+      parts.push({ g: box(0.454, 0.02, 0.014), p: [0, y + 0.01, fz + s * 0.17], c: '#4a6fa0' });
     }
-    // The bag of marshmallows, open, a few spilled out of it.
-    parts.push({ g: box(0.13, 0.07, 0.17), p: [-0.1, y + 0.035, -0.36], r: [0, 0.4, 0], c: '#e9a6b4' });
+    // At the near end: an enamel plate, cream with a blue rim, and two mugs.
+    parts.push({ g: cyl(0.085, 0.07, 0.012, 14), p: [-0.15, y + 0.006, 0.55], c: '#f1ead8' });
+    parts.push({ g: hoop(0.083, 0.008, 16, 4), p: [-0.15, y + 0.013, 0.55], c: '#4a6fa0' });
+    for (const [x, z] of [[0.0, 0.59], [0.21, 0.6]] as const) {
+      parts.push({ g: cyl(0.035, 0.03, 0.06, 10), p: [x, y + 0.03, z], c: TEAL });
+      parts.push({ g: cyl(0.027, 0.027, 0.006, 10), p: [x, y + 0.061, z], c: '#5a3a26' });
+    }
+    // The bag of marshmallows, open on the outer bench, a few spilled out of it.
+    const by = top - 0.2 + 0.018;
+    parts.push({ g: box(0.11, 0.07, 0.17), p: [-0.4, by + 0.035, 0.3], r: [0, 0.2, 0], c: '#e9a6b4' });
     for (let i = 0; i < 5; i++) {
-      parts.push({ g: cyl(0.022, 0.022, 0.03, 8), p: [0.02 + jit(seed + i, 1) * 0.16, y + 0.015, -0.48 + jit(seed + i, 2) * 0.2], r: [jit(seed + i, 3) > 0.5 ? Math.PI / 2 : 0, jit(seed + i, 4) * 3, 0], c: '#fbf6ea' });
+      parts.push({ g: cyl(0.022, 0.022, 0.03, 8), p: [-0.44 + jit(seed + i, 1) * 0.08, by + 0.015, 0.02 + jit(seed + i, 2) * 0.16], r: [jit(seed + i, 3) > 0.5 ? Math.PI / 2 : 0, jit(seed + i, 4) * 3, 0], c: '#fbf6ea' });
     }
-    const lamp = lanternParts([0.06, y, 0.1], 0.95);
+    const lamp = lanternParts([0.13, y, 0.52], 0.95);
     parts.push(...lamp.solid);
     return [fuse(parts), fuse(lamp.lit)];
   }, [seed]);

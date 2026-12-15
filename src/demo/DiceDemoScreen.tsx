@@ -33,6 +33,7 @@ import {
 import { Text } from '../ui/Text';
 import { ArenaId, ARENAS } from '../arena/arenas';
 import { obstacleLook } from '../arena/obstacleLooks';
+import { beginRound, seedFromText } from '../arena/roundClock';
 import {
   activeArena,
   activeSkin,
@@ -2066,7 +2067,9 @@ export function DiceDemoScreen() {
           the card promised: an item already in the cupboard is paid as
           its shelf price in coins instead.
         */
-        const paid = payPrize(cup.prize);
+        // The cup's id goes with it: a holiday's cup is the one cup
+        // that may hand over a holiday dice (holidayCups.ts).
+        const paid = payPrize(cup.prize, undefined, cup.id);
         setWallet({ ...getWallet() });
         setTrophies(getProgress().trophies);
         const won = paid.item
@@ -2774,6 +2777,30 @@ export function DiceDemoScreen() {
       setBattleMusicClock(null);
     };
   }, [phase, battleLive, clockEpoch, endOnTime]);
+
+  /*
+    THE ROUND'S CLOCK, FOR THE SCENERY (src/arena/roundClock.ts). David,
+    15 Dec 2026, of the Speedway: "Start the race 15 seconds after the
+    round starts." A battlefield's life runs on the renderer's clock,
+    which knows nothing of the game and starts again from nought at
+    every throw, so the race is given the battle clock instead: how much
+    of the two and a half minutes has been used. That stands at nought
+    through the search and the countdown, stops with the clock (a
+    pocket, the battle menu), and in a battle against another phone is
+    the time the server keeps both phones to. The seed is the battle's
+    id there, so both phones show the same race with the same winner;
+    against the computer it is drawn when the battle is set up. The home
+    screen and a preview have no round and the scenery keeps its own time.
+  */
+  const inRound = phase !== 'pick';
+  const sharedBattleId = friendly?.battleId ?? null;
+  useEffect(() => {
+    if (!inRound) return;
+    return beginRound(
+      () => clockElapsed(clockRef.current, Date.now()),
+      seedFromText(sharedBattleId ?? `computer-${Date.now()}`),
+    );
+  }, [inRound, round, sharedBattleId]);
 
   /*
     THE MENU CLOSES WHEN THE BATTLE ENDS UNDER IT — a friend winning, the

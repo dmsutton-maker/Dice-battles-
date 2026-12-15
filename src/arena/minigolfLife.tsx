@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { CORAL, STEEL, WHITE } from './minigolfBoard';
 import {
-  BALL_R, ballShown, ballZ, cheerAt, FAIRWAY, fountainAt, FROG, GOLFER, GOLFER_SCALE, GOLFER_Z, GOLFERS, GROUND, hopAt, mouthAt, POND,
-  rollAt, swingAt, turnAt,
+  BALL_R, ballShown, ballZ, cheerAt, FAIRWAY, fountainAt, FROG, GOLFER, GOLFER_SCALE, GOLFER_X, GOLFER_Z, GOLFERS, GROUND, hopAt, mouthAt, POND,
+  PUTTER, rollAt, swingAt, turnAt,
 } from './minigolfPlace';
 import { useSceneryTick } from './sceneryClock';
 
@@ -12,10 +12,13 @@ import { useSceneryTick } from './sceneryClock';
  * The Mini Golf course's life (coin shop, built 14 Dec 2026): two
  * golfers, their balls, the frog and the fountain.
  *
- * A golfer stands at the tee of each of the two holes that run down
- * the strips (minigolfBoard.tsx draws them; minigolfPlace.ts is the one
- * sum both use). Every thirteen seconds or so each addresses the ball,
- * draws the putter back and putts; the ball rolls down the fairway
+ * A golfer stands beside the tee of each of the two holes that run
+ * down the strips (minigolfBoard.tsx draws them; minigolfPlace.ts is
+ * the one sum both use): side-on to the putt, on the paving outside the
+ * kerb, facing the board, both hands together on the grip. Every
+ * thirteen seconds or so each draws the putter back along the line of
+ * the putt and swings it through like a pendulum, low to the felt; the
+ * ball leaves as the blade meets it, rolls down the fairway
  * toward the player, slowing as it goes, and drops into the cup, and
  * the golfer lifts the putter and hops. On the left the ball runs
  * through a hollow log on the way. On the right it runs in under the
@@ -26,8 +29,9 @@ import { useSceneryTick } from './sceneryClock';
  * All of it on a timer: scenery is told nothing about the game. The
  * two holes are half a turn apart, so something is always moving.
  *
- * Built to be read from above: a golfer is a sun hat, two shoulders and
- * a putter held out in front; the frog is a wide head with two big eyes
+ * Built to be read from above: a golfer is a sun hat, two shoulders
+ * along the line of the putt, two arms coming together and a thin
+ * putter with a small bright blade behind the ball; the frog is a wide head with two big eyes
  * on top and a pink mouth. Moved on a scenery tick that allocates
  * nothing (sceneryClock.ts).
  */
@@ -43,48 +47,65 @@ function Fused({ geo, rough = 0.6 }: { geo: THREE.BufferGeometry; rough?: number
 /* ── the golfers ──────────────────────────────────────────────────── */
 
 /** Where the arms hang from, measured from the golfer's feet before scaling: the swing turns about this point. */
-export const SHOULDER = { y: 0.45, z: 0.05 } as const;
-/** How far the putter is swung either way, in radians. */
-export const SWING = 0.5;
+export const SHOULDER = { y: 0.45, z: 0.08 } as const;
+/** How far the putter is swung either way, in radians: a putt, not a drive. The blade goes a foot or so back and as far through. */
+export const SWING = 0.36;
+/** How far round the putter is lifted to cheer, in radians: up over the shoulder nearer the cup. */
+export const CHEER_LIFT = 2.5;
+/** The hands on the grip, measured from the shoulders: both together, under the chin. */
+const HANDS: [number, number, number] = [0, -0.19, 0.07];
+/** The bright steel of the putter's blade, and the dark of its grip. */
+const BLADE = '#dfe5e8';
 
 /**
- * A golfer standing on the origin and facing +z, bent a little over
- * the ball: shoes, trousers, a bright shirt, and a wide sun hat with a
- * band round it, which is most of what the camera sees.
+ * A golfer standing on the origin and facing +z, where the ball is:
+ * side-on to the putt, so the shoulders (along x) lie along its line.
+ * Feet apart, knees a little bent, bowed from the hips over the ball:
+ * shoes, trousers, a bright shirt, and a wide sun hat with a band round
+ * it, which is most of what the camera sees.
  */
 export function golferParts(shirt: string, hat: string, trousers: string, skin: string, band: string): Part[] {
   const parts: Part[] = [];
   for (const s of [-1, 1]) {
-    parts.push({ g: box(0.075, 0.035, 0.14), p: [s * 0.1, 0.018, 0.02], c: WHITE });
-    parts.push(rod([s * 0.1, 0.03, 0], [s * 0.055, 0.25, 0], 0.045, trousers, 0.045, 8));
+    parts.push({ g: box(0.07, 0.035, GOLFER.toe + GOLFER.back - 0.004), p: [s * 0.1, 0.018, (GOLFER.toe - GOLFER.back) / 2], c: WHITE });
+    parts.push(rod([s * 0.1, 0.03, -0.015], [s * 0.06, 0.25, -0.005], 0.04, trousers, 0.045, 8));
   }
-  parts.push({ g: cyl(0.1, 0.1, 0.05, 12), p: [0, 0.255, 0.005], c: '#4a3a2c' });
-  // The body, leaning over the ball, and the shoulders: wide, because the camera is overhead.
-  parts.push({ g: cyl(0.085, 0.1, 0.2, 12), p: [0, 0.36, 0.02], r: [0.18, 0, 0], c: shirt });
-  parts.push({ g: ball(0.5, 12, 8), p: [0, SHOULDER.y, SHOULDER.z], s: [GOLFER.width, 0.12, 0.18], c: shirt });
-  // The head, and the hat: a wide brim, a round crown, a band between.
-  parts.push({ g: ball(0.07, 12, 9), p: [0, 0.54, 0.08], c: skin });
-  parts.push({ g: cyl(0.125, 0.135, 0.014, 18), p: [0, 0.578, 0.08], c: hat });
-  parts.push({ g: cyl(0.074, 0.08, 0.028, 14), p: [0, 0.592, 0.08], c: band });
-  parts.push({ g: ball(0.5, 12, 8), p: [0, 0.6, 0.08], s: [0.145, 0.08, 0.145], c: hat });
+  // The belt: narrower front to back than side to side, as a waist is.
+  parts.push({ g: cyl(0.1, 0.1, 0.05, 12), p: [0, 0.255, -0.002], s: [1, 1, 0.62], c: '#4a3a2c' });
+  // The body, bowed over the ball, and the shoulders: wide, because the camera is overhead.
+  parts.push({ g: cyl(0.085, 0.1, 0.21, 12), p: [0, 0.355, 0.036], s: [1, 1, 0.66], r: [0.38, 0, 0], c: shirt });
+  parts.push({ g: ball(0.5, 12, 8), p: [0, SHOULDER.y, SHOULDER.z], s: [GOLFER.width, 0.12, 0.17], c: shirt });
+  // The head, looking down at the ball, and the hat: a wide brim, a round crown, a band between.
+  const hz = 0.13;
+  parts.push({ g: ball(0.07, 12, 9), p: [0, 0.535, hz], c: skin });
+  parts.push({ g: cyl(0.125, 0.135, 0.014, 18), p: [0, 0.573, hz], c: hat });
+  parts.push({ g: cyl(0.074, 0.08, 0.028, 14), p: [0, 0.587, hz], c: band });
+  parts.push({ g: ball(0.5, 12, 8), p: [0, 0.595, hz], s: [0.145, 0.08, 0.145], c: hat });
   return parts;
 }
 
 /**
  * The golfer's arms and putter, measured from the shoulders: two arms
- * coming together at the grip, the shaft, and the putter's head on the
- * ground a pace in front. It all turns as one, the way a putt is made.
+ * coming together at the grip, a thin steel shaft, and at the bottom of
+ * it a small flat blade lying ACROSS the putt, its heel at the shaft
+ * and its toe pointing away from the golfer, the ball's line through
+ * its middle. It all turns as one about the shoulders, the way a putt
+ * is made: a pendulum along x.
  */
 export function putterParts(shirt: string, skin: string, grip: string): Part[] {
-  const hands: [number, number, number] = [0, -0.2, 0.13];
-  const head: [number, number, number] = [0, -SHOULDER.y + 0.03, GOLFER.reach - SHOULDER.z];
+  const sole = -SHOULDER.y + 0.004;
+  const line = GOLFER.stand - SHOULDER.z;
+  const heel: [number, number, number] = [0, sole + PUTTER.tall, line - PUTTER.blade / 2 + 0.012];
   const parts: Part[] = [];
-  for (const s of [-1, 1]) parts.push(rod([s * 0.13, 0, 0.01], hands, 0.034, shirt, 0.028, 7));
-  parts.push({ g: ball(0.04, 8, 6), p: hands, c: skin });
-  parts.push(rod(hands, [0, hands[1] - 0.08, hands[2] + 0.03], 0.017, grip, 0.017, 6));
-  parts.push(rod([0, hands[1] - 0.06, hands[2] + 0.02], head, 0.011, STEEL, 0.011, 6));
-  parts.push({ g: box(0.13, 0.04, 0.045), p: [0, head[1], head[2] + 0.005], c: '#2f3430' });
-  parts.push({ g: box(0.13, 0.012, 0.012), p: [0, head[1] + 0.022, head[2] + 0.005], c: WHITE });
+  for (const s of [-1, 1]) parts.push(rod([s * 0.13, 0, 0], HANDS, 0.034, shirt, 0.028, 7));
+  parts.push({ g: ball(0.04, 8, 6), p: HANDS, c: skin });
+  // The grip, then the shaft down to the heel of the blade.
+  const along = (k: number): [number, number, number] => [0, HANDS[1] + (heel[1] - HANDS[1]) * k, HANDS[2] + (heel[2] - HANDS[2]) * k];
+  parts.push(rod(along(-0.12), along(0.3), 0.017, grip, 0.015, 6));
+  parts.push(rod(along(0.28), heel, PUTTER.shaft, STEEL, PUTTER.shaft, 6));
+  // The blade: bright steel, a dark sight line along its top.
+  parts.push({ g: box(PUTTER.face, PUTTER.tall, PUTTER.blade), p: [0, sole + PUTTER.tall / 2, line], c: BLADE });
+  parts.push({ g: box(PUTTER.face * 0.3, 0.004, PUTTER.blade * 0.8), p: [0, sole + PUTTER.tall + 0.002, line], c: '#59636a' });
   return parts;
 }
 
@@ -94,21 +115,21 @@ function Golfer({ index }: { index: number }) {
   const arms = useRef<THREE.Group | null>(null);
   const band = index === 0 ? CORAL : '#4aa3b0';
   const bodyGeo = useBuilt(() => fuse(golferParts(who.shirt, who.hat, who.trousers, who.skin, band)), [index]);
-  const armsGeo = useBuilt(() => fuse(putterParts(who.shirt, who.skin, index === 0 ? '#3d5a80' : CORAL)), [index]);
+  const armsGeo = useBuilt(() => fuse(putterParts(who.shirt, who.skin, index === 0 ? '#3d5a80' : '#3b3f45')), [index]);
   const tick = useMemo(
     () => (t: number) => {
       const s = turnAt(t, index);
       if (body.current) body.current.position.y = hopAt(s);
-      // The putter swings like a pendulum toward the player and back; to cheer, it is lifted right up.
-      const cheer = cheerAt(s);
-      if (arms.current) arms.current.rotation.x = -(swingAt(s) * SWING * (1 - cheer) + cheer * 1.9);
+      // The putter swings like a pendulum along the line of the putt; to cheer, it is lifted right up on the cup's side.
+      if (arms.current) arms.current.rotation.z = who.side * putterTurn(s);
     },
-    [index],
+    [index, who.side],
   );
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
+  // Each faces the board from outside its own fairway, so the cup (toward the player) is to one side of them.
   return (
-    <group position={[who.side * FAIRWAY.x, GROUND + 0.012, GOLFER_Z]} scale={GOLFER_SCALE}>
+    <group position={[who.side * GOLFER_X, GROUND + 0.012, GOLFER_Z]} rotation={[0, -who.side * (Math.PI / 2), 0]} scale={GOLFER_SCALE}>
       <group ref={body}>
         <Fused geo={bodyGeo} rough={0.75} />
         <group ref={arms} position={[0, SHOULDER.y, SHOULDER.z]}>
@@ -117,6 +138,17 @@ function Golfer({ index }: { index: number }) {
       </group>
     </group>
   );
+}
+
+/**
+ * How far the arms and putter are turned about the shoulders at `s`
+ * seconds into the turn, in radians: positive is toward the cup. The
+ * putt, and then the cheer, which takes over from whatever is left of
+ * the putt so nothing jumps.
+ */
+export function putterTurn(s: number): number {
+  const cheer = cheerAt(s);
+  return swingAt(s) * SWING * (1 - cheer) + cheer * CHEER_LIFT;
 }
 
 function GolfBall({ index }: { index: number }) {

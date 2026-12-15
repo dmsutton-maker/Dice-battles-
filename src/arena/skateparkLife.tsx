@@ -4,8 +4,8 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, hoop, rod, useBuilt, type Part } from './fairKit';
 import { boardParts, CORAL, CREAM, helmetParts, MUSTARD, SEAFOAM, STEEL, STEEL_DARK } from './skateparkBoard';
 import {
-  BOOMBOX, DOG, dogLook, GRIND_SECONDS, grindAt, grindHeight, GROUND, jit, kickAt, KID_SCALE, LEDGE, NOTE_RISE, noteAt, NOTES, noteSize, onRail, RAMP, rampAt,
-  rampHeight, rampPitch, rockAt, SCOOT, scootAt, swayHeading, VERT, wagAt,
+  BOOMBOX, DOG, dogLook, GRIND_REACH, GRIND_STOP, grindAt, grindHeight, GROUND, hopAt, jit, kickAt, KID_SCALE, LEDGE, NOTE_RISE, noteAt, NOTES, noteSize,
+  RAMP, RAMP_REACH, RAMP_ROLL, RAMP_SKIN, rampAt, rampRide, ROCK_TIP, rockAt, rockLift, SCOOT, scootAt, scootHeading, turnedAcross, VERT, wagAt,
 } from './skateparkPlace';
 import { useSceneryTick } from './sceneryClock';
 
@@ -14,17 +14,22 @@ import { useSceneryTick } from './sceneryClock';
  * boards, one on a scooter, a dog and a boombox.
  *
  * In the left-hand strip a kid in a seafoam helmet rolls the mini ramp:
- * up one curve, back through the flat and up the other, leaning with
- * the slope, never turning round and never reaching the lip. In the
- * right-hand strip a kid in a mustard helmet rides at the grind ledge,
- * hops the board up onto the rail, slides along it with the board
- * turned across, hops down and rolls out, and comes back the same way:
- * every hop is a hand high and every landing is on the wheels. On the
- * vert ramp's deck on the far corner a third kid waits a turn, rocking
- * a board under one foot. Across the front a kid on a scooter pushes
- * along the path and back, and the dog sitting by the cones turns its
+ * up one curve, back through the flat and up the other, all four wheels
+ * on the wood the whole way, quick through the flat and all but still
+ * at the top of each curve, never turning round and never reaching the
+ * lip. In the right-hand strip a kid in a mustard helmet rides fast at
+ * the grind ledge, hops the board up over its end and onto the rail,
+ * slides along it with the board turned across and slowing, hops down
+ * and rolls out, and comes back the same way: every hop is a hand high
+ * and every landing is on the wheels. On the vert ramp's deck on the
+ * far corner a third kid waits a turn, rocking a board under one foot.
+ * Across the front a kid on a scooter pushes along the path and back,
+ * surging with each push, and the dog sitting by the cones turns its
  * head to watch, its tail going. Drawn notes drift up from the boombox
  * (there is no sound).
+ *
+ * Nobody is ever in what they ride, and no two keep the same pace
+ * (David, 15 Dec 2026): skateparkPlace.ts says where and how fast.
  *
  * All of it on a timer: scenery is told nothing about the game.
  *
@@ -105,7 +110,7 @@ const boardGeo = (color: string, seed: number) => {
   return g;
 };
 
-/** The kid on the mini ramp: back and forth from curve to curve, leaning with the slope. */
+/** The kid on the mini ramp: back and forth from curve to curve, the wheels on the wood and the kid leaning with the board. */
 function RampSkater() {
   const ref = useRef<THREE.Group | null>(null);
   const body = useRef<THREE.Group | null>(null);
@@ -115,11 +120,13 @@ function RampSkater() {
     () => (t: number) => {
       const g = ref.current;
       if (!g) return;
-      const s = rampAt(t);
-      g.position.set(RAMP.x, GROUND + 0.012 + rampHeight(s), RAMP.z + s);
-      g.rotation.x = -rampPitch(s);
-      // Knees bent through the flat, where the speed is; standing taller up the curve.
-      if (body.current) body.current.scale.y = 0.9 + 0.1 * Math.min(1, Math.abs(s) / RAMP.flat);
+      const c = rampAt(t);
+      // Both axles on the ramp: the board bridges the curve, tipped by however much higher its leading wheels stand.
+      const ride = rampRide(c);
+      g.position.set(RAMP.x, GROUND + RAMP_SKIN + RAMP_ROLL + ride.y, RAMP.z + ride.z);
+      g.rotation.x = -ride.pitch;
+      // Knees bent through the flat, where the speed is; standing taller toward the top of the curve.
+      if (body.current) body.current.scale.y = 0.9 + 0.1 * Math.min(1, Math.abs(c) / RAMP_REACH);
     },
     [],
   );
@@ -150,13 +157,15 @@ function GrindSkater() {
       const g = ref.current;
       if (!g) return;
       const s = grindAt(t);
-      const up = onRail(s);
+      const across = turnedAcross(s);
       g.position.set(LEDGE.x, GROUND + grindHeight(s), LEDGE.z + s);
-      if (deck.current) deck.current.rotation.y = up * SLIDE_TURN;
+      if (deck.current) deck.current.rotation.y = across * SLIDE_TURN;
       if (body.current) {
-        // The body turns a little with the board, and the knees give in the turn at each end.
-        body.current.rotation.y = up * 0.35;
-        body.current.scale.y = 0.9 + 0.1 * Math.abs(swayHeading(t, GRIND_SECONDS));
+        // The body turns a little with the board; the knees come up in the hop, and give where the run stops and starts.
+        body.current.rotation.y = across * 0.35;
+        const air = Math.sin(hopAt(s) * PI);
+        const stopped = 1 - Math.min(1, (GRIND_REACH - Math.abs(s)) / GRIND_STOP);
+        body.current.scale.y = 1 - 0.1 * air * air - 0.08 * stopped;
       }
     },
     [],
@@ -175,6 +184,8 @@ function GrindSkater() {
   );
 }
 
+/** How far from the middle of the board a foot stands. */
+export const FOOT_OUT = 0.1;
 /** How big the waiting kid is drawn: a little smaller than the ones in the strips, up on the deck. */
 export const WAIT_SCALE = 1.4;
 
@@ -187,8 +198,17 @@ function WaitingSkater() {
   const tick = useMemo(
     () => (t: number) => {
       const k = rockAt(t);
-      if (deck.current) deck.current.rotation.x = k * 0.16;
-      if (body.current) body.current.rotation.y = k * 0.12;
+      const tip = k * ROCK_TIP;
+      if (deck.current) {
+        // Tipped about its middle and lifted by as much as its lower wheels would otherwise be in the deck.
+        deck.current.rotation.x = tip;
+        deck.current.position.y = rockLift(tip);
+      }
+      if (body.current) {
+        body.current.rotation.y = k * 0.12;
+        // The feet ride the high side of the board.
+        body.current.position.y = DECK_TOP + rockLift(tip) + FOOT_OUT * Math.abs(Math.sin(tip));
+      }
     },
     [],
   );
@@ -225,7 +245,7 @@ export function scooterParts(kit: Kit): Part[] {
     rod([-0.13, 0.4, 0.15], [0.13, 0.4, 0.15], 0.016, STEEL, 0.016, 6),
   ];
   for (const s of [-1, 1]) {
-    parts.push({ g: cyl(0.038, 0.038, 0.03, 10), p: [0, 0.038, s * 0.2], r: [0, 0, PI / 2], c: PAD });
+    parts.push({ g: cyl(0.038, 0.038, SCOOT_WHEEL_WIDE * 2, 10), p: [0, 0.038, s * 0.2], r: [0, 0, PI / 2], c: PAD });
     parts.push({ g: cyl(0.02, 0.02, 0.05, 6), p: [s * 0.12, 0.4, 0.15], r: [0, 0, PI / 2], c: '#3a3e46' });
     // The arms, down and forward to the bar.
     parts.push(rod([s * 0.1, 0.4, 0.03], [s * 0.115, 0.39, 0.09], 0.032, kit.shirt, 0.03, 7));
@@ -254,6 +274,10 @@ export function kickLegParts(kit: Kit): Part[] {
   ];
 }
 
+/** How far out to the side of the scooter the outside of the pushing foot is, before scaling. */
+export const FOOT_SIDE = 0.125;
+/** Half the width of a scooter wheel, before scaling. */
+export const SCOOT_WHEEL_WIDE = 0.015;
 /** How far the pushing leg swings back, in radians. */
 export const KICK_SWING = 0.75;
 
@@ -267,12 +291,18 @@ function ScooterRider() {
     () => (t: number) => {
       const g = ref.current;
       if (!g) return;
-      const heading = swayHeading(t, SCOOT.seconds);
+      const heading = scootHeading(t);
+      // Leaning into the turn: lifted by as much as the low edge of the wheels would otherwise be in the path.
+      const lean = -0.12 * heading * (1 - Math.abs(heading)) * 4;
       // Facing along the path one way or the other; in a turn it comes round through facing the player, a step out toward the pads.
-      g.position.set(scootAt(t), GROUND, SCOOT.z + 0.12 * (1 - Math.abs(heading)));
+      g.position.set(scootAt(t), GROUND + SCOOT_WHEEL_WIDE * KID_SCALE * Math.abs(Math.sin(lean)), SCOOT.z + 0.12 * (1 - Math.abs(heading)));
       g.rotation.y = heading * (PI / 2);
-      g.rotation.z = -0.12 * heading * (1 - Math.abs(heading)) * 4;
-      if (leg.current) leg.current.rotation.x = kickAt(t) * KICK_SWING;
+      g.rotation.z = lean;
+      if (leg.current) {
+        leg.current.rotation.x = kickAt(t) * KICK_SWING;
+        // Leaned toward the pushing foot, the foot is drawn up by as much as the lean would put it in the path.
+        leg.current.position.y = HIP.y + FOOT_SIDE * Math.max(0, -Math.tan(lean));
+      }
     },
     [],
   );

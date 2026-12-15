@@ -6,14 +6,18 @@ import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { buildMound, buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
-import { barrierParts, tireSpots, trackGeometry, WALL_TIRE } from '../src/arena/speedwayBoard';
-import { carParts, FLAG_HAND, FLAG_REACH, FLAG_SWEEP } from '../src/arena/speedwayLife';
+import { barrierParts, gantryParts, tireSpots, trackGeometry, WALL_TIRE } from '../src/arena/speedwayBoard';
+import { BODY_TURN, carParts, FLAG_HAND, FLAG_REACH } from '../src/arena/speedwayLife';
 import { PIT_MODES } from '../src/arena/pitShader';
 import {
-  CAR, CAR_LINE, CARS, LAMPS, lampsAt, lampsGo, LANE_POINTS, lapAt, LAP_SECONDS, LIGHTS_SECONDS, MARSHAL, MARSHAL_SCALE, TRACK, trackAt, TRACK_LENGTH,
-  waveAt, WAVE_SECONDS,
+  CAR, CAR_SCALE, CARS, COOL_PACE, finishOrder, FLAG_OUT, FLAG_REST, FLAG_SWEEP, flagOut, flagYaw, GANTRY, gridLane, gridSeed, gridX, LAMPS, lampsAt,
+  lampsGlow, lampsGo, LANE_POINTS, LAP, leadAt, MARSHAL, MARSHAL_SCALE, paceAt, placeBefore, PLACED, RACE, RACE_PACE, raceAt, raceWinner, SEGMENTS, SHOW,
+  SHOW_SECONDS, showNow, showSeed, TRACK, TRACK_LENGTH, waveAt,
 } from '../src/arena/speedwayPlace';
+import { beginRound, ROUND, seedFromText } from '../src/arena/roundClock';
 import { fuse } from '../src/arena/fairKit';
+import { RETREAT_POST_XS, RETREAT_POST_Z } from '../src/game/stations';
+import { BATTLE_TIME_MS } from '../src/game/tuning';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
@@ -189,143 +193,554 @@ suite(`${WHAT.name} · the life`, () => {
     }
   });
 
-  test('the cars keep to the track all the way round, off the tray and the pads, and whole inside an iPhone 15', () => {
-    const P = new THREE.Vector3();
-    let worst = 0;
-    for (let u = 0; u < 1; u += 0.001) {
-      const heading = trackAt(u, P, CAR_LINE);
-      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-        // A corner of the car: its own x across, its own z along, turned to its heading.
-        const lx = (sx * CAR.width) / 2;
-        const lz = (sz * CAR.length) / 2;
-        const x = P.x + lx * Math.cos(heading) + lz * Math.sin(heading);
-        const z = P.z - lx * Math.sin(heading) + lz * Math.cos(heading);
-        assert(Math.abs(x) > outX - 0.001 || Math.abs(z) > outZ - 0.001, `a car is on the wall at lap ${u.toFixed(3)}`);
-        assert(z < 6.4 - 0.39, `a car is on the pads at lap ${u.toFixed(3)}`);
-        for (const y of [-0.1, CAR.height - 0.12]) {
-          const r = reach(cameras[0].camera, x, y, z);
-          worst = Math.max(worst, r.x);
-          // Seven parts in a hundred of the way in from the frame's edge, all the way round (review, 14 Dec 2026).
-          assert(r.x <= 0.93 && r.y <= 1, `a car comes too near the edge of an iPhone 15's frame at lap ${u.toFixed(3)} (${r.x.toFixed(3)})`);
-        }
+  /* ── the race (David, 15 Dec 2026) ─────────────────────────────── */
+
+  const START = RACE.gridSeconds;
+  const FINISH = RACE.gridSeconds + RACE.raceSeconds;
+  const HOME = FINISH + RACE.coolSeconds;
+  /** One drawn frame on a board that is idling: twenty a second (waterClock.tsx). */
+  const FRAME = 0.05;
+  /** Races to walk from end to end: any seeds will do, and one is the home screen's first show. */
+  const RACES: [number, number][] = [1, 2, 3, 12345, 0xbeef, 987654321].map((seed) => [gridSeed(seed), seed] as [number, number]);
+  RACES.push([showSeed(-1), showSeed(0)], [showSeed(0), showSeed(1)]);
+  const at = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  const yaw = [0, 0, 0, 0];
+  const dist = [0, 0, 0, 0];
+  const side = [0, 0, 0, 0];
+  /** Put all four cars where they are at `s` seconds of the race. */
+  const place = (s: number, from: number, to: number) => {
+    for (let i = 0; i < 4; i++) {
+      yaw[i] = raceAt(s, from, to, i, at[i]);
+      dist[i] = PLACED.dist;
+      side[i] = PLACED.side;
+    }
+  };
+  /** The four corners of car `i` on the ground, a finger bigger all round by `grow`. */
+  const corners = (i: number, grow = 0) =>
+    ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
+      const lx = sx * (CAR.width / 2 + grow);
+      const lz = sz * (CAR.length / 2 + grow);
+      return [at[i].x + lx * Math.cos(yaw[i]) + lz * Math.sin(yaw[i]), at[i].z - lx * Math.sin(yaw[i]) + lz * Math.cos(yaw[i])] as [number, number];
+    });
+  /** Whether two cars' footprints overlap (two rectangles, by their separating axes). */
+  const touching = (i: number, j: number, grow: number) => {
+    const a = corners(i, grow);
+    const b = corners(j, grow);
+    for (const h of [yaw[i], yaw[j]]) {
+      for (const [ax, az] of [[Math.sin(h), Math.cos(h)], [Math.cos(h), -Math.sin(h)]]) {
+        const pa = a.map(([x, z]) => x * ax + z * az);
+        const pb = b.map(([x, z]) => x * ax + z * az);
+        if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return false;
       }
     }
-    note(`a car comes within ${(worst * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
-    // The car that is built is the size the sums above are done with.
+    return true;
+  };
+
+  test('the show is as long as a battle: fifteen seconds on the grid, a race of a minute and a half, home, and it is all in RACE', () => {
+    assertEqual(RACE.gridSeconds, 15, 'the race does not start 15 seconds after the round does');
+    assertEqual(RACE.raceSeconds, 90, 'the race is not a minute and a half');
+    assertEqual(SHOW_SECONDS * 1000, BATTLE_TIME_MS, 'the show and the battle are not the same length');
+    assert(RACE.coolSeconds >= 12 && RACE.holdSeconds >= 10, 'they are not home and standing well before the battle ends');
+    assert(Number.isInteger(RACE.laps) && RACE.laps >= 6, 'the race is not a whole number of laps');
+    // Much faster than the parade it was (1.1 units a second, a lap in 34 seconds): a lap in nine or ten.
+    const lap = RACE.raceSeconds / RACE.laps;
+    note(`the race is ${RACE.laps} laps, ${lap.toFixed(1)}s each: ${RACE_PACE.toFixed(2)} units a second on a straight, ${(RACE_PACE * RACE.cornerPace).toFixed(2)} in a corner; the old cars did 1.11`);
+    assert(lap <= 12, `a lap takes ${lap.toFixed(1)}s`);
+    assert(RACE_PACE >= 3 * 1.11, 'the cars are not much faster than they were');
+    // And not so fast that a car is a strobe at twenty frames a second: under two thirds of its own length a frame.
+    assert(RACE_PACE * 1.25 * FRAME < CAR.length * 0.67, 'a car jumps most of its own length between frames');
+    assert(COOL_PACE > 0.8 && COOL_PACE < RACE_PACE * 0.6, `the slowing-down lap is at ${COOL_PACE.toFixed(2)}`);
+    // Braking into the corners and picking up out of them.
+    assertEqual(paceAt(LAP.right + 5), 1, 'the middle of a straight is not at full pace');
+    assertEqual(paceAt(LAP.farRight + 0.3), RACE.cornerPace, 'a corner is not at corner pace');
+    assert(paceAt(LAP.farRight - RACE.brake / 2) < 1 && paceAt(LAP.farRight - RACE.brake / 2) > RACE.cornerPace, 'they do not brake into a corner');
+    assert(paceAt(LAP.back + RACE.accel / 2) < 1 && paceAt(LAP.back + RACE.accel / 2) > RACE.cornerPace, 'they do not pick up out of a corner');
+  });
+
+  test('the cars are small enough for two side by side with a gap, the size of the grid boxes, and still a car', () => {
+    // The car that is built is the size the sums are done with.
     const g = fuse(carParts('#ffffff', '#ffffff', '#ffffff'));
+    g.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE);
     g.computeBoundingBox();
     const b = g.boundingBox!;
     assert(b.max.x - b.min.x <= CAR.width + 0.005, `the car is ${(b.max.x - b.min.x).toFixed(3)} wide, over ${CAR.width}`);
     assert(b.max.z - b.min.z <= CAR.length + 0.01, `the car is ${(b.max.z - b.min.z).toFixed(3)} long, over ${CAR.length}`);
     assert(b.max.y <= CAR.height + 0.01 && b.min.y >= -0.001, 'the car is taller than it says, or under the ground');
-    // Big enough to be a car on a phone: 35 points long on a screen 393 wide (the tray's 5.6 units span about 320).
-    const points = (CAR.length / 5.6) * 320;
-    assert(points >= 35, `a car is ${points.toFixed(0)} points long`);
-    assert(b.max.z > 0.37 && b.min.z < -0.37, 'the car is not built nose to +z');
-    // Bold, because it cannot be wide: it fills the width and the length it is allowed.
+    assert(b.max.z > CAR.length / 2 - 0.03 && b.min.z < -CAR.length / 2 + 0.03, 'the car is not built nose to +z');
     assert(b.max.x - b.min.x >= CAR.width - 0.01 && b.max.z - b.min.z >= CAR.length - 0.02, 'the car does not fill its own footprint');
     g.dispose();
-    // The barrier's top hides the ground beside it out to about x 3.0: no more than a sliver of a car is behind it.
-    assert(TRACK.half + CAR_LINE - CAR.width / 2 >= 2.92, 'the cars drive half hidden behind the barrier');
-    // Only the back straight is out of sight, behind the garage, and the cars are spread round the lap:
-    // three of the four are always in view.
-    const hidden = (2 * (TRACK.half - TRACK.r)) / TRACK_LENGTH;
-    for (let t = 0; t < LAP_SECONDS; t += 0.25) {
-      const out = CARS.filter((_c, i) => {
-        const u = lapAt(t, i);
-        trackAt(u, P);
-        return P.z <= TRACK.zFar + 0.001 && Math.abs(P.x) <= TRACK.half - TRACK.r;
-      }).length;
-      assert(out <= 1, `${out} cars are behind the garage at ${t}s`);
-    }
-    note(`a car is behind the garage for ${(hidden * 100).toFixed(0)}% of a lap, one at a time`);
-  });
-
-  test('every car faces the way it is going, at a steady slow pace, and they never touch', () => {
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    for (let u = 0; u < 1; u += 0.0025) {
-      const heading = trackAt(u, a, CAR_LINE);
-      trackAt(u + 0.0005, b, CAR_LINE);
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const len = Math.hypot(dx, dz);
-      // A thing whose nose is its own +z, turned by `heading`, points along (sin, cos).
-      const dot = (Math.sin(heading) * dx + Math.cos(heading) * dz) / len;
-      assert(dot > 0.995, `at lap ${u.toFixed(3)} the car points ${dot.toFixed(2)} off the way it moves`);
-      assert(Math.abs(len - TRACK_LENGTH * 0.0005) < 0.002, 'the pace jumps');
-    }
-    assert(LAP_SECONDS >= 30, 'a lap takes under half a minute');
-    assert(TRACK_LENGTH / LAP_SECONDS < 1.4, 'the cars are too fast for a board drawn 20 times a second');
-    for (let t = 0; t < LAP_SECONDS; t += 1.7) {
-      const at = CARS.map((_c, i) => lapAt(t, i)).sort((p, q) => p - q);
-      for (let i = 0; i < at.length; i++) {
-        const gap = ((at[(i + 1) % at.length] - at[i] + 1) % 1) * TRACK_LENGTH;
-        assert(gap > CAR.length * 4, `two cars are ${gap.toFixed(2)} apart at ${t.toFixed(1)}s`);
+    assert(life.includes('g.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE)'), 'the cars on the track are not brought down to CAR_SCALE');
+    // Two abreast on the tarmac, clear of its painted edges, with a gap between them: on the grid and in a pass.
+    // (The tarmac runs from the white line painted along its inner edge to the kerb along its outer one.)
+    const inner = TRACK.halfWidth - 0.035;
+    const outer = TRACK.halfWidth - 0.002;
+    assert(RACE.gridLane * 2 - CAR.width >= 0.04, 'the two columns of the grid touch');
+    assert(RACE.gridLane + CAR.width / 2 <= inner, 'a grid box is off the tarmac');
+    assert(RACE.outside - RACE.inside - CAR.width >= 0.04, 'two cars side by side in a pass touch');
+    assert(RACE.outside + CAR.width / 2 <= outer && -RACE.inside + CAR.width / 2 <= inner, 'a car in a pass is off the tarmac');
+    // The barrier's top hides what is beside it out to about x 3.03 on an iPhone 15: even the inside car of a pair
+    // is in view, all of it from its axles up (the sum is done at half the car's height).
+    const camera = cameras[0].camera;
+    const midY = -0.12 + CAR.height / 2;
+    const hidden = (TUNING.tray.innerWidth / 2 + TUNING.tray.wallThickness + 0.004) * ((camera.position.y - midY) / (camera.position.y - TUNING.tray.wallHeight - 0.06));
+    assert(TRACK.half + RACE.inside - CAR.width / 2 >= hidden - 0.002, `the inside car of a pair is behind the barrier (${hidden.toFixed(3)})`);
+    // Still a car on a phone: 25 points long on a screen 393 wide (the tray's 4.6 units span about 264 at this camera).
+    const points = (CAR.length / 4.6) * 264;
+    note(`a car is ${points.toFixed(0)} points long and ${((CAR.width / 4.6) * 264).toFixed(0)} wide on an iPhone 15 (it was ${((0.84 / 4.6) * 264).toFixed(0)} by ${((0.364 / 4.6) * 264).toFixed(0)})`);
+    assert(points >= 25, `a car is ${points.toFixed(0)} points long`);
+    // The grid: a box each, staggered in two columns, on the front straight behind the line, a car and a bit apart.
+    for (let k = 0; k < CARS.length; k++) {
+      assert(gridX(k) + CAR.length / 2 < RACE.lineX, `box ${k} is over the line`);
+      assert(gridX(k) - CAR.length / 2 > -TRACK.half + TRACK.r + RACE.accel, `box ${k} is back in the corner`);
+      if (k > 0) {
+        assertEqual(gridLane(k), -gridLane(k - 1), 'the grid is not staggered');
+        assert(gridX(k - 1) - gridX(k) >= CAR.length + 0.2, 'two grid boxes overlap');
       }
     }
+    assert(gridLane(0) > 0, 'pole is not on the side of the track the player sees best');
     assertEqual(CARS.length, 4, 'how many cars there are');
     assertEqual(new Set(CARS.map((c) => c.body)).size, CARS.length, 'two cars are painted alike');
-    // None of them is painted a face colour: a car is about the size of a dice.
+    // None of them is painted a face colour.
     for (const car of CARS) {
       for (const [name, face] of Object.entries(FACES)) {
         assert(apart(hex(car.body), hex(face)) > 18, `a car painted ${car.body} could be taken for the ${name} face`);
       }
     }
+    for (let i = 0; i < CARS.length; i++) for (let j = i + 1; j < CARS.length; j++) assert(apart(hex(CARS[i].body), hex(CARS[j].body)) > 25, `cars ${i} and ${j} look alike`);
   });
 
-  test('the marshal holds the flag still, then waves it, on a timer, over the strip and never the tray', () => {
-    assertEqual(waveAt(0), 0, 'he is already waving in the first frame');
-    let moving = 0;
-    let last = waveAt(0);
-    for (let t = 0; t < WAVE_SECONDS * 2; t += 0.05) {
-      const w = waveAt(t);
-      assert(w >= -1 && w <= 1, 'the wave is out of range');
-      assert(Math.abs(w - last) < 0.2, `the flag jumps at ${t.toFixed(2)}s`);
-      last = w;
-      if (Math.abs(w) > 0.2) moving += 0.05;
+  test('the start lights: dark, then red one a second through the last five seconds, green at exactly 15 s, and no car moves before', () => {
+    assertEqual(LAMPS, 5, 'how many lamps');
+    for (let s = 0; s < START - LAMPS * RACE.lampSeconds - 0.001; s += 0.25) {
+      assertEqual(lampsAt(s), 0, `a lamp is lit at ${s}s`);
+      assert(!lampsGo(s), `green at ${s}s`);
     }
-    assert(moving > 3 && moving < WAVE_SECONDS * 2 * 0.7, `he waves for ${moving.toFixed(1)}s of ${WAVE_SECONDS * 2}`);
-    // He stands on the far right corner of the wall and faces out: the flag is always beyond the wall's inner face.
-    assert(MARSHAL.x > TUNING.tray.innerWidth / 2 + 0.2 && MARSHAL.z < -TUNING.tray.innerDepth / 2 - 0.2, 'he does not stand on the corner');
-    for (let a = -FLAG_SWEEP - 0.25; a <= FLAG_SWEEP + 0.251; a += 0.05) {
-      for (const d of [0, FLAG_REACH]) {
-        // His own +z is the world's +x, and his own +x the world's -z.
-        const lx = FLAG_HAND.x + Math.sin(a) * d + (d > 0 ? Math.cos(a) * 0.31 : 0);
-        const lz = FLAG_HAND.z + Math.cos(a) * d - (d > 0 ? Math.sin(a) * 0.31 : 0);
-        const x = MARSHAL.x + lz * MARSHAL_SCALE;
-        const z = MARSHAL.z - lx * MARSHAL_SCALE;
-        const y = MARSHAL.y + (FLAG_HAND.y + 0.08) * MARSHAL_SCALE;
-        assert(x > TUNING.tray.innerWidth / 2 + 0.05, `the flag is over the tray at ${a.toFixed(2)} (${x.toFixed(2)}, ${z.toFixed(2)})`);
-        for (const { label, camera } of cameras) {
-          const r = reach(camera, x, y, z);
-          assert(r.x <= 0.95 && r.y <= 0.86, `${label}: the flag leaves the frame or climbs into the title band (${r.x.toFixed(3)}, ${r.y.toFixed(3)})`);
+    for (let k = 0; k < LAMPS; k++) {
+      // Lamp k + 1 comes on at 10 + k seconds, and the ones before it stay on.
+      const on = START - (LAMPS - k) * RACE.lampSeconds;
+      assertEqual(lampsAt(on - 0.01), k, `lamp ${k + 1} is on early`);
+      assertEqual(lampsAt(on + 0.01), k + 1, `lamp ${k + 1} is not on at ${on}s`);
+      assertEqual(lampsAt(on + RACE.lampSeconds - 0.01), k + 1, `lamp ${k + 1} does not stay on`);
+    }
+    assert(RACE.lampSeconds >= 1, 'the lamps change faster than once a second');
+    // All five red and no green right up to the start; green and no red from the very start.
+    assertEqual(lampsAt(START - 0.001), LAMPS, 'the reds are not all on at the start');
+    assert(!lampsGo(START - 0.001), 'green before the start');
+    assert(lampsGo(START) && lampsAt(START) === 0, 'the lamps do not turn green at exactly 15 s');
+    assert(lampsGo(START + RACE.greenSeconds - 0.01) && !lampsGo(START + RACE.greenSeconds), 'the green does not last as long as it says');
+    // Dark through the race.
+    for (let s = START + RACE.greenSeconds; s < FINISH; s += 0.5) assert(lampsAt(s) === 0 && !lampsGo(s) && lampsGlow(s) < 0, `a lamp is lit in the race at ${s}s`);
+    // The winner's moment: after the finish, the two patterns turn about once a second, then dark.
+    assert(lampsGlow(FINISH - 0.01) < 0, 'the winner is told before the finish');
+    assertEqual(lampsGlow(FINISH + 0.5), 0, 'no glow for the winner');
+    assertEqual(lampsGlow(FINISH + 1.5), 1, 'the glow does not change');
+    assert(lampsGlow(FINISH + RACE.glowSeconds) < 0 && lampsGlow(SHOW_SECONDS - 1) < 0, 'the glow never ends');
+    const board = code('src/arena/speedwayBoard.tsx');
+    assert(/raceWinner\(SHOW\.to\)/.test(board) && /LAMP_BODY\[winner\]/.test(board), 'the glow is not in the winner\'s colours');
+    // Nobody moves before the green, in any race; and everybody has by a second after.
+    for (const [from, to] of RACES) {
+      place(0, from, to);
+      const was = at.map((p) => p.clone());
+      for (const s of [3, 9.99, 12.5, 14.5, START - 0.001, START]) {
+        place(s, from, to);
+        for (let i = 0; i < 4; i++) assert(at[i].distanceTo(was[i]) < 1e-9, `car ${i} has moved at ${s}s`);
+      }
+      place(START + 1, from, to);
+      for (let i = 0; i < 4; i++) assert(at[i].distanceTo(was[i]) > 0.3, `car ${i} is still on the grid a second after the green`);
+      // On the grid each is in a box of its own, nose to +x, in the order the grid was drawn in.
+      place(0, from, to);
+      const boxes = new Set<number>();
+      for (let i = 0; i < 4; i++) {
+        const k = placeBefore(from, to, 0, i);
+        boxes.add(k);
+        assert(Math.abs(at[i].x - gridX(k)) < 0.002 && Math.abs(at[i].z - (TRACK.zNear + gridLane(k))) < 0.002, `car ${i} is not in box ${k}`);
+        assert(Math.abs(yaw[i] - Math.PI / 2) < 0.02, `car ${i} is not pointing down the straight`);
+      }
+      assertEqual(boxes.size, 4, 'two cars share a grid box');
+    }
+  });
+
+  test('the race lasts exactly 90 seconds: the winner does a whole number of laps and its nose is on the line at 105 s, the rest behind in order', () => {
+    for (const [from, to] of RACES) {
+      const order: number[] = [];
+      finishOrder(to, order);
+      const winner = raceWinner(to);
+      assertEqual(order[0], winner, 'the winner is not first in the finishing order');
+      // A frame before, the nose is short of the line; at 105 s it is on it; a frame after, over it.
+      place(FINISH - FRAME, from, to);
+      assert(at[winner].x + CAR.length / 2 < RACE.lineX - 0.05, 'the winner is over the line a frame early');
+      place(FINISH, from, to);
+      assert(Math.abs(at[winner].x + CAR.length / 2 - RACE.lineX) < 0.003, `the winner's nose is ${(at[winner].x + CAR.length / 2 - RACE.lineX).toFixed(3)} from the line at 105 s`);
+      assert(Math.abs(at[winner].z - TRACK.zNear) < 0.02, 'the winner is not on the front straight at the finish');
+      for (let i = 0; i < 4; i++) if (i !== winner) assert(dist[i] < dist[winner] - CAR.length, `car ${i} is level with the winner at the line`);
+      // A whole number of laps from the green to the flag (and the little way from the pole box to the line).
+      const finished = dist[winner];
+      place(START, from, to);
+      const pole = [0, 1, 2, 3].find((i) => placeBefore(from, to, 0, i) === 0)!;
+      const laps = (finished - dist[pole] - RACE.poleBack) / TRACK_LENGTH;
+      assert(Math.abs(laps - RACE.laps) < 1e-6, `the winner does ${laps} laps`);
+      // The others come in behind it in the order drawn, each within a couple of seconds of the one ahead.
+      const line = finished;
+      const cross = order.map(() => 0);
+      for (let s = FINISH - 1; s < FINISH + 6; s += 0.01) {
+        place(s, from, to);
+        for (let k = 0; k < 4; k++) if (cross[k] === 0 && dist[order[k]] >= line) cross[k] = s;
+      }
+      for (let k = 0; k < 4; k++) assert(cross[k] > 0, `the car in place ${k + 1} never finishes`);
+      assert(Math.abs(cross[0] - FINISH) <= 0.011, `the winner crosses the line at ${cross[0].toFixed(2)}s`);
+      for (let k = 1; k < 4; k++) {
+        assert(cross[k] > cross[k - 1] + 0.1, `place ${k + 1} is not behind place ${k} at the line`);
+        assert(cross[k] < cross[k - 1] + 2, `place ${k + 1} is ${(cross[k] - cross[k - 1]).toFixed(1)}s behind`);
+      }
+    }
+  });
+
+  test('the winner is drawn by hash, every car wins its share, and it takes the lead on the last lap', () => {
+    const wins = [0, 0, 0, 0];
+    const poles = [0, 0, 0, 0];
+    const orders = new Set<string>();
+    let passes = 0;
+    const order: number[] = [];
+    for (let n = 1; n <= 400; n++) {
+      // Seeds of every sort: small numbers, the home screen's own, a battle's id.
+      const to = n % 3 === 0 ? showSeed(n) : n % 3 === 1 ? n : seedFromText(`battle-${n}`);
+      const from = n % 3 === 0 ? showSeed(n - 1) : gridSeed(to);
+      const winner = raceWinner(to);
+      finishOrder(to, order);
+      assertEqual(order[0], winner, 'raceWinner and finishOrder disagree');
+      orders.add(order.join(''));
+      // The race that is run ends in that order, and starts from the order the race before finished in.
+      for (let k = 0; k < 4; k++) assertEqual(placeBefore(from, to, SEGMENTS, order[k]), k, `seed ${to}: place ${k + 1} at the finish`);
+      finishOrder(from, order);
+      for (let k = 0; k < 4; k++) assertEqual(placeBefore(from, to, 0, order[k]), k, `seed ${to}: box ${k} on the grid`);
+      wins[winner]++;
+      poles[order[0]]++;
+      // The last lap: the winner was second going into one of its two long straights, and passed for the lead there.
+      const led = [SEGMENTS - 2, SEGMENTS - 1].some((m) => placeBefore(from, to, m, winner) === 1 && placeBefore(from, to, m + 1, winner) === 0);
+      assert(led, `seed ${to}: the winner does not take the lead on the last lap`);
+      // Places only ever change between neighbours, one place at a time, on a straight.
+      for (let m = 0; m < SEGMENTS; m++) {
+        const seen = new Set<number>();
+        for (let i = 0; i < 4; i++) {
+          const a = placeBefore(from, to, m, i);
+          const b = placeBefore(from, to, m + 1, i);
+          seen.add(b);
+          assert(Math.abs(a - b) <= 1, 'a car jumps two places on one straight');
+          if (b < a) passes++;
+        }
+        assertEqual(seen.size, 4, 'two cars hold one place');
+      }
+    }
+    note(`400 races: wins ${wins.join(', ')}; poles ${poles.join(', ')}; ${orders.size} of 24 finishing orders; ${(passes / 400).toFixed(1)} passes a race`);
+    for (let i = 0; i < 4; i++) {
+      assert(wins[i] >= 70 && wins[i] <= 130, `car ${i} wins ${wins[i]} of 400`);
+      assert(poles[i] >= 60, `car ${i} is on pole ${poles[i]} times of 400`);
+    }
+    assertEqual(orders.size, 24, 'some finishing orders never happen');
+    assert(passes / 400 >= 8 && passes / 400 <= 18, 'there is hardly any passing, or nothing but');
+    // The winner is nothing but the seed: asked again, in any order, it is the same.
+    assertEqual(raceWinner(12345), raceWinner(12345), 'the winner changes when asked twice');
+    assert(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => raceWinner(n))).size === 4, 'the winner does not vary with the seed');
+  });
+
+  test('walked from end to end: no two cars ever overlap, all are on the tarmac, clear of walls, posts and pads, and whole inside an iPhone 15', () => {
+    // The tarmac runs from the white line painted along its inner edge to the kerb along its outer one.
+    const inner = TRACK.halfWidth - 0.035;
+    const outer = TRACK.halfWidth - 0.002;
+    const postR = 0.07;
+    let closest = 9;
+    let worst = 0;
+    let abreast = 0;
+    let passesSeen = 0;
+    for (const [from, to] of RACES) {
+      let wasAbreast = false;
+      let pairs = 0;
+      for (let s = 0; s <= SHOW_SECONDS + 1e-9; s += FRAME) {
+        place(s, from, to);
+        let level = false;
+        for (let i = 0; i < 4; i++) {
+          // On the tarmac, between its painted edges.
+          assert(side[i] + CAR.width / 2 <= outer + 1e-6 && -side[i] + CAR.width / 2 <= inner + 1e-6, `car ${i} is ${side[i].toFixed(3)} off the middle of the track at ${s.toFixed(2)}s`);
+          for (const [x, z] of corners(i)) {
+            assert(Math.abs(x) > outX + 0.02 || Math.abs(z) > outZ + 0.02, `car ${i} is on the wall at ${s.toFixed(2)}s`);
+            assert(z < 6.4 - 0.39 - 0.1, `car ${i} is on the pads at ${s.toFixed(2)}s`);
+            assert(z > TRACK.zFar - outer - 0.01 && Math.abs(x) < TRACK.half + outer + 0.01, `car ${i} is off the track at ${s.toFixed(2)}s`);
+            for (const y of [-0.1, CAR.height - 0.07]) {
+              const r = reach(cameras[0].camera, x, y, z);
+              worst = Math.max(worst, r.x);
+              // Seven parts in a hundred of the way in from the frame's edge, all the way round (review, 14 Dec 2026).
+              assert(r.x <= 0.93 && r.y <= 1, `car ${i} comes too near the edge of an iPhone 15's frame at ${s.toFixed(2)}s (${r.x.toFixed(3)})`);
+            }
+          }
+          // Clear of the retreat's two posts, which stand in the near corners of the track.
+          for (const px of RETREAT_POST_XS) {
+            const dx = px - at[i].x;
+            const dz = RETREAT_POST_Z - at[i].z;
+            const across = Math.abs(dx * Math.cos(yaw[i]) - dz * Math.sin(yaw[i])) - CAR.width / 2;
+            const along = Math.abs(dx * Math.sin(yaw[i]) + dz * Math.cos(yaw[i])) - CAR.length / 2;
+            const gap = Math.hypot(Math.max(across, 0), Math.max(along, 0));
+            assert(gap > postR + 0.03, `car ${i} clips a retreat post at ${s.toFixed(2)}s (${gap.toFixed(3)})`);
+          }
+          for (let j = i + 1; j < 4; j++) {
+            // A finger of air round each: never touching, never through one another.
+            assert(!touching(i, j, 0.012), `cars ${i} and ${j} overlap at ${s.toFixed(2)}s`);
+            const along = Math.abs(dist[i] - dist[j]);
+            const across = Math.abs(side[i] - side[j]);
+            // Kept apart one way or the other at every moment: a clear length along, or a clear width across.
+            assert(along >= CAR.length + 0.06 || across >= CAR.width + 0.035, `cars ${i} and ${j} are ${along.toFixed(2)} along and ${across.toFixed(2)} across at ${s.toFixed(2)}s`);
+            if (along < CAR.length * 0.35 && s > START && s < FINISH) {
+              level = true;
+              closest = Math.min(closest, across - CAR.width);
+              abreast++;
+            }
+          }
+        }
+        if (level && !wasAbreast) pairs++;
+        wasAbreast = level;
+      }
+      assert(pairs >= 4, `only ${pairs} passes side by side in the race with seed ${to}`);
+      passesSeen += pairs;
+    }
+    note(`${RACES.length} races walked at ${1 / FRAME} frames a second: ${passesSeen} times two cars were level, ${(closest * 100).toFixed(0)} hundredths of air between them; a car comes within ${(worst * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
+    assert(abreast > 100 && closest >= 0.035, 'two cars are never properly side by side');
+    // A pass is made where a phone shows the whole width of the track.
+    const camera = cameras[0].camera;
+    for (const x of [TRACK.half + RACE.outside + CAR.width / 2]) {
+      assert(reach(camera, x, CAR.height - 0.07, RACE.passZ).x <= 0.93, 'the outside car of a pair is too near the edge of the frame where passing starts');
+    }
+  });
+
+  test('every car faces the way it is going, never goes backwards, never jumps, and the order really changes', () => {
+    const was = at.map((p) => p.clone());
+    const wasDist = [0, 0, 0, 0];
+    const wasYaw = [0, 0, 0, 0];
+    let fastest = 0;
+    for (const [from, to] of RACES) {
+      place(0, from, to);
+      let leader = -1;
+      let leads = 0;
+      const led = new Set<number>();
+      for (let s = 0; s <= SHOW_SECONDS + 1e-9; s += FRAME) {
+        for (let i = 0; i < 4; i++) {
+          was[i].copy(at[i]);
+          wasDist[i] = dist[i];
+          wasYaw[i] = yaw[i];
+        }
+        place(s, from, to);
+        let first = 0;
+        for (let i = 0; i < 4; i++) {
+          if (dist[i] > dist[first]) first = i;
+          const step = at[i].distanceTo(was[i]);
+          const speed = step / FRAME;
+          fastest = Math.max(fastest, speed);
+          // No teleports: well under a car's length a frame, at any moment of the show.
+          assert(step < CAR.length * 0.67, `car ${i} moves ${step.toFixed(2)} in one frame at ${s.toFixed(2)}s`);
+          assert(speed <= RACE_PACE * 1.3, `car ${i} does ${speed.toFixed(2)} at ${s.toFixed(2)}s`);
+          assert(dist[i] >= wasDist[i] - 1e-9, `car ${i} goes backwards at ${s.toFixed(2)}s`);
+          // In the race nobody stops or crawls: at least half pace once away, even in a corner while being passed.
+          if (s > START + 3 && s < FINISH) assert(speed >= RACE_PACE * 0.45, `car ${i} is down to ${speed.toFixed(2)} at ${s.toFixed(2)}s`);
+          if (step > 0.02) {
+            // A thing whose nose is its own +z, turned by its yaw, points along (sin, cos).
+            const dot = (Math.sin(yaw[i]) * (at[i].x - was[i].x) + Math.cos(yaw[i]) * (at[i].z - was[i].z)) / step;
+            assert(dot > 0.97, `at ${s.toFixed(2)}s car ${i} points ${dot.toFixed(2)} off the way it moves`);
+          }
+          let turn = Math.abs(yaw[i] - wasYaw[i]);
+          if (turn > Math.PI) turn = 2 * Math.PI - turn;
+          assert(turn < 0.6, `car ${i} spins ${turn.toFixed(2)} in one frame at ${s.toFixed(2)}s`);
+        }
+        if (s > START && s <= FINISH && first !== leader) {
+          leader = first;
+          leads++;
+          led.add(first);
+        }
+      }
+      assertEqual(leader, raceWinner(to), 'the car in front at the flag is not the winner');
+      assert(leads >= 3 && led.size >= 2, `the lead changes ${leads - 1} times among ${led.size} cars in the race with seed ${to}`);
+    }
+    note(`the fastest a car goes is ${fastest.toFixed(2)} units a second, ${(fastest * FRAME / CAR.length * 100).toFixed(0)}% of its length a frame at 20 frames a second`);
+    assert(fastest > RACE_PACE * 1.05, 'nobody ever goes faster than the pack: there is no passing');
+    // The leader of the line never goes back and never jumps, through the whole show.
+    let last = leadAt(0);
+    for (let s = 0; s <= SHOW_SECONDS; s += 0.01) {
+      const now = leadAt(s);
+      assert(now >= last - 1e-9 && now - last < RACE_PACE * 0.0101, `the pace jumps at ${s.toFixed(2)}s`);
+      last = now;
+    }
+  });
+
+  test('after the flag they slow, roll round once more and draw up on the grid in the order they finished, and stay', () => {
+    const order: number[] = [];
+    for (const [from, to] of RACES) {
+      finishOrder(to, order);
+      // Slowing at once after the flag.
+      place(FINISH + 4, from, to);
+      const a = at.map((p) => p.clone());
+      place(FINISH + 4 + FRAME, from, to);
+      for (let i = 0; i < 4; i++) assert(at[i].distanceTo(a[i]) / FRAME < RACE_PACE * 0.75, `car ${i} is still racing four seconds after the flag`);
+      for (const s of [HOME, HOME + 5, SHOW_SECONDS - 0.01, SHOW_SECONDS]) {
+        place(s, from, to);
+        for (let k = 0; k < 4; k++) {
+          const i = order[k];
+          assert(Math.abs(at[i].x - gridX(k)) < 0.002 && Math.abs(at[i].z - (TRACK.zNear + gridLane(k))) < 0.002, `at ${s}s the car that came ${k + 1} is not in box ${k}`);
+          assert(Math.abs(yaw[i] - Math.PI / 2) < 0.02, `car ${i} is not pointing down the straight`);
         }
       }
     }
-    // His cap, at its own height.
-    for (const { label, camera } of cameras) {
-      assert(reach(camera, MARSHAL.x, MARSHAL.y + 0.58 * MARSHAL_SCALE, MARSHAL.z).y <= 0.86, `${label}: the marshal is up in the title band`);
+    // The home screen's show comes round again without a jump: the end of one is the grid of the next.
+    for (const n of [0, 1, 2, 7]) {
+      place(SHOW_SECONDS, showSeed(n - 1), showSeed(n));
+      const end = at.map((p) => p.clone());
+      place(0, showSeed(n), showSeed(n + 1));
+      for (let i = 0; i < 4; i++) assert(at[i].distanceTo(end[i]) < 0.002, `car ${i} jumps when show ${n} gives way to the next`);
     }
   });
 
-  test('the start lights come on one at a time, turn to go together, and go out', () => {
-    let seenGo = false;
-    let seenOut = false;
-    for (let t = 0; t < LIGHTS_SECONDS; t += 0.25) {
-      const lit = lampsAt(t);
-      assert(lit >= 0 && lit <= LAMPS && Number.isInteger(lit), 'a wrong number of lamps');
-      if (lampsGo(t)) {
-        seenGo = true;
-        assertEqual(lit, LAMPS, 'they turn to go before they are all on');
-      }
-      if (lit === 0) seenOut = true;
+  test('the race is timed from the start of the round and is the same on two phones; with no round it runs on the scenery clock', () => {
+    assertEqual(ROUND.read, null, 'a round is on before anybody began one');
+    // No round: the scenery clock, round and round.
+    showNow(20);
+    assert(SHOW.s === 20 && SHOW.to === showSeed(0) && SHOW.from === showSeed(-1), 'the first show is not the first show');
+    showNow(SHOW_SECONDS * 3 + 7.5);
+    assert(Math.abs(SHOW.s - 7.5) < 1e-9 && SHOW.to === showSeed(3) && SHOW.from === showSeed(2), 'the show does not come round on the home screen');
+    // A round: the battle clock, whatever the scenery clock says, and the battle's own seed.
+    let ms = 0;
+    const seed = seedFromText('a-battle-both-phones-are-in');
+    const end = beginRound(() => ms, seed);
+    for (const [clock, scenery] of [[0, 999], [14_999, 3], [15_000, 0.2], [61_250, 4000], [105_000, 1], [149_000, 77]]) {
+      ms = clock;
+      showNow(scenery);
+      assert(Math.abs(SHOW.s - clock / 1000) < 1e-9, `the show is at ${SHOW.s}s when the round is at ${clock / 1000}s`);
+      assertEqual(SHOW.to, seed, 'the race is not the round\'s own');
     }
-    assertEqual(lampsAt(0), 1, 'the first lamp');
-    assertEqual(lampsAt(LAMPS - 0.5), LAMPS, 'the last lamp');
-    assert(seenGo && seenOut, 'the sequence never finishes');
-    // Slow: a lamp a second. Nothing here flashes.
-    assert(LIGHTS_SECONDS / (LAMPS + 2) >= 1, 'the lamps change faster than once a second');
+    // It does not come round again in a round: past the end the cars stay on the grid.
+    ms = 400_000;
+    showNow(5);
+    assertEqual(SHOW.s, SHOW_SECONDS, 'the show starts again during a round');
+    // Two phones: the same seed and the same clock give the same picture to the last decimal, whatever each showed before.
+    const phone = (warm: number) => {
+      raceAt(33, gridSeed(warm), warm, 0, at[0]);
+      const out: number[] = [];
+      for (const clock of [0, 15_300, 48_765, 90_010, 104_990, 118_000]) {
+        ms = clock;
+        showNow(warm);
+        for (let i = 0; i < 4; i++) {
+          const h = raceAt(SHOW.s, SHOW.from, SHOW.to, i, at[i]);
+          out.push(at[i].x, at[i].z, h);
+        }
+      }
+      return out;
+    };
+    const one = phone(7);
+    const two = phone(424242);
+    for (let k = 0; k < one.length; k++) assertEqual(one[k], two[k], 'two phones in one battle see different races');
+    assertEqual(seedFromText('abc'), seedFromText('abc'), 'the seed from a battle id is not steady');
+    assert(seedFromText('abc') !== seedFromText('abd'), 'two battles share a seed');
+    end();
+    assertEqual(ROUND.read, null, 'the round does not end');
+    // The screens that run a battle hand the battle clock over, and nothing else decides the race.
+    for (const screen of ['src/demo/DiceDemoScreen.tsx', 'src/demo/TwoPlayerScreen.tsx']) {
+      const src = code(screen);
+      assert(/beginRound\(\s*\(\) => [^;]*clockElapsed\(clockRef\.current, Date\.now\(\)\)/.test(src), `${screen} does not give the scenery the battle clock`);
+    }
+    assert(/seedFromText\(sharedBattleId \?\?/.test(code('src/demo/DiceDemoScreen.tsx')), 'a battle between two phones is not seeded from the id they share');
+    for (const file of [WHAT.lifeFile, 'src/arena/speedwayBoard.tsx']) {
+      const src = code(file);
+      assert(/showNow\(t\)/.test(src), `${file} does not ask which second of the show it is`);
+    }
+    assert(!code('src/arena/roundClock.ts').includes('Math.random'), 'roundClock.ts uses Math.random');
+  });
+
+  test('the gantry and the marshal are at the grid, on the near side, and not at the far left; the lamps face the camera over the track', () => {
+    const inZ = TUNING.tray.innerDepth / 2;
+    // The gantry: over the front straight just beyond the line, from the near wall out to the far edge of the track.
+    assert(GANTRY.x > RACE.lineX + RACE.lineWidth + 0.2 && GANTRY.x < TRACK.half - TRACK.r, 'the gantry is not on the front straight beyond the line');
+    assert(GANTRY.x - gridX(0) < 1.5, 'the gantry is a long way from the grid');
+    assert(GANTRY.zFrom > inZ + 0.05 && GANTRY.zTo < 6.4 - 0.39, 'the gantry is over the tray, or over the pads');
+    assert(GANTRY.zTo >= TRACK.zNear + TRACK.halfWidth, 'the gantry does not span the track');
+    // Higher than the bunting on the near wall, so the lamps are not behind a flag.
+    assert(GANTRY.y > TUNING.tray.wallHeight + 0.16 + 0.1, 'the gantry is under the bunting');
+    for (let i = 0; i < LAMPS; i++) {
+      const z = GANTRY.lampZ + i * GANTRY.lampGap;
+      assert(z - GANTRY.lamp > GANTRY.zFrom && z + GANTRY.lamp < GANTRY.zTo, `lamp ${i} is off the bar`);
+      assert(z > outZ, `lamp ${i} is over the wall, not the track side`);
+      for (const { label, camera } of cameras) {
+        const r = reach(camera, GANTRY.x + GANTRY.lamp, GANTRY.y + 0.07, z);
+        assert(r.x <= 0.93 && r.y <= 0.93, `${label}: lamp ${i} is at the edge of the frame`);
+      }
+    }
+    assert(GANTRY.lampGap > GANTRY.lamp * 2 + 0.02, 'the lamps run together');
+    // Big enough to count on a phone: each lamp seven points across.
+    assert(((GANTRY.lamp * 2) / 4.6) * 264 * (19.5 / (19.5 - GANTRY.y)) >= 7, 'a lamp is too small to see');
+    const parts = gantryParts();
+    for (const part of parts) {
+      const [x, y, z] = part.p ?? [0, 0, 0];
+      assert(z > inZ + 0.05, `a piece of the gantry at (${x.toFixed(2)}, ${z.toFixed(2)}) is over the tray`);
+      assert(z > 4 && Math.abs(x) < TRACK.half - TRACK.r, 'a piece of the gantry is not at the grid');
+      assert(y > TUNING.tray.wallHeight, 'a piece of the gantry is down on the track, in the cars\' way');
+      part.g.dispose();
+    }
+    const board = code('src/arena/speedwayBoard.tsx');
+    assert(/\.\.\.gantryParts\(\)/.test(board) && /<StartLamps \/>/.test(board), 'the gantry is not built with the barrier');
+    assert(!/left \? <StartLights/.test(board), 'the start lights are still on the far left corner');
+    // The marshal: on the near wall at the line, beside the pole box.
+    assert(MARSHAL.z > inZ + 0.2 && MARSHAL.z < outZ + 0.1, 'the marshal is not on the near wall');
+    assert(Math.abs(MARSHAL.x - RACE.lineX) < 0.6 && MARSHAL.x < GANTRY.x - 0.6, 'the marshal is not at the line');
+    assert(MARSHAL.y >= TUNING.tray.wallHeight + 0.05 + WALL_TIRE.tube * 2, 'the marshal stands in the tires');
+  });
+
+  test('the marshal keeps the flag along the wall, brings it out over the line as the winner arrives and waves it, never over the tray', () => {
+    // Kept until the leader is on the last straight; out and waving as the winner crosses; put away again.
+    for (let s = 0; s < FINISH - RACE.flagBefore; s += 0.5) {
+      assertEqual(flagOut(s), 0, `the flag is out at ${s}s`);
+      assertEqual(waveAt(s), 0, `the flag is waved at ${s}s`);
+      assertEqual(flagYaw(s), FLAG_REST, 'the flag is not at rest');
+    }
+    assert(flagOut(FINISH - 1) > 0.99 && flagOut(FINISH + RACE.flagAfter - 0.5) > 0.99, 'the flag is not out as the cars cross the line');
+    assertEqual(flagOut(FINISH + RACE.flagAfter + 2), 0, 'the flag is never put away');
+    let moving = 0;
+    let last = flagYaw(FINISH - RACE.flagBefore - 1);
+    for (let s = FINISH - RACE.flagBefore - 1; s < FINISH + RACE.flagAfter + 3; s += 0.05) {
+      const w = waveAt(s);
+      assert(w >= -1 && w <= 1, 'the wave is out of range');
+      const y = flagYaw(s);
+      assert(Math.abs(y - last) < 0.22, `the flag jumps at ${s.toFixed(2)}s`);
+      last = y;
+      if (Math.abs(w) > 0.2) moving += 0.05;
+    }
+    assert(moving > 4, `he waves for only ${moving.toFixed(1)}s`);
+    // Wherever the flag is, at rest or waved, the whole cloth is beyond the wall's inner face and inside both frames.
+    const inZ = TUNING.tray.innerDepth / 2;
+    const lo = FLAG_OUT - FLAG_SWEEP - BODY_TURN - 0.05;
+    const hi = FLAG_REST + 0.05;
+    for (let a = lo; a <= hi; a += 0.05) {
+      // The stick runs out from his hand along his own +z, turned by `a`; the cloth lies beside it on his own +x.
+      for (const [lx, lz] of [[0, 0], [0, FLAG_REACH], [0.31, FLAG_REACH - 0.3], [0.31, FLAG_REACH]]) {
+        const x = MARSHAL.x + (FLAG_HAND.x + lx * Math.cos(a) + lz * Math.sin(a)) * MARSHAL_SCALE;
+        const z = MARSHAL.z + (FLAG_HAND.z - lx * Math.sin(a) + lz * Math.cos(a)) * MARSHAL_SCALE;
+        const y = MARSHAL.y + (FLAG_HAND.y + 0.08) * MARSHAL_SCALE;
+        assert(z > inZ + 0.05, `the flag is over the tray at ${a.toFixed(2)} (${x.toFixed(2)}, ${z.toFixed(2)})`);
+        assert(z < 6.4 - 0.3, `the flag is over the pads at ${a.toFixed(2)}`);
+        for (const { label, camera } of cameras) {
+          const r = reach(camera, x, y, z);
+          assert(r.x <= 0.93 && r.y <= 0.93, `${label}: the flag leaves the frame (${r.x.toFixed(3)}, ${r.y.toFixed(3)})`);
+        }
+      }
+    }
+    // Waved, it is over the line; kept, it is not over the track at all.
+    const tip = (a: number) => MARSHAL.z + (FLAG_HAND.z + FLAG_REACH * Math.cos(a)) * MARSHAL_SCALE;
+    assert(tip(FLAG_OUT) > TRACK.zNear, 'the flag does not reach out over the track');
+    assert(tip(FLAG_REST) < TRACK.zNear - TRACK.halfWidth + 0.2, 'the flag is kept out over the track, on top of the grid');
+    const clothX = MARSHAL.x + (FLAG_HAND.x + 0.155) * MARSHAL_SCALE;
+    assert(Math.abs(clothX - (RACE.lineX + RACE.lineWidth / 2)) < 0.35, 'the flag is not waved over the line');
+    // He is no taller on the wall than keeps him off the tray's floor from where the camera is.
+    for (const { label, camera } of cameras) {
+      const r = reach(camera, MARSHAL.x, MARSHAL.y + 0.58 * MARSHAL_SCALE, MARSHAL.z);
+      assert(r.x <= 0.93 && r.y <= 0.93, `${label}: the marshal is at the edge of the frame`);
+      const head = new THREE.Vector3(MARSHAL.x, MARSHAL.y + 0.46 * MARSHAL_SCALE, MARSHAL.z - 0.13 * MARSHAL_SCALE);
+      const k = camera.position.y / (camera.position.y - head.y);
+      const shadow = camera.position.z + (head.z - camera.position.z) * k;
+      assert(shadow > inZ, `${label}: the marshal's shoulders are between the camera and the tray's floor (${shadow.toFixed(2)})`);
+    }
   });
 });
 

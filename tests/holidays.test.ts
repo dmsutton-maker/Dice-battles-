@@ -551,14 +551,24 @@ suite('holidays · the game\'s own holiday dice', () => {
     for (const h of HOLIDAYS) assert(/^\d{4}-\d{2}-\d{2}$/.test(h.since), `${h.id}: since is not a date`);
   });
 
-  test('none is a coin item, a season item or a cup prize', () => {
+  test('none is a coin item or a season item, and each is a cup prize only for its own holiday cup', () => {
     for (const skin of REAL) {
       assert(!COIN_ITEMS.some((item) => item.id === skin.id), `${skin.id} can come out of a box`);
       assertEqual(RATED_ITEMS.find((i) => i.kind === 'dice' && i.id === skin.id)?.route, 'event', `${skin.id} route`);
       assert(!SEASONS.some((s) => s.items.some(({ item }) => item.kind === 'dice' && item.id === skin.id)), `${skin.id} is on a season pass`);
       assert(!ROTATION_CUPS.some((cup) => cup.prize.item?.kind === 'dice' && cup.prize.item.id === skin.id), `${skin.id} is a weekly cup's prize`);
-      // And a board cup that named one would pay coins and trophies only.
-      assertEqual(resolveItem({ kind: 'dice', id: skin.id }), null, `${skin.id} can be a cup prize`);
+      // And a board cup that named one would pay coins and trophies only,
+      // on any day of the year, its own holiday included.
+      const inside = holidayWindow(skin.event!, 2027).opens + 5 * DAY;
+      for (const at of [utc('2026-12-15T17:00:00Z'), inside, inside + 120 * DAY]) {
+        assertEqual(resolveItem({ kind: 'dice', id: skin.id }, undefined, at), null, `${skin.id} can be a prize with no cup`);
+        assertEqual(resolveItem({ kind: 'dice', id: skin.id }, 'some-board-cup', at), null, `${skin.id} can be a board cup's prize`);
+      }
+      assertEqual(resolveItem({ kind: 'dice', id: skin.id }), null, `${skin.id} can be a cup prize today`);
+      // Since 15 Dec 2026 its own holiday's cup is the one exception, in
+      // its window (tests/holidayCups.test.ts walks every day of it).
+      assertEqual(resolveItem({ kind: 'dice', id: skin.id }, `holiday-${skin.event}-2027`, inside)?.id, skin.id, `${skin.id} is not its own cup's prize`);
+      assertEqual(resolveItem({ kind: 'dice', id: skin.id }, `holiday-${skin.event}-2027`, inside + 120 * DAY), null, `${skin.id} is a prize out of season`);
     }
     // No coin item is a holiday item, whichever way round it is asked.
     assert(!COIN_ITEMS.some((item) => item.kind === 'dice' && DICE_SKINS.find((s) => s.id === item.id)?.event !== undefined), 'a coin item is a holiday item');

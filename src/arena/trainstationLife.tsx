@@ -4,8 +4,8 @@ import { ball, box, cyl, fuse, hoop, rod, useBuilt, type Part } from './fairKit'
 import { useSceneryTick } from './sceneryClock';
 import { BLACK, BRASS, CREAM, GREEN, GREEN_DEEP, hatBoxParts, NAVY, STEEL, TRUNK_HUES, trunkParts } from './trainstationBoard';
 import {
-  CARRIAGE, CARRIAGES, CROSSING, crossingLampAt, ENGINE, ENGINE_PAINT, flagLiftAt, flagWaveAt, gateAt, GROUND, headAt, jit, MASTER, MASTER_SCALE, paceAt,
-  PUFF_RISE, PUFF_SECONDS, puffAt, PUFFS, puffSize, trackAt, TRACK_LENGTH, vehicleBehind, vehicleLength, VEHICLES, WHEELBASE,
+  CARRIAGE, CARRIAGES, COATS, CROSSING, crossingLampAt, ENGINE, ENGINE_PAINT, flagLiftAt, flagWaveAt, gateAt, GROUND, HAS_CASE, headAt, jit, MASTER, MASTER_SCALE, paceAt,
+  passengerPose, PASSENGERS, PEOPLE, PUFF_RISE, PUFF_SECONDS, puffAt, PUFFS, puffSize, trackAt, TRACK_LENGTH, vehicleBehind, vehicleLength, VEHICLES, WHEELBASE,
 } from './trainstationPlace';
 
 /**
@@ -29,6 +29,14 @@ import {
  * by, its two lamps taking turns while it is down. On the near wall the
  * station master, in navy with a gold band on his cap, raises a green
  * flag a few seconds before the train is due away and waves it off.
+ *
+ * The train stops twice a lap: at the station in front of the player,
+ * and at the halt on the right-hand side. At each, people get off and
+ * people get on (David, 15 Dec 2026): the ones arriving step up out of
+ * the coach through the gate in the platform's fence and walk into the
+ * waiting shelter, and the ones who were waiting walk to the gate and
+ * step down into the coach. They are one instanced mesh, each in a coat
+ * of its own, and the cases some of them carry are a second.
  * (The semaphore on the signal box is trainstationBoard.tsx's, on the
  * same clock.)
  *
@@ -488,11 +496,99 @@ function StationMaster() {
   );
 }
 
+/* ── the passengers ───────────────────────────────────────────────── */
+
+/**
+ * A passenger, standing on the origin and facing +z, all in white and
+ * greys: each is drawn in its own coat's color over this (an instance
+ * color), so the coat is the color itself, the hat a shade of it
+ * with a dark band, and the face a paler one. From overhead: a hat and
+ * a pair of shoulders.
+ */
+export function passengerParts(): Part[] {
+  const parts: Part[] = [
+    { g: cyl(0.066, 0.094, 0.36, 10), p: [0, 0.19, 0], c: '#ffffff' },
+    { g: ball(0.5, 12, 8), p: [0, 0.4, 0], s: [PEOPLE.width / PEOPLE.scale, 0.09, 0.14], c: '#ffffff' },
+    { g: ball(0.055, 10, 8), p: [0, 0.48, 0], c: '#fff4e6' },
+    { g: cyl(0.092, 0.092, 0.012, 14), p: [0, 0.522, 0], c: '#c4c4c4' },
+    { g: cyl(0.054, 0.062, 0.05, 12), p: [0, 0.552, 0], c: '#dcdcdc' },
+    { g: cyl(0.066, 0.066, 0.016, 12), p: [0, 0.536, 0], c: '#6e6e6e' },
+  ];
+  for (const s of [-1, 1]) parts.push({ g: box(0.05, 0.03, 0.1), p: [s * 0.04, 0.015, 0.02], c: '#4a4a4a' });
+  return parts;
+}
+
+/** The case one carries, measured from its own feet: at its side, a hand above the platform. White and greys, drawn in a leather of its own. */
+export function caseParts(): Part[] {
+  return [
+    { g: box(0.06, 0.13, 0.17), p: [0.145, 0.12, 0.02], c: '#ffffff' },
+    { g: box(0.064, 0.02, 0.174), p: [0.145, 0.12, 0.02], c: '#b0b0b0' },
+    { g: box(0.02, 0.03, 0.06), p: [0.145, 0.2, 0.02], c: '#8a8a8a' },
+  ];
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const TINT = new THREE.Color();
+/** How many of them carry a case, and which place in the second mesh each one's case has (-1 for none). */
+const CASE_OF = HAS_CASE.map((has, i) => (has ? HAS_CASE.slice(0, i).filter(Boolean).length : -1));
+const CASES = HAS_CASE.filter(Boolean).length;
+
+function Passengers() {
+  const people = useRef<THREE.InstancedMesh | null>(null);
+  const cases = useRef<THREE.InstancedMesh | null>(null);
+  const body = useBuilt(() => fuse(passengerParts()));
+  const bag = useBuilt(() => fuse(caseParts()));
+  const tick = useMemo(
+    () => (t: number) => {
+      const mesh = people.current;
+      const bags = cases.current;
+      if (!mesh || !bags) return;
+      for (let i = 0; i < PASSENGERS.length; i++) {
+        const o = passengerPose(i, t);
+        // Walking, it bobs; waiting, it looks up and down the line.
+        V.set(o.x, o.y + (o.walking ? 0.012 * Math.abs(Math.sin(t * 9 + i)) : 0), o.z);
+        Q.setFromAxisAngle(UP, o.heading + (o.walking ? 0 : 0.3 * Math.sin(t * 0.6 + i * 2.3)));
+        const tall = 0.92 + 0.16 * jit(i, 33);
+        S.set(PEOPLE.scale * o.size, PEOPLE.scale * o.size * tall, PEOPLE.scale * o.size);
+        if (o.size === 0) S.setScalar(0.0001);
+        M.compose(V, Q, S);
+        mesh.setMatrixAt(i, M);
+        if (CASE_OF[i] >= 0) bags.setMatrixAt(CASE_OF[i], M);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      bags.instanceMatrix.needsUpdate = true;
+    },
+    [],
+  );
+  useSceneryTick(tick);
+  useLayoutEffect(() => {
+    // Each in its own coat, and each case in a leather of its own: set once.
+    for (let i = 0; i < PASSENGERS.length; i++) {
+      people.current?.setColorAt(i, TINT.set(COATS[i % COATS.length]));
+      if (CASE_OF[i] >= 0) cases.current?.setColorAt(CASE_OF[i], TINT.set(TRUNK_HUES[(i * 2) % TRUNK_HUES.length]));
+    }
+    if (people.current?.instanceColor) people.current.instanceColor.needsUpdate = true;
+    if (cases.current?.instanceColor) cases.current.instanceColor.needsUpdate = true;
+  }, []);
+  useLayoutEffect(() => tick(0), [tick]);
+  return (
+    <group>
+      <instancedMesh ref={people} args={[body, undefined, PASSENGERS.length]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors roughness={0.75} />
+      </instancedMesh>
+      <instancedMesh ref={cases} args={[bag, undefined, CASES]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors roughness={0.6} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 export function TrainstationLife() {
   return (
     <group>
       <Train />
       <Steam />
+      <Passengers />
       <CrossingGate />
       <StationMaster />
     </group>

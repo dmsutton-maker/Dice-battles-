@@ -7,9 +7,12 @@ import { buildMound, buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { bucketParts, bulbSpots, crownLeaves, leafGeometry, PORCH, propRoom, railingParts } from '../src/arena/treehouseBoard';
-import { bluebirdBody, bluebirdWing, FALLING, fallColumn, squirrelBody, squirrelTail } from '../src/arena/treehouseLife';
+import { bluebirdBody, bluebirdWing, FALLING, fallColumn, smallWing, squirrelBody, squirrelTail } from '../src/arena/treehouseLife';
+import { birdParts } from '../src/arena/treehouseBoard';
 import {
-  BIRD, birdAcross, birdAt, birdFlies, BUCKET, bucketUp, bucketY, bucketZ, LANE_POINTS, lineY, SQUIRREL, squirrelAlong, squirrelHeading, squirrelRuns, squirrelZ,
+  BIRD, birdAcross, birdAt, birdFlies, BUCKET, bucketUp, bucketY, bucketZ, COIL, HOUSE, houseTurn, jit as placeJit, LANE_POINTS, lineY, SMALL_BIRD, SMALL_BIRDS,
+  smallBirdAt, smallBirdFlies, smallBirdLeaves, smallBirdReturns, smallBirdWings, SQUIRREL, squirrelAlong, squirrelGo, squirrelHeading, squirrelLift, squirrelPitch,
+  squirrelReach, squirrelRuns, squirrelStride, squirrelTailAngle, squirrelZ,
   SWING, swingAngle,
 } from '../src/arena/treehousePlace';
 import { fuse } from '../src/arena/fairKit';
@@ -262,6 +265,210 @@ suite(`${WHAT.name} · the life`, () => {
     g.dispose();
     // Russet, not a face colour.
     for (const [name, face] of Object.entries(FACES)) assert(apart(hex('#b0633a'), hex(face)) > 30, `the squirrel could be taken for the ${name} face`);
+  });
+
+  test('the squirrel moves in one piece: nothing about it switches on or off, its bounds keep pace with the bough, and its tail follows', () => {
+    // David, 15 Dec 2026: "make the squirrel's animation more fluid". Its tail and its back used to snap between two
+    // poses the frame it set off and the frame it stopped, and it bounced on the spot at full height at no speed.
+    const dt = 0.05;
+    let highest = 0;
+    let lowestTail = 0;
+    for (let t = 0; t < SQUIRREL.period * 2; t += dt) {
+      const now = { lift: squirrelLift(t), pitch: squirrelPitch(t), reach: squirrelReach(t), tail: squirrelTailAngle(t), go: squirrelGo(t), heading: squirrelHeading(t) };
+      const next = { lift: squirrelLift(t + dt), pitch: squirrelPitch(t + dt), reach: squirrelReach(t + dt), tail: squirrelTailAngle(t + dt), go: squirrelGo(t + dt) };
+      // A twentieth of a second on, nothing has moved more than a small part of how far it ever moves.
+      assert(Math.abs(next.lift - now.lift) < SQUIRREL.hop * 0.45, `it pops ${(next.lift - now.lift).toFixed(3)} up at ${t.toFixed(2)}s`);
+      assert(Math.abs(next.pitch - now.pitch) < 0.085, `its back snaps ${(next.pitch - now.pitch).toFixed(3)} at ${t.toFixed(2)}s`);
+      assert(Math.abs(next.reach - now.reach) < 0.06, `it stretches in a jump at ${t.toFixed(2)}s`);
+      assert(Math.abs(next.tail - now.tail) < 0.1, `its tail snaps ${(next.tail - now.tail).toFixed(3)} at ${t.toFixed(2)}s`);
+      assert(Math.abs(next.go - now.go) < 0.12, `it is running all at once at ${t.toFixed(2)}s`);
+      assert(now.go >= 0 && now.go <= 1 && now.lift >= -1e-9 && now.lift <= SQUIRREL.hop + SQUIRREL.turnHop + 1e-9, 'something is out of range');
+      assert(now.reach > 1 - SQUIRREL.stretch - 1e-9 && now.reach < 1 + SQUIRREL.stretch + 1e-9, 'it stretches too far');
+      // Sitting still, it is not bounding, rocking or stretched; it only flicks its tail and, turning, hops.
+      const z0 = squirrelZ(t);
+      const still = Math.abs(squirrelZ(t + dt) - z0) < 1e-9 && Math.abs(z0 - squirrelZ(t - dt)) < 1e-9;
+      if (still) {
+        assertEqual(now.go, 0, `how much it is running while it sits at ${t.toFixed(2)}s`);
+        assertEqual(now.reach, 1, 'how stretched it is while it sits');
+        assert(Math.abs(now.pitch + SQUIRREL.sit) < 1e-9, 'it does not sit back on its haunches');
+        assert(now.lift <= SQUIRREL.turnHop + 1e-9, 'it bounces on the spot');
+      }
+      // It bounds no higher than its speed warrants: nothing off the bough at a crawl.
+      const speed = Math.abs(squirrelZ(t + dt) - z0) / dt;
+      if (speed < 0.08) assert(now.lift <= SQUIRREL.turnHop + SQUIRREL.hop * 0.3, `it is ${now.lift.toFixed(3)} off the bough at ${speed.toFixed(2)} a second`);
+      highest = Math.max(highest, now.lift);
+      lowestTail = Math.min(lowestTail, now.tail);
+    }
+    assert(highest > SQUIRREL.hop * 0.9, 'it never bounds');
+    assert(lowestTail < -SQUIRREL.tailDown + 0.05, 'its tail never streams out behind it');
+    // The bounds are counted off the bough, not the clock: a whole number of them each way, each a squirrel's length or less.
+    assertEqual(squirrelStride(SQUIRREL.arrive) / Math.PI, SQUIRREL.bounds, 'how many bounds it makes along the bough');
+    const bound = (SQUIRREL.zNear - SQUIRREL.zFar) / SQUIRREL.bounds;
+    assert(bound > 0.3 && bound < SQUIRREL.length * 0.6, `a bound is ${bound.toFixed(2)} long`);
+    // The tail FOLLOWS: just after it sets off the tail is still nearly up, and just after it stops the tail is still coming up.
+    const off = SQUIRREL.leave + 0.45;
+    assert(squirrelGo(off) > squirrelGo(off - SQUIRREL.tailLag) + 0.05, 'the tail does not lag the body');
+    assert(squirrelTailAngle(SQUIRREL.leave + 0.25) > -SQUIRREL.tailDown * 0.25, 'the tail is down the moment it sets off');
+    assert(squirrelTailAngle(SQUIRREL.arrive + SQUIRREL.tailLag * 0.5) < -0.01, 'the tail is up the moment it stops');
+    assert(SQUIRREL.tailLag >= 0.2 && SQUIRREL.tailLag <= 0.6, 'the lag is not a lag');
+    // Its route and its timing are what they were.
+    assertEqual([SQUIRREL.period, SQUIRREL.leave, SQUIRREL.arrive, SQUIRREL.back, SQUIRREL.home].join(), '26,2.5,9.5,14.5,21.5', 'its timing');
+    assertEqual([SQUIRREL.x, SQUIRREL.zNear, SQUIRREL.zFar].join(), '3.24,-0.2,-3.85', 'its route');
+    // And the life draws it from these sums, with no pose switched by whether it "runs".
+    assert(!/squirrelRuns/.test(life), 'the life still switches the squirrel between two poses');
+    for (const f of ['squirrelLift', 'squirrelPitch', 'squirrelReach', 'squirrelTailAngle']) assert(life.includes(`${f}(t)`), `the life does not use ${f}`);
+    void squirrelRuns;
+  });
+
+  test('every bird on the map flies: the four little ones each leave their perch and come home, one at a time, wings out only in the air', () => {
+    // David, 15 Dec 2026: "Make the bird in the bottom right fly around sometimes, and also the bird in the bottom
+    // left, and just every bird on the map." Four were built into what they sat on and never moved.
+    assertEqual(SMALL_BIRDS.count, 4, 'how many little birds there are');
+    assertEqual(SMALL_BIRD.length, SMALL_BIRDS.count, 'how many have somewhere to go');
+    // None is built into the scenery any more: the board builds a bird nowhere, and the life draws them all.
+    const board = code('src/arena/treehouseBoard.tsx');
+    assertEqual((board.match(/birdParts\(/g) ?? []).length, 1, 'how many times the board mentions birdParts (its own definition)');
+    assert(/<SmallBirds \/>/.test(life) && /birdParts\(ROBIN, ROBIN_BREAST\)/.test(life), 'the life does not draw the little birds');
+    // Where they live is where the theme has a nest (three of them) and the near left corner post (the robin).
+    const nests = ARENA_THEMES[id].props.filter((p) => p.kind === 'birdNest');
+    assertEqual(nests.length, 3, 'how many nests there are');
+    for (const n of nests) {
+      const seed = n.x * 13 + n.z * 7;
+      // On its rim, a fifth of a unit from its middle (the rim the board builds), at the height of the rim.
+      const k = n.scale ?? 1;
+      assert(
+        SMALL_BIRD.some((b) => Math.abs(Math.hypot(b.home[0] - n.x, b.home[2] - n.z) - 0.2 * k) < 1e-9 && Math.abs(b.home[1] - 0.6 * k) < 1e-9 && Math.abs(Math.abs(b.home[0] - n.x) - Math.abs(Math.sin(seed)) * 0.2 * k) < 1e-9),
+        `no bird lives on the nest at (${n.x}, ${n.z})`,
+      );
+    }
+    assert(SMALL_BIRD[0].home[0] < 0 && SMALL_BIRD[0].home[2] > outZ - 0.1, 'the robin is not at the bottom left');
+    assert(SMALL_BIRD[1].home[0] > 0 && SMALL_BIRD[1].home[2] > 3, 'no bird lives at the bottom right');
+    assertEqual(COIL.y, WH + 0.27 + 0.076, 'the top of the coil of rope');
+    // The bird house one of them calls at is where the theme has one, and its perch is where the board builds it.
+    const house = ARENA_THEMES[id].props.find((p) => p.kind === 'birdHouse' && p.x === 1.4 && p.z === -8.95);
+    assert(!!house && (house.scale ?? 1) === 1, 'the red bird house has moved');
+    const turn = houseTurn(1.4, -8.95);
+    assertEqual(turn, (placeJit(1.4 * 13 - 8.95 * 7, 1) - 0.5) * 0.5, 'how far the bird house is turned');
+    const peg = SMALL_BIRD[2].away;
+    const out = Math.hypot(peg[0] - 1.4, peg[2] + 8.95);
+    assert(out > HOUSE.width / 2 + 0.02 && out < HOUSE.width / 2 + HOUSE.peg, `the bird lands ${out.toFixed(2)} from the middle of the bird house, off its perch`);
+    assert(Math.abs(Math.atan2(peg[0] - 1.4, peg[2] + 8.95) - turn) < 1e-9, 'the bird lands beside the perch');
+    assert(/HOUSE\.peg/.test(board) && /HOUSE\.pegUp/.test(board) && /\(jit\(seed, 1\) - 0\.5\) \* 0\.5/.test(board), 'the board builds the bird house from other sums');
+
+    // What is built: a little bird with two wings, every triangle of a wing facing up, the size the sums say.
+    const body = fuse(birdParts('#8a6a4a', '#d9764e'));
+    const wing = fuse(smallWing());
+    body.computeBoundingBox();
+    wing.computeBoundingBox();
+    const span = (wing.boundingBox!.max.x * 2 + 0.1) * SMALL_BIRDS.scale;
+    assert(Math.abs(span - SMALL_BIRDS.wingspan) < 0.02, `its wings span ${span.toFixed(2)}, not ${SMALL_BIRDS.wingspan}`);
+    const long = (body.boundingBox!.max.z - body.boundingBox!.min.z) * SMALL_BIRDS.scale;
+    const wide = (body.boundingBox!.max.x - body.boundingBox!.min.x) * SMALL_BIRDS.scale;
+    assert(long > 0.35 && long < 0.6 && wide < 0.3, `a little bird is ${long.toFixed(2)} long and ${wide.toFixed(2)} wide`);
+    const wp = wing.getAttribute('position');
+    const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+    for (let i = 0; i < wp.count; i += 3) {
+      va.fromBufferAttribute(wp, i); vb.fromBufferAttribute(wp, i + 1); vc.fromBufferAttribute(wp, i + 2);
+      const up = vb.sub(va).cross(vc.sub(va));
+      assert(up.y > 0 || up.length() < 1e-9, 'a triangle of the wing faces down');
+    }
+    body.dispose();
+    wing.dispose();
+    const points = pointsWide(SMALL_BIRD[1].home[0] - 0.3, 1, 4, SMALL_BIRDS.wingspan);
+    note(`a little bird's wings are ${points.toFixed(0)} points across on an iPhone 15`);
+    assert(points >= 20, `a little bird in flight is ${points.toFixed(0)} points across`);
+
+    // Walk two whole rounds of the clock, twenty times a second.
+    const dt = 0.05;
+    const here = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const then = new THREE.Vector3();
+    const blue = new THREE.Vector3();
+    const flights = [0, 0, 0, 0];
+    const awayFor = [0, 0, 0, 0];
+    let worstX = 0;
+    let worstY = 0;
+    let closest = Infinity;
+    for (let t = 0; t < SMALL_BIRDS.period * 2; t += dt) {
+      let inAir = 0;
+      for (let k = 0; k < SMALL_BIRDS.count; k++) {
+        const b = SMALL_BIRD[k];
+        const heading = smallBirdAt(k, t, here[k]);
+        const wings = smallBirdWings(k, t);
+        const flies = smallBirdFlies(k, t);
+        smallBirdAt(k, t + dt, then);
+        const step = then.distanceTo(here[k]);
+        // No teleporting, and never quicker than a board drawn twenty times a second can show.
+        assert(step / dt < 2.4, `bird ${k} moves at ${(step / dt).toFixed(2)} a second at ${t.toFixed(2)}s`);
+        let turned = Math.abs(smallBirdAt(k, t + dt, then) - heading) % (Math.PI * 2);
+        if (turned > Math.PI) turned = Math.PI * 2 - turned;
+        assert(turned < 0.75, `bird ${k} spins ${turned.toFixed(2)} in a frame at ${t.toFixed(2)}s`);
+        assert(Math.abs(smallBirdWings(k, t + dt) - wings) < 0.3, `bird ${k}'s wings snap at ${t.toFixed(2)}s`);
+        assert(wings >= 0 && wings <= 1, 'the wings are out of range');
+        if (flies) {
+          inAir++;
+          if (!smallBirdFlies(k, t - dt)) flights[k]++;
+        } else {
+          // Sitting: wings folded, on one of its two perches (a hop above it at most).
+          assertEqual(wings, 0, `how far open bird ${k}'s wings are while it sits`);
+          const onHome = Math.hypot(here[k].x - b.home[0], here[k].z - b.home[2]) < 1e-9 && here[k].y - b.home[1] >= 0 && here[k].y - b.home[1] < 0.05;
+          const onAway = Math.hypot(here[k].x - b.away[0], here[k].z - b.away[2]) < 1e-9 && here[k].y - b.away[1] >= 0 && here[k].y - b.away[1] < 0.05;
+          assert(onHome || onAway, `bird ${k} sits in mid air at ${t.toFixed(2)}s`);
+          if (onAway) awayFor[k] += dt;
+        }
+        // Never over the deck: every flight goes round the outside of the railing. The body is always outside the
+        // railing's outer face (or beyond the cubby); a wing tip may pass over the top of the railing's own boards,
+        // which are half a unit thick, as it leaves the coil of rope on a corner post, and never reaches the deck.
+        const half = 0.1 + (SMALL_BIRDS.wingspan / 2 - 0.1) * wings;
+        const beyond = here[k].z < -outZ - 2;
+        assert(beyond || Math.abs(here[k].x) > outX, `bird ${k} is inside the railing at ${t.toFixed(2)}s (${here[k].x.toFixed(2)}, ${here[k].z.toFixed(2)})`);
+        assert(beyond || Math.abs(here[k].x) - half > inX + 0.2, `bird ${k}'s wing is over the deck at ${t.toFixed(2)}s (${here[k].x.toFixed(2)}, ${here[k].z.toFixed(2)})`);
+        // Inside an iPhone 15's frame, wing tips and all, and under the title.
+        for (const s of [-1, 1]) {
+          const r = reach(cameras[0].camera, here[k].x + s * half, here[k].y + 0.12, here[k].z);
+          if (flies) {
+            worstX = Math.max(worstX, r.x);
+            worstY = Math.max(worstY, r.y);
+          }
+          assert(r.x <= (flies ? 0.935 : 0.94) && r.y <= 0.945, `bird ${k} leaves the frame at ${t.toFixed(2)}s (${r.x.toFixed(3)}, ${r.y.toFixed(3)})`);
+        }
+      }
+      // One at a time: each has its own slot of the round, so they never all go at once.
+      assert(inAir <= 1, `${inAir} little birds are in the air together at ${t.toFixed(2)}s`);
+      // Clear of each other, and of the bluebird.
+      birdAt(t, blue);
+      for (let k = 0; k < SMALL_BIRDS.count; k++) {
+        for (let j = k + 1; j < SMALL_BIRDS.count; j++) closest = Math.min(closest, here[k].distanceTo(here[j]));
+        const gap = here[k].distanceTo(blue);
+        assert(gap > 0.75, `bird ${k} is ${gap.toFixed(2)} from the bluebird at ${t.toFixed(2)}s`);
+      }
+    }
+    assert(closest > 0.38, `two little birds come within ${closest.toFixed(2)} of each other`);
+    for (let k = 0; k < SMALL_BIRDS.count; k++) {
+      // Out and home again, twice over in two rounds; away long enough to be seen there; home at the round's end.
+      assertEqual(flights[k], 4, `how many flights bird ${k} makes in two rounds`);
+      assert(awayFor[k] > 30, `bird ${k} is at its other perch for ${awayFor[k].toFixed(0)}s of two rounds`);
+      smallBirdAt(k, SMALL_BIRDS.period - 0.01, then);
+      assert(Math.hypot(then.x - SMALL_BIRD[k].home[0], then.z - SMALL_BIRD[k].home[2]) < 1e-9, `bird ${k} is not home when the round ends`);
+      // A flight is a flight: some way to go, and off its perches in the middle.
+      const far = Math.hypot(SMALL_BIRD[k].away[0] - SMALL_BIRD[k].home[0], SMALL_BIRD[k].away[2] - SMALL_BIRD[k].home[2]);
+      assert(far > 1.5, `bird ${k} only flies ${far.toFixed(2)}`);
+      assert(far / SMALL_BIRD[k].seconds < 1.3, `bird ${k} flies at ${(far / SMALL_BIRD[k].seconds).toFixed(2)} a second on average`);
+      // Its own schedule: it does not leave at the same moment in the round each time.
+      const a = smallBirdLeaves(k, 0), b2 = smallBirdLeaves(k, SMALL_BIRDS.period), c = smallBirdLeaves(k, SMALL_BIRDS.period * 2);
+      assert(Math.abs(a - b2) > 0.02 || Math.abs(b2 - c) > 0.02, `bird ${k} leaves on the dot every round`);
+      assert(smallBirdReturns(k, 0) - smallBirdLeaves(k, 0) > 15, `bird ${k} is home again as soon as it has gone`);
+    }
+    assert(SMALL_BIRDS.period / SMALL_BIRDS.slots >= SMALL_BIRDS.wait + SMALL_BIRDS.dawdle + Math.max(...SMALL_BIRD.map((b) => b.seconds)), 'a flight runs on into the next bird\'s slot');
+    note(`the little birds in flight reach ${(worstX * 100).toFixed(1)}% of the way to the side of an iPhone 15 and ${(worstY * 100).toFixed(1)}% of the way up it; two are never nearer than ${closest.toFixed(2)}`);
+    // The tick allocates nothing: no `new`, no literals, in the birds' tick.
+    const src = readFileSync(WHAT.lifeFile, 'utf8');
+    const tick = src.slice(src.indexOf('function SmallBirds()'), src.indexOf('useSceneryTick(tick)', src.indexOf('function SmallBirds()')));
+    const inTick = tick.slice(tick.indexOf('(t: number) =>'));
+    assert(!/\bnew\s/.test(inTick) && !/=>\s*\{[^}]*=>/.test(inTick) && !/\[[^\]]*,[^\]]*\]/.test(inTick.replace(/\[k[^\]]*\]/g, '')), 'the birds\' tick allocates');
+    // And the bluebird still flies too.
+    let blueFlew = 0;
+    for (let t = 0; t < BIRD.period; t += 0.5) if (birdFlies(t)) blueFlew++;
+    assert(blueFlew > 10, 'the bluebird has stopped flying');
   });
 
   test('the bucket rides a sloping line up to its pulley and down again, slowly, and far enough along the wall to be seen moving', () => {

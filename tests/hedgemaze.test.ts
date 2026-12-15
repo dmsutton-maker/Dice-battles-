@@ -9,16 +9,17 @@ import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import {
   BAYS_LONG, BAYS_SHORT, benchParts, birdBathParts, BLUSH, CLIMBERS, CREAM, FAR_TOPS, fountainParts, gateArchParts, GREENS, hedgeTop, hedgeWallParts, LONG_TOPS,
-  mazeHedgeParts, mazeParts, NEAR_TOPS, peacockParts, PLINTH_HIGH, POND_PADS, roseParts, roseTubParts, stoneUrnParts, sunHatParts, TAIL, TOP_RISE, TOPIARY_HIGH,
+  mazeHedgeParts, mazeParts, NEAR_TOPS, peacockParts, PLINTH_HIGH, POND_PADS, rabbitRunParts, roseParts, roseTubParts, RUN_SCRAPE, stoneUrnParts, sunHatParts, TAIL, TOP_RISE, TOPIARY_HIGH,
   topiaryParts, topiaryTubParts, trugParts, TUB_BALL, wheelbarrowParts, YEW,
 } from '../src/arena/hedgemazeBoard';
 import {
-  gardenerParts, HIP, kidArmParts, kidBodyParts, kidLegParts, OUTFITS, rabbitBodyParts, rabbitEarParts, SHEARS, shearParts, SHOULDER, STRIDE, WAVE_LIFT, WING, wingParts,
+  EAR_AT, EARS_BACK, gardenerParts, HIP, kidArmParts, kidBodyParts, kidLegParts, OUTFITS, rabbitBodyParts, rabbitEarParts, SHEARS, shearParts, SHOULDER, STRIDE, TUCK_FLAT, WAVE_LIFT,
+  WING, wingParts,
 } from '../src/arena/hedgemazeLife';
 import {
   butterflyAt, BUTTERFLIES, butterflyHeading, clippingAt, CLIPPINGS, DEAD_END, DEAD_ENDS, dropAt, dropHigh, dropOut, DROPS, FAR_KID, FAR_WALK, farKidAt, FLUTTER, FOUNTAIN,
-  GARDENER, GROUND, HEDGE_HIGH, HEDGE_WIDE, HEDGES, KID, KID_SCALE, LANE_POINTS, lookBack, MEET_AT, NEAR_KID, NEAR_WALK, nearKidAt, OUTER_X, PACE, PART_AT, RABBIT,
-  rabbitHeading, rabbitHop, rabbitOut, rabbitSitUp, rabbitSize, rabbitX, rabbitZ, ROUND, SNIP_ROUND, snipAt, steady, STREAMS, STRIP_X, TOPIARY, turned, walking,
+  GARDENER, GROUND, HEDGE_HIGH, HEDGE_WIDE, HEDGES, KID, KID_LANE, KID_SCALE, KID_STOP, LANE_POINTS, lookBack, MEET_AT, NEAR_KID, NEAR_WALK, nearKidAt, OUTER_X, PACE, PART_AT,
+  RABBIT, RABBIT_SLIP, rabbitHeading, rabbitHop, rabbitHops, rabbitOut, rabbitSitUp, rabbitSize, rabbitTuck, rabbitX, rabbitZ, ROUND, SNIP_ROUND, snipAt, steady, STREAMS, STRIP_X, TOPIARY, turned, walking,
   waveUp, wingFold,
 } from '../src/arena/hedgemazePlace';
 import { fuse } from '../src/arena/fairKit';
@@ -179,7 +180,7 @@ suite(`${WHAT.name} · a coin-shop battlefield with a kit of its own`, () => {
       // Nothing stands on the gardener, or between the gardener and the tub.
       if (p.x > 2.9 && p.kind !== 'topiaryTub' && p.z > -6) assert(Math.abs(p.z - GARDENER.z) > 0.9, `a ${p.kind} stands on the gardener`);
       // The gravel across the front is the rabbit's.
-      assert(p.z < RABBIT.burrowZ - 0.5, `a ${p.kind} stands on the gravel across the front`);
+      assert(p.z < RABBIT.footZ - 0.5, `a ${p.kind} stands on the gravel across the front`);
       // No prop stands in a hedge of the maze.
       for (const [x0, x1, z0, z1] of HEDGES) assert(!(p.x > x0 - 0.1 && p.x < x1 + 0.1 && p.z > z0 - 0.1 && p.z < z1 + 0.1), `a ${p.kind} at (${p.x}, ${p.z}) stands in a hedge`);
     }
@@ -188,6 +189,45 @@ suite(`${WHAT.name} · a coin-shop battlefield with a kit of its own`, () => {
 
 suite(`${WHAT.name} · the life`, () => {
   const life = code(WHAT.lifeFile);
+  const board = code(BOARD_FILE);
+  /** Something that stands still, as the corners of its triangles, nine numbers a triangle. */
+  type Standing = { name: string; t: Float32Array };
+  /**
+   * Everything that stands still and that somebody in a corridor could
+   * be behind, or be drawn over: the board's four walls and the hedge on
+   * them, the two far corners, the hedges of the maze, and what stands
+   * in the corridors. Where the game draws each (ThemedArena.tsx,
+   * storeBoards.tsx, hedgemazeLife.tsx).
+   */
+  const standing = (): Standing[] => {
+    const out: Standing[] = [];
+    const add = (name: string, g: THREE.BufferGeometry, m: THREE.Matrix4) => {
+      const flat = g.index ? g.toNonIndexed() : g;
+      flat.applyMatrix4(m);
+      out.push({ name, t: Float32Array.from(flat.getAttribute('position').array) });
+      flat.dispose();
+      if (flat !== g) g.dispose();
+    };
+    const at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+    for (const [x0, x1, z0, z1] of [[-outX, -inX, -outZ, outZ], [inX, outX, -outZ, outZ], [-outX, outX, -outZ, -inZ], [-outX, outX, inZ, outZ]]) {
+      add('board\'s hedge', new THREE.BoxGeometry(x1 - x0, WH, z1 - z0), at((x0 + x1) / 2, WH / 2, (z0 + z1) / 2));
+    }
+    add('top of the board\'s hedge', fuse(hedgeWallParts()), at(0, 0, 0));
+    const T = TUNING.tray.wallThickness;
+    add('pier and the peacock on it', fuse(peacockParts()), at(-(inX + T / 2), 0, -(inZ + T / 2)));
+    add('pier and the fountain on it', fuse(fountainParts()), at(inX + T / 2, 0, -(inZ + T / 2)));
+    add('maze\'s hedges', fuse(mazeParts()), at(0, GROUND, 0));
+    const kinds: Record<string, (seed: number) => Part[]> = {
+      stoneUrn: stoneUrnParts, topiaryTub: topiaryTubParts, roseTub: roseTubParts, birdBath: () => birdBathParts(), wheelbarrow: () => wheelbarrowParts(), gardenBench: benchParts,
+    };
+    for (const p of ARENA_THEMES[id].props) {
+      if (!(Math.abs(p.x) > 2.9 && p.z > -6)) continue;
+      assert(kinds[p.kind] !== undefined, `a ${p.kind} stands in a corridor and nothing here knows its shape`);
+      const s = p.scale ?? 1;
+      add(p.kind, fuse(kinds[p.kind](p.x * 13 + p.z * 7)), at(p.x, 0, p.z).multiply(new THREE.Matrix4().makeScale(s, s, s)).multiply(at(0, GROUND, 0)));
+    }
+    return out;
+  };
   const cameras = ([['iPhone 15', 393 / 852], ['iPhone SE', 375 / 667]] as const).map(([label, aspect]) => {
     const camera = new THREE.PerspectiveCamera();
     fitCamera(camera, aspect);
@@ -306,8 +346,10 @@ suite(`${WHAT.name} · the life`, () => {
       assert(farKidAt(t) <= z0 - 0.2 && farKidAt(t) >= FAR_KID.home - 1e-9, `the far child is in the hedge at ${t.toFixed(2)}`);
       assert(nearKidAt(t) >= z1 + 0.2 && nearKidAt(t) <= NEAR_KID.home + 1e-9, `the near child is in the hedge at ${t.toFixed(2)}`);
     }
-    assertEqual(FAR_KID.x, -STRIP_X, 'the far child\'s line');
-    assertEqual(NEAR_KID.x, -STRIP_X, 'the near child\'s line');
+    // (A little out from the corridor's own line: the board's hedge leans out over the corridor from the camera.)
+    assertEqual(FAR_KID.x, KID_LANE, 'the far child\'s line');
+    assertEqual(NEAR_KID.x, KID_LANE, 'the near child\'s line');
+    assert(KID_LANE < -STRIP_X && KID_LANE > -STRIP_X - 0.12, 'the children\'s line is not the corridor\'s');
     // They arrive together, and stand there together until they part.
     for (const t of [MEET_AT + 0.01, (MEET_AT + PART_AT) / 2, PART_AT - 0.01]) {
       assert(Math.abs(farKidAt(t) - FAR_KID.end) < 1e-6 && Math.abs(nearKidAt(t) - NEAR_KID.end) < 1e-6, `they are not both at the hedge at ${t.toFixed(2)}`);
@@ -333,6 +375,143 @@ suite(`${WHAT.name} · the life`, () => {
       assertEqual(walking(leave + walk / 2, ROUND, leave, walk, PART_AT), 1, 'a child slides along without walking');
     }
     assert(STRIDE > 0.3 && STRIDE < 0.8, 'a stride is a shuffle or a goose step');
+  });
+
+  test('nobody who walks touches a hedge, a pier, a topiary or a prop, as the game\'s camera sees them (David, 15 Dec 2026)', () => {
+    /*
+      "The person on the top left overlaps with the bush when she walks
+      to the top." The camera looks down from over the middle of the
+      board and leans, so what stands tall leans out over the corridors
+      from it: the board's own hedge, the pier and the peacock on the
+      far corner, the hedges of the maze. Beside the pier the far child
+      stood under it.
+
+      So this looks the way the camera does. A line from the camera
+      through a point of somebody and on down to the gravel must meet
+      nothing that stands: not before it reaches them (they would be
+      hidden) and not after (they would be drawn over it). Every point
+      is tried with a hand of room round it, at every step of each
+      walk, and turned every way where a walker turns round.
+    */
+    const ROOM = 0.04;
+    const still = standing();
+    const eye = cameras[0].camera.position;
+    for (const { label, camera } of cameras) assert(camera.position.distanceTo(eye) < 1e-6, `${label} looks from somewhere else: walk it too`);
+    /** What a line from the camera through (x, y, z) meets on its way down to the gravel, if anything. */
+    const meets = (near: Standing[], x: number, y: number, z: number): string | null => {
+      const dx = x - eye.x;
+      const dy = y - eye.y;
+      const dz = z - eye.z;
+      // As far as the gravel, less a finger: the beds of earth the hedges stand in are gravel too.
+      const far = (GROUND + 0.02 - eye.y) / dy;
+      for (const { name, t } of near) {
+        for (let i = 0; i < t.length; i += 9) {
+          const e1x = t[i + 3] - t[i];
+          const e1y = t[i + 4] - t[i + 1];
+          const e1z = t[i + 5] - t[i + 2];
+          const e2x = t[i + 6] - t[i];
+          const e2y = t[i + 7] - t[i + 1];
+          const e2z = t[i + 8] - t[i + 2];
+          const px = dy * e2z - dz * e2y;
+          const py = dz * e2x - dx * e2z;
+          const pz = dx * e2y - dy * e2x;
+          const det = e1x * px + e1y * py + e1z * pz;
+          if (Math.abs(det) < 1e-12) continue;
+          const tx = eye.x - t[i];
+          const ty = eye.y - t[i + 1];
+          const tz = eye.z - t[i + 2];
+          const u = (tx * px + ty * py + tz * pz) / det;
+          if (u < 0 || u > 1) continue;
+          const qx = ty * e1z - tz * e1y;
+          const qy = tz * e1x - tx * e1z;
+          const qz = tx * e1y - ty * e1x;
+          const v = (dx * qx + dy * qy + dz * qz) / det;
+          if (v < 0 || u + v > 1) continue;
+          const at = (e2x * qx + e2y * qy + e2z * qz) / det;
+          if (at > 1e-4 && at < far) return `${at < 1 ? 'is behind' : 'is drawn over'} the ${name}`;
+        }
+      }
+      return null;
+    };
+    /** Somebody standing at (x, z), turned `yaw`: every point of them against everything that stands near. */
+    const clear = (who: string, points: readonly (readonly [number, number, number])[], x: number, z: number, yaw: number) => {
+      const near = still
+        .map(({ name, t }) => {
+          const kept: number[] = [];
+          for (let i = 0; i < t.length; i += 9) {
+            const cx = (t[i] + t[i + 3] + t[i + 6]) / 3;
+            const cz = (t[i + 2] + t[i + 5] + t[i + 8]) / 3;
+            if (Math.abs(cx - x) < 1.6 && cz > z - 2.2 && cz < z + 1.6) kept.push(...t.subarray(i, i + 9));
+          }
+          return { name, t: Float32Array.from(kept) };
+        })
+        .filter(({ t }) => t.length > 0);
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      for (const [px, py, pz] of points) {
+        const wx = x + px * cos + pz * sin;
+        const wz = z - px * sin + pz * cos;
+        for (const [ox, oz] of [[0, 0], [ROOM, 0], [-ROOM, 0], [0, ROOM], [0, -ROOM]]) {
+          const what = meets(near, wx + ox, GROUND + py, wz + oz);
+          assert(what === null, `the ${who}, at z ${z.toFixed(2)} and turned ${yaw.toFixed(1)}, ${what}`);
+        }
+      }
+    };
+    /** Every third corner of a figure standing at rest, scaled: the body, and whatever hangs from it. */
+    const figure = (scale: number, body: Part[], hung: [Part[], number, number, number][] = [], keep: (v: THREE.Vector3) => boolean = () => true) => {
+      const out: [number, number, number][] = [];
+      const take = (parts: Part[], dx: number, dy: number, flip: number) => {
+        vertices(parts).points.forEach((v, i) => {
+          if (i % 3 === 0 && keep(v)) out.push([(v.x * flip + dx) * scale, (v.y + dy) * scale, v.z * scale]);
+        });
+      };
+      take(body, 0, 0, 1);
+      for (const [parts, dx, dy, flip] of hung) take(parts, dx, dy, flip);
+      return out;
+    };
+    const child = (which: 'far' | 'near') =>
+      figure(KID_SCALE, kidBodyParts(OUTFITS[which]), [
+        [kidArmParts(OUTFITS[which]), SHOULDER.x, SHOULDER.y, 1],
+        [kidArmParts(OUTFITS[which]), -SHOULDER.x, SHOULDER.y, -1],
+        [kidLegParts(OUTFITS[which]), HIP.x, HIP.y, 1],
+        [kidLegParts(OUTFITS[which]), -HIP.x, HIP.y, 1],
+      ]);
+    const TURNS = [0, Math.PI / 4, Math.PI / 2, (Math.PI * 3) / 4];
+    for (const [who, kid, points] of [['far child', FAR_KID, child('far')], ['near child', NEAR_KID, child('near')]] as const) {
+      assert(points.length > 150, `the ${who} is measured by ${points.length} points`);
+      const lo = Math.min(kid.home, kid.end);
+      const hi = Math.max(kid.home, kid.end);
+      // All along the walk, facing along it; and turned every way at each end, where it turns round.
+      for (let z = lo; z <= hi + 1e-9; z += (hi - lo) / 14) clear(who, points, kid.x, z, 0);
+      for (const z of [kid.home, kid.end]) for (const yaw of TURNS) clear(who, points, kid.x, z, yaw);
+    }
+    /*
+      The gardener's business is with the ball of box: the arms and the
+      shears reach over it. The gardener's own hat, body and legs do not:
+      the hat stays on the gravel short of the tub, standing at the tub
+      and standing back from it.
+    */
+    const gardener = figure(GARDENER.scale, gardenerParts(), [], (v) => v.z < 0.09 || v.y > 0.47);
+    assert(gardener.length > 100, `the gardener is measured by ${gardener.length} points`);
+    for (const back of [0, 0.1]) clear('gardener', gardener, GARDENER.x, GARDENER.z + back, Math.PI);
+    // In plan too: nobody's place is within a body's width of a hedge of the maze.
+    for (const [who, x, z0, z1, half] of [
+      ['far child', FAR_KID.x, FAR_KID.home, FAR_KID.end, (KID.span / 2) * KID_SCALE],
+      ['near child', NEAR_KID.x, NEAR_KID.end, NEAR_KID.home, (KID.span / 2) * KID_SCALE],
+      ['gardener', GARDENER.x, GARDENER.z, GARDENER.z + 0.1, 0.15 * GARDENER.scale],
+    ] as const) {
+      for (const [hx0, hx1, hz0, hz1] of HEDGES) {
+        const overX = x + half + 0.03 > hx0 && x - half - 0.03 < hx1;
+        const overZ = z1 + half + 0.03 > hz0 && z0 - half - 0.03 < hz1;
+        assert(!(overX && overZ), `the ${who} walks into the hedge at (${hx0}, ${hz0})`);
+      }
+    }
+    // The far child turns round short of the pier on the far corner, by her own height and more.
+    assert(FAR_KID.home > -(inZ + TUNING.tray.wallThickness / 2) + 0.35 + KID.height * KID_SCALE * 0.6, `the far child goes up beside the corner pier, to z ${FAR_KID.home}`);
+    // And each stops short of the hedge between them by more than half its own width, with room to turn.
+    assert(KID_STOP.far > (KID.span / 2) * KID_SCALE + 0.25 && KID_STOP.near > (KID.span / 2) * KID_SCALE + 0.25, 'a child stops against the hedge');
+    assertEqual(FAR_KID.end, DEAD_END[2] - KID_STOP.far, 'where the far child stops');
+    assertEqual(NEAR_KID.end, DEAD_END[3] + KID_STOP.near, 'where the near child stops');
   });
 
   test('a child is a hat or a head of hair, two shoulders, two arms and two legs, and big enough to see', () => {
@@ -393,51 +572,112 @@ suite(`${WHAT.name} · the life`, () => {
     assert(/Math\.sin\(Math\.min\(1, k \* 1\.2\) \* PI\)/.test(life), 'a clipping appears or goes in a frame');
   });
 
-  test('the rabbit comes out from under the near hedge, hops along the gravel, sits up, and goes back in where it came out', () => {
-    // Away under the hedge it is nothing; it grows out over its first half hop and is never there in a frame.
+  test('the rabbit slips out from under the near hedge, hops along the gravel, sits up, and slips back under where it came out: never there or gone in the open', () => {
+    /*
+      David, 15 Dec 2026: "The animal on bottom just disappears." It
+      used to shrink to nothing on the gravel in front of the hedge.
+      Now it lies up inside the hedge's own thickness, behind the
+      hedge's face and under its top from any camera, and whenever any
+      of it is outside the hedge it is its tucked size or bigger.
+    */
+    const body = vertices(rabbitBodyParts());
+    const ear = vertices(rabbitEarParts());
     let seen = 0;
     let n = 0;
-    for (let t = 0; t < RABBIT.round; t += 0.05) {
+    let inside = 0;
+    let halfway = 0;
+    let lowest = 9;
+    for (let t = 0; t < RABBIT.round; t += 0.01) {
       const k = rabbitOut(t);
+      const size = rabbitSize(t);
       n++;
-      if (rabbitSize(k) > 0.5) seen++;
+      if (size > 0.5) seen++;
       const x = rabbitX(k);
       const z = rabbitZ(k);
-      // Under the wall's own top, or on the gravel between the near wall and the pads: never on the board, never among the pads.
-      assert(z >= outZ + 0.05 && z <= RETREAT_Z - 0.55, `the rabbit is at z ${z.toFixed(2)}`);
+      const yaw = rabbitHeading(t);
+      const tuck = rabbitTuck(k);
+      assert(size >= 0 && size <= 1 && tuck >= 0 && tuck <= 1, 'the rabbit is bigger than itself');
       assert(Math.abs(x) < inX, `the rabbit is at x ${x.toFixed(2)}`);
       assert(rabbitHop(k) >= 0 && rabbitHop(k) <= 0.14, 'the rabbit leaps');
-      if (rabbitSize(k) === 0) assert(Math.abs(x - RABBIT.burrowX) < 1e-9 && Math.abs(z - RABBIT.burrowZ) < 1e-9, 'the rabbit vanishes out in the open');
+      // Where all of it is, as the life draws it: turned, tucked flat, its ears laid back.
+      let zLo = 9;
+      let zHi = -9;
+      let top = 0;
+      const lean = -0.5 - EARS_BACK * tuck;
+      const put = (px: number, py: number, pz: number) => {
+        const s = RABBIT.scale * size;
+        const wz = z + s * (-px * Math.sin(yaw) + pz * Math.cos(yaw));
+        zLo = Math.min(zLo, wz);
+        zHi = Math.max(zHi, wz);
+        top = Math.max(top, s * py * (1 - TUCK_FLAT * tuck));
+      };
+      for (const v of body.points) put(v.x, v.y, v.z);
+      for (const side of [-1, 1]) for (const v of ear.points) put(side * EAR_AT.x + v.x, EAR_AT.y + v.y * Math.cos(lean) - v.z * Math.sin(lean), EAR_AT.z + v.y * Math.sin(lean) + v.z * Math.cos(lean));
+      // Never through the hedge and onto the board, and never among the pads.
+      assert(zLo > inZ + 0.01, `the rabbit comes through the hedge onto the board at ${t.toFixed(2)} (z ${zLo.toFixed(2)})`);
+      assert(zHi < RETREAT_Z - 0.3, `the rabbit is among the pads at ${t.toFixed(2)}`);
+      lowest = Math.min(lowest, zLo);
+      const hidden = zHi < outZ - 0.003 && top < WH - 0.2;
+      // THE POINT: with any of it outside the hedge, it is a whole rabbit, tucked or full size. It is less only inside.
+      if (!hidden) assert(size >= RABBIT.tucked - 1e-9, `the rabbit is ${(size * 100).toFixed(0)}% of itself out in the open at ${t.toFixed(2)}`);
+      if (size < RABBIT.tucked - 1e-9) {
+        assert(hidden && k === 0, `the rabbit shrinks away where it can be seen, at ${t.toFixed(2)}`);
+        assert(Math.abs(x - RABBIT.burrowX) < 1e-9 && Math.abs(z - RABBIT.burrowZ) < 1e-9, 'the rabbit vanishes somewhere other than under the hedge');
+      }
+      if (hidden) inside++;
+      else if (zLo < outZ) halfway++;
+      // Clear of the hedge it is full size, on the ground between hops, and not tucked.
+      if (zLo > outZ + 0.02 && k >= RABBIT_SLIP) assert(size === 1 && tuck === 0, 'the rabbit is tucked, or small, out on the gravel');
+      // Under the hedge, and half under it, it goes straight in or straight out, flat to the ground: no hop, no turn.
+      if (zLo < outZ) {
+        assert(rabbitHop(k) === 0, 'the rabbit hops into the hedge');
+        if (size > 0.01) assert(Math.abs(Math.sin(yaw)) < 1e-9, 'the rabbit goes under the hedge sideways');
+      }
     }
+    note(`${WHAT.name}: the rabbit is out ${((seen / n) * 100).toFixed(0)}% of the time, wholly under the hedge ${((inside / n) * 100).toFixed(0)}%, half under ${((halfway / n) * 100).toFixed(0)}%; it never comes nearer the board than ${(lowest - inZ).toFixed(2)} inside the hedge`);
     assert(seen / n > 0.6 && seen / n < 0.9, `the rabbit is out ${((seen / n) * 100).toFixed(0)}% of the time`);
-    assert(jump((t) => rabbitSize(rabbitOut(t)), RABBIT.round) < 0.5, 'the rabbit appears in a frame');
-    assert(jump((t) => rabbitX(rabbitOut(t)), RABBIT.round) < 0.04 && jump((t) => rabbitZ(rabbitOut(t)), RABBIT.round) < 0.04, 'the rabbit jumps along the gravel in a frame');
-    // It comes out from under the hedge: where it starts is under the near wall's own top, seen from overhead.
-    assert(RABBIT.burrowZ < outZ + 0.15, 'the rabbit comes out of nowhere, not out of the hedge');
+    // Going under takes long enough to watch, twice a round: a moment or more each way with the hedge's face across its back.
+    assert(halfway * 0.01 > 0.8 && halfway * 0.01 < 3, `the rabbit is half under the hedge for ${(halfway * 0.01).toFixed(2)} s of a round`);
+    assert(inside * 0.01 > 1.5, 'the rabbit is never away');
+    // Nothing happens in a frame: not its size, not where it is.
+    assert(jump(rabbitSize, RABBIT.round) < 0.25, 'the rabbit appears in a frame');
+    assert(jump((t) => rabbitX(rabbitOut(t)), RABBIT.round) < 0.04 && jump((t) => rabbitZ(rabbitOut(t)), RABBIT.round) < 0.05, 'the rabbit jumps along the gravel in a frame');
+    assert(jump((t) => rabbitTuck(rabbitOut(t)), RABBIT.round) < 0.35, 'the rabbit tucks down in a frame');
+    // It lies up inside the hedge, and comes out and goes in at the hedge's foot, where its run is worn.
+    assert(RABBIT.burrowZ > inZ + 0.1 && RABBIT.burrowZ < outZ - 0.1, 'the rabbit does not lie up inside the hedge');
+    assert(RABBIT.footZ > outZ + 0.2 && RABBIT.footZ < RABBIT.laneZ, 'the rabbit is not clear of the hedge when it starts to hop');
+    assert(RABBIT.tucked >= 0.65 && RABBIT.tucked < 0.85, `under the hedge the rabbit is ${RABBIT.tucked} of itself: a speck, or too big to fit`);
     assert(Math.abs(RABBIT.laneZ - (outZ + RETREAT_Z - 0.3) / 2) < 0.25, 'the rabbit does not keep to the middle of the gravel');
-    // One arc to a hop, down on the ground between: six of them.
+    const run = vertices(rabbitRunParts());
+    assert(Math.abs((run.box.min.x + run.box.max.x) / 2 - RABBIT.burrowX) < 0.01 && run.box.max.x - run.box.min.x >= 0.4, 'the worn run is not where the rabbit goes in');
+    assert(run.box.min.z >= outZ - 1e-6 && run.box.max.z <= outZ + RUN_SCRAPE.out + 1e-6 && run.box.max.y < 0.2 && run.count < 150, 'the worn run is not a scrape at the hedge\'s foot');
+    assert(mazeParts().length > HEDGES.length * 5 + 3 && /\[\.\.\.rabbitRunParts\(\)\]/.test(board), 'the run is not drawn with the maze');
+    // The life draws it the size, the tuck and the lie of ears measured here.
+    assert(/RABBIT\.scale \* rabbitSize\(t\)/.test(life) && /scale\.y = 1 - TUCK_FLAT \* tuck/.test(life) && /-0\.5 \+ up \* 0\.35 - EARS_BACK \* tuck/.test(life), 'the life does not tuck the rabbit under the hedge');
+    // One arc to a hop along the gravel, down on the ground between: six of them, and none under the hedge.
     let hops = 0;
     let up = false;
     for (let k = 0; k <= 1; k += 0.001) {
       const now = rabbitHop(k) > 0.06;
       if (now && !up) hops++;
       up = now;
+      if (k < RABBIT_SLIP) assert(rabbitHop(k) === 0 && rabbitHops(k) === 0, 'the rabbit hops under the hedge');
     }
     assertEqual(hops, RABBIT.hops, 'the hops on the way out');
     // It sits up only while it is stopped at the far end of its run.
     for (let t = 0; t < RABBIT.round; t += 0.05) if (rabbitSitUp(t) > 0.05) assert(rabbitOut(t) === 1, `the rabbit sits up in the middle of a hop at ${t.toFixed(2)}`);
-    assert(rabbitSitUp(1.5 + 6.5) > 0.95, 'the rabbit never sits up');
+    assert(rabbitSitUp(RABBIT.start + RABBIT.walk + RABBIT.sit / 2) > 0.95, 'the rabbit never sits up');
     // It faces the way it is going, and never spins round in a frame while it is out.
     for (let t = 0; t < RABBIT.round; t += 0.05) {
-      if (rabbitSize(rabbitOut(t)) === 0 || rabbitSize(rabbitOut(t + 0.05)) === 0) continue;
+      if (rabbitSize(t) < 0.01 || rabbitSize(t + 0.05) < 0.01) continue;
       assert(Math.abs(rabbitHeading(t + 0.05) - rabbitHeading(t)) < 0.5, `the rabbit spins round in a frame at ${t.toFixed(2)}`);
     }
-    assert(Math.abs(rabbitHeading(1.5 + 3) + Math.PI / 2) < 1e-6 && Math.abs(rabbitHeading(1.5 + 10.5) - Math.PI / 2) < 1e-6, 'the rabbit hops sideways or backward');
-    // Out of the hedge facing the player, and back into it facing the hedge: never backward.
-    assert(Math.abs(rabbitHeading(1.5 + 0.2)) < 0.2 && Math.abs(rabbitHeading(1.5 + 8.4 + 4.8) - Math.PI) < 0.2, 'the rabbit goes into the hedge backward');
+    const out = RABBIT.start + RABBIT.walk / 2;
+    const home = RABBIT.start + RABBIT.walk + RABBIT.sit + RABBIT.walk / 2;
+    assert(Math.abs(rabbitHeading(out) + Math.PI / 2) < 1e-6 && Math.abs(rabbitHeading(home) - Math.PI / 2) < 1e-6, 'the rabbit hops sideways or backward');
+    // Out from under the hedge nose first, facing the player; back under it nose first, facing the hedge: never backward.
+    assert(Math.abs(rabbitHeading(RABBIT.start + 0.3)) < 1e-9 && Math.abs(rabbitHeading(RABBIT.start + RABBIT.walk * 2 + RABBIT.sit - 0.3) - Math.PI) < 1e-9, 'the rabbit goes into the hedge backward');
     // A rabbit: a body longer than it is wide, and two ears as long as its head is high.
-    const body = vertices(rabbitBodyParts());
-    const ear = vertices(rabbitEarParts());
     assert(body.box.max.z - body.box.min.z > (body.box.max.x - body.box.min.x) * 1.6, 'the rabbit is a ball');
     assert(ear.box.max.y - ear.box.min.y > 0.12, 'the rabbit has no ears to speak of');
     assert(body.box.max.y * RABBIT.scale < 0.35, 'the rabbit is the size of a dog');

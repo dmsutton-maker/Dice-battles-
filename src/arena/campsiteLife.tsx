@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { ball, box, cone, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { canoeParts } from './campsiteBoard';
 import {
-  canoeAt, FIREFLIES, fireflyAt, fireflyGlow, GROUND, OWL, owlBlink, owlTurn, OWL_TURN, PADDLE, raccoonAt, raccoonLap, raccoonSniff,
+  canoeAt, FIREFLIES, fireflyAt, fireflyGlow, FOOD, foodOnTable, foodX, GROUND, OWL, owlBlink, owlPose, owlTurn, OWL_FLIGHT, OWL_TURN, PADDLE,
+  raccoonPose, raidTime, RAID_GRAB,
 } from './campsitePlace';
 import { useSceneryTick } from './sceneryClock';
 
@@ -14,13 +15,21 @@ import { useSceneryTick } from './sceneryClock';
  * The owl sits on its stump to the left of the camper van and turns
  * its head: ahead, slowly round to one side, round to the other, and
  * ahead again, with a slow blink now and then. Its face is tipped up,
- * so the two big eyes are what the camera sees.
+ * so the two big eyes are what the camera sees. Every so often it
+ * turns, spreads its wings and flies: round the fence or across the
+ * board, high and fast, and down onto another perch (a tent on a far
+ * corner, a cut log on a near one, or its stump), where it sits again
+ * (David, 15 Dec 2026).
  *
  * The raccoon keeps under the picnic table in the left strip. It trots
  * out from under the near end nose first, goes up to the cooler, stops
  * and sniffs at it, turns and goes back under; later it comes out of
  * the far end, turns and goes back in. It always faces the way it is
- * going.
+ * going. Now and then it raids the table instead: it jumps up onto the
+ * end of it, takes a hot dog off the board in its mouth, jumps down
+ * and runs off the side of the screen with it, and is gone for twenty
+ * seconds. That hot dog is gone from the table from the moment its
+ * mouth closes on it (David, 15 Dec 2026).
  *
  * Somebody in a straw hat paddles a canoe round the lake: out from
  * behind the van into the bay, round, and back behind it.
@@ -31,8 +40,8 @@ import { useSceneryTick } from './sceneryClock';
  * All on a timer: scenery is told nothing about the game. Built to be
  * read from above: the owl is two eyes in a round face between two ear
  * tufts, the raccoon is a mask, two ears and a ringed tail. The owl is
- * three draw calls, the raccoon and the canoe two each and the
- * fireflies one. Moved on a scenery tick that allocates nothing
+ * three draw calls sitting and four in the air (its wings), the raccoon
+ * and the canoe two each, the hot dogs one and the fireflies one. Moved on a scenery tick that allocates nothing
  * (sceneryClock.ts).
  */
 
@@ -119,17 +128,64 @@ export function owlLidParts(): Part[] {
   ]);
 }
 
+/**
+ * The owl's wings, spread: both in one piece, lying in the plane of its
+ * back with the tips swept toward it, so that the piece can be beaten
+ * by scaling it (campsiteLife's tick) and costs one draw call. Dark
+ * above with rows of pale bars, the long feathers fanned at the tips.
+ */
+export function owlWingParts(): Part[] {
+  const parts: Part[] = [];
+  const reach = OWL_FLIGHT.halfSpan;
+  for (const s of [-1, 1]) {
+    parts.push({ g: ball(0.5, 12, 6), p: [s * 0.3, 0.33, 0], s: [0.58, 0.32, 0.035], c: TAWNY });
+    parts.push({ g: ball(0.5, 10, 6), p: [s * (reach - 0.27), 0.35, 0], s: [0.46, 0.26, 0.03], c: TAWNY_DARK });
+    // The long feathers at the tip, fanned, and the pale bars across the wing.
+    for (let i = 0; i < 5; i++) {
+      parts.push({ g: ball(0.5, 6, 4), p: [s * (reach - 0.11 - i * 0.02), 0.24 + i * 0.05, 0], r: [0, 0, s * (0.55 - i * 0.24)], s: [0.24, 0.055, 0.02], c: i % 2 ? '#b89468' : TAWNY_DARK });
+    }
+    for (let i = 0; i < 6; i++) parts.push({ g: box(0.03, 0.22 - i * 0.02, 0.012), p: [s * (0.12 + i * 0.09), 0.29, -0.02], r: [0, 0, s * 0.12], c: '#c9a878' });
+  }
+  return parts;
+}
+
+/** How far back each wing tip is swept, for each unit out from the middle: what makes scaling the piece read as a wing beat. */
+const WING_SWEEP = 0.4;
+
 function Owl() {
+  const ref = useRef<THREE.Group | null>(null);
   const head = useRef<THREE.Group | null>(null);
   const lids = useRef<THREE.Group | null>(null);
+  const wings = useRef<THREE.Mesh | null>(null);
   const body = useBuilt(() => fuse(owlBodyParts()));
   const headGeo = useBuilt(() => fuse(owlHeadParts()));
   const lidGeo = useBuilt(() => fuse(owlLidParts()));
+  const wingGeo = useBuilt(() => {
+    const g = fuse(owlWingParts());
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) - Math.abs(pos.getX(i)) * WING_SWEEP);
+    g.computeVertexNormals();
+    return g;
+  });
   const tick = useMemo(
     () => (t: number) => {
-      if (head.current) head.current.rotation.y = owlTurn(t) * OWL_TURN;
+      const g = ref.current;
+      if (!g) return;
+      const o = owlPose(t);
+      g.position.set(o.x, o.y, o.z);
+      g.scale.setScalar(OWL.scale * o.size);
+      // Turned to its heading, leaned into the turn, then tipped forward to fly.
+      g.rotation.set(o.pitch, o.heading, o.bank);
+      if (head.current) head.current.rotation.set(-o.pitch * 0.55, owlTurn(t) * OWL_TURN * o.sitting, 0);
       if (lids.current) {
         lids.current.visible = owlBlink(t) > 0.5;
+      }
+      const w = wings.current;
+      if (w) {
+        w.visible = o.wings > 0.02;
+        // A beat is the tips going up and down, which from above is the span closing and opening.
+        const lift = o.beat * 0.85 + 0.15;
+        w.scale.set(o.wings * Math.sqrt(1 - 0.3 * lift * lift), 1, lift === 0 ? 0.001 : lift);
       }
     },
     [],
@@ -137,8 +193,11 @@ function Owl() {
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (
-    <group position={[OWL.x, OWL.perch, OWL.z]} scale={OWL.scale}>
+    <group ref={ref} position={[OWL.x, OWL.perch, OWL.z]} scale={OWL.scale} rotation-order="YZX">
       <Fused geo={body} rough={0.95} />
+      <mesh ref={wings} geometry={wingGeo} position={[0, 0, -0.12]} visible={false}>
+        <meshStandardMaterial vertexColors roughness={0.95} side={THREE.DoubleSide} />
+      </mesh>
       <group ref={head} position={[0, 0.5, 0.02]}>
         <Fused geo={headGeo} rough={0.9} />
         <group ref={lids}>
@@ -188,33 +247,80 @@ export function raccoonTailParts(): Part[] {
   return parts;
 }
 
+/** A hot dog lying along z on the origin: a bun, the sausage standing proud of it at both ends, a line of mustard. */
+export function hotDogParts(): Part[] {
+  const parts: Part[] = [
+    { g: ball(0.5, 10, 6), p: [0, 0.03, 0], s: [FOOD.width, 0.07, FOOD.length * 0.86], c: '#e2b46c' },
+    { g: ball(0.5, 8, 6), p: [0, 0.055, 0], s: [0.05, 0.055, FOOD.length], c: '#8a4a30' },
+  ];
+  for (let i = 0; i < 4; i++) parts.push({ g: ball(0.5, 5, 4), p: [(i % 2 ? 1 : -1) * 0.008, 0.083, (i - 1.5) * 0.04], s: [0.022, 0.012, 0.035], c: '#e8cf7a' });
+  return parts;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** Where its mouth is, from where it stands: how high and how far forward. */
+const MOUTH = { y: 0.13, z: 0.43 } as const;
+/** How long a hot dog takes to come up off the board into its mouth, in seconds. */
+const PICK_UP = 0.3;
+
 function Raccoon() {
   const ref = useRef<THREE.Group | null>(null);
   const tail = useRef<THREE.Group | null>(null);
+  const food = useRef<THREE.InstancedMesh | null>(null);
   const body = useBuilt(() => fuse(raccoonParts()));
   const tailGeo = useBuilt(() => fuse(raccoonTailParts()));
+  const foodGeo = useBuilt(() => fuse(hotDogParts()));
   const tick = useMemo(
     () => (t: number) => {
       const g = ref.current;
       if (!g) return;
-      const heading = raccoonAt(raccoonLap(t), P);
-      const sniff = raccoonSniff(t);
+      const o = raccoonPose(t);
+      const sniff = o.sniff;
       // Trotting, it bobs; sniffing, it stretches its nose out and swings it from side to side.
-      const trot = (1 - sniff) * 0.012 * Math.abs(Math.sin(t * 6));
-      g.position.set(P.x, GROUND + trot, P.z + sniff * 0.05);
-      g.rotation.set(0, heading + sniff * 0.3 * Math.sin(t * 2.1), 0);
-      if (tail.current) tail.current.rotation.y = 0.35 * Math.sin(t * (1.6 + sniff * 1.4));
+      const trot = Math.min(1, o.trot) * 0.012 * Math.abs(Math.sin(t * 6 * Math.max(1, o.trot)));
+      g.visible = !o.away;
+      g.position.set(o.x, o.y + trot, o.z + (o.raiding ? 0 : sniff * 0.05));
+      g.rotation.set(o.pitch, o.heading + sniff * 0.3 * Math.sin(t * 2.1), 0);
+      // Crouched, it is low and wide; in the air it is long.
+      g.scale.set(1 + 0.1 * o.crouch - 0.05 * o.leap, 1 - 0.24 * o.crouch, 1 - 0.1 * o.crouch + 0.16 * o.leap);
+      if (tail.current) tail.current.rotation.y = (1 - o.curl) * 0.35 * Math.sin(t * (1.6 + sniff * 1.4)) + o.curl * 1.15;
+      const mesh = food.current;
+      if (!mesh) return;
+      for (let i = 0; i < FOOD.count; i++) {
+        if (o.carrying === i) {
+          // Up off the board and across its mouth.
+          const k = Math.min(1, Math.max(0, (raidTime(t) - RAID_GRAB) / PICK_UP));
+          const reach = MOUTH.y * Math.sin(o.pitch) + MOUTH.z * Math.cos(o.pitch);
+          const mx = o.x + Math.sin(o.heading) * reach;
+          const my = o.y + MOUTH.y * Math.cos(o.pitch) - MOUTH.z * Math.sin(o.pitch);
+          const mz = o.z + Math.cos(o.heading) * reach;
+          P.set(foodX(i) + (mx - foodX(i)) * k, FOOD.y + (my - FOOD.y) * k, FOOD.z + (mz - FOOD.z) * k);
+          Q.setFromAxisAngle(UP, (o.heading + Math.PI / 2) * k);
+          S.setScalar(1);
+        } else {
+          P.set(foodX(i), FOOD.y, FOOD.z);
+          Q.identity();
+          S.setScalar(foodOnTable(i, t) ? 1 : 0.0001);
+        }
+        mesh.setMatrixAt(i, M.compose(P, Q, S));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
     },
     [],
   );
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (
-    <group ref={ref}>
-      <Fused geo={body} rough={0.95} />
-      <group ref={tail} position={[0, 0.13, -0.24]}>
-        <Fused geo={tailGeo} rough={0.95} />
+    <group>
+      <group ref={ref} rotation-order="YXZ">
+        <Fused geo={body} rough={0.95} />
+        <group ref={tail} position={[0, 0.13, -0.24]}>
+          <Fused geo={tailGeo} rough={0.95} />
+        </group>
       </group>
+      <instancedMesh ref={food} args={[foodGeo, undefined, FOOD.count]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors roughness={0.7} />
+      </instancedMesh>
     </group>
   );
 }

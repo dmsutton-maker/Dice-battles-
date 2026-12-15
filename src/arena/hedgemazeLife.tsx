@@ -4,7 +4,7 @@ import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { LIGHT, MazeGrounds, NEW, sunHatParts, TUB_BALL } from './hedgemazeBoard';
 import {
   butterflyAt, butterflyHeading, BUTTERFLIES, clippingAt, CLIPPINGS, FAR_KID, FAR_WALK, farKidAt, GARDENER, GROUND, jit, KID_SCALE, lookBack, MEET_AT,
-  NEAR_KID, NEAR_WALK, nearKidAt, PART_AT, RABBIT, rabbitHeading, rabbitHop, rabbitOut, rabbitSitUp, rabbitSize, rabbitX, rabbitZ, ROUND, snipAt, TOPIARY,
+  NEAR_KID, NEAR_WALK, nearKidAt, PART_AT, RABBIT, rabbitHeading, rabbitHop, rabbitOut, rabbitSitUp, rabbitSize, rabbitTuck, rabbitX, rabbitZ, ROUND, snipAt, TOPIARY,
   turned, walking, waveSwing, waveUp, wingFold,
 } from './hedgemazePlace';
 import { useSceneryTick } from './sceneryClock';
@@ -20,8 +20,11 @@ import { useSceneryTick } from './sceneryClock';
  * back the way it came. In the right-hand corridor the gardener stands
  * at a tub and clips the ball of box in it: four snips of the shears,
  * a step back to look, and again, the clippings falling. A rabbit
- * comes out from under the board's near hedge, hops along the gravel
- * across the front, sits up to look about and hops back in. Butterflies
+ * slips out from under the board's near hedge, hops along the gravel
+ * across the front, sits up to look about, hops back and slips under
+ * the hedge again: it is never there, or gone, out in the open.
+ * Nobody who walks touches a hedge, as the game's camera sees them
+ * (hedgemazePlace.ts says where each turns round, and why). Butterflies
  * keep to the roses along the outside of the walls and over the gate
  * arch. (The fountain's water is with the fountain, in
  * hedgemazeBoard.tsx.)
@@ -182,7 +185,7 @@ const SHIRT = '#4f6f80';
 const GLOVE = '#c79a5a';
 const STEEL = '#cfd6d8';
 /** Where the shears' pivot is, measured from where the gardener stands, facing +z: out in front, at the height of the ball of box. */
-export const SHEARS = { y: 0.36, z: 0.3, blade: 0.12, open: 0.55 } as const;
+export const SHEARS = { y: 0.36, z: 0.3, blade: 0.2, open: 0.55 } as const;
 
 /**
  * The gardener standing on the origin and facing +z: boots, trousers, a
@@ -321,7 +324,13 @@ export function rabbitEarParts(): Part[] {
   ];
 }
 
-/** The rabbit: out from under the near hedge, along the gravel in hops, up on its haunches to look about, and back in. */
+/** How much flatter the rabbit lies as it goes under the hedge, and how far back its ears are laid, in radians. */
+export const TUCK_FLAT = 0.3;
+export const EARS_BACK = 0.85;
+/** Where an ear joins the head, measured from where the rabbit sits. */
+export const EAR_AT = { x: 0.03, y: 0.165, z: 0.075 } as const;
+
+/** The rabbit: out from under the near hedge, along the gravel in hops, up on its haunches to look about, and back under the hedge it came from. */
 function Rabbit() {
   const ref = useRef<THREE.Group | null>(null);
   const body = useRef<THREE.Group | null>(null);
@@ -336,13 +345,18 @@ function Rabbit() {
       const k = rabbitOut(t);
       g.position.set(rabbitX(k), GROUND + rabbitHop(k), rabbitZ(k));
       g.rotation.y = rabbitHeading(t);
-      g.scale.setScalar(Math.max(0.0001, RABBIT.scale * rabbitSize(k)));
+      g.scale.setScalar(Math.max(0.0001, RABBIT.scale * rabbitSize(t)));
       const up = rabbitSitUp(t);
-      // Sitting up: the whole of it tipped back onto its haunches. In a hop: stretched out a little.
-      if (body.current) body.current.rotation.x = -up * 0.75 + (rabbitHop(k) / 0.13) * 0.16;
+      // Going under the hedge, and coming out from under it: flat to the ground, its ears laid back.
+      const tuck = rabbitTuck(k);
+      if (body.current) {
+        // Sitting up: the whole of it tipped back onto its haunches. In a hop: stretched out a little.
+        body.current.rotation.x = -up * 0.75 + (rabbitHop(k) / 0.13) * 0.16;
+        body.current.scale.y = 1 - TUCK_FLAT * tuck;
+      }
       const twitch = up * 0.22 * Math.sin(t * 6.1);
-      if (earL.current) earL.current.rotation.set(-0.5 + up * 0.35, 0, 0.22 + twitch);
-      if (earR.current) earR.current.rotation.set(-0.5 + up * 0.35, 0, -0.22 + twitch * 0.6);
+      if (earL.current) earL.current.rotation.set(-0.5 + up * 0.35 - EARS_BACK * tuck, 0, 0.22 + twitch);
+      if (earR.current) earR.current.rotation.set(-0.5 + up * 0.35 - EARS_BACK * tuck, 0, -0.22 + twitch * 0.6);
     },
     [],
   );
@@ -352,10 +366,10 @@ function Rabbit() {
     <group ref={ref}>
       <group ref={body}>
         <Fused geo={bodyGeo} rough={0.95} />
-        <group ref={earL} position={[-0.03, 0.165, 0.075]}>
+        <group ref={earL} position={[-EAR_AT.x, EAR_AT.y, EAR_AT.z]}>
           <Fused geo={earGeo} rough={0.95} />
         </group>
-        <group ref={earR} position={[0.03, 0.165, 0.075]}>
+        <group ref={earR} position={[EAR_AT.x, EAR_AT.y, EAR_AT.z]}>
           <Fused geo={earGeo} rough={0.95} />
         </group>
       </group>

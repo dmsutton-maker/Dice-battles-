@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
-import { BOOMBOX, flagAt, GROUND, jit, LEDGE, RAMP, RAMP_HALF, RAMP_LIP, rampHeight, rampPitch, VERT } from './skateparkPlace';
+import { BOOMBOX, COPING, flagAt, GROUND, jit, LEDGE, RAIL, RAMP, RAMP_HALF, RAMP_LIP, RAMP_SKIN, rampHeight, rampPitch, VERT } from './skateparkPlace';
 import { useSceneryTick } from './sceneryClock';
 import type { ArenaTheme } from './themeData';
 
@@ -882,12 +882,12 @@ export function miniRampParts(): Part[] {
   const parts: Part[] = [
     // The slab it stands on.
     { g: lid(W + 0.2, RAMP_HALF * 2 + 0.16), p: [0, 0.005, 0], c: '#c9ccca' },
-    { g: paintByFace(ribbon(pts, W), (_x, y, z) => surface(y, z)), p: [0, 0.012, 0] },
+    { g: paintByFace(ribbon(pts, W), (_x, y, z) => surface(y, z)), p: [0, RAMP_SKIN, 0] },
     // A dark stringer down each side, following the curve: the outline that says the middle is a hollow.
     { g: ribbon(pts, 0.045), p: [-W / 2 + 0.0225, 0.016, 0], c: PLY_DARK },
     { g: ribbon(pts, 0.045), p: [W / 2 - 0.0225, 0.016, 0], c: PLY_DARK },
   ];
-  for (const x of [-W / 2, W / 2]) parts.push({ g: skirt(pts, x), p: [0, 0.012, 0], c: PLY_DARK });
+  for (const x of [-W / 2, W / 2]) parts.push({ g: skirt(pts, x), p: [0, RAMP_SKIN, 0], c: PLY_DARK });
   // The seam between every sheet of plywood, across the ramp.
   for (let z = -RAMP_HALF + 0.31; z < RAMP_HALF - 0.05; z += 0.31) {
     if (Math.abs(Math.abs(z) - RAMP_LIP) < 0.09) continue;
@@ -895,10 +895,10 @@ export function miniRampParts(): Part[] {
   }
   for (const s of [-1, 1]) {
     // The back of each deck, the coping along its lip, and the rail across the back of it.
-    parts.push({ g: card(W, RAMP.deck), p: [0, RAMP.deck / 2 + 0.012, s * RAMP_HALF], c: PLY_DARK });
-    parts.push(rod([-W / 2, RAMP.deck + 0.024, s * RAMP_LIP], [W / 2, RAMP.deck + 0.024, s * RAMP_LIP], 0.036, STEEL, 0.036, 8));
+    parts.push({ g: card(W, RAMP.deck), p: [0, RAMP.deck / 2 + RAMP_SKIN, s * RAMP_HALF], c: PLY_DARK });
+    parts.push(rod([-W / 2, RAMP.deck + COPING.up, s * RAMP_LIP], [W / 2, RAMP.deck + COPING.up, s * RAMP_LIP], COPING.r, STEEL, COPING.r, 8));
     // The coping's shadow down the curve below it.
-    parts.push({ g: lid(W - 0.09, 0.03), p: [0, RAMP.deck - 0.03, s * (RAMP_LIP - 0.052)], r: [s * 1.1, 0, 0], c: '#7d6a4c' });
+    parts.push({ g: lid(W - 0.09, 0.03), p: [0, rampHeight(RAMP_LIP - 0.052) + 0.017, s * (RAMP_LIP - 0.052)], r: [rampPitch(s * (RAMP_LIP - 0.052)), 0, 0], c: '#7d6a4c' });
     for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) parts.push({ g: cyl(0.014, 0.014, 0.2, 5), p: [x, RAMP.deck + 0.11, s * (RAMP_HALF - 0.03)], c: MUSTARD });
     parts.push(rod([-W / 2 + 0.03, RAMP.deck + 0.21, s * (RAMP_HALF - 0.03)], [W / 2 - 0.03, RAMP.deck + 0.21, s * (RAMP_HALF - 0.03)], 0.014, MUSTARD, 0.014, 5));
     // A star painted on each deck, and a band of cream across the foot of each curve.
@@ -930,7 +930,7 @@ export function grindLedgeParts(): Part[] {
   ];
   for (const s of [-1, 1]) parts.push({ g: lid(0.034, L), p: [s * (W / 2 - 0.017), top + 0.003, 0], c: STEEL });
   for (let i = 0; i < 4; i++) parts.push({ g: cyl(0.014, 0.014, rail - top, 5), p: [0, (top + rail) / 2, ((i + 0.5) / 4 - 0.5) * (L - 0.2)], c: STEEL_DARK });
-  parts.push(rod([0, rail - 0.02, -L / 2 + 0.04], [0, rail - 0.02, L / 2 - 0.04], 0.022, STEEL, 0.022, 8));
+  parts.push(rod([0, rail - RAIL.down, -L / 2 + RAIL.inset], [0, rail - RAIL.down, L / 2 - RAIL.inset], RAIL.r, STEEL, RAIL.r, 8));
   // Wax and wheel marks along the top, and a star and a ring painted on its side toward the board.
   for (let i = 0; i < 5; i++) parts.push({ g: lid(0.03, 0.2 + jit(i, 1) * 0.2), p: [(jit(i, 2) - 0.5) * 0.16, top + 0.004, (jit(i, 3) - 0.5) * (L - 0.5)], c: '#8f99a4' });
   return parts;

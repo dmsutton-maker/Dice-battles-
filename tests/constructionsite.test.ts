@@ -12,11 +12,9 @@ import {
   PADDLE, paddleArmParts, PIPES, pipeStackParts, RINGS, ROAD_CONES, roadGeometry, rollerParts, RUST, skipParts, stickParts, TEAL, tracksParts, TRUCK_HUES, truckParts,
   wallParts, workerParts, yardParts,
 } from '../src/arena/constructionsiteBoard';
-import { PADDLE_UP } from '../src/arena/constructionsiteLife';
+import { HEAP_PIECES, HEAP_TINTS, heapGeometry, PADDLE_UP } from '../src/arena/constructionsiteLife';
 import {
-  beaconAt, BED_LIFT, bedAt, CRANE, DIGGER, diggerAt, DRUM_TURN, FLAG_PASS, FLAGGER, flaggerAt, forTruck, GRATE, GROUND, HEAP_FROM, HEAP_TO, LAP_SECONDS,
-  LIFE_POINTS, LOAD_D, LOAD_SECONDS, LOAD_Z, loadAt, RAMP_SECONDS, ROAD, ROAD_LENGTH, roadAt, SCOOP, SCOOP_SECONDS, SCOOPS, SLEW, slewAt, swayAt, TIP_D,
-  TIP_SECONDS, TIP_Z, TRUCK, TRUCK_SPEED, truckAt, WHEN, WORKER,
+  beaconAt, BED_LIFT, bedAt, bucketAt, clodAt, CLODS, CRANE, DIGGER, diggerAt, DRUM_TURN, EARTH_MOVES, FLAG_PASS, FLAGGER, flaggerAt, forTruck, GRATE, GROUND, HEAP_FROM, HEAP_TO, heapAt, HEAPS, heapSize, LAP_SECONDS, LIFE_POINTS, LOAD_D, LOAD_SECONDS, LOAD_Z, loadAt, RAMP_SECONDS, ROAD, ROAD_LENGTH, roadAt, SCOOP, SCOOP_SECONDS, scoopKind, SCOOPS, SHUTTLE, SLEW, slewAt, swayAt, TIP_D, TIP_SECONDS, TIP_Z, TRENCH, TRUCK, TRUCK_SPEED, truckAt, WHEN, WORKER,
 } from '../src/arena/constructionsitePlace';
 import { PIT_MODES } from '../src/arena/pitShader';
 import { fuse } from '../src/arena/fairKit';
@@ -207,7 +205,7 @@ suite(`${WHAT.name} · the life`, () => {
     }
     // What a tick asks the place for writes into what it is handed.
     const place = code('src/arena/constructionsitePlace.ts');
-    for (const name of ['roadAt', 'diggerAt', 'flaggerAt', 'swayAt', 'truckAt', 'bedAt', 'loadAt']) {
+    for (const name of ['roadAt', 'diggerAt', 'flaggerAt', 'swayAt', 'truckAt', 'bedAt', 'loadAt', 'heapAt', 'heapSize', 'bucketAt', 'clodAt']) {
       const body = place.slice(place.indexOf(`export function ${name}(`)).split('\n}\n')[0];
       assert(body.length > 40, `no ${name}`);
       assert(!/\bnew\b/.test(body) && !/=\s*\[/.test(body) && !/return \[/.test(body), `${name} makes something new every time it is asked`);
@@ -306,31 +304,53 @@ suite(`${WHAT.name} · the life`, () => {
     assert(Math.abs(loadAt(WHEN.load + SCOOP_SECONDS) - 0.5) < 0.01 && loadAt(LAP_SECONDS - 0.01) > 0.99, 'it is not loaded a bucket at a time');
   });
 
-  test('the excavator fills twelve buckets a lap: ten moved from heap to heap, the last two tipped into the truck as it stands there', () => {
+  test('the excavator fills twelve buckets a lap: five from the near heap to the far one, the same five back, and two out of the trench into the truck', () => {
     assertEqual(SCOOPS, 12, 'buckets to a lap');
+    assertEqual(SHUTTLE, 5, 'buckets moved over and back');
     assert(Math.abs(LAP_SECONDS - WHEN.load - 2 * SCOOP_SECONDS) < 1e-6, 'the truck does not stand for just two buckets');
+    const reachOf = (d: readonly number[]) => (DIGGER.hingeZ + Math.cos(d[1]) * DIGGER.boom + Math.cos(d[2] - d[1]) * DIGGER.stick) * DIGGER.scale;
+    const B3: [number, number, number] = [0, 0, 0];
+    /** What each kind of bucket is dug out of and tipped on: how far the house is turned, and how far out the place is. */
+    const digs = [{ turn: 0, out: HEAP_FROM.z - DIGGER.z, r: HEAP_FROM.r }, { turn: Math.PI, out: DIGGER.z - HEAP_TO.z, r: HEAP_TO.r }, { turn: 0, out: TRENCH.z - DIGGER.z, r: TRENCH.long }];
+    const tips = [{ turn: Math.PI, out: DIGGER.z - HEAP_TO.z, r: HEAP_TO.r }, { turn: 0, out: HEAP_FROM.z - DIGGER.z, r: HEAP_FROM.r }, { turn: Math.PI / 2, out: Math.abs(DIGGER.x) - ROAD.half, r: TRUCK.wide / 2 }];
     for (let k = 0; k < SCOOPS; k++) {
       const t0 = k * SCOOP_SECONDS;
       const truck = forTruck(t0 + 0.1);
       assertEqual(truck, k >= SCOOPS - 2, `whether bucket ${k} is the truck's`);
-      // Empty reaching in, full when it has been drawn through the heap, still full when it has swung, empty when it has tipped.
-      assert(diggerAt(t0 + 0.2, D)[4] === 0 && diggerAt(t0 + SCOOP.dug, D)[4] > 0.99, `bucket ${k} is not filled in the heap`);
+      const kind = scoopKind(k);
+      assertEqual(kind, k < 5 ? 0 : k < 10 ? 1 : 2, `what bucket ${k} is`);
+      assertEqual(kind === 2, truck, `whether bucket ${k} is dug out of the trench`);
+      // Empty reaching in, full when it has been drawn through what it digs, still full when it has swung, empty when it has tipped.
+      assert(diggerAt(t0 + 0.2, D)[4] === 0 && diggerAt(t0 + SCOOP.dug, D)[4] > 0.99, `bucket ${k} is not filled as it digs`);
+      // Dug where the earth is: turned to it, and reaching it.
+      diggerAt(t0 + SCOOP.dug * 0.5, D);
+      assert(Math.abs(D[0] - digs[kind].turn) < 1e-6, `bucket ${k} is dug with the house turned ${D[0].toFixed(2)}`);
+      assert(Math.abs(reachOf(D) - digs[kind].out) < digs[kind].r, `bucket ${k} digs ${reachOf(D).toFixed(2)} out, and what it digs is ${digs[kind].out.toFixed(2)} away`);
+      bucketAt(D, B3);
+      assert(B3[1] < 0.3, `bucket ${k} digs ${B3[1].toFixed(2)} up in the air`);
       diggerAt(t0 + SCOOP.swung, D);
-      assert(D[4] === 1 && Math.abs(D[0] - (truck ? Math.PI / 2 : Math.PI)) < 1e-6, `bucket ${k} is swung ${D[0].toFixed(2)}`);
-      // Over what it tips on: the truck's bed, or the far heap.
-      const reachOut = (DIGGER.hingeZ + Math.cos(D[1]) * DIGGER.boom + Math.cos(D[2] - D[1]) * DIGGER.stick) * DIGGER.scale;
-      const want = truck ? Math.abs(DIGGER.x) - ROAD.half : DIGGER.z - HEAP_TO.z;
-      assert(Math.abs(reachOut - want) < (truck ? TRUCK.wide / 2 : HEAP_TO.r), `bucket ${k} is held ${reachOut.toFixed(2)} out, and what it tips on is ${want.toFixed(2)} away`);
-      // High enough to clear the truck's sides.
+      assert(D[4] === 1 && Math.abs(D[0] - tips[kind].turn) < 1e-6, `bucket ${k} is swung ${D[0].toFixed(2)}`);
+      // Over what it tips on: the truck's bed, or the other heap.
+      const reachOut = reachOf(D);
+      assert(Math.abs(reachOut - tips[kind].out) < tips[kind].r, `bucket ${k} is held ${reachOut.toFixed(2)} out, and what it tips on is ${tips[kind].out.toFixed(2)} away`);
+      // High enough to clear the truck's sides, and any heap.
       const high = (DIGGER.hingeY + Math.sin(D[1]) * DIGGER.boom - Math.sin(D[2] - D[1]) * DIGGER.stick) * DIGGER.scale;
-      assert(high > TRUCK.floor + TRUCK.side + 0.12, `the bucket is carried ${high.toFixed(2)} high`);
+      assert(high > TRUCK.floor + TRUCK.side + 0.12 && high > Math.max(HEAP_FROM.high, HEAP_TO.high) + 0.2, `the bucket is carried ${high.toFixed(2)} high`);
+      assert(Math.abs(bucketAt(D, B3)[1] - high) < 1e-9, 'bucketAt and the arm disagree about how high the bucket is');
       assert(diggerAt(t0 + SCOOP.tipped, D)[4] === 0 && D[3] < 0, `bucket ${k} is not tipped out`);
-      assert(Math.abs(diggerAt(t0 + SCOOP_SECONDS - 0.001, D)[0]) < 1e-3, `the excavator has not swung back after bucket ${k}`);
+      // And by the end of it the house has turned to what the NEXT bucket is dug out of.
+      assert(Math.abs(diggerAt(t0 + SCOOP_SECONDS - 0.001, D)[0] - digs[scoopKind(k + 1)].turn) < 1e-3, `the excavator has not swung round after bucket ${k}`);
     }
-    // In the heap it digs from: the bucket reaches the heap in front of it.
+    // bucketAt is where the arm really is: out in front of the excavator when the house faces the player, toward the road a quarter turn round.
     diggerAt(SCOOP.dug * 0.5, D);
-    const digReach = (DIGGER.hingeZ + Math.cos(D[1]) * DIGGER.boom + Math.cos(D[2] - D[1]) * DIGGER.stick) * DIGGER.scale;
-    assert(Math.abs(digReach - (HEAP_FROM.z - DIGGER.z)) < HEAP_FROM.r, `it digs ${digReach.toFixed(2)} out, and the heap is ${(HEAP_FROM.z - DIGGER.z).toFixed(2)} away`);
+    bucketAt(D, B3);
+    assert(Math.abs(B3[2] - DIGGER.z - reachOf(D)) < 1e-9 && Math.abs(B3[0] - DIGGER.x - DIGGER.armX * DIGGER.scale) < 1e-9, 'bucketAt is not in front of the excavator');
+    diggerAt(10 * SCOOP_SECONDS + SCOOP.swung, D);
+    bucketAt(D, B3);
+    assert(Math.abs(B3[0] - (-ROAD.half)) < TRUCK.wide / 2 && Math.abs(B3[2] - LOAD_Z) < TRUCK.bed / 2 + 0.2, `the bucket is tipped at (${B3[0].toFixed(2)}, ${B3[2].toFixed(2)}), and the truck is at (${-ROAD.half}, ${LOAD_Z})`);
+    assert(/position=\{\[DIGGER\.armX, DIGGER\.hingeY, DIGGER\.hingeZ\]\}/.test(code(WHAT.lifeFile)), 'the boom is not hinged where bucketAt says');
+    diggerAt(SCOOP.dug * 0.5, D);
+    const digReach = reachOf(D);
     // Nothing about it jumps.
     let was = [...diggerAt(0, D)];
     for (let t = STEP; t < LAP_SECONDS + STEP; t += STEP) {
@@ -356,6 +376,147 @@ suite(`${WHAT.name} · the life`, () => {
     assert(nearest < -outX - 0.12, `the bucket swings to x ${nearest.toFixed(2)}: into the wall`);
     // It stands clear of the road, with the truck beside it and not under it.
     assert(Math.abs(DIGGER.x) - 0.205 * DIGGER.scale >= ROAD.half + TRUCK.wide / 2, 'the excavator stands on the road');
+  });
+
+
+  test('the heaps FUNCTION: each sinks and narrows as a bucket is bitten out of it and grows as one is poured on it, and a lap ends as it began (David, 14 Dec 2026)', () => {
+    const H: [number, number] = [0, 0];
+    const Z: [number, number] = [0, 0];
+    const start = [...heapAt(0, H)];
+    assertEqual(start[0], HEAPS.most, 'buckets on the near heap as a lap begins');
+    assertEqual(start[1], HEAPS.least, 'buckets on the far heap as a lap begins');
+    assert(HEAPS.least >= 1 && HEAPS.most - HEAPS.least === SHUTTLE, 'the heaps hold some other amount than is moved');
+    // Walk a whole lap, a fiftieth of a second at a time.
+    const DT = 0.02;
+    let was = [...start];
+    for (let t = DT; t <= LAP_SECONDS + 1e-9; t += DT) {
+      heapAt(t, H);
+      const k = Math.min(SCOOPS - 1, Math.floor((t - 1e-9) / SCOOP_SECONDS));
+      const s = t - k * SCOOP_SECONDS;
+      const kind = scoopKind(k);
+      for (let i = 0; i < 2; i++) {
+        // Never below the least nor above the most, and never with a jump: a bucket is bitten out, and poured, over the best part of a second.
+        assert(H[i] >= HEAPS.least - 1e-9 && H[i] <= HEAPS.most + 1e-9, `heap ${i} holds ${H[i].toFixed(2)} buckets at ${t.toFixed(2)}s`);
+        assert(Math.abs(H[i] - was[i]) < 0.06, `heap ${i} pops at ${t.toFixed(2)}s (${was[i].toFixed(2)} to ${H[i].toFixed(2)})`);
+        const d = H[i] - was[i];
+        // Which heap this bucket is dug out of, and which it is poured on (neither, for the truck's).
+        const dug = kind === 0 ? 0 : kind === 1 ? 1 : -1;
+        const fed = kind === 0 ? 1 : kind === 1 ? 0 : -1;
+        if (i === dug) {
+          // It only ever goes down, and only while the bucket is biting into it.
+          assert(d <= 1e-9, `heap ${i} grows while it is being dug, at ${t.toFixed(2)}s`);
+          if (d < -1e-9) assert(s > EARTH_MOVES.bite - DT && s < EARTH_MOVES.bite + EARTH_MOVES.biting + DT && s < SCOOP.dug + DT, `heap ${i} sinks at ${s.toFixed(2)}s into a bucket, when nothing is digging it`);
+        } else if (i === fed) {
+          // It only ever goes up, and only once the bucket has swung over it and is pouring.
+          assert(d >= -1e-9, `heap ${i} sinks while it is being poured on, at ${t.toFixed(2)}s`);
+          if (d > 1e-9) assert(s > SCOOP.swung && s < SCOOP.home, `heap ${i} grows at ${s.toFixed(2)}s into a bucket, when nothing is pouring on it`);
+        } else assert(Math.abs(d) < 1e-9, `heap ${i} changes at ${t.toFixed(2)}s, and this bucket is the truck's`);
+      }
+      // What leaves a heap is in the bucket: the heap gives up exactly what the bucket takes, as it takes it.
+      if (kind !== 2 && s < SCOOP.swung) {
+        const from = kind === 0 ? 0 : 1;
+        const before = kind === 0 ? HEAPS.most - k : HEAPS.least + (10 - k);
+        assert(Math.abs(before - H[from] - diggerAt(t, D)[4]) < 1e-9, `the bucket holds ${D[4].toFixed(2)} and the heap has given up ${(before - H[from]).toFixed(2)} at ${t.toFixed(2)}s`);
+      }
+      // And the earth is all somewhere: on a heap, in the bucket or in the air, never more than there is and never less.
+      const all = H[0] + H[1];
+      assert(all <= HEAPS.most + HEAPS.least + 1e-9 && all >= HEAPS.most + HEAPS.least - 1 - 1e-9, `there are ${all.toFixed(2)} buckets of earth on the heaps at ${t.toFixed(2)}s`);
+      was = [...H];
+    }
+    // At the end of each bucket: down one at each of the five scoops, up one at each of the five dumps, and back where it began.
+    for (let k = 0; k <= SCOOPS; k++) {
+      heapAt(k * SCOOP_SECONDS - (k === SCOOPS ? 1e-6 : 0), H);
+      const over = k <= 5 ? k : k <= 10 ? 10 - k : 0;
+      assert(Math.abs(H[0] - (HEAPS.most - over)) < 1e-4 && Math.abs(H[1] - (HEAPS.least + over)) < 1e-4, `after ${k} buckets the heaps hold ${H[0].toFixed(2)} and ${H[1].toFixed(2)}`);
+    }
+    heapAt(LAP_SECONDS, H);
+    assert(H[0] === start[0] && H[1] === start[1], 'a lap does not end as it began');
+    heapAt(LAP_SECONDS * 7 + 31.3, H);
+    const later = [...H];
+    heapAt(31.3, H);
+    assert(Math.abs(H[0] - later[0]) < 1e-6 && Math.abs(H[1] - later[1]) < 1e-6, 'the seventh lap is not the first');
+    // Bigger with more on it, both ways, and visibly: a heap of the least is about half as wide and less than half as high as one of the most.
+    let lastWide = 0;
+    let lastHigh = 0;
+    for (let n = HEAPS.least; n <= HEAPS.most; n += 0.25) {
+      heapSize(n, Z);
+      assert(Z[0] > lastWide && Z[1] > lastHigh && Z[0] <= 1 && Z[1] <= 1, `a heap of ${n} buckets is no bigger than one of less`);
+      lastWide = Z[0];
+      lastHigh = Z[1];
+    }
+    heapSize(HEAPS.least, Z);
+    assert(Z[0] >= 0.4 && Z[0] <= 0.65 && Z[1] >= 0.3 && Z[1] <= 0.5, `the smallest heap is ${Z[0]} across and ${Z[1]} high of the biggest`);
+    heapSize(HEAPS.most, Z);
+    assert(Z[0] === 1 && Z[1] === 1, 'the biggest heap is not its full size');
+    // One bucket is a step that can be seen: a tenth of the heap's width.
+    heapSize(3, Z);
+    const three = Z[0];
+    heapSize(4, Z);
+    assert(Z[0] - three > 0.08, `a bucket changes a heap's width by ${(Z[0] - three).toFixed(3)} of it`);
+    // At its biggest a heap stays off the road (the truck goes by) and inside the frame; the near one is biggest as the truck leaves.
+    for (const heap of [HEAP_FROM, HEAP_TO]) {
+      assert(heap.r <= 0.3 && heap.high <= 0.3, 'a heap is bigger than the strip has room for');
+      assert(Math.abs(DIGGER.x) - heap.r >= ROAD.half + TRUCK.wide / 2 - 0.035, 'a heap lies under the truck');
+    }
+    // The trench is between the excavator's tracks and the near heap, clear of both, and the bucket fits in it.
+    assert(TRENCH.z - TRENCH.long / 2 - 0.035 > DIGGER.z + 0.27 * DIGGER.scale && TRENCH.z + TRENCH.long / 2 + 0.035 <= HEAP_FROM.z - HEAP_FROM.r * 0.94 + 0.01, 'the trench is under the tracks or under the heap');
+    assert(TRENCH.wide > 0.23 * DIGGER.scale, 'the bucket is wider than the trench');
+    const yardSrc = code('src/arena/constructionsiteBoard.tsx');
+    assert(/lid\(TRENCH\.wide, TRENCH\.long\)/.test(yardSrc), 'no trench is drawn');
+    assert(!/parts\.push\(moved\(heapParts\(HEAP_/.test(yardSrc), 'the heaps are still built into the yard, where they cannot change');
+    // Drawn: both heaps and the falling dirt are one instanced mesh, scaled by heapSize of heapAt on the scenery clock.
+    const life = code(WHAT.lifeFile);
+    assert(/function Heaps\(\)[\s\S]*?<instancedMesh ref=\{ref\} args=\{\[undefined, undefined, HEAP_PIECES\]\}/.test(life) && /<Heaps \/>/.test(life), 'the heaps are not one instanced mesh, or are not mounted');
+    assert(/heapAt\(t, HEAP_NOW\);/.test(life) && /heapSize\(HEAP_NOW\[i\], HEAP_BIG\);/.test(life), 'the heaps are not drawn the size of what is on them');
+    assert(/HS\.set\(\(HEAP_BIG\[0\] \* heap\.r\) \/ HEAP_FROM\.r, \(HEAP_BIG\[1\] \* heap\.high\) \/ HEAP_FROM\.high, \(HEAP_BIG\[0\] \* heap\.r\) \/ HEAP_FROM\.r\);/.test(life), 'a heap is not scaled across and up by its size');
+    assertEqual(HEAP_PIECES, 2 + CLODS.count, 'pieces in the heaps\' one draw call');
+    const heap = heapGeometry();
+    heap.computeBoundingBox();
+    const count = heap.getAttribute('position').count;
+    assert(count < 1200 && Math.abs(heap.boundingBox!.max.y - HEAP_FROM.high) < 0.03 && heap.boundingBox!.max.x > HEAP_FROM.r * 0.9 && heap.boundingBox!.min.y > -0.04, `a heap is ${count} vertices, ${heap.boundingBox!.max.y.toFixed(2)} high`);
+    heap.dispose();
+    assertEqual(HEAP_TINTS.length, 2, 'tints');
+    for (const tint of HEAP_TINTS) assert(/^#[0-9a-f]{6}$/.test(tint), `${tint} is not a color`);
+  });
+
+  test('a little dirt falls from the bucket as it is tipped, onto what it is tipped on, and is nowhere the rest of the time', () => {
+    const C: [number, number, number, number] = [0, 0, 0, 0];
+    const H: [number, number] = [0, 0];
+    assert(CLODS.count >= 3 && CLODS.count <= 8 && CLODS.size < 0.06, 'the dirt is a landslide');
+    for (let k = 0; k < SCOOPS; k++) {
+      const kind = scoopKind(k);
+      let fell = 0;
+      for (let j = 0; j < CLODS.count; j++) {
+        let lastY = 99;
+        let seen = 0;
+        for (let s = 0; s < SCOOP_SECONDS; s += 0.01) {
+          const t = k * SCOOP_SECONDS + s;
+          clodAt(t, j, C);
+          assert(C[3] >= 0 && C[3] <= 1, 'a clod is out of range');
+          if (C[3] <= 0) continue;
+          seen++;
+          // Only while the bucket is pouring, and a moment after.
+          assert(s > EARTH_MOVES.pour - 0.01 && s < SCOOP.back + 0.4, `a clod is in the air ${s.toFixed(2)}s into bucket ${k}`);
+          // Falling, never rising; from under the bucket; never under the ground.
+          assert(C[1] <= lastY + 1e-9 && C[1] > 0, `a clod rises, or is under the ground, at ${s.toFixed(2)}s`);
+          lastY = C[1];
+          // Over what is being tipped on: within the heap as it is at its biggest, or inside the truck's bed.
+          if (kind === 2) assert(Math.abs(C[0] + ROAD.half) < TRUCK.wide / 2 && Math.abs(C[2] - LOAD_Z) < TRUCK.long / 2, `a clod misses the truck at (${C[0].toFixed(2)}, ${C[2].toFixed(2)})`);
+          else {
+            const heap = kind === 0 ? HEAP_TO : HEAP_FROM;
+            assert(Math.hypot(C[0] - DIGGER.x, C[2] - heap.z) < heap.r, `a clod misses the heap by ${Math.hypot(C[0] - DIGGER.x, C[2] - heap.z).toFixed(2)}`);
+          }
+        }
+        if (seen > 0) fell++;
+        // It lands on the top of what is there: no lower than the truck's floor, or than most of the way up the heap just then.
+        if (kind !== 2) {
+          heapAt(k * SCOOP_SECONDS + SCOOP.tipped, H);
+          assert(lastY < 0.3 && lastY >= 0.02, `a clod stops ${lastY.toFixed(2)} up`);
+        } else assert(lastY >= TRUCK.floor && lastY < TRUCK.floor + TRUCK.side + 0.1, `a clod stops ${lastY.toFixed(2)} up, and the bed is at ${TRUCK.floor}`);
+      }
+      assertEqual(fell, CLODS.count, `clods that fall from bucket ${k}`);
+    }
+    assert(/clodAt\(t, j, CLOD\);/.test(code(WHAT.lifeFile)), 'the life does not draw the falling dirt');
   });
 
   test('the worker holds the paddle up as the truck comes, turns it to green and waves it on; the lamps breathe', () => {

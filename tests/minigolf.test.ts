@@ -6,12 +6,12 @@ import { ARENA_JAILS } from '../src/arena/jailKinds';
 import { buildMound, buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
-import { bulbSpots, courseParts, FLAG_HUES, kerbParts } from '../src/arena/minigolfBoard';
-import { FROG_GAPE, FROG_HINGE, frogBodyParts, frogHeadParts, golferParts, putterParts, SHOULDER, SWING } from '../src/arena/minigolfLife';
+import { bulbSpots, courseParts, FLAG_HUES, kerbParts, logParts } from '../src/arena/minigolfBoard';
+import { CHEER_LIFT, FROG_GAPE, FROG_HINGE, frogBodyParts, frogHeadParts, golferParts, putterParts, putterTurn, SHOULDER, SWING } from '../src/arena/minigolfLife';
 import { PIT_MODES } from '../src/arena/pitShader';
 import {
-  BALL_R, ballShown, ballZ, CASTLE, cheerAt, FAIRWAY, fountainAt, FROG, GOLFER, GOLFER_SCALE, GOLFER_Z, GOLFERS, GROUND, HOLES, holeOf, hopAt,
-  LANE_POINTS, LOG, MILL, mouthAt, POND, RESET, ROLL_SECONDS, rollAt, SAIL_SECONDS, STRIKE, swingAt, TEE_Z, TURN_SECONDS, turnAt,
+  BALL_R, ballShown, ballZ, CASTLE, cheerAt, FAIRWAY, fountainAt, FROG, GOLFER, GOLFER_SCALE, GOLFER_X, GOLFER_Z, GOLFERS, GROUND, HOLES, holeOf, hopAt,
+  LANE_POINTS, LOG, MILL, mouthAt, POND, PUTT, PUTTER, RESET, ROLL_SECONDS, rollAt, SAIL_SECONDS, STRIKE, swingAt, TEE_Z, TURN_SECONDS, turnAt,
 } from '../src/arena/minigolfPlace';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
@@ -200,62 +200,147 @@ suite(`${WHAT.name} · the life`, () => {
     }
   });
 
-  test('a golfer is big enough to see, whole inside an iPhone 15, and stands on the fairway behind the ball', () => {
-    // The golfer that is built is the size the sums are done with.
+  /** Every corner of a fused shape, as points. */
+  const cornersOf = (g: THREE.BufferGeometry) => {
+    const at = g.getAttribute('position');
+    const out: THREE.Vector3[] = [];
+    for (let i = 0; i < at.count; i++) out.push(new THREE.Vector3(at.getX(i), at.getY(i), at.getZ(i)));
+    return out;
+  };
+  /** Where a point of golfer `who` is in the world: the golfer faces the board from outside its own fairway. */
+  const stood = (who: (typeof GOLFERS)[number], v: THREE.Vector3) =>
+    new THREE.Vector3(
+      who.side * (GOLFER_X - v.z * GOLFER_SCALE),
+      GROUND + 0.012 + v.y * GOLFER_SCALE,
+      GOLFER_Z + who.side * v.x * GOLFER_SCALE,
+    );
+  /** A point of the arms and putter, turned `turn` radians about the shoulders toward the cup, measured from the golfer's feet. */
+  const swung = (who: (typeof GOLFERS)[number], v: THREE.Vector3, turn: number) => {
+    const a = who.side * turn;
+    return new THREE.Vector3(v.x * Math.cos(a) - v.y * Math.sin(a), SHOULDER.y + v.x * Math.sin(a) + v.y * Math.cos(a), SHOULDER.z + v.z);
+  };
+
+  test('a golfer is big enough to see, whole inside an iPhone 15, and stands SIDE-ON beside the ball, off the felt', () => {
+    // David, 15 Dec 2026: "that's not how you hit a golf ball". They stood astride the line, facing the player.
     const body = fuse(golferParts('#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'));
     const arms = fuse(putterParts('#ffffff', '#ffffff', '#ffffff'));
     body.computeBoundingBox();
     arms.computeBoundingBox();
     const b = body.boundingBox!;
     const a = arms.boundingBox!;
+    // The golfer that is built is the size the sums are done with.
     assert(b.max.x - b.min.x <= GOLFER.width + 0.01 && b.max.x - b.min.x >= GOLFER.width - 0.04, `a golfer is ${(b.max.x - b.min.x).toFixed(3)} across, not ${GOLFER.width}`);
     assert(b.max.y <= GOLFER.height + 0.005 && b.min.y >= -0.001, `a golfer is ${b.max.y.toFixed(3)} tall, over ${GOLFER.height}`);
-    assert(b.min.z >= -GOLFER.back - 0.001, 'a golfer reaches further back than the sums allow');
-    // The putter's head rests on the ground a pace in front, just behind the ball.
-    const headZ = a.max.z + SHOULDER.z;
-    assert(Math.abs(headZ - GOLFER.reach) < 0.04, `the putter reaches ${headZ.toFixed(3)} in front, not ${GOLFER.reach}`);
-    assert(Math.abs(a.min.y + SHOULDER.y) < 0.02, 'the putter does not reach the ground');
-    assert(Math.abs(GOLFER_Z + GOLFER.reach * GOLFER_SCALE - TEE_Z) < 0.06, 'the putter is not behind the ball');
-    body.dispose();
-    arms.dispose();
-    // 35 points across the shoulders on a screen 393 wide (the tray's 5.6 units span about 320).
+    assert(b.min.z >= -GOLFER.back - 0.001, `a golfer reaches ${(-b.min.z).toFixed(3)} behind the feet, over ${GOLFER.back}`);
+    // The feet are apart ALONG the putt and the shoulders lie along it: the built golfer faces +z, where the ball is.
+    assert(Math.abs(b.max.x + b.min.x) < 0.01, 'the golfer is not square to the ball');
+    // The putter hangs from the shoulders to the ground, and its blade is on the ball's line in front of the feet.
+    assert(Math.abs(a.min.y + SHOULDER.y) < 0.012 && a.min.y + SHOULDER.y >= 0, `the putter stops ${(a.min.y + SHOULDER.y).toFixed(3)} off the ground`);
+    const toe = a.max.z + SHOULDER.z;
+    assert(Math.abs(toe - (GOLFER.stand + PUTTER.blade / 2)) < 0.005, `the blade's toe is ${toe.toFixed(3)} in front of the feet`);
+    assertEqual(GOLFER_X, FAIRWAY.x + GOLFER.stand * GOLFER_SCALE, 'the ball is not on the line the putter hangs over');
+    // Both hands together: the two arms meet at one grip on the golfer's middle line.
+    const armCorners = cornersOf(arms);
+    const atGrip = armCorners.filter((v) => Math.abs(v.y + 0.19) < 0.03);
+    assert(atGrip.length > 20 && atGrip.every((v) => Math.abs(v.x) < 0.06), 'the hands are apart');
+
+    // It is a PUTTER: a thin shaft and a small flat blade, not a broom.
+    assert(PUTTER.shaft * 2 <= 0.025, `the shaft is ${(PUTTER.shaft * 2).toFixed(3)} thick`);
+    assert(PUTTER.blade <= 0.1 && PUTTER.blade >= BALL_R / GOLFER_SCALE * 2, `the blade is ${PUTTER.blade} long`);
+    assert(PUTTER.face <= PUTTER.blade / 2.5 && PUTTER.tall <= PUTTER.blade / 2.5, 'the head is a block, not a blade');
+    // Nothing of the head is wider ACROSS... along the putt than the blade is thick: the old one was a 0.13 brush side-on to its sweep.
+    const head = armCorners.filter((v) => v.y + SHOULDER.y < PUTTER.tall + 0.01);
+    const headAlong = Math.max(...head.map((v) => v.x)) - Math.min(...head.map((v) => v.x));
+    const headAcross = Math.max(...head.map((v) => v.z)) - Math.min(...head.map((v) => v.z));
+    assert(headAlong <= PUTTER.face + 0.001, `the head is ${headAlong.toFixed(3)} thick along the putt`);
+    assert(Math.abs(headAcross - PUTTER.blade) < 0.002, `the head is ${headAcross.toFixed(3)} from heel to toe`);
+    // 34 points across the shoulders on a screen 393 wide (the tray's 5.6 units span about 320), and a hat's size of hat.
     const points = ((GOLFER.width * GOLFER_SCALE) / 5.6) * 320;
-    assert(points >= 35, `a golfer is ${points.toFixed(0)} points across`);
-    // The hat is most of what the camera sees: it must be a hat's size on a phone too.
+    assert(points >= 34, `a golfer is ${points.toFixed(0)} points across`);
     assert(((0.27 * GOLFER_SCALE) / 5.6) * 320 >= 28, 'the hat is a dot');
+
+    const bodyCorners = cornersOf(body);
     let worst = 0;
     for (const who of GOLFERS) {
-      const x0 = who.side * FAIRWAY.x;
-      // On the felt, between the kerbs: the feet.
-      assert(GOLFER_Z - GOLFER.back * GOLFER_SCALE > FAIRWAY.zFar, 'a golfer stands off the far end of the fairway');
-      assert(0.14 * GOLFER_SCALE <= FAIRWAY.halfWidth + FAIRWAY.kerb + 0.02, 'a golfer stands wider than the fairway');
-      // Feet, shoulders and hat (as wide as the shoulders); then the putter, which is in the middle of the
-      // golfer: on the ground at the front of its swing, and lifted over the head to cheer. All inside the frame.
-      const points: [number, number, number][] = [];
-      for (const dx of [-GOLFER.width / 2, GOLFER.width / 2]) {
-        points.push([dx, 0, 0], [dx, SHOULDER.y, SHOULDER.z], [dx, GOLFER.height, 0.22], [dx, GOLFER.height, -GOLFER.back]);
-      }
-      for (const dx of [-0.08, 0.08]) points.push([dx, 0.1, GOLFER.reach + 0.24], [dx, 0.82, 0.42]);
-      for (const [dx, y, dz] of points) {
-        const r = reach(cameras[0].camera, x0 + dx * GOLFER_SCALE, GROUND + y * GOLFER_SCALE, GOLFER_Z + dz * GOLFER_SCALE);
+      // Beside the tee, the ball between the feet along the putt, the feet on the paving clear of the kerb.
+      assert(Math.abs(GOLFER_Z - TEE_Z) < (GOLFER.width / 2) * GOLFER_SCALE - 0.1, 'the ball is not between the golfer\'s feet');
+      assert(GOLFER_Z - (GOLFER.width / 2) * GOLFER_SCALE > FAIRWAY.zFar, 'a golfer stands off the far end of the hole');
+      const toes = GOLFER_X - GOLFER.toe * GOLFER_SCALE;
+      assert(toes >= FAIRWAY.x + FAIRWAY.halfWidth + FAIRWAY.kerb - 0.002, `the golfer's toes are in the kerb (${toes.toFixed(3)})`);
+      assert(toes < FAIRWAY.x + FAIRWAY.halfWidth + FAIRWAY.kerb + 0.06, 'the golfer stands a stride away from the hole');
+      // EVERY corner of the golfer, and of the arms and putter at address, at both ends of the putt, and all the
+      // way up through the cheer, is inside the frame: seven parts in a hundred in from the edge of an iPhone 15.
+      const all: THREE.Vector3[] = bodyCorners.map((v) => stood(who, v));
+      for (let turn = -SWING; turn <= CHEER_LIFT + 1e-9; turn += 0.09) for (const v of armCorners) all.push(stood(who, swung(who, v, turn)));
+      for (const p of all) {
+        const r = reach(cameras[0].camera, p.x, p.y, p.z);
         worst = Math.max(worst, r.x);
-        // Seven parts in a hundred of the way in from the frame's edge, and below the band the title lies over.
         assert(r.x <= 0.93, `the golfer on side ${who.side} comes too near the edge of an iPhone 15's frame (${r.x.toFixed(3)})`);
         assert(r.y <= 0.86, `the golfer on side ${who.side} is up in the title band (${r.y.toFixed(3)})`);
+        // Nothing of a golfer is over the tray, or in the wall, at any moment; nor under the paving.
+        assert(Math.abs(p.x) > outX + 0.15, `the golfer on side ${who.side} reaches the wall (${p.x.toFixed(2)})`);
+        assert(p.y > GROUND, 'the putter goes into the ground');
       }
-      // Nothing of a golfer is over the tray.
-      assert(Math.abs(x0) - (GOLFER.width / 2) * GOLFER_SCALE > inX + 0.2, 'a golfer leans over the tray');
     }
-    note(`a golfer is ${points.toFixed(0)} points across and comes within ${(worst * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
+    body.dispose();
+    arms.dispose();
+    note(`a golfer is ${points.toFixed(0)} points across and comes within ${(worst * 100).toFixed(1)}% of the way to the edge of an iPhone 15`);
     assertEqual(GOLFERS.length, 2, 'how many golfers there are');
     assert(GOLFERS[0].shirt !== GOLFERS[1].shirt && GOLFERS[0].ball !== GOLFERS[1].ball, 'the two golfers are dressed alike');
   });
 
+  test('the putt is a pendulum along the line: the blade meets the ball as the ball leaves, never passes through it, and stays low', () => {
+    const arms = fuse(putterParts('#ffffff', '#ffffff', '#ffffff'));
+    const head = cornersOf(arms).filter((v) => v.y + SHOULDER.y < PUTTER.tall + 0.01);
+    arms.dispose();
+    const life = readFileSync('src/arena/minigolfLife.tsx', 'utf8');
+    assert(/arms\.current\.rotation\.z = who\.side \* putterTurn\(s\)/.test(life), 'the arms do not turn about the line the golfer faces along');
+    assert(/rotation=\{\[0, -who\.side \* \(Math\.PI \/ 2\), 0\]\}/.test(life), 'the golfers do not face the board from outside their fairways');
+    for (const who of GOLFERS) {
+      const x0 = who.side * FAIRWAY.x;
+      let wasBehind = true;
+      let low = Infinity;
+      let back = Infinity;
+      let through = -Infinity;
+      for (let s = 0; s <= STRIKE + PUTT.down; s += 0.01) {
+        const pts = head.map((v) => stood(who, swung(who, v, putterTurn(s))));
+        const front = Math.max(...pts.map((p) => p.z));
+        const sole = Math.min(...pts.map((p) => p.y));
+        const mid = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+        // On the ball's line the whole way: it swings ALONG the putt, not across it.
+        assert(Math.abs(mid - x0) < 0.03, `the blade is ${(mid - x0).toFixed(3)} off the ball's line at ${s.toFixed(2)}s`);
+        // Low: the sole is never more than a ball's width off the felt during the putt.
+        assert(sole - (GROUND + 0.012) < BALL_R * 2, `the putter is ${(sole - GROUND).toFixed(3)} off the felt at ${s.toFixed(2)}s`);
+        low = Math.min(low, sole);
+        back = Math.min(back, front);
+        through = Math.max(through, front);
+        // It never reaches past the back of the ball while the ball is there to be passed.
+        const ballBack = ballZ(rollAt(s), who.side) - BALL_R;
+        assert(front <= ballBack + 0.012, `the blade is ${(front - ballBack).toFixed(3)} into the ball at ${s.toFixed(2)}s`);
+        if (s < STRIKE - 0.011) assertEqual(rollAt(s), 0, 'the ball leaves before it is struck');
+        if (wasBehind && s >= STRIKE - 1e-9) {
+          // The moment of contact: the face is on the back of the ball, moving forward, and the ball goes now.
+          assert(Math.abs(front - ballBack) < 0.02, `at the strike the blade is ${(ballBack - front).toFixed(3)} short of the ball`);
+          assert(swingAt(s + 0.02) > swingAt(s - 0.02) + 0.05, 'the putter is not moving forward at the strike');
+          assert(rollAt(s + 0.05) > 0, 'the ball waits after it is struck');
+          wasBehind = false;
+        }
+      }
+      // A short way back and as far through: a foot or so each way for a golfer this size, not a drive.
+      const address = GOLFER_Z + (PUTTER.face / 2) * GOLFER_SCALE;
+      assert(address - back > 0.15 && address - back < 0.45, `the putter goes ${(address - back).toFixed(2)} back`);
+      assert(Math.abs(through - address - (address - back)) < 0.03, 'the follow-through is not the backswing over again');
+      assert(low > GROUND, 'the putter digs in');
+    }
+    assertEqual(swingAt(STRIKE), 0, 'the putter is not at the ball at the strike');
+  });
+
   test('a putt is drawn back, goes through the ball and is held; nothing in the turn jumps', () => {
     assertEqual(swingAt(0), 0, 'the putter is already moving in the first frame');
-    assert(Math.abs(swingAt(STRIKE)) < 0.12, `the putter is not at the ball when it is struck (${swingAt(STRIKE).toFixed(2)})`);
-    assert(swingAt(STRIKE - 0.4) < -0.9, 'the putter is never drawn back');
-    assert(swingAt(STRIKE + 0.5) > 0.6, 'there is no follow-through');
+    assert(Math.abs(swingAt(STRIKE)) < 1e-9, `the putter is not at the ball when it is struck (${swingAt(STRIKE).toFixed(2)})`);
+    assert(swingAt(STRIKE - PUTT.through - 0.02) < -0.99, 'the putter is never drawn back');
+    assert(swingAt(STRIKE + PUTT.through + 0.1) > 0.99, 'there is no follow-through');
+    assert(STRIKE + PUTT.down < STRIKE + ROLL_SECONDS, 'the putter is still up when the cheer begins');
     let last = { swing: swingAt(0), roll: rollAt(0), hop: hopAt(0), cheer: cheerAt(0), mouth: mouthAt(0), shown: ballShown(0) };
     for (let s = 0; s <= TURN_SECONDS; s += 0.05) {
       const now = { swing: swingAt(s), roll: rollAt(s), hop: hopAt(s), cheer: cheerAt(s), mouth: mouthAt(s - GOLFERS[1].offset), shown: ballShown(s) };
@@ -263,7 +348,7 @@ suite(`${WHAT.name} · the life`, () => {
       assert(now.roll >= last.roll - 1e-9 && now.roll <= 1, 'the ball rolls backward');
       assert(now.mouth >= 0 && now.mouth <= 1 && now.shown >= 0 && now.shown <= 1 && now.cheer >= 0 && now.cheer <= 1, 'something is out of range');
       // Drawn twenty times a second between rolls: no value moves more than a third of its range in a frame.
-      assert(Math.abs(now.swing - last.swing) < 0.36, `the putter jumps at ${s.toFixed(2)}s`);
+      assert(Math.abs(now.swing - last.swing) < 0.2, `the putter jumps at ${s.toFixed(2)}s`);
       assert(Math.abs(now.roll - last.roll) < 0.03, `the ball jumps at ${s.toFixed(2)}s`);
       assert(Math.abs(now.hop - last.hop) < 0.04, `the golfer jumps at ${s.toFixed(2)}s`);
       assert(Math.abs(now.cheer - last.cheer) < 0.2, `the cheer jumps at ${s.toFixed(2)}s`);
@@ -284,7 +369,7 @@ suite(`${WHAT.name} · the life`, () => {
     assert(fastest < 3.2, `the ball leaves the putter at ${fastest.toFixed(1)} a second`);
     const gap = Math.abs(turnAt(0, 0) - turnAt(0, 1));
     assert(gap > 4 && gap < TURN_SECONDS - 4, 'the two golfers putt together');
-    assert(SWING > 0.3 && SWING < 0.8, 'the swing is not a putt');
+    assert(SWING > 0.25 && SWING < 0.5, 'the swing is not a putt');
   });
 
   test('each ball keeps to its fairway from the tee to its cup, off the tray, and goes through its obstacle on the way', () => {
@@ -433,6 +518,42 @@ suite(`${WHAT.name} · the course`, () => {
       assert(Math.abs(x) > outX || Math.abs(z) > outZ, 'a bulb hangs over the tray');
     }
     note(`the kerb is ${parts.length} pieces in one draw call with the holes beside it, and ${bulbs.length} bulbs in one more`);
+  });
+
+  test('the log on the left-hand hole is one whole hollow log: bark all round, both ends, and the ball goes through', () => {
+    // David, 15 Dec 2026: "Make the log on the left whole." It was half a shell on its edge, open toward the board.
+    const parts = logParts();
+    const y0 = GROUND + 0.012 + LOG.axis;
+    const pts: THREE.Vector3[] = [];
+    const whole = fuse(parts);
+    const at = whole.getAttribute('position');
+    for (let i = 0; i < at.count; i++) pts.push(new THREE.Vector3(at.getX(i) + FAIRWAY.x, at.getY(i) - y0, at.getZ(i) - LOG.z));
+    whole.dispose();
+    // Twelve slices round the middle line, at each end and in the middle: bark in every one of them.
+    for (const [label, z0, z1] of [['far end', -LOG.length / 2 - 0.01, -LOG.length / 2 + 0.11], ['middle', -0.11, 0.11], ['near end', LOG.length / 2 - 0.11, LOG.length / 2 + 0.01]] as const) {
+      const seen = new Set<number>();
+      for (const p of pts) {
+        if (p.z < z0 || p.z > z1) continue;
+        if (Math.hypot(p.x, p.y) < LOG.radius - 0.003) continue;
+        seen.add(Math.floor(((Math.atan2(p.y, p.x) + Math.PI) / (Math.PI * 2)) * 12) % 12);
+      }
+      assertEqual(seen.size, 12, `how much of the way round the bark goes at the ${label}`);
+    }
+    // Hollow right through, with a wall of wood round the hollow: nothing inside it on the middle line.
+    assert(pts.every((p) => Math.abs(p.z) > LOG.length / 2 + 0.0001 || Math.hypot(p.x, p.y) > LOG.radius - LOG.wall - 0.03), 'the log is blocked');
+    assert(pts.every((p) => Math.abs(p.z) <= LOG.length / 2 + 0.02), 'the log is longer than the sums say');
+    // The ball rolls along the felt and fits: the hollow is wide enough at the ball's own height, and its roof is over the ball.
+    const inner = LOG.radius - LOG.wall;
+    const up = BALL_R - LOG.axis;
+    assert(Math.sqrt(inner * inner - up * up) > BALL_R + 0.05, 'the ball does not fit between the walls of the hollow');
+    assert(LOG.axis + inner > BALL_R * 2 + 0.03, 'the ball does not fit under the roof of the hollow');
+    assert(LOG.axis < inner - 0.03, 'the log is not bedded in the felt: the ball would have to climb into it');
+    // And it is a log's size: it fills its fairway without leaving it.
+    assert(LOG.radius * 1.06 <= FAIRWAY.halfWidth + 0.001 && LOG.radius > FAIRWAY.halfWidth * 0.8, 'the log does not fit its fairway');
+    // The ball goes in at one end and out of the other on its way to the cup.
+    const zs = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => ballZ(u, -1));
+    assert(zs[0] < LOG.z - LOG.length / 2 && zs[5] > LOG.z + LOG.length / 2, 'the ball does not go through the log');
+    assert(/parts\.push\(\.\.\.logParts\(\)\)/.test(code('src/arena/minigolfBoard.tsx')), 'the log is not on the course');
   });
 
   test('the holes beside the board lie flat on the paving, clear of the wall and the pads', () => {

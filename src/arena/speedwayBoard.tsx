@@ -4,14 +4,17 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
-import { jit, LAMPS, lampsAt, lampsGo, TOWER_DECK, TRACK, trackAt } from './speedwayPlace';
+import {
+  CAR, CARS, GANTRY, gridLane, gridX, jit, LAMPS, lampsAt, lampsGlow, lampsGo, MARSHAL, RACE, raceWinner, SHOW, showNow, TOWER_DECK, TRACK, trackAt,
+} from './speedwayPlace';
 import type { ArenaTheme } from './themeData';
 
 /*
   The Speedway's own pieces (coin shop, built 14 Dec 2026): the crash
   barrier round the tray with a row of tires laid flat along its top,
   the ribbon of track that runs all the way round outside it, the start
-  lights on one far corner and the timing tower on the other, the spare
+  lights on a gantry over the front straight and the marshal's stand
+  beside them, the timing tower on one far corner, the spare
   wheel on each of the retreat's posts, and what stands on the grass:
   benches full of people, the winners' steps, heaps of tires, cones and
   flags. The cars and the marshal are the life's (speedwayLife.tsx).
@@ -254,7 +257,8 @@ export function tireSpots(): { p: V3; c: string; turn: number }[] {
  * white line along its inner edge, and a kerb of coral and white blocks
  * along its outer edge all the way round. On the front straight, where
  * it passes under the player's nose, a chequered line is painted
- * across it with three pairs of grid boxes behind.
+ * across it with the four grid boxes behind, each the size of a car,
+ * in two staggered columns (speedwayPlace.ts, gridX and gridLane).
  */
 export function trackGeometry(): THREE.BufferGeometry {
   const pos: number[] = [];
@@ -293,26 +297,29 @@ export function trackGeometry(): THREE.BufferGeometry {
   band(hw - 0.03, hw, y + 0.004, () => '#5f6772');
   band(hw, hw + TRACK.kerb, y + 0.006, (i) => (Math.floor(i / 2) % 2 === 0 ? CORAL : WHITE));
 
-  // The chequered line across the front straight, and the grid boxes behind it (the cars come from -x).
+  // The chequered line across the front straight: the start and the finish (the cars come from -x).
   const z0 = TRACK.zNear - hw + 0.035;
   const z1 = TRACK.zNear + hw - 0.03;
   const rows = 6;
   const sq = (z1 - z0) / rows;
-  const lineX = 0.5;
+  const sx = RACE.lineWidth / 2;
   for (let col = 0; col < 2; col++) {
     for (let row = 0; row < rows; row++) {
-      const x = lineX + col * sq;
+      const x = RACE.lineX + col * sx;
       const z = z0 + row * sq;
-      quad(x, z, x + sq, z, x + sq, z + sq, x, z + sq, y + 0.006, (col + row) % 2 === 0 ? WHITE : '#3a4150');
+      quad(x, z, x + sx, z, x + sx, z + sq, x, z + sq, y + 0.006, (col + row) % 2 === 0 ? WHITE : '#3a4150');
     }
   }
+  // The grid behind it: a box for each car, the size of a car, in two staggered columns. Each is a bar
+  // across at the nose and a short line down each side, open at the back.
   const mark = (xa: number, za: number, xb: number, zb: number) => quad(xa, za, xb, za, xb, zb, xa, zb, y + 0.006, WHITE);
-  for (let k = 0; k < 6; k++) {
-    const x = lineX - 0.3 - k * 0.42;
-    const zc = TRACK.zNear + (k % 2 === 0 ? -0.14 : 0.14);
-    mark(x - 0.035, zc - 0.11, x, zc + 0.11);
-    mark(x - 0.2, zc - 0.11, x, zc - 0.08);
-    mark(x - 0.2, zc + 0.08, x, zc + 0.11);
+  for (let k = 0; k < CARS.length; k++) {
+    const nose = gridX(k) + CAR.length / 2 + 0.03;
+    const zc = TRACK.zNear + gridLane(k);
+    const side = CAR.width / 2 + 0.028;
+    mark(nose, zc - side, nose + 0.03, zc + side);
+    mark(nose - 0.3, zc - side, nose, zc - side + 0.022);
+    mark(nose - 0.3, zc + side - 0.022, nose, zc + side);
   }
 
   const g = new THREE.BufferGeometry();
@@ -350,11 +357,13 @@ export function grassParts(): Part[] {
 }
 
 /**
- * The barrier, the track round it and the tires along its top. The
- * tires are one instanced mesh, each tinted its own colour.
+ * The barrier, the track round it, the start gantry and the marshal's
+ * stand, and the tires along the wall's top. All that stands still is
+ * one geometry; the tires are one instanced mesh, each tinted its own
+ * colour, and the gantry's five lamps another.
  */
 export function TireBarrier() {
-  const geo = useBuilt(() => fuse([...barrierParts(), ...grassParts(), { g: trackGeometry() }]));
+  const geo = useBuilt(() => fuse([...barrierParts(), ...grassParts(), ...gantryParts(), { g: trackGeometry() }]));
   const spots = useMemo(() => tireSpots(), []);
   const tireGeo = useBuilt(() => {
     const g = new THREE.TorusGeometry(WALL_TIRE.r, WALL_TIRE.tube, 8, 18);
@@ -386,6 +395,7 @@ export function TireBarrier() {
       <instancedMesh ref={ref} args={[tireGeo, undefined, spots.length]} frustumCulled={false}>
         <meshStandardMaterial vertexColors roughness={0.85} />
       </instancedMesh>
+      <StartLamps />
     </group>
   );
 }
@@ -403,47 +413,73 @@ function cornerBlock(): Part[] {
   ];
 }
 
-/** Where the start lamps are on the gantry's board, measured from the corner: a row of five, tipped back to face the camera. */
-const BOARD = { y: WH + 0.52, z: 0.0, tilt: -1.0, w: 0.88, h: 0.3, dx: 0.19, gap: 0.168, lamp: 0.066 } as const;
-const LAMP_LIT = new THREE.Color('#ffcf6a');
-const LAMP_GO = new THREE.Color('#8ef0a8');
-const LAMP_OFF = new THREE.Color('#4a4038');
+const LAMP_RED = new THREE.Color('#ff5647');
+const LAMP_GO = new THREE.Color('#7df29b');
+const LAMP_OFF = new THREE.Color('#473f3a');
+/** What the lamps glow for each car when it has won: its body colour and its stripe. */
+const LAMP_BODY = CARS.map((car) => new THREE.Color(car.body));
+const LAMP_TRIM = CARS.map((car) => new THREE.Color(car.trim));
 
 /**
- * The start lights, on the far left corner: a short mast on the corner
- * of the barrier carrying a dark board tipped back to face the camera,
- * five round lamps in a row on it under a little hood. The lamps come
- * on one at a time, amber, then all turn green together, then go out
- * (speedwayPlace.ts, lampsAt): on a timer, because scenery is told
- * nothing about the game. The board is set outward so that nothing of
- * it is over the tray.
+ * The start gantry and the marshal's stand, as pieces to be fused into
+ * the barrier's one geometry (speedwayPlace.ts, GANTRY and MARSHAL).
+ *
+ * The gantry is where the grid is, on the front straight just beyond
+ * the line (David, 15 Dec 2026: "the start lights should be there, not
+ * at the top left"): a short pylon on top of the near wall and a dark
+ * bar reaching from it out over the track, higher than the bunting,
+ * with five lamps in a row along its top, facing straight up at the
+ * camera. The cars go under it. The stand is a small navy deck on the
+ * wall at the line. Both are over the wall or the track, never over
+ * the tray.
  */
-function StartLights() {
-  const geo = useBuilt(() => {
-    const out = -BOARD.dx;
-    const parts: Part[] = [
-      ...cornerBlock(),
-      { g: box(0.16, 0.34, 0.16), p: [out, WH + 0.22, -0.1], c: NAVY },
-      { g: box(0.2, 0.04, 0.2), p: [out, WH + 0.07, -0.1], c: WHITE },
-    ];
-    // The board and its hood, built flat and then tipped back.
-    const board = fuse([
-      { g: box(BOARD.w, BOARD.h, 0.05), c: '#262a34' },
-      { g: box(BOARD.w + 0.04, 0.04, 0.09), p: [0, BOARD.h / 2 + 0.02, 0.02], c: CORAL },
-      { g: box(BOARD.w + 0.04, 0.03, 0.06), p: [0, -BOARD.h / 2 - 0.015, 0.0], c: WHITE },
-      ...[-2, -1, 0, 1, 2].map((i): Part => ({ g: hoop(BOARD.lamp + 0.008, 0.012, 14, 5), p: [i * BOARD.gap, 0, 0.03], r: [Math.PI / 2, 0, 0], c: STEEL })),
-    ]);
-    parts.push({ g: board, p: [out, BOARD.y, BOARD.z], r: [BOARD.tilt, 0, 0] });
-    return fuse(parts);
-  });
+export function gantryParts(): Part[] {
+  const { x, y, zFrom, zTo, w, lampZ, lampGap, lamp } = GANTRY;
+  const top = WH + 0.05;
+  const len = zTo - zFrom;
+  const mid = (zFrom + zTo) / 2;
+  const parts: Part[] = [
+    // The pylon, standing on the wall, and its foot.
+    { g: box(0.17, y - top, 0.17), p: [x, (y + top) / 2, zFrom + 0.1], c: NAVY },
+    { g: box(0.3, 0.04, 0.3), p: [x, top + 0.02, zFrom + 0.1], c: WHITE },
+    // The bar, a coral lip along one edge of it and a white one along the other.
+    { g: box(w, 0.05, len), p: [x, y, mid], c: '#262a34' },
+    { g: box(0.03, 0.03, len + 0.02), p: [x + w / 2, y + 0.03, mid], c: CORAL },
+    { g: box(0.03, 0.03, len + 0.02), p: [x - w / 2, y + 0.03, mid], c: WHITE },
+    { g: box(w + 0.03, 0.03, 0.03), p: [x, y + 0.03, zTo], c: WHITE },
+  ];
+  // A steel ring round each lamp.
+  for (let i = 0; i < LAMPS; i++) parts.push({ g: hoop(lamp + 0.01, 0.011, 14, 5), p: [x, y + 0.032, lampZ + i * lampGap], c: STEEL });
+  // The marshal's stand: a navy deck with a white edge, on two feet on the wall top.
+  parts.push({ g: box(0.44, 0.03, 0.36), p: [MARSHAL.x, MARSHAL.y - 0.045, MARSHAL.z], c: WHITE });
+  parts.push({ g: box(0.4, 0.03, 0.32), p: [MARSHAL.x, MARSHAL.y - 0.015, MARSHAL.z], c: NAVY });
+  for (const dx of [-0.15, 0.15]) parts.push({ g: box(0.06, MARSHAL.y - 0.06 - top, 0.06), p: [MARSHAL.x + dx, (MARSHAL.y - 0.06 + top) / 2, MARSHAL.z - 0.08], c: STEEL });
+  return parts;
+}
+
+/**
+ * The gantry's five lamps: one instanced mesh, each lamp given its
+ * colour on the scenery tick from the second of the show
+ * (speedwayPlace.ts: lampsAt, lampsGo, lampsGlow). Dark; then red one
+ * at a time through the last five seconds before the start; green all
+ * together at the moment the cars go; dark through the race; and after
+ * the finish the winner's two colours, turn about, for a few seconds.
+ */
+function StartLamps() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const tick = useMemo(
     () => (t: number) => {
       const mesh = ref.current;
       if (!mesh) return;
-      const lit = lampsAt(t);
-      const go = lampsGo(t);
-      for (let i = 0; i < LAMPS; i++) mesh.setColorAt(i, i < lit ? (go ? LAMP_GO : LAMP_LIT) : LAMP_OFF);
+      showNow(t);
+      const s = SHOW.s;
+      const lit = lampsAt(s);
+      const go = lampsGo(s);
+      const glow = lampsGlow(s);
+      const winner = glow < 0 ? 0 : raceWinner(SHOW.to);
+      for (let i = 0; i < LAMPS; i++) {
+        mesh.setColorAt(i, go ? LAMP_GO : i < lit ? LAMP_RED : glow < 0 ? LAMP_OFF : (i + glow) % 2 === 0 ? LAMP_BODY[winner] : LAMP_TRIM[winner]);
+      }
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
     [],
@@ -452,35 +488,55 @@ function StartLights() {
     const mesh = ref.current;
     if (!mesh) return;
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(BOARD.tilt, 0, 0));
+    const q = new THREE.Quaternion();
     const p = new THREE.Vector3();
-    const s = new THREE.Vector3(1, 1, 0.5);
-    for (let i = 0; i < LAMPS; i++) {
-      p.set((i - 2) * BOARD.gap, 0, 0.03).applyQuaternion(q).add(new THREE.Vector3(-BOARD.dx, BOARD.y, BOARD.z));
-      mesh.setMatrixAt(i, m.compose(p, q, s));
-    }
+    const sc = new THREE.Vector3(1, 0.5, 1);
+    for (let i = 0; i < LAMPS; i++) mesh.setMatrixAt(i, m.compose(p.set(GANTRY.x, GANTRY.y + 0.035, GANTRY.lampZ + i * GANTRY.lampGap), q, sc));
     mesh.instanceMatrix.needsUpdate = true;
     tick(0);
   }, [tick]);
   useSceneryTick(tick);
   return (
-    <group>
-      <Fused geo={geo} rough={0.7} />
-      <instancedMesh ref={ref} args={[undefined, undefined, LAMPS]} frustumCulled={false}>
-        <sphereGeometry args={[BOARD.lamp, 10, 8]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
-      </instancedMesh>
-    </group>
+    <instancedMesh ref={ref} args={[undefined, undefined, LAMPS]} frustumCulled={false}>
+      <sphereGeometry args={[GANTRY.lamp, 10, 8]} />
+      <meshBasicMaterial color="#ffffff" toneMapped={false} />
+    </instancedMesh>
   );
+}
+
+/**
+ * The far left corner: the corner of the barrier with a navy locker on
+ * it and a short mast flying a pennant. The start lights stood here
+ * until 15 Dec 2026; they are on the gantry at the grid now.
+ */
+function CornerPost() {
+  const geo = useBuilt(() => {
+    const parts: Part[] = [
+      ...cornerBlock(),
+      { g: box(0.34, 0.16, 0.34), p: [0, WH + 0.13, 0], c: WHITE },
+      { g: box(0.36, 0.03, 0.36), p: [0, WH + 0.225, 0], c: CORAL },
+      rod([0, WH + 0.2, 0], [0, WH + 0.95, 0], 0.016, STEEL, 0.013, 6),
+      { g: ball(0.032, 8, 6), p: [0, WH + 0.97, 0], c: GOLD },
+    ];
+    const flag = new THREE.Shape();
+    flag.moveTo(0, 0.09);
+    flag.lineTo(0, -0.09);
+    flag.lineTo(0.3, 0);
+    const g = new THREE.ShapeGeometry(flag);
+    g.rotateX(-1.1);
+    g.rotateY(-2.4);
+    parts.push({ g, p: [0, WH + 0.88, 0], c: BUTTER });
+    return fuse(parts);
+  });
+  return <Fused geo={geo} rough={0.7} />;
 }
 
 /**
  * The timing tower, on the far right corner: a square white cabin on
  * the corner of the barrier with a band of dark window round it, a
  * coral and white awning over the window that faces the player, and a
- * flat teal roof with a white rail round it for the marshal to stand
- * on (speedwayLife.tsx puts him there). A mast with a wind vane stands
- * at its back corner.
+ * flat teal roof with a white rail round it. A mast with a wind vane
+ * stands at its back corner.
  */
 function TimingTower() {
   const geo = useBuilt(() => {
@@ -514,11 +570,11 @@ function TimingTower() {
   return <Fused geo={geo} rough={0.7} />;
 }
 
-/** The far corners: the start lights on the left, the timing tower on the right. */
+/** The far corners: a pennant on the left, the timing tower on the right. */
 export function SpeedwayCorner({ theme }: { theme: ArenaTheme }) {
   const [ref, left] = useLeft();
   void theme;
-  return <group ref={ref}>{left !== null && (left ? <StartLights /> : <TimingTower />)}</group>;
+  return <group ref={ref}>{left !== null && (left ? <CornerPost /> : <TimingTower />)}</group>;
 }
 
 /* ── the spare wheel on the retreat's posts ───────────────────────── */

@@ -7,10 +7,12 @@ import { buildMound, buildPit, isWaterPit } from '../src/arena/hazardShapes';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import { domeTentParts, fenceParts, floorParts, pineParts, postSpots, ridgeTentParts, stringParts } from '../src/arena/campsiteBoard';
-import { owlBodyParts, owlHeadParts, raccoonParts, raccoonTailParts } from '../src/arena/campsiteLife';
+import { hotDogParts, owlBodyParts, owlHeadParts, owlWingParts, raccoonParts, raccoonTailParts } from '../src/arena/campsiteLife';
 import {
   CANOE, canoeAt, FIREFLIES, fireflyAt, fireflyGlow, LANE_POINTS, OWL, owlBlink, owlTurn, OWL_SECONDS, OWL_TURN, PADDLE, PADDLE_LENGTH, RACCOON,
   raccoonAt, raccoonLap, raccoonSniff, RACCOON_LENGTH, RACCOON_SIZE, RACCOON_STOP, SAND, shoreZ, STRINGS,
+  FOOD, foodOnTable, foodX, GROUND, OWL_FLIGHT, OWL_GATES, OWL_PERCHES, OWL_POSE, OWL_SKY, owlFlightNumber, owlFlightSeconds, owlPerch, owlPose, owlRoute,
+  RACCOON_PERIOD, RACCOON_POSE, RACCOON_ROUNDS_SECONDS, raccoonPose, RAID, RAID_BACK, RAID_GONE, RAID_GRAB, RAID_SECONDS, raidFood, raidNumber, raidTime, TABLE,
 } from '../src/arena/campsitePlace';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
@@ -336,6 +338,357 @@ suite(`${WHAT.name} · the life`, () => {
     }
     assert(periods.size > FIREFLIES * 0.6, 'the fireflies blink in step');
     assert(FIREFLIES >= 20 && FIREFLIES <= 40, 'too few to see, or too many to be worth their cost');
+  });
+});
+
+suite(`${WHAT.name} · the owl flies and the raccoon raids the table (David, 15 Dec 2026)`, () => {
+  const life = code(WHAT.lifeFile);
+  const FLIGHTS = 160;
+  const start = (n: number) => OWL_FLIGHT.first + n * OWL_FLIGHT.every;
+  /** The owl's body as the camera has it: how far across it is, in the air. */
+  const BODY = 0.42;
+
+  test('the owl flies only now and then, from one perch to a different one, and every perch and every way of going gets its turn', () => {
+    const perches = new Set<number>();
+    const routes = new Set<number>();
+    const pairs = new Set<string>();
+    let longest = 0;
+    for (let n = 0; n < FLIGHTS; n++) {
+      const from = owlPerch(n);
+      const to = owlPerch(n + 1);
+      assert(from !== to, `flight ${n} takes off from perch ${from} and lands on it`);
+      perches.add(to);
+      routes.add(owlRoute(n));
+      pairs.add(`${from}>${to}`);
+      longest = Math.max(longest, OWL_FLIGHT.spread + owlFlightSeconds(n) + OWL_FLIGHT.fold);
+      assert(owlFlightSeconds(n) > 2.5, `flight ${n} is over in ${owlFlightSeconds(n).toFixed(1)}s`);
+    }
+    assertEqual(owlPerch(0), 0, 'where it starts: its stump');
+    assertEqual(perches.size, OWL_PERCHES.length, 'how many of its perches it ever lands on');
+    assertEqual(routes.size, 3, 'how many ways it has of going');
+    assert(pairs.size >= 10, `it only ever makes ${pairs.size} different flights`);
+    assert(owlPerch(1) !== owlPerch(3) || owlPerch(2) !== owlPerch(4), 'its first flights are the same one over again');
+    note(`${WHAT.name}: the owl is off its perch for at most ${longest.toFixed(1)}s in every ${OWL_FLIGHT.every}`);
+    assert(longest < OWL_FLIGHT.every * 0.3, `it is in the air ${longest.toFixed(1)}s of every ${OWL_FLIGHT.every}: that is not "sometimes"`);
+    assert(OWL_FLIGHT.first >= 10 && OWL_FLIGHT.first <= 40, 'its first flight is in the first seconds, or after most battles are over');
+    assert(OWL_FLIGHT.every >= 30 && OWL_FLIGHT.every <= 75, 'it is always flying, or hardly ever');
+    // Before the first flight, and between flights, it is sitting still with its wings folded.
+    for (const t of [0, OWL_FLIGHT.first - 0.01, start(0) + longest + 0.01, start(1) - 0.01, start(7) - 3]) {
+      const o = owlPose(t);
+      assert(!o.flying && o.wings === 0 && o.sitting === 1 && o.pitch === 0 && o.size === 1, `at ${t.toFixed(2)}s it is not sitting still`);
+      const perch = OWL_PERCHES[owlPerch(owlFlightNumber(t) + 1)];
+      assert(o.x === perch[0] && o.y === perch[1] && o.z === perch[2], `at ${t.toFixed(2)}s it is not on its perch`);
+    }
+    assert(owlPose(5) === OWL_POSE && owlPose(start(0) + 2) === OWL_POSE, 'a pose is made anew each time it is asked for');
+  });
+
+  test('its perches are a tent on each far corner, a cut log on each near one and its stump: none over the blanket, none in front of the van', () => {
+    const [stump, tentL, logR, tentR, logL] = OWL_PERCHES;
+    assert(stump[0] === OWL.x && stump[1] === OWL.perch && stump[2] === OWL.z, 'the first perch is not its stump');
+    const cx = inX + TUNING.tray.wallThickness / 2;
+    const cz = inZ + TUNING.tray.wallThickness / 2;
+    for (const [perch, sx, sz] of [[tentL, -1, -1], [logR, 1, 1], [tentR, 1, -1], [logL, -1, 1]] as const) {
+      assert(Math.abs(perch[0] - sx * cx) < 0.2 && Math.abs(perch[2] - sz * cz) < 0.2, `the perch at (${perch[0]}, ${perch[2]}) is not on a corner`);
+      assert(perch[1] > TUNING.tray.wallHeight + 0.2, 'a corner perch is down in the wall');
+    }
+    // A near corner's log is capped at the wall top and a quarter (ThemedArena.tsx, fenceParts).
+    assert(Math.abs(logR[1] - (TUNING.tray.wallHeight + 0.29)) < 0.02 && logL[1] === logR[1], 'the owl is not standing on the cut log');
+    const half = (OWL.width * OWL.scale) / 2;
+    const pen = TUNING.prison;
+    for (const perch of OWL_PERCHES) {
+      // No part of it is over where a dice can lie.
+      const dx = Math.max(0, Math.abs(perch[0]) - inX);
+      const dz = Math.max(0, Math.abs(perch[2]) - inZ);
+      assert(Math.hypot(dx, dz) >= half - 0.01, `sitting at (${perch[0]}, ${perch[2]}) it is ${(half - Math.hypot(dx, dz)).toFixed(2)} over the blanket`);
+      for (const { label, camera } of cameras) {
+        for (const sx of [-1, 1]) {
+          for (const y of [perch[1], perch[1] + OWL.height * OWL.scale]) {
+            const r = reach(camera, perch[0] + sx * half, y, perch[2]);
+            assert(r.x <= 0.93 && r.y <= 0.86, `${label}: sitting at (${perch[0]}, ${perch[2]}) it is at ${r.x.toFixed(3)}, ${r.y.toFixed(3)} of the frame`);
+          }
+        }
+      }
+      // It is to one side of everybody in the jail, as the camera sees them.
+      const camera = cameras[0].camera;
+      const mine = new THREE.Vector3(perch[0] - Math.sign(perch[0]) * half, perch[1] + 0.5, perch[2]).project(camera);
+      const theirs = new THREE.Vector3(Math.sign(perch[0]) * (pen.innerWidth / 2), pen.platformHeight + 0.5, -(inZ + TUNING.tray.wallThickness + pen.depth / 2)).project(camera);
+      assert(Math.abs(mine.x) > Math.abs(theirs.x) + 0.01 || mine.y < theirs.y - 0.25, `sitting at (${perch[0]}, ${perch[2]}) it is in front of the jail`);
+    }
+  });
+
+  test('a flight leaves its perch and comes down on the next without a jump, eased at both ends, fast in the middle, and whole inside both frames', () => {
+    const tip = new THREE.Vector3();
+    const reachOf = (o: typeof OWL_POSE, camera: THREE.PerspectiveCamera) => {
+      const span = OWL_FLIGHT.halfSpan * OWL.scale * o.size * o.wings;
+      let worst = 0;
+      let high = 0;
+      for (const side of [-1, 0, 1]) {
+        // Its wings lie across the way it points, and a lean lifts one tip.
+        tip.set(o.x + side * Math.cos(o.heading) * span, o.y + 0.3 + Math.abs(side * Math.sin(o.bank)) * span, o.z - side * Math.sin(o.heading) * span).project(camera);
+        worst = Math.max(worst, Math.abs(tip.x));
+        high = Math.max(high, tip.y);
+      }
+      return { worst, high };
+    };
+    let worst = 0;
+    let high = 0;
+    let fastest = 0;
+    let spread = 0;
+    let turned = 0;
+    for (let n = 0; n < FLIGHTS; n++) {
+      const t0 = start(n);
+      const air = owlFlightSeconds(n);
+      const from = OWL_PERCHES[owlPerch(n)];
+      const to = OWL_PERCHES[owlPerch(n + 1)];
+      const total = OWL_FLIGHT.spread + air + OWL_FLIGHT.fold;
+      let o = owlPose(t0);
+      assert(Math.hypot(o.x - from[0], o.y - from[1], o.z - from[2]) < 1e-6 && Math.abs(o.heading - from[3]) < 1e-6 && o.wings < 1e-6, `flight ${n} does not start as it sat`);
+      let px = o.x, py = o.y, pz = o.z, ph = o.heading, pw = o.wings, pp = o.pitch, ps = o.size;
+      const dt = 0.02;
+      let top = 0;
+      for (let q = dt; q <= total + dt; q += dt) {
+        o = owlPose(t0 + q);
+        const step = Math.hypot(o.x - px, o.y - py, o.z - pz);
+        assert(step < OWL_FLIGHT.speed * 1.5 * dt, `flight ${n} jumps ${step.toFixed(3)} at ${q.toFixed(2)}s`);
+        fastest = Math.max(fastest, step / dt);
+        top = Math.max(top, step / dt);
+        let dh = Math.abs(o.heading - ph) % (Math.PI * 2);
+        if (dh > Math.PI) dh = Math.PI * 2 - dh;
+        assert(dh < 0.3, `flight ${n} swings round ${dh.toFixed(2)} in a frame at ${q.toFixed(2)}s`);
+        turned = Math.max(turned, dh / dt);
+        assert(Math.abs(o.wings - pw) < 0.2 && Math.abs(o.pitch - pp) < 0.2 && Math.abs(o.size - ps) < 0.03, `flight ${n}: its wings, tilt or size jump at ${q.toFixed(2)}s`);
+        assert(o.wings >= 0 && o.wings <= 1 && o.beat >= -1 && o.beat <= 1 && o.sitting >= 0 && o.sitting <= 1, 'a pose out of range');
+        assert(Math.abs(o.bank) <= OWL_FLIGHT.bank + 1e-9 && o.pitch >= 0 && o.pitch <= OWL_FLIGHT.pitch + 1e-9, 'it leans or tips too far');
+        spread = Math.max(spread, o.wings);
+        // Its first and last moments are slow: it is not thrown off the perch, and it does not hit the next.
+        if (q < 0.15 + OWL_FLIGHT.spread || q > total - OWL_FLIGHT.fold - 0.15) assert(step / dt < OWL_FLIGHT.speed * 0.6, `flight ${n} is going ${(step / dt).toFixed(1)} at a perch`);
+        for (const { label, camera } of cameras) {
+          const r = reachOf(o, camera);
+          if (label === 'iPhone 15') { worst = Math.max(worst, r.worst); high = Math.max(high, r.high); }
+          assert(r.worst <= 0.93, `${label}: flight ${n} is at ${r.worst.toFixed(3)} of the way to the side of the frame at ${q.toFixed(2)}s (${o.x.toFixed(2)}, ${o.y.toFixed(2)}, ${o.z.toFixed(2)}, wings ${o.wings.toFixed(2)})`);
+          assert(r.high <= 0.86, `${label}: flight ${n} is up in the title band at ${q.toFixed(2)}s (${r.high.toFixed(3)})`);
+        }
+        px = o.x; py = o.y; pz = o.z; ph = o.heading; pw = o.wings; pp = o.pitch; ps = o.size;
+      }
+      assert(top > OWL_FLIGHT.speed * 0.85, `flight ${n} never gets up to speed (${top.toFixed(2)})`);
+      assert(Math.hypot(o.x - to[0], o.y - to[1], o.z - to[2]) < 1e-6 && Math.abs(o.heading - to[3]) < 1e-6 && o.wings === 0 && !o.flying, `flight ${n} does not end sitting on its perch`);
+    }
+    note(`${WHAT.name}, iPhone 15: the flying owl reaches ${(worst * 100).toFixed(0)}% of the way to the side and ${(high * 100).toFixed(0)}% to the top; it goes ${fastest.toFixed(1)} units a second at most and turns ${turned.toFixed(1)} rad a second at most`);
+    assert(spread > 0.99, 'its wings never come right out');
+    // Its wings are really there, and wide enough to be wings: far wider than it is, both together.
+    const wings = fuse(owlWingParts());
+    wings.computeBoundingBox();
+    const span = wings.boundingBox!.max.x - wings.boundingBox!.min.x;
+    assert(span > OWL.width * 2.4 && span <= OWL_FLIGHT.halfSpan * 2 + 0.02, `its wings are ${span.toFixed(2)} across, and it is ${OWL.width} wide`);
+    wings.dispose();
+    assert(/owlPose\(t\)/.test(life) && /w\.visible = o\.wings > /.test(life), 'the life does not fly it, or shows its wings while it sits');
+  });
+
+  test('flying, it is high over the blanket, never rests over a dice for more than a moment, and never crosses in front of the jail', () => {
+    const camera = cameras[0].camera;
+    const eye = camera.position;
+    const pen = TUNING.prison;
+    const jailZ = -(inZ + TUNING.tray.wallThickness + pen.depth / 2);
+    const jail = [-1, 1].flatMap((sx) => [0, 0.95].map((dy) => new THREE.Vector3(sx * (pen.innerWidth / 2), pen.platformHeight + dy, jailZ).project(camera)));
+    const jailX = Math.max(...jail.map((v) => Math.abs(v.x)));
+    const jailLow = Math.min(...jail.map((v) => v.y));
+    const v = new THREE.Vector3();
+    // Where a dice can lie, a hand apart, and how long the owl's body has been between the camera and the top of each.
+    const xs: number[] = [];
+    const zs: number[] = [];
+    for (let x = -inX + 0.25; x <= inX - 0.24; x += 0.3) xs.push(x);
+    for (let z = -inZ + 0.25; z <= inZ - 0.24; z += 0.3) zs.push(z);
+    const over = new Float32Array(xs.length * zs.length);
+    let longest = 0;
+    let lowest = 99;
+    let crossed = 0;
+    const dt = 0.02;
+    for (let n = 0; n < FLIGHTS; n++) {
+      over.fill(0);
+      let cut = false;
+      const total = OWL_FLIGHT.spread + owlFlightSeconds(n) + OWL_FLIGHT.fold;
+      for (let q = 0; q <= total; q += dt) {
+        const o = owlPose(start(n) + q);
+        const y = o.y + 0.3;
+        if (Math.abs(o.x) < inX && Math.abs(o.z) < inZ) {
+          lowest = Math.min(lowest, o.y);
+          // Across the board is over the middle of it; round is along the fence (at the far end, a little in from it, to keep it off the jail).
+          if (Math.abs(o.x) < inX * 0.5 && Math.abs(o.z) < inZ * 0.5) cut = true;
+        }
+        // Down the line of sight from the camera through its body to the height of a dice's top.
+        const k = (eye.y - 0.5) / (eye.y - y);
+        const gx = eye.x + (o.x - eye.x) * k;
+        const gz = eye.z + (o.z - eye.z) * k;
+        const r = BODY * OWL.scale * o.size * k;
+        for (let i = 0; i < xs.length; i++) {
+          for (let j = 0; j < zs.length; j++) {
+            const at = i * zs.length + j;
+            if (Math.hypot(xs[i] - gx, zs[j] - gz) < r) {
+              over[at] += dt;
+              longest = Math.max(longest, over[at]);
+            } else over[at] = 0;
+          }
+        }
+        // The jail: its body (a fiftieth of the screen from its middle) is never on the people in it. It passes to one side of them, or below their feet.
+        v.set(o.x, y, o.z).project(camera);
+        const clear = Math.abs(v.x) > jailX + 0.06 || v.y < jailLow - 0.03;
+        assert(clear, `flight ${n} crosses the jail at ${q.toFixed(2)}s (${v.x.toFixed(2)}, ${v.y.toFixed(2)}; the jail is inside ${jailX.toFixed(2)} and above ${jailLow.toFixed(2)})`);
+      }
+      if (cut) crossed++;
+    }
+    note(`${WHAT.name}: the owl's body is over any one place a dice can lie for ${longest.toFixed(2)}s at the longest; over the blanket it is never lower than ${lowest.toFixed(2)}; ${crossed} flights of ${FLIGHTS} cut across the board`);
+    assert(longest <= 0.5, `the owl is between the camera and a dice for ${longest.toFixed(2)}s`);
+    assert(lowest >= TUNING.tray.wallHeight + 0.6, `over the blanket it comes down to ${lowest.toFixed(2)}: the fence is ${TUNING.tray.wallHeight}`);
+    assert(crossed >= FLIGHTS * 0.25 && crossed <= FLIGHTS * 0.8, `${crossed} flights of ${FLIGHTS} cut across the board: it should do both, across and round`);
+    // The corners of the sky it goes round are over the fence and what is under it, not out over the middle; and nothing it casts lies on the blanket.
+    for (const [x, z] of OWL_SKY) assert(Math.abs(x) >= inX - 0.35 && Math.abs(z) < inZ && Math.abs(z) > inZ * 0.55, `a corner of its sky at (${x}, ${z}) is out over the board, or off it`);
+    for (const g of OWL_GATES) assert(g[1] >= TUNING.tray.wallHeight + 1, 'a way in or out of a perch is down at the fence');
+    assert(!/castShadow/.test(life), 'something in the life casts a shadow');
+  });
+
+  test('the raccoon trots its round most of the time, and raids the table now and then', () => {
+    const cycle = RACCOON.moving + RACCOON.sniffing;
+    assertEqual(RACCOON_ROUNDS_SECONDS, RAID.rounds * cycle, 'how long it trots between raids');
+    assert(Math.abs(RACCOON_PERIOD - (RACCOON_ROUNDS_SECONDS + RAID_SECONDS)) < 1e-9, 'the raid is not fitted between two rounds');
+    assert(RAID.rounds >= 2 && RACCOON_ROUNDS_SECONDS >= RAID_SECONDS * 1.9, 'it raids more than it trots');
+    assert(RACCOON_ROUNDS_SECONDS >= 45 && RACCOON_ROUNDS_SECONDS <= 110, 'the first raid is at once, or after most battles are over');
+    // On its round it is where it always was.
+    const p = new THREE.Vector3();
+    for (let t = 0; t < RACCOON_ROUNDS_SECONDS; t += 0.37) {
+      const o = raccoonPose(t);
+      const heading = raccoonAt(raccoonLap(t), p);
+      assert(!o.raiding && !o.away && o.carrying === -1 && o.x === p.x && o.z === p.z && o.y === GROUND && o.heading === heading && o.sniff === raccoonSniff(t), `at ${t.toFixed(2)}s it has left its round`);
+      assertEqual(raidTime(t), -1, 'a raid in the middle of a round');
+    }
+    assert(raccoonPose(3) === RACCOON_POSE, 'a pose is made anew each time it is asked for');
+    assertEqual(raidNumber(10), -1, 'a raid before the first');
+    assertEqual(raidNumber(RACCOON_ROUNDS_SECONDS + 1), 0, 'the first raid');
+    assertEqual(raidNumber(RACCOON_PERIOD + 10), 0, 'the raid last made, during the next rounds');
+    // The table is where the theme puts it, and the hot dogs are on it, clear of where it lands.
+    const table = ARENA_THEMES[id].props.find((q) => q.kind === 'picnicTable')!;
+    assert(table.x === TABLE.x && table.z === TABLE.z && (table.scale ?? 1) === 1, 'the table has moved from under the raid');
+    for (let i = 0; i < FOOD.count; i++) {
+      assert(Math.abs(foodX(i) - TABLE.x) + FOOD.width / 2 < TABLE.width / 2, `hot dog ${i} is off the side of the table`);
+      if (i > 0) assert(foodX(i) - foodX(i - 1) >= FOOD.width + 0.01, 'two hot dogs lie in each other');
+    }
+    assert(FOOD.z - FOOD.length / 2 > RAID.onZ + RAID.reach + RACCOON_SIZE.nose - 0.06, 'it lands with its nose in the hot dogs');
+    assert(Math.abs(FOOD.z - FOOD.length / 2 - (RAID.onZ + RAID.reach + RACCOON_SIZE.nose)) < 0.08, 'stretched out, its mouth is not at the hot dogs');
+    assert(FOOD.count >= 3 && points(FOOD.length) >= 14 && points(FOOD.width) >= 6, `a hot dog is ${points(FOOD.length).toFixed(0)} points long: too small to see go`);
+    const dog = fuse(hotDogParts());
+    dog.computeBoundingBox();
+    assert(Math.abs(dog.boundingBox!.max.z - dog.boundingBox!.min.z - FOOD.length) < 0.02 && dog.boundingBox!.max.x - dog.boundingBox!.min.x <= FOOD.width + 0.01, 'a hot dog is not the size the sums say');
+    dog.dispose();
+    for (const [name, c] of Object.entries(FACES)) for (const mine of ['#e2b46c', '#8a4a30']) assert(apart(hex(mine), hex(c)) > 25, `a hot dog is the ${name} face's colour`);
+    assert(/c: '#e2b46c'/.test(life) && /c: '#8a4a30'/.test(life), 'the hot dog is not the colours checked here');
+  });
+
+  test('the raid: it crouches, jumps onto the table, takes a hot dog, jumps down, runs off the screen, is gone about twenty seconds and trots back with nothing', () => {
+    const p = new THREE.Vector3();
+    const t0 = RACCOON_ROUNDS_SECONDS;
+    // It starts and ends as a round starts, so the round and the raid join.
+    const heading0 = raccoonAt(0, p);
+    for (const t of [t0, t0 + RAID_SECONDS - 1e-6]) {
+      const o = raccoonPose(t);
+      assert(Math.hypot(o.x - p.x, o.z - p.z) < 1e-3 && Math.abs(o.heading - heading0) < 1e-3 && o.y === GROUND, `the raid does not join the round at ${t.toFixed(2)}s`);
+    }
+    const dt = 0.01;
+    let o = raccoonPose(t0);
+    let px = o.x, py = o.y, pz = o.z, ph = o.heading, away = false;
+    let crouched = 0, leapt = 0, highest = -9, onTable = 0, awayFor = 0, grabbedAt = -1, lowNose = 0, fastest = 0;
+    const camera = cameras[0].camera;
+    for (let q = dt; q < RAID_SECONDS; q += dt) {
+      o = raccoonPose(t0 + q);
+      assert(o.raiding, 'it is not raiding in the raid');
+      if (o.away) awayFor += dt;
+      if (o.away !== away) {
+        // Going and coming, all of it is past the side of the screen: nose, tail and all.
+        for (const reachOut of [-RACCOON_SIZE.length, RACCOON_SIZE.length]) {
+          for (const cam of cameras) {
+            const r = new THREE.Vector3((away ? o.x : px) + reachOut, GROUND, away ? o.z : pz).project(cam.camera);
+            assert(r.x < -1.02, `${cam.label}: it ${away ? 'appears' : 'vanishes'} where a phone can see it (${r.x.toFixed(2)})`);
+          }
+        }
+      } else if (!o.away) {
+        const step = Math.hypot(o.x - px, o.y - py, o.z - pz);
+        assert(step < 0.035, `it jumps ${step.toFixed(3)} at ${q.toFixed(2)}s of the raid`);
+        if (o.y === GROUND && py === GROUND && o.carrying >= 0) fastest = Math.max(fastest, step / dt);
+        assert(Math.abs(o.heading - ph) < 0.06, `it spins at ${q.toFixed(2)}s of the raid`);
+      }
+      // Up in the air only in a jump, and a crouch comes before each jump.
+      if (o.leap > 0.5 && o.y > GROUND + 0.05) leapt += dt;
+      crouched = Math.max(crouched, o.crouch);
+      highest = Math.max(highest, o.y);
+      if (o.y === TABLE.top && !o.away) {
+        onTable += dt;
+        assert(Math.abs(o.x - TABLE.x) < TABLE.width / 2 - 0.1 && Math.abs(o.z - TABLE.z) < TABLE.length / 2, 'it stands on the table off the table');
+        // Its tail does not go into the fence when it turns round.
+        const tail = o.x - Math.sin(o.heading) * (0.24 + 0.34 * Math.cos(o.curl * 1.15));
+        assert(tail < -outX - 0.02, `its tail is in the fence at ${q.toFixed(2)}s (${tail.toFixed(2)})`);
+      }
+      if (o.carrying >= 0 && grabbedAt < 0) grabbedAt = q;
+      if (q < RAID_GRAB && q > RAID_GRAB - 0.3) lowNose = Math.max(lowNose, o.pitch);
+      // While a phone can see it and it is not leaving, it is inside the frame like everything else.
+      if (!o.away && q < RAID_GRAB + 1.2) {
+        const r = reach(camera, o.x - RACCOON_SIZE.width / 2, o.y + RACCOON_SIZE.height, o.z);
+        assert(r.x <= 0.93, `it leaves the frame at ${q.toFixed(2)}s of the raid`);
+      }
+      px = o.x; py = o.y; pz = o.z; ph = o.heading; away = o.away;
+    }
+    assert(crouched > 0.95, 'it never crouches to jump');
+    assert(leapt > 0.5 && leapt < 1.4, `it is in the air for ${leapt.toFixed(2)}s`);
+    assert(highest > TABLE.top + 0.15, 'its jump does not clear the table');
+    assert(onTable > 2 && onTable < 5, `it is on the table for ${onTable.toFixed(1)}s`);
+    assert(Math.abs(grabbedAt - RAID_GRAB) < 0.02, 'it has the hot dog before or after its mouth closes on it');
+    assert(lowNose > 0.2, 'it does not put its head down to take it');
+    assert(Math.abs(awayFor - RAID.away) < 0.1 && RAID.away >= 18 && RAID.away <= 23, `it is away for ${awayFor.toFixed(1)}s`);
+    assert(Math.abs(RAID_BACK - RAID_GONE - RAID.away) < 1e-9, 'the sums of its time away');
+    assert(fastest > 1.4 && fastest < 3, `it scurries off at ${fastest.toFixed(1)} units a second`);
+    // Coming back it has nothing.
+    for (let q = RAID_BACK; q < RAID_SECONDS; q += 0.05) assertEqual(raccoonPose(t0 + q).carrying, -1, 'it comes back with the hot dog');
+    note(`${WHAT.name}: a raid is ${RAID_SECONDS.toFixed(1)}s (${RAID_GONE.toFixed(1)} to be gone, ${RAID.away} away, ${RAID.back} back), one every ${RACCOON_PERIOD.toFixed(0)}s`);
+    assert(/g\.visible = !o\.away/.test(life), 'the life draws it while it is away');
+  });
+
+  test('the hot dog it takes is gone from the table from that moment, a different one each raid, and the table is laid again only while it is away', () => {
+    for (let i = 0; i < FOOD.count; i++) assert(foodOnTable(i, 0) && foodOnTable(i, RACCOON_ROUNDS_SECONDS + RAID_GRAB - 0.01), `hot dog ${i} is missing before anything took it`);
+    const took = new Set<number>();
+    for (let n = 0; n < FOOD.count; n++) {
+      const t0 = n * RACCOON_PERIOD + RACCOON_ROUNDS_SECONDS;
+      const mine = raidFood(n);
+      assert(!took.has(mine), `raid ${n} takes the one raid ${n - 1} took`);
+      took.add(mine);
+      assert(foodOnTable(mine, t0 + RAID_GRAB - 0.001), `raid ${n}: the one it wants is not there to take`);
+      assert(!foodOnTable(mine, t0 + RAID_GRAB + 1e-6), `raid ${n}: it has it in its mouth and it is still on the table`);
+      assertEqual(raccoonPose(t0 + RAID_GRAB + 1e-6).carrying, mine, `raid ${n}: what is in its mouth`);
+      assertEqual(raccoonPose(t0 + RAID_GONE - 0.01).carrying, mine, `raid ${n}: what it runs off with`);
+    }
+    assertEqual(took.size, FOOD.count, 'how many different ones it takes before the table is laid again');
+    // Walk three whole turns: the number on the table only ever goes down while a phone can see the raccoon; it goes up only while it is away.
+    let last: number = FOOD.count;
+    let laid = 0;
+    let least: number = FOOD.count;
+    for (let t = 0; t < RACCOON_PERIOD * FOOD.count * 2; t += 0.05) {
+      const o = raccoonPose(t);
+      let count = 0;
+      for (let i = 0; i < FOOD.count; i++) {
+        const on = foodOnTable(i, t);
+        if (on) count++;
+        assert(!(on && o.carrying === i), `hot dog ${i} is on the table and in its mouth at ${t.toFixed(2)}s`);
+      }
+      if (count > last) {
+        laid++;
+        assert(o.away, `the table is laid again at ${t.toFixed(2)}s with the raccoon in sight`);
+        const q = raidTime(t);
+        assert(q > RAID_GONE + 5 && q < RAID_BACK - 4, `the table is laid again ${(q - RAID_GONE).toFixed(1)}s after it went: as it goes, or as it comes back`);
+        assertEqual(count, FOOD.count, 'how many are put out');
+      }
+      if (count < last) assertEqual(last - count, 1, 'how many go at once');
+      least = Math.min(least, count);
+      last = count;
+    }
+    assertEqual(laid, 2, 'how many times the table is laid again in six raids');
+    assertEqual(least, 0, 'the fewest that are ever left');
+    assert(/foodOnTable\(i, t\) \? 1 : 0\.0001/.test(life), 'the life does not take the hot dog off the table');
   });
 });
 

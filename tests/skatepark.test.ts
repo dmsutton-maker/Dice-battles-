@@ -12,13 +12,14 @@ import {
   rampProfile, SNEAKERS_AT, vertDeckParts, WIRE,
 } from '../src/arena/skateparkBoard';
 import {
-  DECK_TOP, DOG_FACING, dogBodyParts, dogHeadParts, kickLegParts, KICK_SWING, KITS, noteParts, scooterParts, skaterParts, SLIDE_TURN, WAIT_SCALE,
+  DECK_TOP, DOG_FACING, dogBodyParts, dogHeadParts, FOOT_OUT, FOOT_SIDE, HIP, kickLegParts, KICK_SWING, KITS, noteParts, SCOOT_WHEEL_WIDE, scooterParts, skaterParts, SLIDE_TURN, WAIT_SCALE,
 } from '../src/arena/skateparkLife';
 import { PIT_MODES } from '../src/arena/pitShader';
 import {
-  BOOMBOX, DOG, dogLook, flagAt, GRIND_REACH, GRIND_SECONDS, grindAt, grindHeight, GROUND, HOP, KID, KID_SCALE, kickAt, LANE_POINTS, LEDGE, NOTE_RISE,
-  NOTE_SECONDS, noteAt, NOTES, noteSize, onRail, RAMP, RAMP_HALF, RAMP_LIP, RAMP_REACH, RAMP_SECONDS, rampAt, rampHeight, rampPitch, rockAt, SCOOT,
-  scootAt, STRIP_X, sway, swayHeading, VERT, wagAt,
+  BOARD, BOOMBOX, COPING, DOG, dogLook, flagAt, GRIND_DRAG, GRIND_REACH, GRIND_SECONDS, GRIND_STOP, goingAt, grindAt, grindHeight, grindSpeed, GROUND, HOP, hopAt, KID,
+  KID_SCALE, kickAt, LANE_POINTS, LEDGE, NOTE_RISE, NOTE_SECONDS, noteAt, NOTES, noteSize, PACE_STEPS, paceAt, paceTable, RAIL, RAMP, RAMP_HALF, RAMP_LIP,
+  RAMP_REACH, RAMP_ROLL, RAMP_SECONDS, RAMP_SKIN, RAMP_STALL, RAMP_TOP, rampAt, rampHeight, rampPitch, rampRide, rampSpeed, ROCK_TIP, rockAt, rockLift, ROLL_Y,
+  SCOOT, scootAt, scootHeading, SLIDE_Y, STRIP_X, surgeAt, thereAndBack, turnedAcross, turnPace, VERT, wagAt,
 } from '../src/arena/skateparkPlace';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
@@ -169,6 +170,7 @@ suite(`${WHAT.name} · a coin-shop battlefield with a kit of its own`, () => {
 
 suite(`${WHAT.name} · the life`, () => {
   const life = code(WHAT.lifeFile);
+  const board = code('src/arena/skateparkBoard.tsx');
   const cameras = ([['iPhone 15', 393 / 852], ['iPhone SE', 375 / 667]] as const).map(([label, aspect]) => {
     const camera = new THREE.PerspectiveCamera();
     fitCamera(camera, aspect);
@@ -178,6 +180,45 @@ suite(`${WHAT.name} · the life`, () => {
   const reach = (camera: THREE.PerspectiveCamera, x: number, y: number, z: number) => {
     const ndc = new THREE.Vector3(x, y, z).project(camera);
     return { x: Math.abs(ndc.x), y: Math.abs(ndc.y) };
+  };
+  /** How fast `f` is changing at `t`, a second. */
+  const speed = (f: (t: number) => number, t: number) => Math.abs(f(t + 0.005) - f(t - 0.005)) / 0.01;
+  /** Every corner of a fused piece. */
+  const corners = (g: THREE.BufferGeometry) => {
+    const at = g.getAttribute('position');
+    const out: [number, number, number][] = [];
+    for (let i = 0; i < at.count; i++) out.push([at.getX(i), at.getY(i), at.getZ(i)]);
+    return out;
+  };
+  /** A board lying along z, the way a skater's does (boardParts lies along x). */
+  const lying = (parts: ReturnType<typeof boardParts>) => {
+    const g = fuse(parts);
+    g.rotateY(Math.PI / 2);
+    return g;
+  };
+  /**
+   * The underside of a board lying along z, before scaling, as points
+   * close enough together that nothing as thin as the rail gets between
+   * them: the whole underside of the deck, round ends and all, and all
+   * round each of the four wheels. [x, y, z, 1 for a wheel].
+   */
+  const boardUnder = () => {
+    const pts: [number, number, number, number][] = [];
+    const straight = BOARD.half - BOARD.wide;
+    for (let z = -BOARD.half; z <= BOARD.half + 1e-9; z += 0.005) {
+      for (let x = -BOARD.wide; x <= BOARD.wide + 1e-9; x += 0.005) {
+        if (Math.abs(z) <= straight || Math.hypot(Math.abs(z) - straight, x) <= BOARD.wide) pts.push([x, BOARD.under, z, 0]);
+      }
+    }
+    for (const sz of [-1, 1]) {
+      for (const sx of [-1, 1]) {
+        for (let a = 0; a < 48; a++) {
+          const k = (a / 48) * Math.PI * 2;
+          for (const w of [-1, 0, 1]) pts.push([sx * BOARD.wheelOut + w * BOARD.wheelWide, BOARD.wheel - BOARD.wheel * Math.cos(k), sz * BOARD.axle + BOARD.wheel * Math.sin(k), 1]);
+        }
+      }
+    }
+    return pts;
   };
   /** The biggest change in `f` over one frame at the 20 frames a second the board idles at, across `seconds`. */
   const jump = (f: (t: number) => number, seconds: number) => {
@@ -240,38 +281,164 @@ suite(`${WHAT.name} · the life`, () => {
     }
   });
 
-  test('whatever goes back and forth keeps a steady pace and does not dawdle at its ends', () => {
-    /*
-      The review of 14 Dec 2026: "things that move in a loop should keep
-      steady speed and spacing, not bunch at the ends". A plain sine
-      spends 29 parts in a hundred of its time in the outer tenth of its
-      travel at each side; these spend well under 20.
-    */
-    let outer = 0;
-    let n = 0;
-    let fastest = 0;
-    let last = sway(0, 10);
-    for (let t = 0.005; t < 10; t += 0.005) {
-      const s = sway(t, 10);
-      if (Math.abs(s) > 0.9) outer++;
-      fastest = Math.max(fastest, Math.abs(s - last));
-      last = s;
-      n++;
+  test('a board is the board the riding is worked out with', () => {
+    const g = lying(boardParts(PAINTS[0], 3));
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    assert(Math.abs(b.min.y) < 1e-6, 'a board does not stand on its wheels');
+    assert(Math.abs(b.max.z - BOARD.half) < 1e-6 && Math.abs(b.min.z + BOARD.half) < 1e-6, 'a board is not as long as BOARD says');
+    assert(Math.abs(b.max.x - (BOARD.wheelOut + BOARD.wheelWide)) < 1e-6, 'the wheels are not where BOARD says');
+    // Nothing of a board is lower than what the riding measures: its wheels, and the underside of its deck between them.
+    for (const [x, y, z] of corners(g)) {
+      // Whatever is lower than the underside of the deck is a wheel, and inside the wheel BOARD describes.
+      if (y < BOARD.under - 1e-6) {
+        assert(Math.abs(Math.abs(x) - BOARD.wheelOut) <= BOARD.wheelWide + 1e-6, 'a wheel is not where BOARD says');
+        assert(Math.hypot(Math.abs(z) - BOARD.axle, y - BOARD.wheel) <= BOARD.wheel + 1e-6, 'a wheel is bigger than BOARD says');
+      } else if (Math.abs(x) > BOARD.wide + 1e-6) {
+        assert(Math.abs(Math.abs(z) - BOARD.axle) <= BOARD.wheel + 1e-6, `the deck is wider than BOARD says at ${z.toFixed(3)}`);
+      }
     }
-    note(`${WHAT.name}: a back-and-forth spends ${((outer / n) * 100).toFixed(0)}% of its time in the outer tenth of its travel (a sine: 29%)`);
-    assert(outer / n < 0.19, `it dawdles at its ends: ${((outer / n) * 100).toFixed(0)}% of the time in the outer tenth`);
-    // Steady between: its fastest is within a fifth of its average speed (a sine's is half as fast again).
-    const average = 4 / (10 / 0.005);
-    assert(fastest < average * 1.2, `its pace is uneven: fastest ${(fastest / average).toFixed(2)} of average`);
-    // Out and back the same: a half turn later it is exactly opposite.
-    for (const t of [0.3, 1.7, 4.1]) assert(Math.abs(sway(t, 10) + sway(t + 5, 10)) < 1e-9, 'out is not the mirror of back');
-    assert(Math.abs(sway(2.5, 10) - 1) < 1e-9 && Math.abs(sway(7.5, 10) + 1) < 1e-9, 'it does not reach its ends');
-    // The heading that goes with it: out, back, and through zero in the turn.
-    assert(swayHeading(0, 10) === 1 && swayHeading(5, 10) === -1 && Math.abs(swayHeading(2.5, 10)) < 1e-6, 'the heading does not turn with it');
-    assert(jump((t) => swayHeading(t, SCOOT.seconds), SCOOT.seconds) < 0.3, 'the heading flips in a frame');
+    g.dispose();
+    assert(KID.board === BOARD.half * 2, 'the board the lane is measured with is another length');
   });
 
-  test('the kid on the mini ramp rolls curve to curve, leans with the slope, and never leaves the ramp', () => {
+  test('nobody goes at one speed, no two at the same pace, and no two keep step (David, 15 Dec 2026)', () => {
+    /*
+      "The skaters should be each of different speeds and go faster and
+      slower depending on where they are on their equipment."
+    */
+    const riders = [
+      { who: 'ramp skater', at: rampAt, seconds: RAMP_SECONDS, reach: RAMP_REACH },
+      { who: 'ledge skater', at: grindAt, seconds: GRIND_SECONDS, reach: GRIND_REACH },
+      { who: 'scooter', at: scootAt, seconds: SCOOT.seconds, reach: SCOOT.reach },
+    ];
+    const pace: number[] = [];
+    for (const { who, at, seconds, reach } of riders) {
+      // There and back in exactly its own time, end to end, with no jump and no standing about.
+      let lo = 9;
+      let hi = -9;
+      let outer = 0;
+      let still = 0;
+      let n = 0;
+      let slowest = 9;
+      let fastest = 0;
+      for (let t = 0; t < seconds; t += 0.005) {
+        const s = at(t);
+        lo = Math.min(lo, s);
+        hi = Math.max(hi, s);
+        const v = speed(at, t);
+        if (Math.abs(s) > reach * 0.9) outer++;
+        if (v < 0.04) still++;
+        // Away from the ends, where nobody is turning: how uneven the pace is.
+        if (Math.abs(s) < reach * 0.8) {
+          slowest = Math.min(slowest, v);
+          fastest = Math.max(fastest, v);
+        }
+        n++;
+        assert(Math.abs(at(t + seconds) - s) < 1e-6, `the ${who} does not come round in its own time`);
+      }
+      assert(Math.abs(hi - reach) < 0.002 && Math.abs(lo + reach) < 0.002, `the ${who} goes from ${lo.toFixed(2)} to ${hi.toFixed(2)}, not its whole run`);
+      assert(jump(at, seconds) < 0.12, `the ${who} jumps`);
+      // A turn, or a stall at the top of the ramp, is a moment: nobody stands still for long, or hangs about at an end
+      // (the review of 14 Dec 2026 stands: a plain sine spends 29 parts in a hundred of its time in the outer tenth).
+      assert((still * 0.005) / 2 < 0.5, `the ${who} stands still for ${((still * 0.005) / 2).toFixed(2)} s at each end`);
+      assert(outer / n < 0.27, `the ${who} spends ${((outer / n) * 100).toFixed(0)}% of its time in the outer tenth of its run`);
+      // Never one speed, even well away from the ends.
+      assert(fastest > slowest * 1.25, `the ${who} keeps one speed: ${slowest.toFixed(2)} to ${fastest.toFixed(2)} away from its ends`);
+      pace.push((reach * 4) / seconds);
+      note(`${WHAT.name}: the ${who} averages ${((reach * 4) / seconds).toFixed(2)} a second, ${slowest.toFixed(2)} to ${fastest.toFixed(2)} away from its ends, ${((outer / n) * 100).toFixed(0)}% of its time in the outer tenth`);
+    }
+    for (let i = 0; i < riders.length; i++) {
+      for (let j = i + 1; j < riders.length; j++) {
+        const [slow, fast] = pace[i] < pace[j] ? [pace[i], pace[j]] : [pace[j], pace[i]];
+        assert(fast > slow * 1.15, `the ${riders[i].who} and the ${riders[j].who} go at the same pace`);
+        // Never in step: no two times are the same, or as 1 to 2, 1 to 3 or 2 to 3.
+        const ratio = Math.max(riders[i].seconds, riders[j].seconds) / Math.min(riders[i].seconds, riders[j].seconds);
+        for (const simple of [1, 1.5, 2, 3]) assert(Math.abs(ratio / simple - 1) > 0.04, `the ${riders[i].who} and the ${riders[j].who} keep step (${ratio.toFixed(2)} to 1)`);
+      }
+    }
+
+    // The ramp: speed from height. Quickest through the flat, slower the higher the board, all but still at the top.
+    let last = 9;
+    for (let c = 0; c <= RAMP_REACH + 1e-9; c += RAMP_REACH / 40) {
+      const v = rampSpeed(c);
+      assert(v <= last + 1e-9, `the ramp skater speeds up on the way up, at ${c.toFixed(2)}`);
+      assert(Math.abs(v - rampSpeed(-c)) < 1e-9, 'the two curves are ridden differently');
+      last = v;
+    }
+    assert(rampSpeed(0) === 1 && Math.abs(rampSpeed(RAMP_REACH) - RAMP_STALL) < 1e-6 && RAMP_STALL < 0.15, 'the ramp skater does not stall at the top of the curve');
+    const through = speed(rampAt, 0);
+    for (let t = 0; t < RAMP_SECONDS; t += 0.01) {
+      const v = speed(rampAt, t);
+      assert(v <= through * 1.02, 'the ramp skater is quicker somewhere than through the flat');
+      // What the clock shows is what the height says, away from the very top (where a step of the clock spans the turn).
+      const c = rampAt(t);
+      if (Math.abs(c) < RAMP_REACH * 0.97) assert(Math.abs(v / through - rampSpeed(c)) < 0.06, `the ramp skater's speed at ${c.toFixed(2)} is not the speed its height gives`);
+    }
+    assert(speed(rampAt, RAMP_SECONDS / 4) < through * 0.12, 'the ramp skater does not slow to a stall at the top');
+
+    // The ledge: in fast, slower and slower along the rail, away at what is left. Both ways.
+    for (const [from, going] of [[0, 1], [GRIND_SECONDS / 2, -1]] as const) {
+      let on = 0;
+      let off = 0;
+      let before = 9;
+      for (let t = from - GRIND_SECONDS / 4; t < from + GRIND_SECONDS / 4; t += 0.005) {
+        const x = grindAt(t) * going;
+        const v = speed(grindAt, t);
+        if (Math.abs(x) < LEDGE.length / 2 - HOP.in) {
+          assert(v <= before + 1e-4, 'the skater speeds up along the rail');
+          before = v;
+          if (!on) on = v;
+          off = v;
+        }
+      }
+      assert(on > 0 && off < on * 0.8 && off > on * 0.4, `the rail slows the skater from ${on.toFixed(2)} to ${off.toFixed(2)}`);
+    }
+    assert(GRIND_DRAG > 0.4 && GRIND_DRAG < 0.8, 'the rail does not drag, or stops the skater dead');
+    assert(Math.abs(grindSpeed(-LEDGE.length / 2 - 0.2) - 1) < 1e-6 && Math.abs(grindSpeed(LEDGE.length / 2 + 0.2) - GRIND_DRAG) < 1e-6, 'the skater does not ride in fast and away slower');
+
+    // The scooter: a surge with each push, easing until the next; SCOOT.pushes of them a crossing, none in a turn.
+    let surges = 0;
+    let troughs = 0;
+    let top = 0;
+    for (let t = -SCOOT.seconds / 4; t < SCOOT.seconds / 4; t += 0.01) top = Math.max(top, speed(scootAt, t));
+    // A surge takes the scooter up through three quarters of its top speed, and the easing after it back down through.
+    for (let t = -SCOOT.seconds / 4 + 0.02; t < SCOOT.seconds / 4 - 0.02; t += 0.01) {
+      const a = speed(scootAt, t) / top;
+      const b = speed(scootAt, t + 0.01) / top;
+      if (a < 0.75 && b >= 0.75) surges++;
+      if (a >= 0.75 && b < 0.75) troughs++;
+    }
+    assertEqual(surges, SCOOT.pushes, 'the scooter does not surge once with each push');
+    assertEqual(troughs, SCOOT.pushes, 'the scooter does not ease after each push');
+    assert(SCOOT.glide > 0.3 && SCOOT.glide < 0.8 && SCOOT.pushes >= 3 && SCOOT.pushes <= 6, 'the pushes are too feeble, too fierce, too few or too many');
+    for (let q = 0; q < 1; q += 0.01) assert(surgeAt(q) >= 0 && surgeAt(q) <= 1 && Math.abs(surgeAt(q + 0.01) - surgeAt(q)) < 0.08, 'a surge is not a swell and an easing');
+    assert(surgeAt(0) === 0 && surgeAt(SCOOT.shove) === 1 && surgeAt(0.999) < 0.01 && SCOOT.shove > 0.2 && SCOOT.shove < 0.5, 'a surge does not peak as the foot leaves the ground');
+    // The surge is the push: while the foot swings back the scooter is gathering speed.
+    let pushing = 0;
+    let gathering = 0;
+    for (let t = -SCOOT.seconds / 4 + 0.3; t < SCOOT.seconds / 4 - 0.3; t += 0.01) {
+      if (kickAt(t + 0.01) > kickAt(t) + 1e-6 && kickAt(t) > 0.05 && kickAt(t) < 0.9) {
+        pushing++;
+        // (Measured over a few steps of the written-down run: between two of its steps the pace is one number.)
+        if (Math.abs(scootAt(t + 0.07) - scootAt(t)) > Math.abs(scootAt(t) - scootAt(t - 0.07))) gathering++;
+      }
+    }
+    assert(pushing > 20 && gathering > pushing * 0.9, `the scooter gathers speed in only ${gathering} of ${pushing} moments of pushing`);
+
+    // Written down once and read on the tick: a table, not a sum done every frame.
+    assert(PACE_STEPS >= 128, 'a run is written down too coarsely to be smooth');
+    const steady = paceTable(() => 1);
+    for (const k of [0, 0.13, 0.5, 0.77, 1]) assert(Math.abs(paceAt(steady, k) - k) < 1e-4, 'a steady pace is not written down as one');
+    const hurried = paceTable((p) => 1 + p);
+    assert(paceAt(hurried, 0.5) < 0.5 && paceAt(hurried, 0) === 0 && paceAt(hurried, 1) === 1, 'a pace that quickens is not behind at half time');
+    assert(thereAndBack(steady, 0, 8) === 0 && goingAt(0, 8) === 1 && Math.abs(thereAndBack(steady, 2, 8) - 1) < 1e-6 && goingAt(3, 8) === -1 && Math.abs(thereAndBack(steady, 6, 8) + 1) < 1e-6, 'there and back is not there and back');
+    for (const d of [0, 0.1, 0.3, 1]) assert(turnPace(d, 0.3) > 0 && turnPace(d, 0.3) <= 1, 'a turn stops dead, or hurries');
+    const place = code('src/arena/skateparkPlace.ts');
+    assert(/const RAMP_PACE = paceTable\(/.test(place) && /const GRIND_PACE = paceTable\(/.test(place) && /const SCOOT_PACE = paceTable\(/.test(place), 'a pace is not written down once, when the file loads');
+  });
+
+  test('the kid on the mini ramp rides ON it: four wheels on the wood all the way, nothing in it, never to the lip', () => {
     // The ramp is a real half pipe: flat in the middle, a curve up at each end, a deck.
     assert(rampHeight(0) === 0 && rampHeight(RAMP.flat) === 0, 'the ramp has no flat');
     assert(Math.abs(rampHeight(RAMP_LIP) - RAMP.deck) < 1e-9 && rampHeight(RAMP_HALF) === RAMP.deck, 'the curve does not meet the deck');
@@ -280,44 +447,165 @@ suite(`${WHAT.name} · the life`, () => {
       assert(Math.abs(rampHeight(s + 0.01) - rampHeight(s)) < 0.06, `the ramp has a step in it at ${s.toFixed(2)}`);
       assert(Math.abs(rampHeight(s) - rampHeight(-s)) < 1e-9, 'the two ends differ');
     }
-    assert(rampPitch(RAMP_REACH) > 0.6 && Math.abs(rampPitch(RAMP_REACH) + rampPitch(-RAMP_REACH)) < 1e-9 && rampPitch(0) === 0, 'the skater does not lean with the slope');
     // The drawn ramp is the same curve.
     for (const [z, y] of rampProfile(20)) assert(Math.abs(y - rampHeight(z)) < 1e-9, 'the ramp drawn is not the ramp ridden');
-    // The skater: from one curve to the other and back in a turn, never to the lip, never off the end.
-    let lo = 9;
-    let hi = -9;
-    for (let t = 0; t < RAMP_SECONDS; t += 0.02) {
-      const s = rampAt(t);
-      lo = Math.min(lo, s);
-      hi = Math.max(hi, s);
-      assert(Math.abs(s) < RAMP_LIP - 0.05, 'the skater reaches the coping');
-      assert(rampHeight(s) < RAMP.deck - 0.02, 'the skater is up on the deck');
+    // A board can sit in the curve at all: the curve is a good deal wider than the board is long (it was not, until 15 Dec 2026).
+    assert(RAMP.radius > KID.board * KID_SCALE * 1.2, 'the curve is tighter than the board on it is long');
+
+    /*
+      David, 15 Dec 2026: "The skaters will overlap with the equipment
+      they are riding on." Walk the clock: at every moment every wheel
+      and the whole underside of the deck is above the wood, each pair
+      of wheels is ON it, and nothing of the board or the kid is in the
+      wood, the coping or the rail at the back of a deck.
+    */
+    const under = boardUnder();
+    const body = fuse(skaterParts(KITS.ramp));
+    const kid = corners(body);
+    body.dispose();
+    const S = KID_SCALE;
+    const wood = (z: number) => rampHeight(z) + RAMP_SKIN;
+    const inSteel = (z: number, y: number, room: number) =>
+      Math.hypot(Math.abs(z) - RAMP_LIP, y - (RAMP.deck + COPING.up)) < COPING.r + room || (Math.abs(z) > RAMP_HALF - 0.06 && y < RAMP.deck + 0.24);
+    let lowest = 9;
+    let highest = 0;
+    let steepest = 0;
+    let topWheel = 0;
+    for (let t = 0; t < RAMP_SECONDS; t += 0.01) {
+      const c = rampAt(t);
+      const { z: rz, y: ry, pitch } = rampRide(c);
+      const cos = Math.cos(pitch);
+      const sin = Math.sin(pitch);
+      steepest = Math.max(steepest, Math.abs(pitch));
+      // rotation.x = -pitch, as the life turns the board.
+      const place = (y: number, z: number): [number, number] => [rz + S * (z * cos - y * sin), RAMP_SKIN + RAMP_ROLL + ry + S * (y * cos + z * sin)];
+      const gapOf = [9, 9];
+      for (const p of under) {
+        const [z, y] = place(p[1], p[2]);
+        const gap = y - wood(z);
+        lowest = Math.min(lowest, gap);
+        assert(gap > 0.0045, `the board is ${(-gap).toFixed(3)} into the ramp at ${t.toFixed(2)} s`);
+        assert(!inSteel(z, y, 0.01), `the board is in the coping or the rail at ${t.toFixed(2)} s`);
+        if (p[3]) {
+          const end = p[2] > 0 ? 1 : 0;
+          gapOf[end] = Math.min(gapOf[end], gap);
+          if (gap < 0.012) topWheel = Math.max(topWheel, wood(z) - RAMP_SKIN);
+        }
+      }
+      // Both pairs of wheels are on the wood: no end of the board is in the air.
+      assert(gapOf[0] < 0.012 && gapOf[1] < 0.012, `a pair of wheels is ${Math.max(gapOf[0], gapOf[1]).toFixed(3)} off the ramp at ${t.toFixed(2)} s`);
+      highest = Math.max(highest, gapOf[0], gapOf[1]);
+      // The kid stands on the board (knees bent through the flat) and leans with it: nothing of them is in the ramp either.
+      const squat = 0.9 + 0.1 * Math.min(1, Math.abs(c) / RAMP_REACH);
+      for (const v of kid) {
+        const [z, y] = place(DECK_TOP + v[1] * squat, v[2]);
+        assert(y - wood(z) > 0.05 && !inSteel(z, y, 0.02), `the kid is in the ramp at ${t.toFixed(2)} s`);
+      }
+      assert(Math.abs(c) <= RAMP_REACH + 1e-9, 'the skater goes further than the run');
     }
-    assert(hi > RAMP.flat + 0.3 && lo < -RAMP.flat - 0.3, 'the skater never gets up the curves');
-    assert(rampHeight(hi) > 0.15, `the skater only gets ${rampHeight(hi).toFixed(2)} up the curve`);
-    assert(jump(rampAt, RAMP_SECONDS) < 0.12, 'the skater jumps along the ramp');
+    note(`${WHAT.name}: the ramp skater's board is never nearer the wood than ${lowest.toFixed(3)}, its wheels never further than ${highest.toFixed(3)}; it tips ${steepest.toFixed(2)} at the top, its leading wheels ${topWheel.toFixed(2)} up a ${RAMP.deck} curve`);
+    // Up the curves, and well short of the lip: the leading wheels climb over half the way and stop under the coping.
+    assert(topWheel > RAMP.deck * 0.5 && topWheel < RAMP.deck - 0.1, `the leading wheels get ${topWheel.toFixed(2)} up the curve`);
+    assert(steepest > 0.35 && steepest < 0.6, `the board tips ${steepest.toFixed(2)} at the top of the curve`);
+    assert(Math.abs(rampRide(RAMP_REACH).pitch + rampRide(-RAMP_REACH).pitch) < 1e-9 && rampRide(0).pitch === 0 && Math.abs(rampRide(0).y) < 1e-9, 'the board does not tip with the slope');
+    assert(RAMP_TOP > 0.5 && RAMP_TOP < rampPitch(RAMP_LIP - 1e-6) - 0.15, 'the skater does not get up the curve, or reaches the coping');
     assert(RAMP_SECONDS >= 4 && RAMP_SECONDS <= 9, 'a run of the ramp is too quick or too slow');
+    // The life places the board by the ride, and nothing else.
+    assert(/rampRide\(c\)/.test(life) && /GROUND \+ RAMP_SKIN \+ RAMP_ROLL \+ ride\.y, RAMP\.z \+ ride\.z/.test(life) && /rotation\.x = -ride\.pitch/.test(life), 'the life does not stand the board on the ramp');
+    // The coping and the plywood are drawn where the riding thinks they are.
+    assert(/RAMP\.deck \+ COPING\.up, s \* RAMP_LIP\], COPING\.r/.test(board) && /p: \[0, RAMP_SKIN, 0\]/.test(board), 'the ramp drawn is not the ramp measured');
     // The ramp fits its strip: clear of the wall, and its skater's arms inside the ramp's length.
     assert(Math.abs(RAMP.x) - RAMP.width / 2 > outX + 0.15, 'the mini ramp is against the wall');
     assert(RAMP_REACH + (KID.span / 2) * KID_SCALE < RAMP_HALF + 0.25, 'the skater hangs off the end of the ramp');
   });
 
-  test('the kid at the ledge hops on, slides the rail, hops off and lands on the wheels: nobody falls', () => {
-    // Rolling on the ground beyond each end, up on the rail along the middle.
-    assert(grindHeight(GRIND_REACH) < 1e-6 && grindHeight(-GRIND_REACH) < 1e-6, 'the skater is in the air at the end of the run');
-    assert(Math.abs(grindHeight(0) - LEDGE.rail) < 1e-6 && onRail(0) === 1, 'the skater is not on the rail in the middle');
-    assert(onRail(LEDGE.length / 2 + HOP / 2 + 0.01) === 0 && onRail(LEDGE.length / 2 - HOP / 2 - 0.01) === 1, 'the hop is not made at the end of the ledge');
+  test('the kid at the ledge hops over its end onto the rail, slides ON it, hops off and lands on the wheels: nothing in the ledge, nobody falls', () => {
+    // Rolling on the ground beyond each end, down on the rail along the middle.
+    assert(grindHeight(GRIND_REACH) === ROLL_Y && grindHeight(-GRIND_REACH) === ROLL_Y, 'the skater is in the air at the end of the run');
+    assert(Math.abs(grindHeight(0) - SLIDE_Y) < 1e-9 && hopAt(0) === 1 && turnedAcross(0) === 1, 'the skater is not on the rail in the middle');
+    assert(hopAt(LEDGE.length / 2 + HOP.out + 0.01) === 0 && hopAt(LEDGE.length / 2 - HOP.in - 0.01) === 1, 'the hop is not made over the end of the ledge');
+    assert(GRIND_REACH > LEDGE.length / 2 + HOP.out + 0.15, 'the skater has no room to roll in before the hop');
     let peak = 0;
     for (let s = -GRIND_REACH; s < GRIND_REACH; s += 0.005) {
       peak = Math.max(peak, grindHeight(s));
       // A hop, not a leap: no step in it, and the way down is the way up.
       assert(Math.abs(grindHeight(s + 0.005) - grindHeight(s)) < 0.02, `the skater drops at ${s.toFixed(2)}`);
       assert(Math.abs(grindHeight(s) - grindHeight(-s)) < 1e-9, 'the hop off is not the hop on');
-      assert(grindHeight(s) >= -1e-9, 'the skater goes into the ground');
+      assert(grindHeight(s) >= ROLL_Y - 1e-9, 'the skater goes into the ground');
     }
-    assert(peak <= LEDGE.rail + 0.08 && peak > LEDGE.rail, `the hop is ${(peak - LEDGE.rail).toFixed(2)} above the rail`);
+    assert(peak <= LEDGE.rail + 0.08 && peak > SLIDE_Y + 0.04, `the top of the hop is ${peak.toFixed(2)}, the rail ${LEDGE.rail}`);
     assert(peak * 1 < 0.4, 'the rail is high enough to fall from');
-    // The run: out past each end of the ledge and back, at a walking pace, no jump in it.
+
+    /*
+      David, 15 Dec 2026: "The skaters will overlap with the equipment
+      they are riding on." Walk the clock: nothing of the board or the
+      kid is ever in the slab, the block or the rail; rolling, the
+      wheels are on the ground; sliding, the deck is on the rail.
+    */
+    const under = boardUnder();
+    const body = fuse(skaterParts(KITS.grind));
+    const kid = corners(body);
+    body.dispose();
+    const S = KID_SCALE;
+    const railY = LEDGE.rail - RAIL.down;
+    const railEnd = LEDGE.length / 2 - RAIL.inset;
+    /** How far outside the ledge a point is, measured from the ledge's middle at the ground: under 0 is inside something. */
+    const clear = (x: number, y: number, z: number) => {
+      let d = y - (Math.abs(x) <= LEDGE.width / 2 + 0.13 && Math.abs(z) <= LEDGE.length / 2 + 0.25 ? 0.005 : 0);
+      if (Math.abs(x) <= LEDGE.width / 2 && Math.abs(z) <= LEDGE.length / 2) d = Math.min(d, y - (LEDGE.top + 0.004));
+      const dz = Math.max(0, Math.abs(z) - railEnd);
+      // The rail, and the posts under it.
+      d = Math.min(d, Math.hypot(x, y - railY, dz) - RAIL.r);
+      if (Math.abs(z) <= railEnd && y < railY) d = Math.min(d, Math.abs(x) - 0.014);
+      return d;
+    };
+    let tightest = 9;
+    let rollGap = 0;
+    let slideGap = 0;
+    let slid = 0;
+    for (let t = 0; t < GRIND_SECONDS; t += 0.01) {
+      const s = grindAt(t);
+      const h = grindHeight(s);
+      const turn = turnedAcross(s) * SLIDE_TURN;
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
+      let wheels = 9;
+      let deck = 9;
+      for (const p of under) {
+        // rotation.y = turn, as the life turns the board.
+        const x = S * (p[0] * cos + p[2] * sin);
+        const z = s + S * (-p[0] * sin + p[2] * cos);
+        const y = h + S * p[1];
+        const d = clear(x, y, z);
+        tightest = Math.min(tightest, d);
+        assert(d > 0, `the board is ${(-d).toFixed(3)} into the ledge at ${t.toFixed(2)} s, ${s.toFixed(2)} along`);
+        if (p[3]) wheels = Math.min(wheels, y - 0.005);
+        else deck = Math.min(deck, Math.hypot(x, y - railY) - RAIL.r);
+      }
+      if (hopAt(s) === 0) rollGap = Math.max(rollGap, wheels);
+      if (hopAt(s) === 1) {
+        slideGap = Math.max(slideGap, deck);
+        slid++;
+        // Sliding: the board is turned across, a pair of wheels hanging either side of the rail and clear of the block.
+        assert(turn === SLIDE_TURN, 'the board is not turned across on the rail');
+      }
+      const bodyTurn = turnedAcross(s) * 0.35;
+      const air = Math.sin(hopAt(s) * Math.PI);
+      const squat = 1 - 0.1 * air * air - 0.08 * (1 - Math.min(1, (GRIND_REACH - Math.abs(s)) / GRIND_STOP));
+      assert(squat > 0.8 && squat <= 1, 'the kid folds up');
+      for (const v of kid) {
+        const x = S * (v[0] * Math.cos(bodyTurn) + v[2] * Math.sin(bodyTurn));
+        const z = s + S * (-v[0] * Math.sin(bodyTurn) + v[2] * Math.cos(bodyTurn));
+        assert(clear(x, h + S * (DECK_TOP + v[1] * squat), z) > 0.02, `the kid is in the ledge at ${t.toFixed(2)} s`);
+      }
+    }
+    note(`${WHAT.name}: the ledge skater's board is never nearer the ledge than ${tightest.toFixed(3)}; rolling, its wheels are ${rollGap.toFixed(3)} off the slab; sliding, its deck ${slideGap.toFixed(3)} off the rail`);
+    assert(rollGap < 0.004, `the wheels are ${rollGap.toFixed(3)} off the ground`);
+    assert(slid > 100 && slideGap < 0.006, `the deck is ${slideGap.toFixed(3)} off the rail`);
+    assert(SLIDE_Y < LEDGE.rail && SLIDE_Y > LEDGE.top, 'the board does not sit down on the rail');
+    assert(/GROUND \+ grindHeight\(s\), LEDGE\.z \+ s/.test(life) && /rotation\.y = across \* SLIDE_TURN/.test(life) && /across = turnedAcross\(s\)/.test(life), 'the life does not ride the ledge the way it is measured');
+    assert(/rail - RAIL\.down, -L \/ 2 \+ RAIL\.inset\], \[0, rail - RAIL\.down, L \/ 2 - RAIL\.inset\], RAIL\.r/.test(board), 'the rail drawn is not the rail measured');
+    // The run: out past each end of the ledge and back, no jump in it.
     let lo = 9;
     let hi = -9;
     for (let t = 0; t < GRIND_SECONDS; t += 0.02) {
@@ -326,6 +614,7 @@ suite(`${WHAT.name} · the life`, () => {
     }
     assert(hi > LEDGE.length / 2 + 0.4 && lo < -LEDGE.length / 2 - 0.4, 'the skater never rolls out beyond the ledge');
     assert(jump(grindAt, GRIND_SECONDS) < 0.12 && jump((t) => grindHeight(grindAt(t)), GRIND_SECONDS) < 0.08, 'the skater jumps');
+    assert(jump((t) => turnedAcross(grindAt(t)), GRIND_SECONDS) < 0.5, 'the board spins round in a frame');
     assert(GRIND_SECONDS >= 8 && GRIND_SECONDS <= 20, 'a run of the ledge is too quick or too slow');
     // The board turns across the rail to slide, but never right round.
     assert(SLIDE_TURN > 0.9 && SLIDE_TURN < Math.PI / 2 + 0.01, 'the board does not turn across the rail');
@@ -333,7 +622,7 @@ suite(`${WHAT.name} · the life`, () => {
     assert(LEDGE.rail > LEDGE.top && LEDGE.top > 0.08 && Math.abs(LEDGE.x) - LEDGE.width / 2 > outX + 0.2, 'the ledge is against the wall, or has no rail');
   });
 
-  test('the scooter keeps to the path across the front, and the dog watches it go', () => {
+  test('the scooter keeps to the path across the front with its wheels on it, and the dog watches it go', () => {
     // The path is between the near wall and the pads, and the scooter turns well short of the posts.
     assert(SCOOT.z > outZ + 0.35 && SCOOT.z + 0.12 + 0.36 < RETREAT_Z - 0.2, 'the scooter rides into the wall or over the pads');
     let lo = 9;
@@ -342,16 +631,51 @@ suite(`${WHAT.name} · the life`, () => {
       lo = Math.min(lo, scootAt(t));
       hi = Math.max(hi, scootAt(t));
       assert(kickAt(t) >= 0 && kickAt(t) <= 1, 'the pushing leg swings out of range');
+      assert(Math.abs(scootHeading(t)) <= 1, 'the scooter faces further than round');
     }
     assert(hi > 2 && lo < -2 && hi < 2.6 && lo > -2.6, `the scooter rides from ${lo.toFixed(2)} to ${hi.toFixed(2)}`);
     assert(jump(scootAt, SCOOT.seconds) < 0.1 && jump(kickAt, SCOOT.seconds) < 0.3, 'the scooter jumps, or its rider kicks in a frame');
     assert(SCOOT.seconds >= 10 && SCOOT.seconds <= 30, 'the scooter is too quick or too slow');
-    // A push every second and a half on the way, none in the turn.
+    // It faces the way it goes, and comes round through the turn rather than flipping.
+    assert(scootHeading(0) === 1 && scootHeading(SCOOT.seconds / 2) === -1 && Math.abs(scootHeading(SCOOT.seconds / 4)) < 0.1, 'the heading does not turn with it');
+    assert(jump(scootHeading, SCOOT.seconds) < 0.3, 'the heading flips in a frame');
+    // A push every so often on the way, none in the turn.
     let pushes = 0;
     for (let t = 0.2; t < SCOOT.seconds / 4 - 0.6; t += 0.05) if (kickAt(t) > 0.8 && kickAt(t - 0.05) <= 0.8) pushes++;
     assert(pushes >= 1, 'the rider never pushes');
     assert(kickAt(SCOOT.seconds / 4) < 0.05, 'the rider pushes in the middle of the turn');
     assert(KICK_SWING > 0.4 && KICK_SWING < 1.1, 'the pushing leg hardly moves, or goes over the top');
+    // On the path, not in it: the wheels are on the ground upright and leaned into a turn, and the pushing foot never goes into it.
+    const scooter = fuse(scooterParts(KITS.scoot));
+    const rig = corners(scooter);
+    scooter.dispose();
+    const legGeo = fuse(kickLegParts(KITS.scoot));
+    const leg = corners(legGeo);
+    legGeo.dispose();
+    let lowest = 9;
+    let off = 0;
+    for (let t = 0; t < SCOOT.seconds; t += 0.02) {
+      const heading = scootHeading(t);
+      const lean = -0.12 * heading * (1 - Math.abs(heading)) * 4;
+      assert(Math.abs(lean) < 0.13, 'the scooter leans over');
+      const lift = SCOOT_WHEEL_WIDE * KID_SCALE * Math.abs(Math.sin(lean));
+      let low = 9;
+      // rotation.z = lean, about the foot of the wheels.
+      for (const v of rig) low = Math.min(low, lift + KID_SCALE * (v[0] * Math.sin(lean) + v[1] * Math.cos(lean)));
+      const swing = kickAt(t) * KICK_SWING;
+      const drawnUp = FOOT_SIDE * Math.max(0, -Math.tan(lean));
+      for (const v of leg) {
+        const x = HIP.x + v[0];
+        assert(x <= FOOT_SIDE, 'the pushing foot is further out than FOOT_SIDE');
+        const y = HIP.y + drawnUp + v[1] * Math.cos(swing) - v[2] * Math.sin(swing);
+        low = Math.min(low, lift + KID_SCALE * (x * Math.sin(lean) + y * Math.cos(lean)));
+      }
+      lowest = Math.min(lowest, low);
+      off = Math.max(off, low);
+    }
+    assert(lowest > -1e-6, `the scooter is ${(-lowest).toFixed(4)} into the path`);
+    assert(off < 0.006, `the scooter is ${off.toFixed(3)} off the path`);
+    assert(/GROUND \+ SCOOT_WHEEL_WIDE \* KID_SCALE \* Math\.abs\(Math\.sin\(lean\)\)/.test(life) && /rotation\.z = lean/.test(life) && /position\.y = HIP\.y \+ FOOT_SIDE \* Math\.max\(0, -Math\.tan\(lean\)\)/.test(life), 'the life does not keep the leaning scooter on the path');
     // The dog: in the left-hand strip, its head turned toward wherever the scooter is, never snapping round.
     assert(DOG.x < -outX - 0.2 && Math.abs(DOG.z) < 4, 'the dog is not in its strip');
     for (let t = 0; t < SCOOT.seconds; t += 0.25) {
@@ -364,6 +688,30 @@ suite(`${WHAT.name} · the life`, () => {
     assert(sweep > 0.5, `the dog's head only turns ${sweep.toFixed(2)} as the scooter goes by`);
     assert(jump(dogLook, SCOOT.seconds) < 0.05 && jump(wagAt, 12) < 0.3, 'the dog snaps its head round, or its tail jumps');
     for (let t = 0; t < 12; t += 0.1) assert(Math.abs(wagAt(t)) <= 1, 'the tail wags out of range');
+  });
+
+  test('the kid waiting on the vert deck rocks a board that stays on the deck, and stands on it', () => {
+    const g = lying(boardParts(PAINTS[2], 14));
+    const deck = corners(g);
+    g.dispose();
+    let lowest = 9;
+    let off = 0;
+    for (let t = 0; t < 30; t += 0.02) {
+      const tip = rockAt(t) * ROCK_TIP;
+      const lift = rockLift(tip);
+      let low = 9;
+      // rotation.x = tip, about the middle of the board at the foot of its wheels.
+      for (const v of deck) low = Math.min(low, lift + v[1] * Math.cos(tip) - v[2] * Math.sin(tip));
+      lowest = Math.min(lowest, low);
+      off = Math.max(off, low);
+      // The feet are never in the board: the kid stands at the height of its high side.
+      const top = DECK_TOP + lift + FOOT_OUT * Math.abs(Math.sin(tip));
+      for (const foot of [-FOOT_OUT, FOOT_OUT]) assert(top >= lift + DECK_TOP * Math.cos(tip) - foot * Math.sin(tip) - 1e-9, 'a foot is in the rocking board');
+    }
+    assert(lowest > -1e-6, `the rocked board is ${(-lowest).toFixed(4)} into the deck`);
+    assert(off < 0.002, `the rocked board is ${off.toFixed(4)} off the deck`);
+    assert(ROCK_TIP > 0.08 && ROCK_TIP < 0.3, 'the board hardly rocks, or stands on end');
+    assert(/deck\.current\.position\.y = rockLift\(tip\)/.test(life) && /DECK_TOP \+ rockLift\(tip\) \+ FOOT_OUT \* Math\.abs\(Math\.sin\(tip\)\)/.test(life), 'the life does not keep the rocked board on the deck');
   });
 
   test('the flag ripples, the waiting kid rocks a board, and the notes come and go by their size', () => {

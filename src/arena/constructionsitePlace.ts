@@ -14,13 +14,16 @@
   and a dump truck goes round it for ever, one way, at one speed.
 
   One lap of the truck is the board's clock. On the left the truck
-  stops beside the excavator and is given two buckets of earth; it
-  drives on round the near end and up the right-hand side; it stops
-  with its tail over the tipping grate, lifts its bed and lets the load
-  go down the grate; and it drives on round the far end, behind the
-  site office, to the excavator again. While the truck is away the
-  excavator does not stand idle: it moves earth from the heap in front
-  of it to the heap behind it, one bucket at a time. A worker by the
+  stops beside the excavator and is given two buckets of earth, dug
+  out of the trench at the excavator's feet; it drives on round the
+  near end and up the right-hand side; it stops with its tail over the
+  tipping grate, lifts its bed and lets the load go down the grate;
+  and it drives on round the far end, behind the site office, to the
+  excavator again. While the truck is away the excavator does not
+  stand idle: it moves its stockpile, five buckets from the heap in
+  front of it to the heap behind, and then the same five back again.
+  Each heap is as big as the earth that is in it, so the one sinks as
+  the other grows, a bucket at a time, and a lap ends as it began. A worker by the
   road holds a paddle up as the truck comes and waves it on. The crane
   on one far corner slews slowly to and fro with a bundle of planks on
   its hook, and the mixer's drum on the other turns.
@@ -218,9 +221,10 @@ export const BED_LIFT = 0.82;
 /**
  * The excavator: where the middle of its turntable is, how long its
  * boom and its stick are, where the boom hinges (up from the ground,
- * forward of the middle), and how far behind the middle its tail goes.
+ * forward of the middle, and `armX` to one side of it), and how far
+ * behind the middle its tail goes.
  */
-export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.6, stick: 0.44, hingeY: 0.3, hingeZ: 0.08, tail: 0.2 } as const;
+export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.6, stick: 0.44, hingeY: 0.3, hingeZ: 0.08, armX: 0.07, tail: 0.2 } as const;
 /*
   (The review, 14 Dec 2026: the strip is too narrow for the excavator to
   be any wider than it is, so what makes it THE digger from overhead is
@@ -230,15 +234,38 @@ export const DIGGER = { x: -3.705, z: -4.5, scale: 1.15, boom: 0.6, stick: 0.44,
   to suit, and the ways the arm is held below were worked out again for
   the new lengths.)
 */
-/** The heap it digs from, toward the player, and the heap it tips on while the truck is away, beyond it: [z, how wide across, how high]. */
+/**
+ * The two heaps of the excavator's stockpile, one toward the player
+ * and one beyond it: where each is (z), and how wide across (r) and
+ * how high it is when ALL the earth is on it. They are never both
+ * that big: what is in the one is not in the other (heapAt).
+ */
 export const HEAP_FROM = { z: DIGGER.z + 0.9 * DIGGER.scale, r: 0.3, high: 0.25 } as const;
-export const HEAP_TO = { z: DIGGER.z - 0.82 * DIGGER.scale, r: 0.26, high: 0.2 } as const;
+export const HEAP_TO = { z: DIGGER.z - 0.82 * DIGGER.scale, r: 0.3, high: 0.24 } as const;
+/**
+ * How much earth there is to move, in buckets: a heap is never below
+ * `least` nor above `most`, and what is moved over and back in a lap
+ * is the difference. `thin` and `low` are how wide and how high a heap
+ * of `least` is drawn, as parts of one of `most`.
+ */
+export const HEAPS = { most: 6, least: 1, thin: 0.52, low: 0.4 } as const;
+/** How many buckets are moved from the near heap to the far one, and then back, in a lap. */
+export const SHUTTLE = HEAPS.most - HEAPS.least;
+/**
+ * The trench at the excavator's feet, between its tracks and the near
+ * heap: what the truck's two buckets are dug out of. It is the one
+ * place earth comes from, as the grate is the one place it goes, so
+ * the heaps neither run out nor pile up however long the site runs.
+ */
+export const TRENCH = { z: DIGGER.z + 0.54 * DIGGER.scale, wide: 0.3, long: 0.2 } as const;
 
 /** One bucket: dig, lift, swing, tip, swing back. Twelve to a lap, so the last two are the truck's. */
 export const SCOOP_SECONDS = 7.5;
 export const SCOOPS = LAP_SECONDS / SCOOP_SECONDS;
 /** The seconds into a bucket at which each thing happens. */
 export const SCOOP = { dug: 1.7, lifted: 2.5, swung: 4.0, tipped: 4.9, back: 5.1, home: 6.7 } as const;
+/** When, in a bucket, the earth is bitten out of what is dug (`bite`, for `biting` seconds), when it leaves the bucket (`pour`, for `pouring`), and how long it is in the air. */
+export const EARTH_MOVES = { bite: 0.7, biting: 0.9, pour: SCOOP.swung + 0.25, pouring: 0.5, fall: 0.22 } as const;
 
 /** Whether the bucket being filled at `t` is for the truck: the truck has pulled up and will still be there when it is tipped. */
 export function forTruck(t: number): boolean {
@@ -247,17 +274,27 @@ export function forTruck(t: number): boolean {
   return from + 0.01 >= WHEN.load;
 }
 
+/** What a bucket is dug out of and tipped on: 0 the near heap to the far one, 1 the far heap back to the near one, 2 the trench to the truck. */
+export function scoopKind(k: number): 0 | 1 | 2 {
+  const n = ((k % SCOOPS) + SCOOPS) % SCOOPS;
+  return n < SHUTTLE ? 0 : n < SHUTTLE * 2 ? 1 : 2;
+}
+
 /**
  * The ways the arm is held, each as [boom raised, stick folded, bucket
- * curled]: reaching into the heap, the bucket drawn through it, tucked
- * in to carry, held out over the truck, and held out over the far heap
- * (which is further off than the truck is).
+ * curled]: reaching into what it digs (the near heap, the far heap,
+ * the trench at its feet), the bucket drawn through it, tucked in to
+ * carry, and held out over what it tips on (the far heap, the near
+ * heap, the truck), the bucket's hinge a little short of the middle of
+ * it so that what pours off the bucket's lip lands on the middle.
  */
-const DIG: readonly number[] = [0.38, 1.32, 0.5];
-const DUG: readonly number[] = [0.45, 1.5, 1.45];
+const DIG: readonly (readonly number[])[] = [[0.38, 1.32, 0.5], [0.5, 1.5, 0.5], [0.3, 2.2, 0.5]];
+const DUG: readonly (readonly number[])[] = [[0.45, 1.5, 1.45], [0.57, 1.68, 1.45], [0.4, 2.36, 1.45]];
 const CARRY: readonly number[] = [1.35, 2.75, 1.45];
-const OVER_TRUCK: readonly number[] = [1.3, 2.57, 1.45];
-const OVER_HEAP: readonly number[] = [0.9, 1.5, 1.45];
+const OVER: readonly (readonly number[])[] = [[1.0, 1.77, 1.45], [0.9, 1.56, 1.45], [1.3, 2.57, 1.45]];
+/** Which way the house is turned to dig, and to tip, for each kind of bucket: 0 is facing the player, a quarter turn is facing the road. */
+const DIG_TURN: readonly number[] = [0, Math.PI, 0];
+const TIP_TURN: readonly number[] = [Math.PI, 0, Math.PI / 2];
 /** How far the bucket is uncurled to tip. */
 const TIPPED = -0.25;
 
@@ -269,41 +306,135 @@ const TIPPED = -0.25;
  * radians. Allocates nothing.
  */
 export function diggerAt(t: number, out: [number, number, number, number, number]): typeof out {
-  const s = wrap(t, SCOOP_SECONDS);
-  // A quarter turn to the truck, a half turn to the far heap.
-  const truck = forTruck(t);
-  const swingTo = truck ? Math.PI / 2 : Math.PI;
-  const over = truck ? OVER_TRUCK : OVER_HEAP;
-  let a: readonly number[] = DIG;
-  let b: readonly number[] = DUG;
+  const lap = wrap(t, LAP_SECONDS);
+  const n = Math.min(SCOOPS - 1, Math.floor(lap / SCOOP_SECONDS));
+  const s = lap - n * SCOOP_SECONDS;
+  const kind = scoopKind(n);
+  const next = scoopKind(n + 1);
+  const over = OVER[kind];
+  let a: readonly number[] = DIG[kind];
+  let b: readonly number[] = DUG[kind];
   let k = 0;
-  let swing = 0;
+  let turn = DIG_TURN[kind];
   let full = 0;
   let curl = -1;
-  if (s < SCOOP.dug) { k = ease(s / SCOOP.dug); full = ease((s - 0.7) / 0.9); }
-  else if (s < SCOOP.lifted) { a = DUG; b = CARRY; k = ease((s - SCOOP.dug) / (SCOOP.lifted - SCOOP.dug)); full = 1; }
+  if (s < SCOOP.dug) { k = ease(s / SCOOP.dug); full = ease((s - EARTH_MOVES.bite) / EARTH_MOVES.biting); }
+  else if (s < SCOOP.lifted) { a = DUG[kind]; b = CARRY; k = ease((s - SCOOP.dug) / (SCOOP.lifted - SCOOP.dug)); full = 1; }
   else if (s < SCOOP.swung) {
     // It swings with the arm tucked in and reaches out only as it comes round: half way round the arm is pointing at the
     // wall, and a long arm held out there would go through it.
-    a = CARRY; b = over; swing = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted)); k = swing * swing * swing; full = 1;
+    const swing = ease((s - SCOOP.lifted) / (SCOOP.swung - SCOOP.lifted));
+    a = CARRY; b = over; turn = lerp(DIG_TURN[kind], TIP_TURN[kind], swing); k = swing * swing * swing; full = 1;
   }
   else if (s < SCOOP.tipped) {
-    a = over; b = over; swing = 1;
+    a = over; b = over; turn = TIP_TURN[kind];
     curl = lerp(over[2], TIPPED, ease((s - SCOOP.swung) / (SCOOP.tipped - SCOOP.swung)));
-    full = 1 - ease((s - SCOOP.swung - 0.25) / 0.5);
+    full = 1 - ease((s - EARTH_MOVES.pour) / EARTH_MOVES.pouring);
   }
-  else if (s < SCOOP.back) { a = over; b = over; swing = 1; curl = TIPPED; }
+  else if (s < SCOOP.back) { a = over; b = over; turn = TIP_TURN[kind]; curl = TIPPED; }
   else if (s < SCOOP.home) {
-    // And tucks it in again before it swings back.
-    a = over; b = CARRY; swing = 1 - ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back)); k = 1 - swing * swing * swing;
+    // And tucks it in again before it swings round to what it digs next.
+    const swing = 1 - ease((s - SCOOP.back) / (SCOOP.home - SCOOP.back));
+    a = over; b = CARRY; turn = lerp(DIG_TURN[next], TIP_TURN[kind], swing); k = 1 - swing * swing * swing;
     curl = lerp(TIPPED, CARRY[2], ease((s - SCOOP.back) / 0.8));
   }
-  else { a = CARRY; b = DIG; k = ease((s - SCOOP.home) / (SCOOP_SECONDS - SCOOP.home)); }
-  out[0] = swing * swingTo;
+  else { a = CARRY; b = DIG[next]; turn = DIG_TURN[next]; k = ease((s - SCOOP.home) / (SCOOP_SECONDS - SCOOP.home)); }
+  out[0] = turn;
   out[1] = lerp(a[0], b[0], k);
   out[2] = lerp(a[1], b[1], k);
   out[3] = curl > -1 ? curl : lerp(a[2], b[2], k);
   out[4] = full;
+  return out;
+}
+
+/**
+ * How much earth is on each heap at `t`, in buckets, written into
+ * `out` as [the near heap, the far heap]. A heap gives a bucket up as
+ * the bucket bites into it and gains one as it is poured on, smoothly
+ * both times, so nothing pops; the truck's two buckets are the
+ * trench's and leave both alone. Five over and five back: a lap ends
+ * as it began, for ever. Allocates nothing.
+ */
+export function heapAt(t: number, out: [number, number]): typeof out {
+  const lap = wrap(t, LAP_SECONDS);
+  const n = Math.min(SCOOPS - 1, Math.floor(lap / SCOOP_SECONDS));
+  const s = lap - n * SCOOP_SECONDS;
+  const kind = scoopKind(n);
+  // What had been moved over before this bucket.
+  const over = n < SHUTTLE ? n : n < SHUTTLE * 2 ? SHUTTLE * 2 - n : 0;
+  const taken = ease((s - EARTH_MOVES.bite) / EARTH_MOVES.biting);
+  const landed = ease((s - EARTH_MOVES.pour - EARTH_MOVES.fall) / (EARTH_MOVES.pouring + 0.15));
+  let near = HEAPS.most - over;
+  let far = HEAPS.least + over;
+  if (kind === 0) { near -= taken; far += landed; }
+  else if (kind === 1) { far -= taken; near += landed; }
+  out[0] = near;
+  out[1] = far;
+  return out;
+}
+
+/**
+ * How big a heap with `buckets` of earth on it is drawn, as parts of
+ * its full size, written into `out` as [across, high]. Narrower and
+ * lower with every bucket taken; never nothing.
+ */
+export function heapSize(buckets: number, out: [number, number]): typeof out {
+  const k = (buckets - HEAPS.least) / (HEAPS.most - HEAPS.least);
+  const c = k < 0 ? 0 : k > 1 ? 1 : k;
+  out[0] = lerp(HEAPS.thin, 1, c);
+  out[1] = lerp(HEAPS.low, 1, c);
+  return out;
+}
+
+/** Where the bucket's hinge is, in the world, for an excavator standing as `d` says (diggerAt's own five numbers): written into `out` as [x, how high above the ground, z]. */
+export function bucketAt(d: readonly number[], out: [number, number, number]): typeof out {
+  const reach = (DIGGER.hingeZ + Math.cos(d[1]) * DIGGER.boom + Math.cos(d[2] - d[1]) * DIGGER.stick) * DIGGER.scale;
+  const side = DIGGER.armX * DIGGER.scale;
+  out[0] = DIGGER.x + side * Math.cos(d[0]) + reach * Math.sin(d[0]);
+  out[1] = (DIGGER.hingeY + Math.sin(d[1]) * DIGGER.boom - Math.sin(d[2] - d[1]) * DIGGER.stick) * DIGGER.scale;
+  out[2] = DIGGER.z - side * Math.sin(d[0]) + reach * Math.cos(d[0]);
+  return out;
+}
+
+/** The dirt that falls as a bucket is tipped: how many clods, how big one is, how long apart they leave the bucket, how far to either side they are thrown, and how far out from the bucket's hinge its lip is. */
+export const CLODS = { count: 5, size: 0.045, every: 0.09, spread: 0.07, lip: 0.1 } as const;
+const CLOD_D: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+const CLOD_B: [number, number, number] = [0, 0, 0];
+const CLOD_H: [number, number] = [0, 0];
+const CLOD_S: [number, number] = [0, 0];
+
+/**
+ * Clod `j` of the dirt falling from the bucket at `t`, written into
+ * `out` as [x, how high above the ground, z, how big 0..1]. Each one
+ * drops out of the bucket as it is uncurled and falls straight down
+ * onto what is being tipped on (the heap as high as it is just then,
+ * or the truck's bed); it is nothing at all the rest of the time.
+ * Which way each is thrown is hashed from its number and the
+ * bucket's, never the random function. Allocates nothing.
+ */
+export function clodAt(t: number, j: number, out: [number, number, number, number]): typeof out {
+  const lap = wrap(t, LAP_SECONDS);
+  const n = Math.min(SCOOPS - 1, Math.floor(lap / SCOOP_SECONDS));
+  const s = lap - n * SCOOP_SECONDS;
+  const from = EARTH_MOVES.pour + j * CLODS.every;
+  const fall = EARTH_MOVES.fall + 0.1;
+  const k = (s - from) / fall;
+  out[3] = 0;
+  if (k <= 0 || k >= 1) return out;
+  // Where the bucket was when this one left it.
+  bucketAt(diggerAt(t - (s - from), CLOD_D), CLOD_B);
+  const kind = scoopKind(n);
+  let floor = TRUCK.floor + 0.04;
+  if (kind !== 2) {
+    heapAt(t, CLOD_H);
+    floor = heapSize(CLOD_H[kind === 0 ? 1 : 0], CLOD_S)[1] * (kind === 0 ? HEAP_TO.high : HEAP_FROM.high) * 0.8;
+  }
+  const top = CLOD_B[1] - 0.06;
+  out[0] = CLOD_B[0] + (jit(j + n * 7, 1) - 0.5) * 2 * CLODS.spread + Math.sin(CLOD_D[0]) * CLODS.lip;
+  out[1] = top - (top - floor) * k * k;
+  out[2] = CLOD_B[2] + (jit(j + n * 7, 2) - 0.5) * 2 * CLODS.spread + Math.cos(CLOD_D[0]) * CLODS.lip;
+  // It comes out small, is whole as it falls, and is gone into the heap.
+  out[3] = Math.min(1, k * 5, (1 - k) * 4);
   return out;
 }
 

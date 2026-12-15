@@ -4,7 +4,7 @@ import { RETREAT_POOL } from '../game/stations';
 import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
-import { dropAt, dropHigh, dropOut, DROPS, FOUNTAIN, GROUND, HEDGE_HIGH, HEDGES, jit, OUTER_X, STREAMS } from './hedgemazePlace';
+import { dropAt, dropHigh, dropOut, DROPS, FOUNTAIN, GROUND, HEDGE_HIGH, HEDGES, jit, OUTER_X, RABBIT, STREAMS } from './hedgemazePlace';
 import type { HedgeRun } from './hedgemazePlace';
 import { useSceneryTick } from './sceneryClock';
 import type { ArenaTheme } from './themeData';
@@ -827,9 +827,32 @@ export const POND_PADS: readonly (readonly [number, number, number])[] = [
   [0.62, 0.1, 0.11],
 ];
 
-/** Everything of the maze that stands still outside the walls and is not a prop: its hedges, and the lily pads on the pond. */
+/**
+ * The rabbit's run under the board's near hedge, where the rabbit goes
+ * in and comes out (hedgemazePlace.ts): a scrape of bare earth on the
+ * gravel at the hedge's foot, darker toward the hedge, and the dark of
+ * the gap under the leaves on the hedge's own face. How wide the scrape
+ * is, and how far out onto the gravel it comes.
+ */
+export const RUN_SCRAPE = { wide: 0.5, out: 0.2 } as const;
+export function rabbitRunParts(): Part[] {
+  const half = (r: number, c: string, y: number): Part => {
+    // Half a round, its straight side along the hedge's foot.
+    const g = new THREE.CircleGeometry(r, 12, 0, PI);
+    g.rotateX(PI / 2);
+    return { g, p: [RABBIT.burrowX, y, OUT_Z], s: [1, 1, RUN_SCRAPE.out / (RUN_SCRAPE.wide / 2)], c };
+  };
+  const gap = new THREE.CircleGeometry(0.17, 10, 0, PI);
+  return [
+    half(RUN_SCRAPE.wide / 2, SOIL, 0.005),
+    half(RUN_SCRAPE.wide / 2 - 0.08, '#3b2d22', 0.007),
+    { g: gap, p: [RABBIT.burrowX, 0, OUT_Z + 0.004], s: [1, 0.8, 1], c: '#16261b' },
+  ];
+}
+
+/** Everything of the maze that stands still outside the walls and is not a prop: its hedges, the rabbit's run, and the lily pads on the pond. */
 export function mazeParts(): Part[] {
-  const parts: Part[] = [];
+  const parts: Part[] = [...rabbitRunParts()];
   HEDGES.forEach((run, i) => {
     const fine = Math.min(Math.abs(run[0]), Math.abs(run[1])) < OUTER_X + 0.3;
     parts.push(...mazeHedgeParts(run, i * 37 + 5, fine));
