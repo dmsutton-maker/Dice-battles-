@@ -310,11 +310,81 @@ into it first.
   (3) Gold Boxes alone are about 3% cheaper than buying everything;
   (4) holiday dates and words, the Lucky Clover's lost horseshoe, the
   red stars on Stars; (5) Construction Site's machines are small, a
-  bigger truck needs a new road; (6) store consoles and
-  `store/iap-review-screenshot.png` still show old pack sizes;
+  bigger truck needs a new road; (6) Google Play's product descriptions were updated to the new pack
+  sizes on 14 Dec (workflow run 49398819945, action `products`); App
+  Store Connect's four (coins_pouch, coins_chest, coins_vault,
+  starter_pack) still say 500 / 3,000 / 7,000 / "1,500 coins and the
+  Supporter die": the API answers 409 "Cannot edit
+  InAppPurchaseLocalization when it is in ACTIVE state", so they need
+  editing on the App Store Connect website (new text is in
+  `src/game/products.ts`); `store/iap-review-screenshot.png` still
+  shows the old Shop;
+  Google Play's screenshots 04-06 (phone and tablets) now show the new
+  Home, Shop and Mystery Box/Index (run 49408683414, action `listing`,
+  14 Dec); the App Store set in `store/screenshots/` is updated in the
+  repo; on 15 Dec they were uploaded to the 1.61.0 draft (all 12 COMPLETE),
+  but the live 1.60.0 page keeps the old ones until 1.61.0 is approved
+  (build 22, 1.61.0, is valid in App Store Connect and could be attached);
   (7) a News post about all this needs his or Marc's yes.
   Build worktree: scratchpad `season-wt`, branch `season-build`, now
   level with dev (a true merge this time, not `-s ours`).
+
+- **v1.201.0 shipped** (update group
+  `03730041-3309-439f-af94-cc93ffdfbdd6`, 15 Dec): battlefield ladder
+  respaced, 1,250 to 5,400, "steps never shrink" (David: "The prices are
+  whatever you think they should be"). Table in `docs/mystery-boxes.md`.
+  tsc, full suite 2906/0, both exports. This container had no
+  node_modules: `npm ci` in the root AND in `hq/` before checks.
+- **v1.202.0 shipped** (update group
+  `f1bd234c-a2e1-405a-8117-e8c61dadd456`, 15 Dec): Inventory and Index
+  sorting (Rarity, Obtained, Name, Price, either way), David's ask.
+  tsc, full suite 2920/0, both exports.
+- **v1.203.0 shipped** (update group
+  `1ad740ec-aa75-45c5-b0e2-3993ed2d3fef`): Lotus dice petals no longer lie
+  on the pit's water (a real flaw the pit test caught about 1 run in 80;
+  6,000 repeats clean after). Note: the Butterfly side-by-side test was
+  seeded on 14 Dec for the same kind of rare failure.
+- **v1.204.0 shipped** (update group
+  `d4e07d7d-7fca-41aa-9639-a109f4504540`, 15 Dec): David's list of
+  scenery faults on ten battlefields fixed (Mini Golf, Skate Park, Hedge
+  Maze, Campsite, Swimming Pool, Train Station, Construction Site,
+  Bowling Alley, Treehouse, Speedway: a real 90 s race keyed to the
+  battle clock through new `src/arena/roundClock.ts`), and holiday cups
+  (`src/game/holidayCups.ts`, six cups, the holiday's dice as prize,
+  two-cup rule kept; calendar proved to end of 2028; first is the New
+  Year's Cup with Fireworks, 26 Dec 2026). tsc, full suite 2969/0, both
+  exports. Judged from stills, NOT seen moving on a phone. Open points
+  for David: Bowling walk is short (ball return sits by the foul line),
+  Speedway cars are small, the Treehouse robin moved to the rope coil,
+  golfers 5% smaller. No holiday BATTLEFIELDS exist; what one would
+  need is listed in `docs/holiday-items.md`.
+- **v1.205.0 shipped** (update group
+  `d945b56f-f693-4c3d-9302-6b857f718a4c`, 15 Dec): three dice repainted
+  from David's design-board picks: Fireworks "Grand Finale" (glowing
+  night sky, six different sides, glow map in `src/dice/fireworksGlow.ts`;
+  still hidden until 26 Dec), Ladybug "On a Leaf" plus a quality pass,
+  Pretzel "Pretzel Stand". Dice textures are fixed at 64 px a side in
+  `src/dice/patterns.ts`, so quality comes from anti-aliased drawing,
+  not resolution. tsc, full suite 2985/0, both exports. Not yet seen on
+  a phone.
+- **Store state, 15 Dec (from Claude in Chrome, David's browser):**
+  App Store Connect: all four coin purchases have new descriptions saved
+  as "Prepare for Submission", not sent; Review Notes still give the old
+  amounts. Apple age rating can only change with a NEW VERSION (1.60.0
+  is live; the questionnaire is read-only); the question is Step 6
+  "Loot Boxes", currently No; current rating 4+, Advertising Yes,
+  Simulated Gambling None. Draft version 1.61.0 now exists (no build)
+  with Loot Boxes = Yes saved: Apple calculates 9+ (171 regions), 12+
+  Vietnam, 16+ Australia, 18+ Brazil, Korea needs an RCN. Live 1.60.0
+  still shows 4+. DAVID DECIDED (15 Dec): "Leave the boxes as they are";
+  so the ratings go up (Apple 9+, Australia 16+, Brazil 18+ from the next
+  version; Google's questionnaire answered Yes to random items too). Google Play: content rating could not be
+  edited, only a new blank questionnaire (a blank draft now shows "Need
+  attention"); current ratings ESRB Everyone, PEGI 3, IARC 3+, all with
+  "In-Game Purchases"; target audience is ALL age groups including 5 and
+  under (Families policy applies; not Teacher Approved). Google's
+  Families policy has no child-specific loot-box rule; Payments policy
+  item 7 requires odds shown before purchase (the game does).
 
 ## Seasons 4, 5, 6 and 8: SHIPPED hidden in v1.196.0 (14 Dec 2026)
 

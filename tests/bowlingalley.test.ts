@@ -14,9 +14,10 @@ import {
 import { armParts, CHEER_UP, kidParts, KIDS, LAMP_HUES, lampAt } from '../src/arena/bowlingalleyLife';
 import { PIT_MODES } from '../src/arena/pitShader';
 import {
-  armAt, BALL_R, ballAt, BULBS, CHASE_SECONDS, chaseAt, cheerAt, GROUND, handAt, HEAD_PIN_Z, HOP_HIGH, hopAt, KID, KID_AT, KID_SCALE, LANE, LANE_POINTS,
-  MIRROR_TURN, neonAt, PIN, PIN_PITCH, PIN_SPOTS, pinAt, RETURN, ROLL_SPEED, struckAt, SWEEP, sweepY, sweepZ, TIP_SECONDS, TURN_SECONDS, turnAt,
-  UNDER_HOOD_Z, WHEN, WHEN_GONE,
+  ARM, BALL_R, ballAt, BULBS, CHASE_SECONDS, chaseAt, CHEER_SMALL, cheerAt, GAIT, GROUND, handOf, HEAD_PIN_Z, HOLD, HOOK_FROM, HOP_HIGH, HOP_SMALL, hopAt,
+  isStrike, KID, KID_AT, KID_PICK, KID_SCALE, kidAt, LANE, LANE_POINTS, LEAN_RELEASE, MIRROR_TURN, nearestStanding, neonAt, PICK_POSE, PIN, PIN_CLEAR, PIN_EDGE, PIN_GO, PIN_PITCH,
+  PIN_SPOTS, pinAt, pinFalls, pinRocks, pinSpin, PLAYS, playOf, type Pose, REACH, RELEASE, RETURN, ROLL_SPEED, stillAt, struckAt, SWEEP, sweepY, sweepZ,
+  TURN_SECONDS, turnAt, turnNumber, UNDER_HOOD_Z, WHEN, WHEN_GONE,
 } from '../src/arena/bowlingalleyPlace';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
@@ -186,7 +187,7 @@ suite(`${WHAT.name} · the life`, () => {
     const ndc = new THREE.Vector3(x, y, z).project(camera);
     return { x: Math.abs(ndc.x), y: Math.abs(ndc.y) };
   };
-  const B: [number, number, number] = [0, 0, 0];
+  const B: [number, number, number, number] = [0, 0, 0, 0];
   const P: [number, number, number, number, number] = [0, 0, 0, 0, 0];
   const STEP = 0.02;
   const steps = Math.round(TURN_SECONDS / STEP);
@@ -253,60 +254,149 @@ suite(`${WHAT.name} · the life`, () => {
     assert(LANE.x - LANE.half >= outX + 0.25, 'the lane runs under the wall');
   });
 
-  test('the ball is one ball all the way round: swung, rolled at one steady speed, gone under the hood, back up the return, picked up', () => {
-    // In the hand while the arm swings back: it is where the hand is.
-    for (const s of [0, 0.2, 0.44]) {
-      ballAt(s, B);
-      const [hy, hz] = handAt(armAt(s));
-      assert(Math.abs(B[2] - (KID_AT.z + hz * KID_SCALE)) < 1e-6, `at ${s}s the ball is not in the hand`);
-      assert(Math.abs(B[1] - Math.max(hy * KID_SCALE - BALL_R * 0.4, LANE.top + BALL_R)) < 1e-6, `at ${s}s the ball is not at the hand's height`);
+  test('the ball is one ball all the way round, and never crosses the air by itself: in the hand, on the lane, out of sight, or on the rack', () => {
+    const onLane = LANE.top + BALL_R;
+    const onRack = RETURN.top + BALL_R;
+    const pose: Pose = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const H: [number, number, number] = [0, 0, 0];
+    for (let play = 0; play < PLAYS.length; play++) {
+      // At every moment it is in one of four places, and in the hand it is where the hand is.
+      for (let i = 0; i < steps; i++) {
+        const s = i * STEP;
+        ballAt(s, play, B);
+        if (s < WHEN.release || s >= WHEN.pick) {
+          handOf(kidAt(s, play, pose), H);
+          assert(Math.abs(B[0] - H[0]) < 1e-9 && Math.abs(B[1] - (H[1] - HOLD)) < 1e-9 && Math.abs(B[2] - H[2]) < 1e-9, `at ${s.toFixed(2)}s the ball is not in the hand`);
+          // The hand is at the end of the kid's own arm: never further from the kid than an arm and a lean can put it.
+          assert(Math.hypot(B[0] - pose[0], B[2] - pose[1]) <= (KID.shoulderX + KID.arm + KID.shoulderY * Math.sin(LEAN_RELEASE)) * KID_SCALE, `at ${s.toFixed(2)}s the ball is away from the kid`);
+          assert(B[1] >= onLane - 1e-6, `at ${s.toFixed(2)}s the ball in the hand is in the floor`);
+        } else if (s < WHEN_GONE) {
+          assert(Math.abs(B[1] - onLane) < 1e-9 && Math.abs(B[0]) + BALL_R <= LANE.half, `at ${s.toFixed(2)}s the ball is not on the boards`);
+        } else if (s < WHEN.rise) {
+          assert(B[1] < -BALL_R, `at ${s.toFixed(2)}s the ball is out in the open with nowhere to be`);
+        } else {
+          assert(Math.abs(B[0] - RETURN.dx) < 1e-9 && B[1] <= onRack + 1e-9 && B[2] >= RETURN.mouth - 0.13 && B[2] <= RETURN.end + 1e-9, `at ${s.toFixed(2)}s the ball is not in the return or on its rack`);
+        }
+      }
+      // Laid on the boards from the hand, just beyond the foul line: where the hand is at that moment, and nowhere else.
+      ballAt(WHEN.release - 1e-7, play, B);
+      assert(Math.abs(B[0] - RELEASE.x) < 1e-5 && Math.abs(B[1] - onLane) < 1e-5 && Math.abs(B[2] - RELEASE.z) < 1e-5, 'the hand is not where the ball starts to roll');
+      ballAt(WHEN.release, play, B);
+      assert(Math.abs(B[0] - RELEASE.x) < 1e-9 && Math.abs(B[1] - onLane) < 1e-9 && Math.abs(B[2] - RELEASE.z) < 1e-9, 'the ball does not start to roll from the hand');
+      // One speed along the lane until it is out of sight; a skid straight, then a small hook in to its line, and straight through the pins.
+      let fastest = 0;
+      let slowest = Infinity;
+      for (let s = WHEN.release; s + STEP < WHEN_GONE; s += STEP) {
+        const x0 = ballAt(s, play, B)[0];
+        const z0 = B[2];
+        const x1 = ballAt(s + STEP, play, B)[0];
+        fastest = Math.max(fastest, (z0 - B[2]) / STEP);
+        slowest = Math.min(slowest, (z0 - B[2]) / STEP);
+        assert(Math.abs(x1 - x0) / STEP < 0.45, `the ball swerves at ${s.toFixed(2)}s`);
+        const p = (s - WHEN.release) / (WHEN.hit - WHEN.release);
+        if (p <= HOOK_FROM) assert(Math.abs(x0 - RELEASE.x) < 1e-9, 'the ball hooks as soon as it is let go');
+        if (s >= WHEN.hit) assert(Math.abs(x0 - PLAYS[play].x) < 1e-9, 'the ball leaves its line among the pins');
+      }
+      assert(Math.abs(fastest - ROLL_SPEED) < 1e-6 && Math.abs(slowest - ROLL_SPEED) < 1e-6, `the ball rolls at ${slowest.toFixed(3)} to ${fastest.toFixed(3)}, not one speed`);
+      // It touches the head pin's row when the pins are struck.
+      ballAt(WHEN.hit, play, B);
+      assert(Math.abs(B[2] - (HEAD_PIN_Z + REACH)) < 1e-6, 'the ball is not at the head pin when it is struck');
+      // Up out of the return's hood, along the rack to its end, and it waits there until the hand is on it.
+      ballAt(WHEN.rise, play, B);
+      assert(B[1] <= -BALL_R + 1e-6 && Math.abs(B[0] - RETURN.dx) < 1e-6, 'the ball does not come up under the return');
+      ballAt(WHEN.onRack, play, B);
+      assert(Math.abs(B[1] - onRack) < 1e-6, 'the ball is not on the rack');
+      for (const s of [WHEN.rest, WHEN.reach, WHEN.pick - 0.01]) {
+        ballAt(s, play, B);
+        assert(Math.abs(B[2] - RETURN.end) < 1e-9 && Math.abs(B[0] - RETURN.dx) < 1e-9 && Math.abs(B[1] - onRack) < 1e-9, `at ${s}s the ball does not wait at the end of the rack`);
+      }
+      // The moment it leaves the rack the hand is on it: no gap to fly across.
+      ballAt(WHEN.pick, play, B);
+      const gap = Math.hypot(B[0] - RETURN.dx, B[1] - onRack, B[2] - RETURN.end);
+      assert(gap < 0.004, `the ball is ${gap.toFixed(4)} from the hand when it is picked up`);
+      // Wherever it can be seen it never jumps: the end of the turn joins the start, and the only leaps are out of sight.
+      let prev = ballAt(0, play, B).slice();
+      for (let i = 1; i <= steps; i++) {
+        const s = (i * STEP) % TURN_SECONDS;
+        const now = ballAt(s, play, B).slice();
+        const moved = Math.hypot(now[0] - prev[0], now[1] - prev[1], now[2] - prev[2]);
+        const seen = now[1] > -BALL_R * 0.5 && prev[1] > -BALL_R * 0.5;
+        // A roll is quick and a swing nearly so; everything else is a carry, a lift or the rack.
+        const quick = s < WHEN_GONE + STEP;
+        if (seen) assert(moved < (quick ? ROLL_SPEED * STEP * 1.05 : 0.03), `the ball jumps ${moved.toFixed(3)} at ${s.toFixed(2)}s`);
+        // It turns over as far as it rolls, and not at all while it is carried.
+        if (seen) assert(Math.abs(now[3] - prev[3]) <= (moved / BALL_R) * 1.05 + 1e-9, `the ball spins on the spot at ${s.toFixed(2)}s`);
+        prev = now;
+      }
     }
-    // Let go at the foul line, on the boards, in the middle of the lane.
-    ballAt(WHEN.release, B);
-    assert(Math.abs(B[0]) < 1e-6 && Math.abs(B[1] - (LANE.top + BALL_R)) < 1e-6 && Math.abs(B[2] - LANE.foul) < 1e-6, 'the ball is not let go at the foul line');
-    // One speed from there until it is out of sight, and it meets the head pin when the pins are struck.
-    let fastest = 0;
-    let slowest = Infinity;
-    for (let s = WHEN.release; s + STEP < WHEN_GONE; s += STEP) {
-      const z0 = ballAt(s, B)[2];
-      const z1 = ballAt(s + STEP, B)[2];
-      fastest = Math.max(fastest, (z0 - z1) / STEP);
-      slowest = Math.min(slowest, (z0 - z1) / STEP);
-      assert(B[0] === 0 && Math.abs(B[1] - (LANE.top + BALL_R)) < 1e-9, 'the ball leaves the boards as it rolls');
-    }
-    assert(Math.abs(fastest - ROLL_SPEED) < 1e-6 && Math.abs(slowest - ROLL_SPEED) < 1e-6, `the ball rolls at ${slowest.toFixed(3)} to ${fastest.toFixed(3)}, not one speed`);
-    assert(ROLL_SPEED > 0.8 && ROLL_SPEED < 1.5, `the ball rolls at ${ROLL_SPEED.toFixed(2)} units a second`);
-    ballAt(WHEN.hit, B);
-    assert(Math.abs(B[2] - (HEAD_PIN_Z + BALL_R)) < 1e-6, 'the ball is not at the head pin when it is struck');
+    // Faster, as asked: a little over a second from the hand to the pins, where it took more than four.
+    const roll = WHEN.hit - WHEN.release;
+    assert(roll >= 1 && roll <= 1.4, `the ball takes ${roll.toFixed(2)}s to reach the pins`);
+    assert(ROLL_SPEED > 3.2 && ROLL_SPEED < 4.7, `the ball rolls at ${ROLL_SPEED.toFixed(2)} units a second`);
+    // Let go just beyond the foul line, clear of the ball return's hood (bowlingalleyBoard.tsx: 0.25 wide about RETURN.dx).
+    assert(RELEASE.z < LANE.foul && RELEASE.z > LANE.foul - 0.25, `the ball is let go at ${RELEASE.z.toFixed(2)}`);
+    assert(RELEASE.x + BALL_R <= RETURN.dx - 0.125 + 1e-9, 'the ball comes down through the ball return');
+    assert(HOOK_FROM >= 0.3 && HOOK_FROM <= 0.7, 'the hook is not late in the roll');
     // Out of sight: well under the hood, further in than the camera can see past its lip.
     assert(UNDER_HOOD_Z < LANE.hood - 0.3 && UNDER_HOOD_Z > LANE.hoodEnd + BALL_R, 'the ball does not go right under the hood');
-    for (let s = WHEN_GONE; s < WHEN.rise; s += 0.1) assert(ballAt(s, B)[1] < -BALL_R, `at ${s.toFixed(1)}s the ball is out in the open with nowhere to be`);
-    // Up out of the return's hood, along the rack to its end, and it waits there.
-    ballAt(WHEN.rise, B);
-    assert(B[1] <= -BALL_R + 1e-6 && Math.abs(B[0] - RETURN.dx) < 1e-6, 'the ball does not come up under the return');
-    ballAt(WHEN.onRack, B);
-    assert(Math.abs(B[1] - (RETURN.top + BALL_R)) < 1e-6, 'the ball is not on the rack');
-    for (const s of [WHEN.rest, WHEN.pick - 0.01]) {
-      ballAt(s, B);
-      assert(Math.abs(B[2] - RETURN.end) < 1e-3 && Math.abs(B[0] - RETURN.dx) < 1e-6, 'the ball does not wait at the end of the rack');
-    }
+    assert(WHEN.rise > WHEN_GONE + 2, 'the ball is back up the return as soon as it is gone');
     // The spare ball at the end of the rack is clear of it.
     assert(SPARE_Z - RETURN.end >= BALL_R * 2, 'the ball comes to rest in the spare ball');
-    // Wherever it can be seen it never jumps: the end of the turn joins the start, and the only leaps are out of sight.
-    let prev = ballAt(0, B).slice();
-    for (let i = 1; i <= steps; i++) {
-      const s = (i * STEP) % TURN_SECONDS;
-      const now = ballAt(s, B).slice();
-      const moved = Math.hypot(now[0] - prev[0], now[1] - prev[1], now[2] - prev[2]);
-      const seen = now[1] > -BALL_R * 0.5 && prev[1] > -BALL_R * 0.5;
-      // A swing is quick (the arm comes through in half a second); everything else is a roll or a lift.
-      const swung = s < WHEN.release + STEP;
-      if (seen) assert(moved < (swung ? 0.1 : 0.06), `the ball jumps ${moved.toFixed(2)} at ${s.toFixed(2)}s`);
-      prev = now;
-    }
+    assert(/roller\.current\.position\.set\(side \* \(LANE\.x \+ B\[0\]\), GROUND \+ B\[1\], B\[2\]\)/.test(life) && /spin\.current\.rotation\.x = B\[3\]/.test(life), 'the ball is not drawn where the sums put it');
   });
 
-  test('ten pins in a triangle go over away from the ball, are drawn back under the hood, and ten more are set, never at once', () => {
+  test('a turn is a strike or a few pins left, by a hash of its number, and what is left is what was furthest from the ball', () => {
+    let strikes = 0;
+    for (let play = 0; play < PLAYS.length; play++) {
+      const { x, carry } = PLAYS[play];
+      // Every ball is on the boards and meets the head pin; none goes through a pin it leaves standing.
+      assert(Math.abs(x) + BALL_R <= LANE.half && Math.abs(x) < REACH * 0.75, `play ${play} misses the head pin`);
+      assert(carry >= REACH, `play ${play} rolls through a pin and leaves it standing`);
+      const down = PIN_SPOTS.map((_p, i) => i).filter((i) => pinFalls(play, i));
+      const up = PIN_SPOTS.map((_p, i) => i).filter((i) => !pinFalls(play, i));
+      assertEqual(isStrike(play), up.length === 0, `whether play ${play} is a strike`);
+      if (isStrike(play)) strikes++;
+      // A few: one or two, never the head pin, and each of them further from the ball's line than any pin that went over.
+      assert(up.length <= 2 && !up.includes(0), `play ${play} leaves ${up.join()} standing`);
+      const reach = Math.max(...down.map((i) => Math.abs(PIN_SPOTS[i][0] - x)));
+      for (const i of up) {
+        assert(Math.abs(PIN_SPOTS[i][0] - x) > reach, `play ${play} leaves pin ${i} standing with a pin further out down`);
+        assert(struckAt(i, play) === Infinity, `pin ${i} is struck in play ${play} and left standing`);
+      }
+      for (const i of down) assert(Number.isFinite(struckAt(i, play)), `pin ${i} goes over in play ${play} without being struck`);
+    }
+    assert(strikes >= 3 && strikes <= PLAYS.length - 3, `${strikes} of the ${PLAYS.length} plays are strikes`);
+    assert(new Set(PLAYS.map((p) => p.x)).size === PLAYS.length, 'two plays are the same ball');
+    for (const side of [-1, 1]) {
+      const seen = new Set<number>();
+      let struck = 0;
+      const N = 400;
+      for (let n = -8; n < N; n++) {
+        const play = playOf(n, side);
+        assert(Number.isInteger(play) && play >= 0 && play < PLAYS.length, `turn ${n} is play ${play}`);
+        assertEqual(playOf(n, side), play, 'the same turn twice');
+        assert(play !== playOf(n - 1, side), `turns ${n - 1} and ${n} of the ${side < 0 ? 'left' : 'right'} lane are the same play`);
+        seen.add(play);
+        if (n >= 0 && isStrike(play)) struck++;
+      }
+      assertEqual(seen.size, PLAYS.length, 'how many of the plays come up');
+      assert(struck / N > 0.35 && struck / N < 0.65, `${((struck / N) * 100).toFixed(0)}% of turns are strikes`);
+      // Not one order for ever: the rounds differ.
+      const rounds = new Set(Array.from({ length: 12 }, (_v, r) => Array.from({ length: PLAYS.length }, (_w, j) => playOf(r * PLAYS.length + j, side)).join('')));
+      assert(rounds.size >= 4, `only ${rounds.size} different rounds in twelve`);
+    }
+    assert(Array.from({ length: 16 }, (_v, n) => playOf(n, -1)).join() !== Array.from({ length: 16 }, (_v, n) => playOf(n, 1)).join(), 'the two lanes bowl the same game');
+    // The turn's number goes up by one each turn, each lane on its own count.
+    assertEqual(turnNumber(0, -1), 0, 'the first turn');
+    assertEqual(turnNumber(TURN_SECONDS - 0.01, -1), 0, 'the end of the first turn');
+    assertEqual(turnNumber(TURN_SECONDS, -1), 1, 'the second turn');
+    assertEqual(turnNumber(TURN_SECONDS / 2, 1), 1, 'the right-hand lane, half a turn on');
+    assertEqual(turnNumber(-0.01, -1), -1, 'before the clock starts');
+    assert(/playOf\(turnNumber\(t, side\), side\)/.test(life), 'the life does not ask which play the turn is');
+    assert(!/Math\.random/.test(life) && !/Math\.random/.test(code('src/arena/bowlingalleyPlace.ts')), 'something is left to chance');
+  });
+
+  test('the hit spreads back through the triangle, each pin thrown its own way; they lie on the deck until the sweep, and ten more are set', () => {
     assertEqual(PIN_SPOTS.length, 10, 'how many pins a lane has');
     assertEqual(PIN_SPOTS.map((p) => p[2]).join(''), '0112223333', 'the pins are not racked one, two, three, four');
     assert(PIN_SPOTS[0][0] === 0 && PIN_SPOTS.every((p) => p[1] <= PIN_SPOTS[0][1]), 'the head pin is not the one nearest the bowler');
@@ -315,47 +405,132 @@ suite(`${WHAT.name} · the life`, () => {
       assert(z - PIN.r > LANE.deck, 'a pin stands off the end of the deck');
     }
     assert(PIN_PITCH.across > PIN.r * 2 && PIN_PITCH.along > PIN.r * 2, 'the pins stand in one another');
-    for (let i = 0; i < 10; i++) {
-      // Standing until it is struck, the head pin first and each row after the one in front.
-      assert(struckAt(i) >= WHEN.hit && struckAt(i) < WHEN.hit + 0.6, `pin ${i} is struck at ${struckAt(i).toFixed(2)}`);
-      if (i > 0) assert(struckAt(i) > struckAt(0), `pin ${i} goes over before the head pin`);
-      pinAt(struckAt(i) - 0.01, i, P);
-      assert(P[2] === 0 && P[4] === 1 && P[0] === PIN_SPOTS[i][0] && P[1] === PIN_SPOTS[i][1], `pin ${i} is not standing on its spot before it is struck`);
-      // Over, flat, in the time it takes; back from the ball, and off to its own side.
-      pinAt(struckAt(i) + TIP_SECONDS, i, P);
-      assert(P[2] === 1, `pin ${i} is not down`);
-      assert(Math.sin(P[3]) < 0, `pin ${i} falls toward the bowler`);
-      if (PIN_SPOTS[i][0] !== 0) assert(Math.sign(Math.cos(P[3])) === Math.sign(PIN_SPOTS[i][0]), `pin ${i} falls across the ball's path`);
-      assert(Math.abs(P[0]) + PIN.r <= LANE.half + 1e-9, `pin ${i} slides into the gutter`);
-      // Drawn right under the hood by the time the sweep is home.
-      pinAt(WHEN.sweepHome, i, P);
-      assert(P[1] < LANE.hood - 0.3, `pin ${i} is left lying at ${P[1].toFixed(2)}`);
-      // Set: nothing there, then a pin grown to its size on its spot, standing.
-      pinAt(WHEN.setFrom, i, P);
-      assert(P[4] === 0 && P[2] === 0, `pin ${i} is there at once`);
-      pinAt(WHEN.setTo, i, P);
-      assert(P[4] === 1 && P[2] === 0 && P[0] === PIN_SPOTS[i][0] && P[1] === PIN_SPOTS[i][1], `pin ${i} is not set`);
-      pinAt(TURN_SECONDS - 0.001, i, P);
-      const end = P.slice();
-      pinAt(0, i, P);
-      assert(end.every((v, k) => k === 3 || Math.abs(v - P[k]) < 1e-9), `pin ${i} changes as the turn comes round`);
-      // Nothing about it leaps while it can be seen.
-      let prev = pinAt(0, i, P).slice();
-      for (let n = 1; n < steps; n++) {
-        const s = n * STEP;
-        const now = pinAt(s, i, P).slice();
-        const hidden = now[1] < LANE.hood - 0.25 || now[4] < 0.02 || prev[4] < 0.02;
-        if (!hidden) {
-          assert(Math.abs(now[2] - prev[2]) < 0.12, `pin ${i} snaps over at ${s.toFixed(2)}s`);
-          assert(Math.abs(now[4] - prev[4]) < 0.12, `pin ${i} pops at ${s.toFixed(2)}s`);
-          assert(Math.hypot(now[0] - prev[0], now[1] - prev[1]) < 0.04, `pin ${i} jumps at ${s.toFixed(2)}s`);
-        }
-        prev = now;
+    assert(Math.abs(PIN_EDGE - (LANE.half + LANE.gutter)) < 1e-9, 'the pins are kept to something other than the boards and the gutters');
+    let rockers = 0;
+    let spinners = 0;
+    for (let play = 0; play < PLAYS.length; play++) {
+      const line = PLAYS[play].x;
+      const down = PIN_SPOTS.map((_p, i) => i).filter((i) => pinFalls(play, i));
+      // The head pin first, as the ball touches it; then each row after the one in front; all of it in a quarter of a second.
+      assert(struckAt(0, play) >= WHEN.hit && struckAt(0, play) < WHEN.hit + 0.02, `the head pin is struck at ${struckAt(0, play).toFixed(3)} in play ${play}`);
+      const rows = [0, 1, 2, 3].map((r) => down.filter((i) => PIN_SPOTS[i][2] === r).map((i) => struckAt(i, play)));
+      for (let r = 1; r < 4; r++) {
+        assert(Math.min(...rows[r]) > Math.min(...rows[r - 1]) + 0.01, `row ${r} is struck with the row in front of it in play ${play}`);
+        assert(Math.min(...rows[r]) < Math.min(...rows[r - 1]) + 0.08, `row ${r} waits for the row in front of it in play ${play}`);
       }
+      for (const i of down) {
+        if (i > 0) assert(struckAt(i, play) > struckAt(0, play), `pin ${i} goes over before the head pin`);
+        assert(struckAt(i, play) < WHEN.hit + 0.3, `pin ${i} is struck at ${struckAt(i, play).toFixed(2)}`);
+      }
+      // Each its own way: back from the bowler, out from the ball's line, no two alike, and both ways across the lane.
+      const ways = down.map((i) => pinAt(struckAt(i, play) + 0.001, i, play, P)[3]);
+      down.forEach((i, k) => {
+        assert(Math.sin(ways[k]) < -0.2, `pin ${i} is thrown toward the bowler in play ${play}`);
+        const dx = PIN_SPOTS[i][0] - line;
+        // Out from the ball's line, in a strike. Beside a pin that is left standing it goes straighter back, or glances
+        // in off it: thrown into it, it would have taken it down, so it never comes within a pin's width of one.
+        if (isStrike(play)) {
+          if (Math.abs(dx) > 0.04) assert(Math.sign(Math.cos(ways[k])) === Math.sign(dx), `pin ${i} is thrown across the ball's path in play ${play}`);
+        } else {
+          assert(nearestStanding(play, i) >= PIN_CLEAR, `pin ${i} goes through a pin left standing in play ${play}: ${nearestStanding(play, i).toFixed(3)} from it`);
+        }
+      });
+      assert(down.filter((i, k) => Math.abs(PIN_SPOTS[i][0] - line) > 0.04 && Math.sign(Math.cos(ways[k])) === Math.sign(PIN_SPOTS[i][0] - line)).length >= down.length - 4, `the pins of play ${play} do not go out from the ball`);
+      const sorted = [...ways].sort((a, b) => a - b);
+      for (let k = 1; k < sorted.length; k++) assert(sorted[k] - sorted[k - 1] > 0.004, `two pins go the same way in play ${play}`);
+      // (Less of a fan where pins are left standing: the pins beside them are kept off them, and a ball dead up the middle drives the rest straight back.)
+      assert(sorted[sorted.length - 1] - sorted[0] > (isStrike(play) ? 1.6 : 0.7), `the pins of play ${play} all go much the same way: ${(sorted[sorted.length - 1] - sorted[0]).toFixed(2)} radians between them`);
+      assert(ways.some((w) => Math.cos(w) > 0.3) && ways.some((w) => Math.cos(w) < -0.3), `the pins of play ${play} all go to one side`);
+      let rocking = 0;
+      for (let i = 0; i < 10; i++) {
+        const spot = PIN_SPOTS[i];
+        const falls = pinFalls(play, i);
+        if (falls && pinRocks(i, play)) rocking++;
+        if (falls && Math.abs(pinSpin(i, play)) > 1) spinners++;
+        if (falls) assert(Math.abs(pinSpin(i, play)) < 2.6, `pin ${i} whirls`);
+        // Standing on its spot until it is struck.
+        pinAt(falls ? struckAt(i, play) - 0.001 : WHEN.sweepBack - 0.001, i, play, P);
+        assert(P[2] === 0 && P[4] === 1 && P[0] === spot[0] && P[1] === spot[1], `pin ${i} is not standing on its spot before it is struck`);
+        let prev = pinAt(0, i, play, P).slice();
+        let most = 0;
+        let lying = false;
+        for (let n = 1; n < steps; n++) {
+          const s = n * STEP;
+          const now = pinAt(s, i, play, P).slice();
+          const [x, z, tip, head, big] = now;
+          const hidden = z < LANE.hood - 0.25 || big < 0.02 || prev[4] < 0.02;
+          if (s < WHEN.setFrom) {
+            // Whole between the gutters and its base on the deck, standing, falling or lying, until it is under the hood.
+            const tipX = x + Math.cos(head) * PIN.tall * Math.sin((Math.abs(tip) * Math.PI) / 2);
+            assert(Math.abs(x) + PIN.r <= PIN_EDGE + 1e-9 && Math.abs(tipX) <= PIN_EDGE + 1e-9, `pin ${i} is out of the lane at ${s.toFixed(2)}s in play ${play}`);
+            if (s < WHEN.sweepBack) assert(z >= LANE.deck + PIN.r - 1e-9, `pin ${i} is off the end of the deck at ${s.toFixed(2)}s`);
+            assert(z <= spot[1] + 1e-9, `pin ${i} comes up the lane at ${s.toFixed(2)}s`);
+            // Once it is going over it goes over, and once it is down it stays down: no pin stands back up before the sweep has it.
+            if (tip > 0.5) lying = true;
+            if (lying) assert(tip >= most - 1e-9, `pin ${i} gets back up at ${s.toFixed(2)}s in play ${play}`);
+            most = Math.max(most, tip);
+            assert(tip >= -PIN_GO.rock - 1e-9 && tip <= 1, `pin ${i} is tipped ${tip.toFixed(2)}`);
+            // A pin that rocks rocks on its spot.
+            if (falls && pinRocks(i, play) && s > struckAt(i, play) && s < struckAt(i, play) + PIN_GO.wobble) assert(x === spot[0] && z === spot[1] && Math.abs(tip) <= PIN_GO.rock, `pin ${i} slides as it rocks`);
+          }
+          // Nothing about it leaps while it can be seen.
+          if (!hidden) {
+            assert(Math.abs(tip - prev[2]) < 0.12, `pin ${i} snaps over at ${s.toFixed(2)}s`);
+            assert(Math.abs(big - prev[4]) < 0.12, `pin ${i} pops at ${s.toFixed(2)}s`);
+            assert(Math.hypot(x - prev[0], z - prev[1]) < 0.04, `pin ${i} jumps at ${s.toFixed(2)}s`);
+            if (tip > 0.05 && prev[2] > 0.05) assert(Math.abs(head - prev[3]) < 0.2, `pin ${i} whips round at ${s.toFixed(2)}s`);
+          }
+          prev = now;
+        }
+        if (falls) {
+          // Flat on the deck by the time it is still, back from where it stood, and it lies there until the sweep.
+          assert(stillAt(i, play) < WHEN.sweepOut, `pin ${i} is still going when the sweep comes out`);
+          pinAt(stillAt(i, play), i, play, P);
+          const lay = P.slice();
+          assert(lay[2] === 1, `pin ${i} is not down`);
+          assert(lay[1] <= spot[1] - 0.02 && Math.hypot(lay[0] - spot[0], lay[1] - spot[1]) <= 0.3, `pin ${i} lies ${Math.hypot(lay[0] - spot[0], lay[1] - spot[1]).toFixed(2)} from its spot`);
+          pinAt(WHEN.sweepBack, i, play, P);
+          assert(P.every((v, k) => Math.abs(v - lay[k]) < 1e-9), `pin ${i} moves before the sweep draws it`);
+        } else {
+          // Left standing: it goes over backward, ahead of the bar, only when the bar has come to it.
+          pinAt(WHEN.sweepBack + 0.02, i, play, P);
+          assert(P[2] === 0 && P[1] === spot[1], `pin ${i} goes over before the bar reaches it`);
+          pinAt(WHEN.sweepHome - 0.3, i, play, P);
+          assert(P[2] === 1 && Math.sin(P[3]) < -0.99 && P[1] < spot[1], `pin ${i} is not pushed over by the bar`);
+        }
+        // Drawn right under the hood by the time the sweep is home.
+        pinAt(WHEN.sweepHome, i, play, P);
+        assert(P[1] < LANE.hood - 0.3, `pin ${i} is left lying at ${P[1].toFixed(2)}`);
+        // No part of it in front of the bar while the bar draws it.
+        for (let s = WHEN.sweepBack; s < WHEN.sweepHome; s += 0.05) {
+          pinAt(s, i, play, P);
+          if (P[2] > 0.99) assert(P[1] + Math.max(0, Math.sin(P[3])) * PIN.tall <= sweepZ(s) - SWEEP.push + 1e-9, `the bar goes through pin ${i} at ${s.toFixed(2)}s`);
+          else assert(P[1] <= sweepZ(s) - SWEEP.push + 1e-9 || P[1] === spot[1], `the bar goes through pin ${i} standing at ${s.toFixed(2)}s`);
+        }
+        // Set: nothing there, then a pin grown to its size on its spot, standing.
+        pinAt(WHEN.setFrom, i, play, P);
+        assert(P[4] === 0 && P[2] === 0, `pin ${i} is there at once`);
+        pinAt(WHEN.setTo, i, play, P);
+        assert(P[4] === 1 && P[2] === 0 && P[0] === spot[0] && P[1] === spot[1], `pin ${i} is not set`);
+        // The turn comes round to ten standing pins, whichever play is next.
+        pinAt(TURN_SECONDS - 0.001, i, play, P);
+        const end = P.slice();
+        pinAt(0, i, (play + 1) % PLAYS.length, P);
+        assert(end.every((v, k) => Math.abs(v - P[k]) < 1e-9), `pin ${i} changes as the turn comes round`);
+      }
+      assert(rocking <= 3, `${rocking} pins rock in play ${play}`);
+      rockers += rocking;
     }
+    assert(rockers >= 3, `only ${rockers} pins rock before they go, in all the plays`);
+    assert(spinners >= PLAYS.length, `only ${spinners} pins turn as they slide, in all the plays`);
+    assert(Math.abs(PIN_CLEAR - PIN.r * 2) < 1e-9, 'a pin may lie in a standing pin');
+    assert(PIN_GO.rock > 0.04 && PIN_GO.rock < 0.2 && PIN_GO.wobble > 0.2 && PIN_GO.wobble < 0.5, 'a rocking pin does not rock');
+    // A pin's base is lifted as it tips, by as much as its rim would dip: it lies on the deck, not in it.
+    assert(/V\.set\(side \* \(LANE\.x \+ P\[0\]\), GROUND \+ LANE\.top \+ Math\.abs\(Math\.sin\(over\)\) \* PIN\.r, P\[1\]\)/.test(life), 'a lying pin is not lifted onto the deck');
+    assert(/Q\.setFromAxisAngle\(AXIS\.set\(dz, 0, -dx\)\.normalize\(\), over\)/.test(life), 'a pin is not tipped the way its head points');
   });
 
-  test('the sweep comes out high over the fallen pins, is let down in front of them and draws them back; the two lanes are half a turn apart', () => {
+  test('the sweep comes out high over the pins, is let down in front of them and draws them back; the two lanes are half a turn apart', () => {
     for (const s of [0, WHEN.hit, WHEN.sweepOut, WHEN.sweepHome, WHEN.setTo, TURN_SECONDS - 0.01]) {
       assert(Math.abs(sweepZ(s) - SWEEP.home) < 1e-9, `the sweep is out at ${s}s`);
     }
@@ -366,8 +541,10 @@ suite(`${WHAT.name} · the life`, () => {
     assert(SWEEP.high > PIN.tall && SWEEP.low < PIN.r * 2, 'the sweep would go through the pins, or over them');
     for (let s = WHEN.sweepOut; s < WHEN.sweepDown; s += 0.05) assert(sweepY(s) === SWEEP.high, 'the sweep is let down before it is out');
     for (let s = WHEN.sweepBack; s < WHEN.sweepHome; s += 0.05) assert(Math.abs(sweepY(s) - SWEEP.low) < 1e-9, 'the sweep is lifted before it is home');
-    // It comes out after the last pin is down, and the new pins are set after it has gone home.
-    assert(WHEN.sweepOut > Math.max(...PIN_SPOTS.map((_p, i) => struckAt(i))) + TIP_SECONDS, 'the sweep comes out while pins are still falling');
+    // It comes out after the last pin lies still, in every play, and the new pins are set after it has gone home.
+    for (let play = 0; play < PLAYS.length; play++) {
+      for (let i = 0; i < 10; i++) if (pinFalls(play, i)) assert(WHEN.sweepOut > stillAt(i, play), `the sweep comes out while pin ${i} is still falling in play ${play}`);
+    }
     assert(WHEN.setFrom >= WHEN.sweepHome, 'pins are set under the sweep');
     let prev = sweepZ(0);
     for (let n = 1; n <= steps; n++) {
@@ -375,13 +552,15 @@ suite(`${WHAT.name} · the life`, () => {
       assert(Math.abs(z - prev) < 0.03, 'the sweep jumps');
       prev = z;
     }
-    // Half a turn apart: when one lane's pins are struck the other's ball is on its rack.
+    // Half a turn apart: when one lane's pins are struck the other's kid is at the rack.
     assert(Math.abs(turnAt(0, 1) - turnAt(0, -1)) === TURN_SECONDS / 2, 'the lanes are not half a turn apart');
     assert(Math.abs(turnAt(7.3, -1) - 7.3) < 1e-9 && turnAt(-1, -1) >= 0 && turnAt(1e5, 1) < TURN_SECONDS, 'a lane loses its place in the turn');
     assert(TURN_SECONDS >= 15 && TURN_SECONDS <= 24, `a turn takes ${TURN_SECONDS} seconds`);
+    const other = WHEN.hit + TURN_SECONDS / 2;
+    assert(other > WHEN.atRack && other < WHEN.faceLane, 'both lanes have a ball rolling at once');
   });
 
-  test('the kid is big enough to see, whole inside an iPhone 15, swings one arm and hops twice with both arms up', () => {
+  test('the kid is big enough to see, whole inside an iPhone 15, and its feet stay on the approach', () => {
     for (let k = 0; k < KIDS.length; k++) {
       const body = measure(kidParts(k));
       assert(Math.abs(body.box.max.x - body.box.min.x - KID.width) < 0.03, `kid ${k} is ${(body.box.max.x - body.box.min.x).toFixed(2)} across the shoulders`);
@@ -397,50 +576,154 @@ suite(`${WHAT.name} · the life`, () => {
     assert(new Set(KIDS.map((kid) => kid.shirt as string)).size === KIDS.length && (KIDS[0].cap === null) !== (KIDS[1].cap === null), 'the two kids are the same kid');
     // Big: about a fifth of a unit of floor is all a strip shows of anything smaller.
     assert(KID.width * KID_SCALE >= 0.4, `the kid is ${(KID.width * KID_SCALE).toFixed(2)} across`);
-    // On the approach, behind the foul line, with the lane's width to stand in.
-    assert(KID_AT.z > LANE.foul + 0.2 && KID_AT.z < LANE.approach - 0.2, 'the kid is not on the approach');
-    assert(Math.abs(KID_AT.dx) + (KID.width / 2) * KID_SCALE <= LANE.half + LANE.gutter + 0.12, 'the kid stands off the approach');
-    // The ball comes to rest beside the kid, where a hand can reach it.
-    assert(Math.abs(RETURN.end - KID_AT.z) < 0.8 && RETURN.dx - KID_AT.dx < KID.arm * KID_SCALE + 0.2, 'the rack is out of the kid\'s reach');
+    // At the line: toes behind the foul line. At the rack: beside its end, the arm in line with the ball. Both on the approach.
+    const toes = 0.085 * KID_SCALE;
+    assert(KID_AT.z - toes > LANE.foul && KID_AT.z < LANE.foul + 0.45, `the kid lets go from ${KID_AT.z.toFixed(2)}`);
+    assert(KID_PICK.z + (KID.width / 2) * KID_SCALE < LANE.approach && Math.abs(KID_PICK.z + KID.shoulderX * KID_SCALE - RETURN.end) < 1e-9, 'the kid does not stand beside the end of the rack');
+    for (const at of [KID_AT, KID_PICK]) assert(Math.abs(at.dx) + (KID.width / 2) * KID_SCALE <= LANE.half + LANE.gutter + 0.12, 'the kid stands off the approach');
+    // The kid stands clear of the rack's rails, and the ball is within a bend and a reach.
+    assert(KID_PICK.dx + 0.07 * KID_SCALE < RETURN.dx - 0.073, 'the kid stands in the rack');
+    assert(RETURN.dx - KID_PICK.dx < (KID.arm + KID.shoulderY * 0.5) * KID_SCALE, 'the rack is out of the kid\'s reach');
     const { camera } = cameras[0];
-    for (const side of [-1, 1]) {
-      for (const dx of [-1, 1]) {
-        const r = reach(camera, side * (LANE.x + KID_AT.dx) + (dx * KID.width * KID_SCALE) / 2, GROUND + LANE.top + (KID.height + HOP_HIGH) * KID_SCALE, KID_AT.z);
-        assert(r.x <= 0.95, `a kid's shoulder is ${(r.x * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
+    const pose: Pose = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let worst = 0;
+    for (let play = 0; play < PLAYS.length; play++) {
+      for (let i = 0; i < steps; i += 5) {
+        kidAt(i * STEP, play, pose);
+        // The head and the shoulders, wherever the kid is, whichever way it faces, however it leans.
+        const fx = -Math.sin(pose[3]) * Math.sin(pose[4]);
+        const fz = -Math.cos(pose[3]) * Math.sin(pose[4]);
+        for (const side of [-1, 1]) {
+          for (const [h, r] of [[KID.height, 0.065], [KID.shoulderY, KID.width / 2]]) {
+            for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const x = pose[0] + (fx * h + ex * r) * KID_SCALE;
+              const z = pose[1] + (fz * h + ez * r) * KID_SCALE;
+              const q = reach(camera, side * (LANE.x + x), GROUND + LANE.top + (pose[2] + h * Math.cos(pose[4])) * KID_SCALE, z);
+              worst = Math.max(worst, q.x, q.y);
+            }
+          }
+        }
+        // Its feet never leave the approach, and it never stands in the rack or the hood.
+        assert(pose[1] >= KID_AT.z - 1e-9 && pose[1] <= KID_PICK.z + 1e-9 && Math.abs(pose[0] - KID_AT.dx) < 1e-9, `the kid is off its line at ${(i * STEP).toFixed(2)}s`);
       }
     }
-    // The swing: back, through, let go as the arm comes down the lane, and settled long before the pins go.
-    assert(armAt(0.45) < -0.8, 'no backswing');
-    assert(armAt(WHEN.release) > 0.7, 'the ball is let go behind the kid');
-    for (let s = 3.2; s < WHEN.pick; s += 0.3) assert(armAt(s) === 0, 'the arm is not at rest while the ball is away');
-    let prev = armAt(0);
-    for (let n = 1; n <= steps; n++) {
-      const a = armAt((n * STEP) % TURN_SECONDS);
-      assert(Math.abs(a - prev) < 0.2, `the arm snaps at ${(n * STEP).toFixed(2)}s`);
-      prev = a;
-    }
-    // The hops: two, feet on the floor before, between and after, and only once the pins are going over.
-    assert(WHEN.hop > WHEN.hit && WHEN.hopEnd < WHEN.sweepDown, 'the kid hops at the wrong time');
-    const mid = (WHEN.hop + WHEN.hopEnd) / 2;
-    assert(hopAt(WHEN.hop) === 0 && hopAt(WHEN.hopEnd) === 0 && hopAt(mid) < 1e-6 && hopAt(0) === 0 && hopAt(12) === 0, 'the kid is in the air when it should be standing');
-    let peaks = 0;
-    let top = 0;
-    for (let n = 1; n < steps; n++) {
-      const a = hopAt((n - 1) * STEP);
-      const b = hopAt(n * STEP);
-      const c = hopAt((n + 1) * STEP);
-      if (b > a && b >= c && b > HOP_HIGH * 0.8) peaks++;
-      top = Math.max(top, b);
-      assert(Math.abs(b - a) < 0.02, 'the kid leaps');
-    }
-    assertEqual(peaks, 2, 'how many times the kid hops');
-    assert(top > HOP_HIGH * 0.98 && top <= HOP_HIGH && HOP_HIGH * KID_SCALE >= 0.15 && HOP_HIGH * KID_SCALE <= 0.3, `the hop is ${(top * KID_SCALE).toFixed(2)} high`);
-    // Both arms go up for it and come down again; they are down while the ball is in the hand.
-    assert(cheerAt(mid) === 1 && cheerAt(0) === 0 && cheerAt(WHEN.release) === 0 && cheerAt(WHEN.pick) === 0, 'the arms are up at the wrong time');
-    assert(CHEER_UP > 2 && CHEER_UP < 3.1, 'the arms do not go up over the head');
-    assert(/arm\.current\.rotation\.x = a \+ \(CHEER_UP - a\) \* cheer/.test(life) && /off\.current\.rotation\.x = CHEER_UP \* cheer/.test(life), 'the arms are not moved by the swing and the cheer');
-    assert(/root\.current\.position\.y = GROUND \+ LANE\.top \+ hopAt\(s\) \* KID_SCALE/.test(life), 'the kid does not hop');
+    note(`${WHAT.name}: a kid reaches ${(worst * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
+    assert(worst <= 0.95, `a kid is ${(worst * 100).toFixed(0)}% of the way to the edge of an iPhone 15`);
     assert(/scale=\{\[side \* KID_SCALE, KID_SCALE, KID_SCALE\]\}/.test(life), 'the kid is not the size the sums are done with, or the left one is not the mirror of the right');
+    assert(/root\.current\.rotation\.order = 'YXZ'/.test(life) && /root\.current\.rotation\.set\(-POSE\[4\], side \* POSE\[3\], side \* POSE\[7\]\)/.test(life), 'the kid is not turned, leaned and rolled as the sums have it');
+    assert(/root\.current\.position\.set\(side \* \(LANE\.x \+ POSE\[0\]\), GROUND \+ LANE\.top \+ POSE\[2\] \* KID_SCALE, POSE\[1\]\)/.test(life), 'the kid is not stood where the sums have it');
+    assert(/arm\.current\.rotation\.set\(POSE\[5\], 0, -POSE\[8\]\)/.test(life) && /off\.current\.rotation\.x = POSE\[6\]/.test(life), 'the arms are not moved by the sums');
+  });
+
+  test('the kid walks to the line and bowls, and walks back to the rack to pick the ball up: turning round, stepping, bending, carrying', () => {
+    const pose: Pose = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const H: [number, number, number] = [0, 0, 0];
+    const far = KID_PICK.z - KID_AT.z;
+    // A real walk: more than the kid is wide, there and back.
+    assert(far >= 0.6 && far >= KID.width * KID_SCALE * 1.4, `the kid walks ${far.toFixed(2)}`);
+    for (let play = 0; play < PLAYS.length; play++) {
+      // Where it is at each beat of the turn.
+      const at = (s: number) => kidAt(s, play, pose).slice();
+      assert(at(0)[1] === KID_PICK.z && Math.abs(at(WHEN.release)[1] - KID_AT.z) < 1e-9, 'the kid does not walk from the back of the approach to the line');
+      for (const s of [WHEN.hit, WHEN.hop, WHEN.turnBack, WHEN.walkBack]) assert(Math.abs(at(s)[1] - KID_AT.z) < 1e-9, `the kid has left the line at ${s}s`);
+      for (const s of [WHEN.atRack, WHEN.rest, WHEN.pick, WHEN.lifted, WHEN.faceLane, TURN_SECONDS - 0.01]) assert(Math.abs(at(s)[1] - KID_PICK.z) < 1e-9, `the kid is not at the rack at ${s}s`);
+      // Which way it faces: down the lane to bowl and to watch; right round to walk back; at the rack to wait and pick up; down the lane again.
+      const faces = (s: number, x: number, z: number) => {
+        const p = at(s);
+        return Math.abs(-Math.sin(p[3]) - x) < 1e-6 && Math.abs(-Math.cos(p[3]) - z) < 1e-6;
+      };
+      for (const s of [0, WHEN.release, WHEN.hit, WHEN.hop, WHEN.turnBack]) assert(faces(s, 0, -1), `the kid is not facing the pins at ${s}s`);
+      assert(faces(WHEN.walkBack, 0, 1) && faces(WHEN.atRack, 0, 1), 'the kid walks back without turning round');
+      for (const s of [WHEN.faceRack, WHEN.rest, WHEN.reach, WHEN.pick, WHEN.lifted]) assert(faces(s, 1, 0), `the kid is not facing the rack at ${s}s`);
+      for (const s of [WHEN.faceLane, TURN_SECONDS - 0.01]) assert(faces(s, 0, -1), `the kid is not lined up at ${s}s`);
+      // The beats come in order, with time for each.
+      const beats = [0, WHEN.release, WHEN.hit, WHEN.hop, WHEN.hopEnd, WHEN.turnBack, WHEN.walkBack, WHEN.atRack, WHEN.faceRack, WHEN.rest, WHEN.reach, WHEN.pick, WHEN.lifted, WHEN.faceLane, TURN_SECONDS];
+      for (let k = 1; k < beats.length; k++) assert(beats[k] >= beats[k - 1] + 0.2, `beat ${k} of the turn has no time`);
+      assert(WHEN.atRack - WHEN.walkBack >= 1.5 && WHEN.walkBack - WHEN.turnBack >= 0.4 && WHEN.pick - WHEN.reach >= 0.5 && WHEN.lifted - WHEN.pick >= 0.5, 'the walk back, the turn or the pick-up is hurried');
+      assert(WHEN.rise > WHEN.walkBack && WHEN.rest < WHEN.reach, 'the ball is not there to be picked up, or is back before the kid has set off');
+      // Walked through at a twentieth of a second: nothing snaps, the kid faces the way it walks, and it steps.
+      let prev = at(0);
+      let steps_back = 0;
+      let steps_up = 0;
+      let turned = 0;
+      for (let i = 1; i <= steps; i++) {
+        const s = (i * STEP) % TURN_SECONDS;
+        const now = at(s);
+        const dz = now[1] - prev[1];
+        const dx = now[0] - prev[0];
+        assert(Math.hypot(dx, dz) / STEP < 0.9, `the kid slides at ${(Math.hypot(dx, dz) / STEP).toFixed(2)} a second at ${s.toFixed(2)}s`);
+        let turn = now[3] - prev[3];
+        if (turn < -Math.PI) turn += Math.PI * 2;
+        assert(Math.abs(turn) / STEP < 6.5, `the kid spins round at ${s.toFixed(2)}s`);
+        turned += turn;
+        assert(Math.abs(now[2] - prev[2]) < 0.02 && Math.abs(now[4] - prev[4]) < 0.06 && Math.abs(now[7] - prev[7]) < 0.03 && Math.abs(now[8] - prev[8]) < 0.03, `the kid jerks at ${s.toFixed(2)}s`);
+        assert(Math.abs(now[5] - prev[5]) < 0.2 && Math.abs(now[6] - prev[6]) < 0.2, `an arm snaps at ${s.toFixed(2)}s`);
+        if (Math.abs(dz) > 1e-6) {
+          // Going somewhere: it faces that way (give or take the twist of the shoulders), and nowhere else does it move.
+          assert(-Math.cos(now[3]) * dz > 0 && Math.abs(Math.sin(now[3])) < Math.sin(GAIT.twist) + 1e-9, `the kid walks backward or sideways at ${s.toFixed(2)}s`);
+          assert(s < WHEN.release + STEP || (s > WHEN.walkBack && s < WHEN.atRack + STEP), `the kid moves at ${s.toFixed(2)}s`);
+        }
+        // A step is a bob: count them.
+        const a = kidAt(s - STEP, play, pose)[2];
+        const b = kidAt(s, play, pose)[2];
+        const c = kidAt(s + STEP, play, pose)[2];
+        if (b > a && b >= c && b > GAIT.bob * 0.9 && b <= GAIT.bob + 1e-9) {
+          if (s < WHEN.release) steps_up++;
+          else if (s > WHEN.walkBack && s < WHEN.atRack) steps_back++;
+        }
+        prev = now;
+      }
+      assertEqual(steps_up, GAIT.approachSteps, 'how many steps the kid takes to the line');
+      assertEqual(steps_back, GAIT.backSteps, 'how many steps the kid takes back to the rack');
+      // Once right round in a turn, always the same way.
+      assert(Math.abs(turned - Math.PI * 2) < 1e-6, `the kid turns ${turned.toFixed(2)} radians in a turn`);
+      // The arms swing against one another on the walk back, and the shoulders roll.
+      const mid = at(WHEN.walkBack + (WHEN.atRack - WHEN.walkBack) * (0.5 + 0.5 / GAIT.backSteps));
+      assert(Math.abs(mid[5]) > 0.3 && mid[5] * mid[6] < 0 && Math.abs(mid[7]) > 0.04, 'the kid glides back without swinging its arms');
+      // Bending to the rack: leaned, the arm reached out and down, the hand on top of the ball. Then stood up straight, carrying it.
+      const bent = at(WHEN.pick);
+      assert(bent[4] > 0.08 && bent[4] < 0.6 && bent[5] > 0.4 && bent[5] < 1.3, `the kid bends ${bent[4].toFixed(2)} and reaches ${bent[5].toFixed(2)}`);
+      handOf(kidAt(WHEN.pick, play, pose), H);
+      assert(Math.abs(H[0] - RETURN.dx) < 0.004 && Math.abs(H[2] - RETURN.end) < 0.004 && Math.abs(H[1] - (RETURN.top + BALL_R + HOLD)) < 0.004, 'the hand is not on the ball when it is picked up');
+      handOf(kidAt(WHEN.reach, play, pose), H);
+      assert(Math.hypot(H[0] - RETURN.dx, H[2] - RETURN.end) > 0.2, 'the hand is on the ball before the kid has reached for it');
+      assert(at(WHEN.lifted)[4] === 0 && at(WHEN.reach)[4] === 0, 'the kid does not stand up straight either side of the pick-up');
+      // The swing: the ball pushed away, swung back, down and through, and laid on the boards with the arm hanging straight.
+      const top = at(WHEN.release - 0.42);
+      assert(top[5] - top[4] < -0.8, 'no backswing');
+      const let_go = at(WHEN.release);
+      assert(Math.abs(let_go[5] - let_go[4]) < 1e-9 && Math.abs(let_go[4] - LEAN_RELEASE) < 1e-9 && LEAN_RELEASE > 0.3 && LEAN_RELEASE < 0.6, 'the ball is not let go with the arm straight down');
+      assert(at(WHEN.release + 0.5)[5] > 1.2, 'no follow-through');
+      for (let s = WHEN.release + 1.31; s < WHEN.hop - 0.3; s += 0.1) assert(at(s)[5] === 0 && at(s)[4] === 0, 'the kid is not standing to watch the ball');
+      // The cheer: a strike is two hops with both arms right up; a few pins is one small hop with the arms half up. Nothing else leaves the floor.
+      const strike = isStrike(play);
+      let peaks = 0;
+      let high = 0;
+      for (let n = 1; n < steps; n++) {
+        const a = hopAt((n - 1) * STEP, play);
+        const b = hopAt(n * STEP, play);
+        const c = hopAt((n + 1) * STEP, play);
+        if (b > a && b >= c && b > HOP_SMALL * 0.8) peaks++;
+        high = Math.max(high, b);
+        assert(Math.abs(b - a) < 0.02, 'the kid leaps');
+        if (n * STEP <= WHEN.hop || n * STEP >= WHEN.hopEnd) assert(b === 0, 'the kid hops at the wrong time');
+      }
+      assertEqual(peaks, strike ? 2 : 1, `how many times the kid hops after ${strike ? 'a strike' : 'a few pins'}`);
+      const want = strike ? HOP_HIGH : HOP_SMALL;
+      assert(high > want * 0.98 && high <= want, `the hop is ${(high * KID_SCALE).toFixed(2)} high`);
+      const cheered = Math.max(...Array.from({ length: steps }, (_v, n) => cheerAt(n * STEP, play)));
+      assert(Math.abs(cheered - (strike ? 1 : CHEER_SMALL)) < 0.02, `the arms go ${cheered.toFixed(2)} of the way up`);
+      assert(cheerAt(0, play) === 0 && cheerAt(WHEN.release, play) === 0 && cheerAt(WHEN.hit, play) === 0 && cheerAt(WHEN.turnBack, play) === 0 && cheerAt(WHEN.pick, play) === 0, 'the arms are up at the wrong time');
+      const up = at(WHEN.hop + 0.35);
+      assert(Math.abs(up[5] - CHEER_UP * cheerAt(WHEN.hop + 0.35, play)) < 1e-9 && Math.abs(up[5] - up[6]) < 1e-9, 'the two arms do not go up together');
+    }
+    assert(WHEN.hop > WHEN.hit && WHEN.hopEnd < WHEN.sweepDown && WHEN.hopEnd + 0.45 <= WHEN.turnBack, 'the kid hops at the wrong time');
+    assert(HOP_HIGH * KID_SCALE >= 0.15 && HOP_HIGH * KID_SCALE <= 0.3 && HOP_SMALL < HOP_HIGH * 0.6 && HOP_SMALL * KID_SCALE >= 0.06, 'the hops are the wrong size');
+    assert(CHEER_UP > 2 && CHEER_UP < 3.1 && CHEER_SMALL > 0.3 && CHEER_SMALL < 0.6, 'the arms do not go up over the head, or go right up for a few pins');
+    assert(GAIT.bob * KID_SCALE >= 0.02 && GAIT.bob * KID_SCALE <= 0.06 && GAIT.roll <= 0.12 && GAIT.twist <= 0.2, 'the walk is a march');
+    // The pose the pick-up is solved for is the one the turn uses, and the arm is a whole arm at both ends.
+    assert(Math.abs(PICK_POSE.lean - kidAt(WHEN.pick, 0, pose)[4]) < 1e-9 && Math.abs(PICK_POSE.arm - pose[5]) < 1e-9 && pose[8] === 0, 'the pick-up is not the pose it was solved for');
+    assert(Math.abs(kidAt(WHEN.release, 0, pose)[8] - ARM.inside) < 1e-9 && ARM.inside > 0 && ARM.inside < 0.35, 'the arm is not swung in under the body');
   });
 
   test('lamps chase slowly along the far wall, the near wall and each hood, on the walls and never over the tray; the star breathes', () => {

@@ -197,7 +197,7 @@ suite('shop · the prices, raised', () => {
     assertEqual(Math.min(...dice.map((i) => i.price)), 350, 'the cheapest die');
     assertEqual(Math.max(...dice.map((i) => i.price)), 2250, 'the dearest die');
     assertEqual(Math.min(...arenas.map((i) => i.price)), 1250, 'the cheapest battlefield');
-    assertEqual(Math.max(...arenas.map((i) => i.price)), 7025, 'the dearest battlefield');
+    assertEqual(Math.max(...arenas.map((i) => i.price)), 5400, 'the dearest battlefield');
     // What a retired die was bought for is what is paid back: not raised.
     assertEqual(RETIRED_DICE_REFUNDS.baseball, 480, 'a refund moved with the prices');
     const easy = averageOf(COIN_REWARDS.easy.win);
@@ -224,7 +224,8 @@ suite('shop · the prices, raised', () => {
     // Six of the fourteen moved overnight when thirty-one more arrived
     // (the next test): the Cactus and the Sprinkles came down 25 and 50
     // to leave 1,275 to a battlefield, and the four battlefields moved
-    // with the whole battlefield shelf, the Speedway into Legendary.
+    // with the whole battlefield shelf (respaced again on 15 Dec 2026 when
+    // the ladder rule became "steps never shrink": see screen.test.ts).
     const joined: Record<string, [number, Rarity]> = {
       dalmatian: [550, 'common'],
       checkered: [650, 'common'],
@@ -236,10 +237,10 @@ suite('shop · the prices, raised', () => {
       panda: [1425, 'rare'],
       sushi: [1600, 'epic'],
       treasuremap: [2050, 'legendary'],
-      'arena:minigolf': [1500, 'common'],
-      'arena:campsite': [2375, 'rare'],
-      'arena:treehouse': [4250, 'epic'],
-      'arena:speedway': [5525, 'legendary'],
+      'arena:minigolf': [1625, 'common'],
+      'arena:campsite': [2550, 'rare'],
+      'arena:treehouse': [3850, 'epic'],
+      'arena:speedway': [4600, 'epic'],
     };
     for (const [key, [price, rarity]] of Object.entries(joined)) {
       const item = COIN_ITEMS.find((i) => i.key === key);
@@ -268,16 +269,16 @@ suite('shop · the prices, raised', () => {
       penguin: [2125, 'legendary'],
       icecream: [2175, 'legendary'],
       rocket: [2225, 'legendary'],
-      'arena:bakery': [1400, 'common'],
-      'arena:skatepark': [1625, 'common'],
-      'arena:hedgemaze': [1950, 'common'],
-      'arena:aquarium': [2150, 'rare'],
-      'arena:swimmingpool': [2625, 'rare'],
-      'arena:trainstation': [2900, 'rare'],
-      'arena:constructionsite': [3525, 'epic'],
-      'arena:bowlingalley': [3875, 'epic'],
-      'arena:arcade': [5075, 'legendary'],
-      'arena:icerink': [6000, 'legendary'],
+      'arena:bakery': [1500, 'common'],
+      'arena:skatepark': [1775, 'common'],
+      'arena:hedgemaze': [2150, 'rare'],
+      'arena:aquarium': [2350, 'rare'],
+      'arena:swimmingpool': [2750, 'rare'],
+      'arena:trainstation': [2950, 'rare'],
+      'arena:constructionsite': [3400, 'epic'],
+      'arena:bowlingalley': [3625, 'epic'],
+      'arena:arcade': [4350, 'epic'],
+      'arena:icerink': [4850, 'epic'],
     };
     for (const [key, [price, rarity]] of Object.entries(joined)) {
       const item = COIN_ITEMS.find((i) => i.key === key);
@@ -311,8 +312,8 @@ suite('shop · the prices, raised', () => {
 
     assertEqual(COIN_ITEMS.length, 82, 'the coin shelf is not 60 dice and 22 battlefields');
     assertEqual(COIN_ITEMS.filter((i) => i.kind === 'dice').length, 60, 'the dice on the shelf');
-    assertEqual(rarityCounts(COIN_ITEMS).join(', '), '30, 24, 16, 12', 'the coin items by rarity');
-    assertEqual(rarityCounts(RATED_ITEMS).join(', '), '53, 43, 32, 24', 'every item by rarity');
-    assertEqual(COIN_ITEMS.reduce((sum, i) => sum + i.price, 0), 143800, 'what the whole coin shelf costs');
+    assertEqual(rarityCounts(COIN_ITEMS).join(', '), '29, 25, 19, 9', 'the coin items by rarity');
+    assertEqual(rarityCounts(RATED_ITEMS).join(', '), '52, 44, 35, 21', 'every item by rarity');
+    assertEqual(COIN_ITEMS.reduce((sum, i) => sum + i.price, 0), 138075, 'what the whole coin shelf costs');
   });
 });

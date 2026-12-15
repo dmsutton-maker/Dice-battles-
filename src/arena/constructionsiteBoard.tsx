@@ -4,7 +4,7 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import {
-  beaconAt, CRANE, DIGGER, DRUM_TURN, GRATE, GROUND, HEAP_FROM, HEAP_TO, jit, ROAD, ROAD_LENGTH, roadAt, slewAt, swayAt, TRUCK, WORKER,
+  beaconAt, CRANE, DIGGER, DRUM_TURN, GRATE, GROUND, jit, ROAD, ROAD_LENGTH, roadAt, slewAt, swayAt, TRENCH, TRUCK, WORKER,
 } from './constructionsitePlace';
 import { useSceneryTick } from './sceneryClock';
 import { ARENA_THEMES } from './themeData';
@@ -1034,6 +1034,9 @@ export function roadGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** The paler of the two heaps' earth: the heap is built in it, and the life tints the other one down from it. */
+export const HEAP_HUE = blend(EARTH, '#8a6a48', 0.25);
+
 /** A heap of earth on the origin: a low mound, lumps on it and round its foot. */
 export function heapParts(r: number, high: number, seed: number, hue = EARTH): Part[] {
   // The mound itself: smooth, darker round its foot and paler on top, where it has dried.
@@ -1083,9 +1086,9 @@ export const ROAD_CONES: readonly (readonly [number, number])[] = [
 export const FENCE = { z: -9.4, panels: [-2.9, -1.0, 0.95, 2.85], wide: 1.5, high: 0.34 } as const;
 
 /**
- * The yard, standing still: the haul road; the heap the excavator digs
- * from and the heap it tips on, with the excavator's own patch of
- * churned earth between; the tipping grate in the road with its timber
+ * The yard, standing still: the haul road; the excavator's own patch of
+ * churned earth and the trench at its feet (its two heaps are the
+ * life's, because they grow and sink); the tipping grate in the road with its timber
  * curb, and the post of the warning lamp beside it; cones along the
  * outside of the road; two puddles; and a run of mesh fence beyond the
  * far props, its mesh a toned-down rust.
@@ -1095,8 +1098,12 @@ export function yardParts(): Part[] {
   const y0 = GROUND;
   // The excavator's patch.
   parts.push(disc(0.36 * DIGGER.scale, '#5f4833', [DIGGER.x, y0 + 0.003, DIGGER.z], 14));
-  parts.push(moved(heapParts(HEAP_FROM.r, HEAP_FROM.high, 3), [DIGGER.x, y0, HEAP_FROM.z]));
-  parts.push(moved(heapParts(HEAP_TO.r, HEAP_TO.high, 11, blend(EARTH, '#8a6a48', 0.25)), [DIGGER.x - 0.02, y0, HEAP_TO.z]));
+  // (The two heaps are the life's: they grow and sink as the excavator moves them. constructionsiteLife.tsx.)
+  // The trench at its feet, which the truck's buckets are dug out of: a dark cut with a lip of turned earth round it.
+  const tx = DIGGER.x + DIGGER.armX * DIGGER.scale;
+  parts.push({ g: lid(TRENCH.wide + 0.07, TRENCH.long + 0.07), p: [tx, y0 + 0.005, TRENCH.z], c: blend(EARTH, '#c9a57a', 0.12) });
+  parts.push({ g: lid(TRENCH.wide, TRENCH.long), p: [tx, y0 + 0.007, TRENCH.z], c: '#33241a' });
+  parts.push({ g: lid(TRENCH.wide - 0.08, TRENCH.long - 0.07), p: [tx + 0.01, y0 + 0.009, TRENCH.z + 0.012], c: '#1f1610' });
   // The grate: a dark hopper under steel bars, a timber curb round it.
   const G = GRATE.wide;
   parts.push({ g: lid(G, G), p: [GRATE.x, y0 + 0.009, GRATE.z], c: '#1d1f21' });

@@ -3,26 +3,33 @@ import * as THREE from 'three';
 import { ball, box, cyl, fuse, rod, useBuilt, type Part } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import { chequer, CORAL, NAVY, WHITE } from './speedwayBoard';
-import { CAR_LINE, CARS, lapAt, MARSHAL, MARSHAL_SCALE, trackAt, waveAt } from './speedwayPlace';
+import { CAR_SCALE, CARS, flagYaw, MARSHAL, MARSHAL_SCALE, RACE, raceAt, SHOW, showNow, waveAt } from './speedwayPlace';
 
 /**
- * The Speedway's life (coin shop, built 14 Dec 2026): four little race
- * cars and the marshal.
+ * The Speedway's life (coin shop, built 14 Dec 2026; the race, 15 Dec
+ * 2026): four little race cars and the marshal.
  *
- * The cars lap the ribbon of track that runs round the outside of the
- * tray (speedwayBoard.tsx draws it; speedwayPlace.ts is the one sum both
- * use), nose first, all the same way and at the same steady pace, a lap
- * in about half a minute. Each is painted its own colour: navy, teal,
- * butter and periwinkle, with a stripe over the top and a helmet in the
+ * The cars RACE (speedwayPlace.ts, RACE): they stand in the grid boxes
+ * on the front straight for the first fifteen seconds of a round, go
+ * when the lamps on the gantry turn green, race ten laps in a minute
+ * and a half, passing one another side by side on the long straights,
+ * and the one drawn to win takes the chequered flag at the line. Then
+ * they slow, roll round once more and draw up on the grid in the order
+ * they finished. Each is painted its own colour: navy, teal, butter
+ * and periwinkle, with a stripe over the top and a helmet in the
  * cockpit; no numbers. Behind the pit garage they are out of sight for
- * a moment. They never touch: they are spaced round the lap and nobody
- * overtakes.
+ * a moment. They never touch.
  *
- * The marshal stands on the roof of the timing tower on the far right
- * corner in white overalls and a coral cap, holding the chequered flag
- * out over the track; every few seconds he waves it. On a timer:
- * scenery is told nothing about the game. The flag sweeps over the
- * strip outside the wall and never over the tray.
+ * The show is timed from the start of the round (roundClock.ts) and is
+ * the same on both phones in a battle; on the home screen and in a
+ * preview, where there is no round, it runs on the scenery clock and
+ * comes round again.
+ *
+ * The marshal stands on a stand on the near wall at the line, in white
+ * overalls and a coral cap, the chequered flag kept along the top of
+ * the wall; as the winner comes to the line he brings it out over the
+ * line and waves it. The flag is over the wall or the track and never
+ * over the tray.
  *
  * Built to be read from above: a car is a long rounded body between
  * four fat wheels with a wing at each end; the marshal is a cap, two
@@ -47,10 +54,11 @@ function Fused({ geo, rough = 0.5 }: { geo: THREE.BufferGeometry; rough?: number
 
 /**
  * A toy race car standing on the origin, its nose toward +z: 0.84 long
- * and 0.36 wide over the wheels (speedwayPlace.ts, CAR).
+ * and 0.36 wide over the wheels as it is built here, and brought down
+ * to CAR_SCALE of that when it is put on the track (speedwayPlace.ts,
+ * CAR), so that two fit side by side.
  *
- * It is drawn about twenty points wide on a phone and cannot be wider
- * (speedwayPlace.ts, CAR_LINE), so it is built bold instead of fine: a
+ * It is drawn small on a phone, so it is built bold instead of fine: a
  * fat body that fills the whole of that width between the axles, four
  * big black wheels at the corners, a pointed nose with a wing across
  * the very front, a tall wing across the back, one broad stripe from
@@ -95,26 +103,54 @@ export function carParts(body: string, trim: string, helmet: string): Part[] {
   return parts;
 }
 
-function Car({ index }: { index: number }) {
-  const ref = useRef<THREE.Group | null>(null);
+/** The four cars' geometry is built at the toy's first size and brought down to CAR_SCALE here. */
+function CarBody({ index, hold }: { index: number; hold: (g: THREE.Group | null) => void }) {
   const { body, trim, helmet } = CARS[index];
-  const geo = useBuilt(() => fuse(carParts(body, trim, helmet)), [body, trim, helmet]);
+  const geo = useBuilt(() => {
+    const g = fuse(carParts(body, trim, helmet));
+    g.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE);
+    return g;
+  }, [body, trim, helmet]);
+  return (
+    <group ref={hold}>
+      <Fused geo={geo} rough={0.4} />
+    </group>
+  );
+}
+
+/**
+ * The four cars, moved by one tick: which second of which race it is
+ * (showNow), then each car's place in it (raceAt). Nothing is kept
+ * from one frame to the next, so a frame that is drawn late, or a
+ * board that was not drawn at all for a while, shows the race where it
+ * has got to.
+ */
+function Cars() {
+  const refs = useRef<(THREE.Group | null)[]>([null, null, null, null]);
+  const holds = useMemo(() => CARS.map((_c, i) => (g: THREE.Group | null) => { refs.current[i] = g; }), []);
   const tick = useMemo(
     () => (t: number) => {
-      const g = ref.current;
-      if (!g) return;
-      const heading = trackAt(lapAt(t, index), P, CAR_LINE);
-      // A toy on a track: it rocks a little on its wheels as it goes.
-      g.position.set(P.x, GROUND + 0.016 + 0.004 * Math.sin(t * 5 + index * 2), P.z);
-      g.rotation.set(0, heading, 0.02 * Math.sin(t * 2.3 + index));
+      showNow(t);
+      const s = SHOW.s;
+      for (let i = 0; i < CARS.length; i++) {
+        const g = refs.current[i];
+        if (!g) continue;
+        const heading = raceAt(s, SHOW.from, SHOW.to, i, P);
+        // A toy on a track: while it is going it rocks a little on its wheels.
+        const going = s > RACE.gridSeconds && s < RACE.gridSeconds + RACE.raceSeconds + RACE.coolSeconds ? 1 : 0;
+        g.position.set(P.x, GROUND + 0.016 + going * 0.003 * Math.sin(s * 9 + i * 2), P.z);
+        g.rotation.set(0, heading, going * 0.02 * Math.sin(s * 4.1 + i));
+      }
     },
-    [index],
+    [],
   );
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
   return (
-    <group ref={ref}>
-      <Fused geo={geo} rough={0.4} />
+    <group>
+      {CARS.map((_car, i) => (
+        <CarBody key={i} index={i} hold={holds[i]} />
+      ))}
     </group>
   );
 }
@@ -124,10 +160,10 @@ function Car({ index }: { index: number }) {
 const SKIN = '#e9bf9a';
 /** Where his flag hand is, from his feet, before he is scaled; his own +z is the way he faces. */
 export const FLAG_HAND = { x: 0.1, y: 0.42, z: 0.16 } as const;
+/** How far he turns with the flag as he waves it, in radians. */
+export const BODY_TURN = 0.2;
 /** How far the end of the flag is from his hand. */
 export const FLAG_REACH = 0.4;
-/** How far the flag is swung either way, in radians. */
-export const FLAG_SWEEP = 0.8;
 
 /** The marshal, standing on the origin and facing +z: white overalls, a coral sash and cap, one arm out with the flag. */
 function marshalParts(): Part[] {
@@ -171,18 +207,21 @@ function Marshal() {
   const cloth = useBuilt(() => fuse(flagParts()));
   const tick = useMemo(
     () => (t: number) => {
-      const w = waveAt(t);
-      if (flag.current) flag.current.rotation.set(0.1 * Math.abs(w), w * FLAG_SWEEP, 0);
+      showNow(t);
+      const s = SHOW.s;
+      const w = waveAt(s);
+      // Kept along the top of the wall; brought out over the line and waved as the winner comes in.
+      if (flag.current) flag.current.rotation.set(0.1 * Math.abs(w), flagYaw(s), 0);
       // He turns a little with it.
-      if (bodyRef.current) bodyRef.current.rotation.y = w * 0.25;
+      if (bodyRef.current) bodyRef.current.rotation.y = w * BODY_TURN;
     },
     [],
   );
   useSceneryTick(tick);
   useLayoutEffect(() => tick(0), [tick]);
-  // His own +z is turned to the world's +x: he faces out over the track, away from the tray.
+  // His own +z is the world's: he faces out over the track, toward the player, his back to the tray.
   return (
-    <group position={[MARSHAL.x, MARSHAL.y, MARSHAL.z]} rotation={[0, Math.PI / 2, 0]} scale={MARSHAL_SCALE}>
+    <group position={[MARSHAL.x, MARSHAL.y, MARSHAL.z]} scale={MARSHAL_SCALE}>
       <group ref={bodyRef}>
         <Fused geo={body} rough={0.7} />
         <group ref={flag} position={[FLAG_HAND.x, FLAG_HAND.y, FLAG_HAND.z]}>
@@ -196,9 +235,7 @@ function Marshal() {
 export function SpeedwayLife() {
   return (
     <group>
-      {CARS.map((_car, i) => (
-        <Car key={i} index={i} />
-      ))}
+      <Cars />
       <Marshal />
     </group>
   );

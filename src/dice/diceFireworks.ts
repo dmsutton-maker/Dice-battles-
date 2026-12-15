@@ -3,6 +3,7 @@ import { TUNING } from '../game/tuning';
 import { Touchdown } from './groundMarks';
 import { Kind, ParticlePool, rand, WATER_Y } from './particles';
 import type { DieEffect, DieSample } from './dieEffect';
+import { fireworksLanded, fireworksRolling } from './fireworksGlow';
 
 /**
  * The Fireworks dice: a small burst of sparks where one lands. Gold,
@@ -20,8 +21,13 @@ import type { DieEffect, DieSample } from './dieEffect';
  * found the pink and the teal gone there), and the paper, which
  * COVERS, is what still shows.
  *
- * The shell is the picture (paintFireworks.ts: bursts of four colors
- * on midnight indigo); this is the part that moves.
+ * The shell is the picture (paintFireworks.ts: a black sky lit by
+ * glowing bursts, a different sky on every side), and since 15 Dec
+ * 2026 it is lit from within: its painted bursts brighten and fade in
+ * turn on the GPU (fireworksGlow.ts). All this file tells that is when
+ * a dice is tumbling (the round quickens) and when one lands (the
+ * finale: every painted burst at its brightest at once, one a throw).
+ * The sparks are the part that leaves the dice.
  *
  * LOOKS ONLY, exactly as the fire is. Nothing here has a body in the
  * physics world and nothing in settle.ts can see it.
@@ -66,6 +72,8 @@ export class DiceFireworks implements DieEffect {
   readonly sunk: boolean[] = [];
   private readonly touchdown: Touchdown;
   private deal = 0;
+  /** The finale has gone off this throw: a second dice coming down only holds it. */
+  private flared = false;
 
   constructor(dice: number) {
     this.pool = new ParticlePool(T.particles);
@@ -84,6 +92,7 @@ export class DiceFireworks implements DieEffect {
   thrown(): void {
     this.touchdown.reset();
     this.sunk.fill(false);
+    this.flared = false;
   }
 
   /** Into the pit: a few sparks float off, and nothing more until fished out. */
@@ -116,6 +125,8 @@ export class DiceFireworks implements DieEffect {
     for (let i = 0; i < this.sunk.length; i++) {
       const d = dice[i];
       if (!d) continue;
+      // The bursts on the shell are lit by the GPU: say a dice is tumbling, and fireworksGlow.ts quickens them.
+      if (d.moving && !this.sunk[i]) fireworksRolling();
       // Whatever spark is between the camera and the top of a dice that has stopped is gone before the roll is read.
       if (!d.moving) this.pool.clearOver(d.x, d.y + HALF, d.z, SPARK_BERTH, LEAN_FORE, LEAN_SIDE, T.clearSeconds);
       this.burst(i, d);
@@ -132,6 +143,9 @@ export class DiceFireworks implements DieEffect {
   private burst(i: number, d: DieSample): void {
     const event = this.touchdown.check(i, d);
     if (!event || this.sunk[i]) return;
+    // The finale on the shell: every painted burst at its brightest at once, one a throw.
+    fireworksLanded(!this.flared);
+    this.flared = true;
     const strength = event === 'landed' ? 1 : 0.5;
     const count = Math.round(T.burstCount * strength);
     const turn = Math.random() * Math.PI * 2;

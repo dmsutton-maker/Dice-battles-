@@ -150,18 +150,42 @@ export function turned(t: number, round: number, leave: number, walk: number, ba
 export const ROUND = 24;
 /** How fast a child walks, in units a second. */
 export const PACE = 0.4;
-/** How big the children are drawn, and what one measures before scaling: across the shoulders, and to the top of the head. */
-export const KID_SCALE = 1.7;
+/**
+ * How big the children are drawn, and what one measures before scaling:
+ * across the shoulders, and to the top of the head. (1.7 until 15 Dec
+ * 2026: at that size a child's hat and hands were as wide, seen from
+ * the game's camera, as the gravel between the board's hedge and the
+ * next one, and touched both all the way along.)
+ */
+export const KID_SCALE = 1.55;
 export const KID = { span: 0.24, height: 0.5 } as const;
+/**
+ * The line the two children walk on: a little out from the corridor's
+ * own, because the camera looks down from the middle of the board and
+ * the top of the board's hedge leans out over the corridor from it.
+ */
+export const KID_LANE = -(STRIP_X + 0.03);
+/**
+ * How far short of the hedge across the corridor each child stops, from
+ * its own side. The camera leans: the hedge's top hides the gravel just
+ * beyond it, so the far child stops well short of that; the near child's
+ * head stands between the camera and the hedge, so it stops short of
+ * covering it. Each has room to turn right round where it stands.
+ */
+export const KID_STOP = { far: 0.5, near: 0.5 } as const;
 
 /**
  * The two children in the left-hand corridor. One sets out from the far
  * end and one from the player's end; each comes up against the same
  * hedge from its own side at the same moment, they wave to each other
- * over it, and each turns and walks back the way it came.
+ * over it, and each turns and walks back the way it came. The far
+ * child's walk begins short of the pier on the board's far corner:
+ * beside the pier, the pier and the peacock on it stood over her from
+ * the camera (David, 15 Dec 2026: "The person on the top left overlaps
+ * with the bush when she walks to the top").
  */
-export const FAR_KID = { x: -STRIP_X, home: -4.75, end: DEAD_END[2] - 0.34 } as const;
-export const NEAR_KID = { x: -STRIP_X, home: 1.8, end: DEAD_END[3] + 0.34 } as const;
+export const FAR_KID = { x: KID_LANE, home: -3.95, end: DEAD_END[2] - KID_STOP.far } as const;
+export const NEAR_KID = { x: KID_LANE, home: 1.75, end: DEAD_END[3] + KID_STOP.near } as const;
 /** When the two of them have both arrived, and when they both turn to go. */
 export const MEET_AT = 8.2;
 export const PART_AT = 12.4;
@@ -188,9 +212,13 @@ export function waveSwing(t: number): number {
 
 /* ── the gardener ─────────────────────────────────────────────────── */
 
-/** The gardener stands in the right-hand corridor and clips the topiary in the tub beyond. */
+/**
+ * The gardener stands in the right-hand corridor and clips the topiary in
+ * the tub beyond: far enough back that, from the camera, the wide hat is
+ * on the gravel short of the tub and only the shears reach over it.
+ */
 export const TOPIARY = { x: STRIP_X, z: -3.3 } as const;
-export const GARDENER = { x: STRIP_X, z: -2.5, scale: 1.75 } as const;
+export const GARDENER = { x: STRIP_X, z: -2.3, scale: 1.6 } as const;
 /**
  * How far open the shears are at `t`, 0 (shut) to 1: four snips, then
  * the gardener stands back to look for a moment, every seven seconds.
@@ -216,51 +244,92 @@ export function clippingAt(t: number, i: number): number {
 /* ── the rabbit ───────────────────────────────────────────────────── */
 
 /**
- * The rabbit comes out from under the board's near hedge onto the
- * gravel across the front, hops along it, sits up to look, and hops
- * back in where it came out.
+ * The rabbit lives under the board's near hedge. It slips out from
+ * under it nose first, low and tucked, onto the gravel across the
+ * front; hops along it, sits up to look, hops back to the foot of the
+ * hedge, turns to it and slips under again, its white tail last
+ * (David, 15 Dec 2026: "The animal on bottom just disappears": it
+ * used to shrink to nothing out on the gravel).
+ *
+ * `burrowZ` is where it lies up, inside the hedge's own thickness and
+ * so behind the hedge's face and under its top from every camera;
+ * `footZ` is where it is just clear of the hedge. `tucked` is how big
+ * it is drawn under there, of its full size: small enough to lie
+ * within the hedge whichever way it faces, and it is that size or
+ * bigger whenever any of it can be seen. `walk`, `sit` and `start` are
+ * the seconds of an outing each way, of the sit, and into the round
+ * that it sets out; `hide` is how long it takes to settle to nothing
+ * once it is in, and to gather itself before it comes out.
  */
-export const RABBIT = { burrowX: 1.15, burrowZ: 5.2, laneZ: 5.6, farX: -0.85, hops: 6, round: 17, scale: 1.5 } as const;
-/** How far along its outing the rabbit is at `t`, 0 (in the hedge) to 1 (sitting up at the far end of its run). */
-export function rabbitOut(t: number): number {
-  // Out for 5 seconds, sits for 3.4, back for 5, away for the rest.
-  return outAndBack(t - 1.5, RABBIT.round, 0, 5, 8.4);
+export const RABBIT = {
+  burrowX: 1.15, burrowZ: 4.86, footZ: 5.44, laneZ: 5.6, farX: -0.85, hops: 6, round: 18, scale: 1.5, tucked: 0.72, walk: 5.8, sit: 3.4, start: 1.5, hide: 0.5,
+} as const;
+/** How much of the way out is the slip from under the hedge: as long as a hop. */
+export const RABBIT_SLIP = 1 / (RABBIT.hops + 1);
+/** How far through its round the rabbit's clock is at `t`, in seconds: 0 as it starts out. */
+function rabbitClock(t: number): number {
+  return (((t - RABBIT.start) % RABBIT.round) + RABBIT.round) % RABBIT.round;
 }
-/** Where the rabbit is `k` of the way out: [x, z]. The first hop is out from under the hedge, the rest are along the gravel. */
+/** How far along its outing the rabbit is at `t`, 0 (lying up in the hedge) to 1 (sitting up at the far end of its run). */
+export function rabbitOut(t: number): number {
+  return outAndBack(t - RABBIT.start, RABBIT.round, 0, RABBIT.walk, RABBIT.walk + RABBIT.sit);
+}
+/** How many of its hops along the gravel it has made `k` of the way out, 0 while it is under the hedge. */
+export function rabbitHops(k: number): number {
+  return clamp01((k - RABBIT_SLIP) / (1 - RABBIT_SLIP)) * RABBIT.hops;
+}
+/** Where the rabbit is `k` of the way out: straight out from under the hedge first, then along the gravel. */
 export function rabbitX(k: number): number {
-  const along = clamp01((k - 1 / RABBIT.hops) / (1 - 1 / RABBIT.hops));
-  return RABBIT.burrowX + (RABBIT.farX - RABBIT.burrowX) * along;
+  return RABBIT.burrowX + ((RABBIT.farX - RABBIT.burrowX) * rabbitHops(k)) / RABBIT.hops;
 }
 export function rabbitZ(k: number): number {
-  return RABBIT.burrowZ + (RABBIT.laneZ - RABBIT.burrowZ) * ease(k * RABBIT.hops);
+  if (k < RABBIT_SLIP) return RABBIT.burrowZ + (RABBIT.footZ - RABBIT.burrowZ) * clamp01(k / RABBIT_SLIP);
+  return RABBIT.footZ + (RABBIT.laneZ - RABBIT.footZ) * ease(rabbitHops(k));
 }
 /**
  * Which way the rabbit faces at `t`, as a turn about the upright (0 is
- * toward the player): out of the hedge toward the player, then along the
- * gravel; round through facing the player while it sits; back along the
- * gravel, and round to face the hedge for the last hop in.
+ * toward the player): out from under the hedge toward the player, then
+ * along the gravel; round through facing the player while it sits; back
+ * along the gravel, and round to face the hedge before it slips under.
+ * It turns back to face out while it lies up, drawn as nothing.
  */
 export function rabbitHeading(t: number): number {
-  const u = (((t - 1.5) % RABBIT.round) + RABBIT.round) % RABBIT.round;
-  const hop = rabbitOut(t) * RABBIT.hops;
+  const u = rabbitClock(t);
+  const hop = rabbitHops(rabbitOut(t));
   const along = RABBIT.farX < RABBIT.burrowX ? -Math.PI / 2 : Math.PI / 2;
-  if (u < 5) return along * ease((hop - 0.6) / 0.6);
-  if (u < 8.4) return along - 2 * along * ease((u - 5.6) / 2.4);
-  return -along + (Math.PI + along) * ease((1.2 - hop) / 0.6);
+  if (u < RABBIT.walk) return along * ease((hop - 0.1) / 0.7);
+  if (u < RABBIT.walk + RABBIT.sit) return along - 2 * along * ease((u - RABBIT.walk - 0.6) / 2.4);
+  const home = RABBIT.walk * 2 + RABBIT.sit;
+  if (u < home) return -along + (Math.PI + along) * ease((0.8 - hop) / 0.7);
+  return u < (home + RABBIT.round) / 2 ? Math.PI : 0;
 }
-/** How high off the ground it is `k` of the way out: one arc a hop. */
+/** How high off the ground it is `k` of the way out: one arc a hop, and none under the hedge. */
 export function rabbitHop(k: number): number {
-  if (k <= 0 || k >= 1) return 0;
-  return Math.abs(Math.sin(k * RABBIT.hops * Math.PI)) * 0.13;
+  if (k <= RABBIT_SLIP || k >= 1) return 0;
+  return Math.abs(Math.sin(rabbitHops(k) * Math.PI)) * 0.13;
 }
-/** How big it is drawn `k` of the way out: it grows out of the hedge over its first half hop, and never appears in a frame. */
-export function rabbitSize(k: number): number {
-  return ease((k * RABBIT.hops) / 0.5);
+/** How tucked down it is `k` of the way out, 1 under the hedge to 0 clear of it: flat to the ground, ears laid back. */
+export function rabbitTuck(k: number): number {
+  return 1 - ease(k / RABBIT_SLIP);
+}
+/**
+ * How big it is drawn at `t`, of its full size: full on the gravel,
+ * `tucked` as it goes under the hedge, and nothing only once it has
+ * lain up inside the hedge, where none of it can be seen. It never
+ * appears or goes in the open.
+ */
+export function rabbitSize(t: number): number {
+  const k = rabbitOut(t);
+  if (k > 0) return RABBIT.tucked + (1 - RABBIT.tucked) * ease(k / RABBIT_SLIP);
+  const u = rabbitClock(t);
+  const lain = u - (RABBIT.walk * 2 + RABBIT.sit);
+  const until = RABBIT.round - u;
+  return RABBIT.tucked * Math.max(1 - ease(lain / RABBIT.hide), ease(1 - until / RABBIT.hide));
 }
 /** How far up it is sitting at `t`, 0..1: up on its haunches while it looks about. */
 export function rabbitSitUp(t: number): number {
-  const u = (((t - 1.5) % RABBIT.round) + RABBIT.round) % RABBIT.round;
-  return ease((u - 5.2) / 0.5) * (1 - ease((u - 7.8) / 0.5));
+  const u = rabbitClock(t);
+  return ease((u - RABBIT.walk - 0.2) / 0.5) * (1 - ease((u - (RABBIT.walk + RABBIT.sit - 0.6)) / 0.5));
 }
 
 /* ── the butterflies ──────────────────────────────────────────────── */
@@ -338,6 +407,6 @@ export const LANE_POINTS: readonly (readonly [number, number, number])[] = [
   // The gardener, by the outside shoulder and the brim of the hat.
   [GARDENER.x + 0.16 * GARDENER.scale, GARDENER.z, 0.52 * GARDENER.scale],
   // The rabbit at each end of its run.
-  [RABBIT.burrowX, RABBIT.burrowZ, 0.2 * RABBIT.scale],
+  [RABBIT.burrowX, RABBIT.footZ, 0.2 * RABBIT.scale],
   [RABBIT.farX - 0.1, RABBIT.laneZ + 0.1, 0.3 * RABBIT.scale],
 ];

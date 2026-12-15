@@ -131,8 +131,9 @@ function TournamentCard({
 }) {
   const Icon = MODE_ICONS[t.mode];
   const coming = isComing(t, today);
-  const closing = closingLabel(t, today);
-  const item = t.prize.item ? resolveItem(t.prize.item) : null;
+  // A holiday cup says the day it ends ("Ends January 5"); the rest count days.
+  const closing = t.ends ?? closingLabel(t, today);
+  const item = t.prize.item ? resolveItem(t.prize.item, t.id) : null;
 
   return (
     <View style={[styles.card, state.won && styles.cardWon]}>

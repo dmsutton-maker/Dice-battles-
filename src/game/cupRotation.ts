@@ -1,4 +1,5 @@
 import { easternLocalToUtc, easternOffsetMs } from './easternTime';
+import { holidayCup, isHolidayCupId } from './holidayCups';
 import { todayStamp, type TournamentDef } from './tournament';
 
 /** New York's clock, shared with the season pass. Re-exported for the tests. */
@@ -228,7 +229,26 @@ export function rotationCup(utcMs: number): TournamentDef {
   };
 }
 
-/** The week's cup first, then whatever the board sent. */
+/**
+ * The week's cup first, then the holiday's cup while a holiday is on,
+ * then whatever the board sent.
+ *
+ * The order is the two-cup rule: `liveTournaments` shows the first two
+ * that are running, so the week's cup and a holiday's cup fill the tab
+ * between them and a board cup waits those days out (David, 15 Dec
+ * 2026, holidayCups.ts). Most of the year there is no holiday cup and
+ * the board's first cup has the second place, as before.
+ *
+ * A board row may not carry a holiday cup's id or its closing words.
+ */
 export function withRotation(board: TournamentDef[], utcMs: number): TournamentDef[] {
-  return [rotationCup(utcMs), ...board];
+  const holiday = holidayCup(utcMs);
+  const fromBoard = board
+    .filter((t) => !isHolidayCupId(t.id))
+    .map((t) => {
+      if (t.ends === undefined) return t;
+      const { ends: _ends, ...rest } = t;
+      return rest;
+    });
+  return [rotationCup(utcMs), ...(holiday ? [holiday] : []), ...fromBoard];
 }

@@ -5,6 +5,7 @@ import { grantItem, owns } from './currency';
 import { ARENA_UNLOCKS, arenaKey } from './loadout';
 import { awardTrophies } from './progress';
 import { grantCoins } from './currency';
+import { awardsHolidayDice } from './holidayCups';
 import { rollReward } from './rewards';
 import { PrizeItem, TournamentPrize } from './tournament';
 import { SEASON_ITEM_WORTH } from './seasonPass';
@@ -54,14 +55,24 @@ export interface ResolvedItem {
  * would never unlock it: the ladder checks trophies for those, not the
  * wallet, so the popup would promise something the player cannot use. Only
  * the coins and trophies are paid for them.
+ *
+ * A holiday dice is null too, except as the prize of its own holiday's
+ * cup while that cup is on, which is why the cup's id is asked for.
  */
-export function resolveItem(item: PrizeItem): ResolvedItem | null {
+export function resolveItem(
+  item: PrizeItem,
+  /** The id of the cup offering it, when a cup is. A pass level has none. */
+  cupId?: string,
+  now: number = Date.now(),
+): ResolvedItem | null {
   if (item.kind === 'dice') {
     const skin = DICE_SKINS.find((s) => s.id === item.id);
     if (!skin) return null;
     if (skin.unlock) return null;
-    // A holiday item is never a cup or a pass prize (holidays.ts).
-    if (skin.event !== undefined) return null;
+    // A holiday dice is a prize in exactly one place: its own holiday's
+    // cup, while that cup is on (holidayCups.ts). Never a pass prize, and
+    // a board cup naming one still pays coins and trophies only.
+    if (skin.event !== undefined && !awardsHolidayDice(cupId, skin.id, now)) return null;
     return {
       kind: 'dice',
       id: skin.id,
@@ -117,13 +128,16 @@ export interface PaidPrize {
 export function payPrize(
   prize: TournamentPrize,
   rng: () => number = Math.random,
+  /** The cup being paid, so a holiday's cup can hand over its dice. */
+  cupId?: string,
+  now: number = Date.now(),
 ): PaidPrize {
   let coins = rollReward(prize.coins, rng);
   let item: ResolvedItem | null = null;
   let insteadOf: ResolvedItem | null = null;
 
   if (prize.item) {
-    const resolved = resolveItem(prize.item);
+    const resolved = resolveItem(prize.item, cupId, now);
     if (resolved) {
       if (owns(resolved.walletKey)) {
         insteadOf = resolved;

@@ -1,5 +1,130 @@
 # Changelog
 
+## v1.205.0 — 2026-12-15 · requested by David
+
+Three dice repainted after David looked at design boards. JS only,
+runtime 4.0.0. No news post.
+
+### Changed (dice looks)
+- **Fireworks** ("Grand Finale"): a near-black night sky with glowing
+  bursts in gold, pink, teal, violet and white, a soft glow that pulses
+  as if lit from within and a finale burst on landing. Every side is a
+  different sky (David: "make sure not every side is the same"); the
+  one big pink ring round the color was replaced by corner bursts
+  ("repaint the pink side to match the others"). Still hidden until the
+  New Year shelf opens on 26 December, New York time.
+- **Ladybug** ("On a Leaf", then "make the ladybug dice look higher
+  quality"): a smooth lit green leaf with faint veins and clear dew
+  drops, one or two glossy ladybugs per side, each side different.
+  Blurb: "Ladybugs on a dewy leaf. Good luck!"
+- **Pretzel** ("Pretzel Stand", David: "I like the pretzel stand one,
+  do it"): golden, shaded pretzels with salt and soft shadows on a
+  blue-and-white diamond cloth, one to three per side, each side
+  different. Blurb: "Golden pretzels on a pretzel-stand cloth."
+
+## v1.204.0 — 2026-12-15 · requested by David
+
+David watched the new battlefields on his phone and listed what was
+wrong with ten of them ("Fix the following things about the following
+arenas ..."), then: "Make sure that the dice and arenas that are for
+specific holidays or events get what they need like maybe a special
+event cup to win it and make sure they are released on time". JS only,
+runtime 4.0.0. No news post.
+
+### Fixed (battlefield scenery)
+- **Mini Golf:** the golfers hold a putter and putt side-on with a
+  pendulum stroke; the log on the left hole is a whole hollow log.
+- **Skate Park:** riders sit on the ramp, ledge and rail instead of
+  sinking into them (the mini ramp is a gentler curve); each has a pace
+  of their own that changes with where they are.
+- **Hedge Maze:** the girl turns round before the corner pier and no
+  longer touches the hedge; the rabbit slips out from under the near
+  hedge and back under it instead of vanishing.
+- **Campsite:** the owl flies between its stump, the two tents and the
+  near corner logs, sometimes across the board; the raccoon now and then
+  jumps on the table, takes a hot dog (really gone from the tray), runs
+  off for 20 seconds and comes back.
+- **Swimming Pool:** swimmers pass without overlapping; a kick wake that
+  stays behind them; legs that kick; the child follows the slide.
+- **Train Station:** two stops (the station and a halt), with passengers
+  getting off and on at each; a lap is 60 s.
+- **Construction Site:** the earth heaps shrink when dug and grow when
+  tipped on, balancing over a lap.
+- **Bowling Alley:** the hit spreads through the pins and each falls its
+  own way, strikes and leaves varied; the kid walks back to the rack for
+  the ball; the ball reaches the pins in 1.2 s; a turn is 15 s.
+- **Treehouse:** the squirrel bounds smoothly with its tail following;
+  every bird flies now and then.
+- **Speedway:** a real race. Cars 55% of their old size, two abreast;
+  five red lamps count down at the grid and the cars launch 15 s into
+  the round; 10 laps, about fifteen passes, a winner drawn from the
+  round's seed on the line at 1:45 (a 1:30 race); the gantry, the
+  checkered line and the flag marshal are at the grid. New
+  `src/arena/roundClock.ts` hands the battle clock and a seed to the
+  scenery (both phones of a friend battle share them); on the home
+  screen the show repeats on the plain clock.
+
+### Added
+- **Holiday cups** (`src/game/holidayCups.ts`): one for each holiday,
+  live on the same New York days as its shelf, paying that holiday's
+  dice (coins instead if owned): New Year's, Valentine's, St. Patrick's,
+  Easter, Fourth of July, Halloween. Still two cups on screen at most:
+  the week's cup and the holiday cup; a board cup yields for those days.
+  `tests/holidayCups.test.ts` walks every day to the end of 2028.
+  First: Fireworks and the New Year's Cup, 26 Dec 2026.
+
+### Not checked
+- None of the new motion has been seen moving: it was judged from
+  frame-by-frame stills and tests. Speedway cars are small (about 26 by
+  11 points on an iPhone 15).
+
+## v1.203.0 — 2026-12-15 · found by the test suite
+
+JS only, runtime 4.0.0. No news post.
+
+### Fixed
+- **Lotus dice: a petal could lie on the pit's water for a moment.** A
+  falling petal is tipped, so its low end reaches the water before its
+  middle, and one coming down across the pit's rim hung over it. About
+  one throw in eighty over a pit; the pit test caught it now and then.
+  Now a petal over the pit, or within half a petal of its rim, is gone
+  when its low end reaches the surface (`src/dice/diceLotus.ts`). 6,000
+  repeats of the pit test: none.
+
+## v1.202.0 — 2026-12-15 · requested by David
+
+David: "Add a way in the inventory and index to sort by rarity, when you
+obtained them(just say obtained), or anything else like that. And make
+sure you can do ascending or descending". JS only, runtime 4.0.0. No
+news post.
+
+### Added
+- **Sorting in the Inventory**, on Mine and on the Index: Rarity,
+  Obtained, Name, Price, each either way (an arrow button, with the
+  direction in words underneath: "Rarest first", "Newest first", "A to
+  Z", "Highest first"). Each tab remembers its choice on the phone.
+  Defaults: Mine by Obtained, newest first; Index by Rarity, most common
+  first (its old order). `src/game/inventorySort.ts`.
+- Obtained follows the order things entered the wallet (the save format
+  is unchanged); free starters, trophy-ladder items and real-money items
+  have no recorded order and count as oldest. Unpriced items come after
+  priced ones under Price.
+
+## v1.201.0 — 2026-12-15 · requested by David
+
+David, asked about the battlefield prices the overnight round forced:
+"The prices are whatever you think they should be". JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Battlefield prices respaced.** The ladder rule is now "a step is
+  never smaller than the one before" (it was "every step bigger than the
+  last", which with 22 battlefields made Toy Room 7,025 and five
+  Legendary). Now 1,250 to 5,400; Toy Room is back at 5,400; two
+  Legendary (Rooftop City, Toy Room). Full table in
+  `docs/mystery-boxes.md` ("The battlefield ladder, respaced").
+  Box odds and prices unchanged.
+
 ## v1.200.0 — 2026-12-14 · requested by David
 
 David, 14 Dec 2026: "I want you to make another 20 dice and 10 arenas.

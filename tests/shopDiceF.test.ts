@@ -11,9 +11,12 @@ import { LEAN_FORE as CIRCUS_FORE, LEAN_SIDE as CIRCUS_SIDE } from '../src/dice/
 import { DiceFireworks, LEAN_FORE, LEAN_SIDE } from '../src/dice/diceFireworks';
 import type { DieEffect, DieSample } from '../src/dice/dieEffect';
 import { ParticlePool } from '../src/dice/particles';
-import { cardSquare, dieFacePixels, FACE_FRAMES, PatternId, shellSampler, STICKER_FRACTION } from '../src/dice/patterns';
+import { cardSquare, cubeFace, dieFacePixels, dieFaceSampler, FACE_FRAMES, PatternId, sheetToCube, shellSampler, STICKER_FRACTION } from '../src/dice/patterns';
 import { daisyAt, EASTER_DAISY, EASTER_EGG, EASTER_RING, EASTER_SEAT, eggAt } from '../src/dice/paintEasterEgg';
-import { fireworkAt, FIREWORKS_FALL, FIREWORKS_REACH, FIREWORKS_SEAT, FIREWORKS_STREAMER, FIREWORKS_UP, streamerAt } from '../src/dice/paintFireworks';
+import { FIREWORKS_BURSTS, FIREWORKS_CLEAR, FIREWORKS_COLORS, fireworksLight, fireworksTurn } from '../src/dice/paintFireworks';
+import { FIREWORKS_FLARE, FIREWORKS_GAIN, FIREWORKS_GLOW_SIZE, FIREWORKS_ROLL, FIREWORKS_ROUND, FIREWORKS_TICK, fireworksFlareAt, fireworksGlowAt, fireworksGlowLight, fireworksGlowTexture, fireworksLanded, fireworksPulseAt, fireworksRolling } from '../src/dice/fireworksGlow';
+import { clearTextureCacheForTests } from '../src/arena/textureCache';
+import { dieJobs } from '../src/dice/warmPreviews';
 import { charmAt, CLOVER_CHARM, CLOVER_SEAT, cloverAt } from '../src/dice/paintLuckyClover';
 import { candyCornAt, moonAt, PUMPKIN_EYE, PUMPKIN_SCALE, PUMPKIN_SEAT, PUMPKIN_SIDE_SEAT, pumpkinAt } from '../src/dice/paintPumpkin';
 import { sparklerAt, starAt, STARS_EDGE, STARS_SEAT, STARS_SPARKLER, STARS_STAR } from '../src/dice/paintStars';
@@ -321,10 +324,8 @@ suite('shop dice F · six holiday dice', () => {
     // The lesson of the animals and the food before these: folded over an edge or round a corner, a picture is a blob on a phone.
     const F = FACE_FRAMES;
     const pieces: [string, Seat[], (lx: number, ly: number) => boolean, number, number, number][] = [
-      ['gold burst', cornerSeats(F, true, FIREWORKS_SEAT, 14), (x, y) => fireworkAt(x, y, 0).edge < 0, 0.13, 15.5, 75],
-      ['teal burst', cornerSeats(F, false, FIREWORKS_SEAT, 14), (x, y) => fireworkAt(x, y, 1).edge < 0, 0.13, 15, 72],
-      ['pink burst', cornerSeats(F, false, FIREWORKS_SEAT, 14), (x, y) => fireworkAt(x, y, 2).edge < 0, 0.13, 15, 78],
-      ['streamer', midSeats(F, FIREWORKS_STREAMER[0], 9), (x, y) => streamerAt(x, y) < 0, 0.13, 13, 18],
+      // The Fireworks is not here since 15 Dec 2026: it is light, not drawings, and its light goes round the edges
+      // on purpose. What holds it is the suite "Fireworks" below.
       ['heart', [...leanSeats(F, true, SWEETHEART_SEAT, SWEETHEART_LEAN, 16), ...leanSeats(F, false, SWEETHEART_SEAT, SWEETHEART_LEAN, 16)], (x, y) => sweetheartAt(x, y) < 0, 0.1, 17, 180],
       ['clover', huddleSeats(F, true, CLOVER_SEAT, 15), (x, y) => cloverAt(x, y).edge < 0, 0.13, 15.5, 180],
       ['gold clover', huddleSeats(F, false, CLOVER_SEAT, 15), (x, y) => charmAt(x, y).edge < 0, 0.13, 14.5, 170],
@@ -401,103 +402,387 @@ suite('shop dice F · six holiday dice', () => {
   });
 });
 
-suite('shop dice F · Fireworks', () => {
-  test('three kinds of burst, each sparks flying out from a hot middle, each as big as a corner takes', () => {
-    for (let kind = 0; kind < 3; kind++) {
-      const reach = FIREWORKS_REACH[kind];
-      const up = FIREWORKS_UP[kind];
-      assert(fireworkAt(0, up, kind).edge < 0 && fireworkAt(0, up, kind).hot > 0.9, `burst ${kind} has no hot middle`);
-      // Round the burst at two thirds of the way out there are sparks and gaps between them: it is not a disc.
-      let on = 0;
-      let flips = 0;
-      let was = false;
-      for (let k = 0; k < 360; k++) {
-        const a = (k / 360) * Math.PI * 2;
-        const inside = fireworkAt(Math.cos(a) * 5.4, up + Math.sin(a) * 5.4, kind).edge < 0;
-        if (inside) on++;
-        if (k > 0 && inside !== was) flips++;
-        was = inside;
-      }
-      assert(flips >= 10, `burst ${kind} has only ${flips / 2} rays`);
-      assert(on > 30 && on < 250, `burst ${kind} covers ${on} of 360 degrees two thirds of the way out`);
-      // And nothing of it past its reach.
-      for (let k = 0; k < 72; k++) {
-        const a = (k / 72) * Math.PI * 2;
-        assert(fireworkAt(Math.cos(a) * (reach + 0.4), Math.sin(a) * (reach + 0.4), kind).edge > 0, `burst ${kind} reaches past ${reach}`);
-      }
-      assert(reach >= 8, `burst ${kind} reaches only ${reach} texels`);
+/* The Fireworks, a glowing night sky (paintFireworks.ts, fireworksGlow.ts): the Grand Finale David chose on 15 Dec 2026. */
+
+const FW_SIDES = [0, 1, 2, 3, 4, 5].map((face) => side('fireworks', face));
+const lum = (px: ArrayLike<number>, i: number) => 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+const srgbToLight = (v: number) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const lightToByte = (l: number) => {
+  const c = Math.max(0, Math.min(1, l));
+  return Math.round((c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055) * 255);
+};
+/** Texel (x, y) of a side turned or flipped one of the eight ways a square can be. */
+function turned(k: number, x: number, y: number): [number, number] {
+  let a = k & 4 ? S - 1 - x : x;
+  let b = y;
+  for (let r = 0; r < (k & 3); r++) [a, b] = [S - 1 - b, a];
+  return [a, b];
+}
+/** How different two sides are: the mean difference of a texel outside the ring, 0..255, at whichever of the eight turns makes them most alike. */
+function sidesApart(a: number[], b: number[]): number {
+  let least = Infinity;
+  for (let k = 0; k < 8; k++) {
+    let sum = 0;
+    let n = 0;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (Math.hypot(x - 31.5, y - 31.5) < RADIUS * 1.3) continue;
+      const [tx, ty] = turned(k, x, y);
+      const i = (y * S + x) * 3;
+      const j = (ty * S + tx) * 3;
+      sum += Math.abs(a[i] - b[j]) + Math.abs(a[i + 1] - b[j + 1]) + Math.abs(a[i + 2] - b[j + 2]);
+      n++;
     }
+    least = Math.min(least, sum / n / 3);
+  }
+  return least;
+}
+
+suite('shop dice F · Fireworks', () => {
+  test('the six sides are six different skies, however one is turned', () => {
+    // David, 15 Dec 2026: "make sure not every side is the same". Not one texel's difference: the whole side, and
+    // not the same side turned round or mirrored either.
+    let closest = Infinity;
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+      const apart = sidesApart(FW_SIDES[a], FW_SIDES[b]);
+      closest = Math.min(closest, apart);
+      assert(apart > 20, `sides ${a} and ${b} differ by only ${apart.toFixed(1)} of 255 a texel`);
+    }
+    // The measure can tell: a side against itself turned is nothing apart.
+    assert(sidesApart(FW_SIDES[4], FW_SIDES[4]) === 0, 'the measure does not find a side like itself');
+    note(`the two most alike sides differ by ${closest.toFixed(0)} of 255 a texel at their most alike turn`);
+    // And in what is ON them: no two sides have the same count of bursts, kinds and colors.
+    const made = [0, 1, 2, 3, 4, 5].map((face) => FIREWORKS_BURSTS.filter((b) => b.face === face).map((b) => `${b.kind}:${b.color}:${Math.round(b.reach)}`).sort().join(' '));
+    assertEqual(new Set(made).size, 6, 'two sides are made of the same bursts');
+    for (let face = 0; face < 6; face++) assert(made[face].length > 0, `side ${face} has no burst`);
+    // No side is one enormous burst round the color (David, 15 Dec 2026: "repaint the pink side to match the others"); one is a crackle of small ones, one two alone.
+    const biggest = (face: number) => Math.max(...FIREWORKS_BURSTS.filter((b) => b.face === face).map((b) => b.reach));
+    const count = (face: number) => FIREWORKS_BURSTS.filter((b) => b.face === face).length;
+    for (let face = 0; face < 6; face++) assert(biggest(face) <= 24, `side ${face} is one enormous burst`);
+    assert([0, 1, 2, 3, 4, 5].some((face) => count(face) >= 8 && biggest(face) < 10), 'no side is a crackle of small ones');
+    assert([0, 1, 2, 3, 4, 5].some((face) => count(face) === 2), 'no side is two bursts alone');
+    // Every one of the six lights is used, and the front is the sketch: gold, pink and teal, and a small pale one.
+    assertEqual(new Set(FIREWORKS_BURSTS.map((b) => b.color)).size, FIREWORKS_COLORS.length, 'a light is never used');
+    assertEqual(FIREWORKS_BURSTS.filter((b) => b.face === 4).map((b) => b.color).join(), '0,1,2,4', 'the front is not the sketch');
   });
 
-  test('a burst is a firework and not a snowflake: no six or eight arms, a dark gap round the middle, heads on the trails, and it falls', () => {
-    // The first build's gold burst was eight straight spokes of one length joined at the middle: a snowflake.
-    const turnsAt = (kind: number, r: number): number => {
-      let flips = 0;
-      let was = fireworkAt(r, FIREWORKS_UP[kind], kind).edge < 0;
-      for (let k = 1; k <= 720; k++) {
-        const a = (k / 720) * Math.PI * 2;
-        const inside = fireworkAt(Math.cos(a) * r, FIREWORKS_UP[kind] + Math.sin(a) * r, kind).edge < 0;
-        if (inside !== was) flips++;
-        was = inside;
-      }
-      return flips / 2;
-    };
-    for (let kind = 0; kind < 3; kind++) {
-      const up = FIREWORKS_UP[kind];
-      // An odd number of long trails, counted where only the long ones reach: never the six of a snowflake or the eight of an asterisk.
-      const long = turnsAt(kind, 6.9);
-      assert(long === 5 || long === 7, `burst ${kind} has ${long} long trails`);
-      // Dark all the way round between the hot middle and where the trails start.
-      for (let k = 0; k < 36; k++) {
-        const a = (k / 36) * Math.PI * 2;
-        assert(fireworkAt(Math.cos(a) * 2.05, up + Math.sin(a) * 2.05, kind).edge > 0, `burst ${kind}: a trail is joined to the middle`);
-      }
-      // A trail is thicker at its head than where it starts: measured across the one that flies straight toward the corner.
-      const wide = (out: number) => { let x = 0; while (x < 3 && fireworkAt(x, up + out, kind).edge < 0) x += 0.05; return x; };
-      assert(wide(6.4) > wide(3.3) + 0.4, `burst ${kind}: a trail is ${wide(3.3).toFixed(2)} wide near the middle and ${wide(6.4).toFixed(2)} at its head`);
-      // And it is FALLING. Follow the trail that flies out sideways and a little up (18 degrees for the gold one,
-      // 39 for the others): a straight spoke keeps its slope, and this one's drops the further out it is.
-      const slope = Math.tan(kind === 0 ? Math.PI / 10 : Math.PI / 2 - (2 * Math.PI) / 7);
-      const ridge = (x: number): number => {
+  test('they are still one dice: every side is the same black sky, lit', () => {
+    for (let face = 0; face < 6; face++) {
+      const px = FW_SIDES[face];
+      const dark = shareOutside(px, (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b < 60);
+      const lit = shareOutside(px, (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b > 150);
+      // Near-black sky between the bursts, and real light on it: neither a bright dice nor an empty one.
+      assert(dark > 0.3, `side ${face}: only ${(dark * 100).toFixed(0)}% of it is dark sky`);
+      assert(lit > 0.02 && lit < 0.3, `side ${face}: ${(lit * 100).toFixed(1)}% of it is bright`);
+      // The darkest of it is the sky itself, near black.
+      let darkest = 255;
+      for (let i = 0; i < px.length; i += 3) darkest = Math.min(darkest, lum(px, i));
+      assert(darkest < 8, `side ${face}: its darkest texel is ${darkest.toFixed(0)}`);
+    }
+    assertEqual(skinById('fireworks').body, '#03040c', 'the shell is not the night sky');
+    note(`dark sky on the front: ${(shareOutside(FW_SIDES[4], (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b < 60) * 100).toFixed(0)}%`);
+  });
+
+  test('a burst GLOWS: its light falls away softly all round, with no edge anywhere', () => {
+    // The first Fireworks was drawn: flat shapes with hard edges. This one is light. Round each big burst, the
+    // mean brightness of a circle falls steadily as the circle grows, never by a step, and is still there far out.
+    const shell = shellSampler('fireworks', '#03040c', '#03040c');
+    let measured = 0;
+    for (const b of FIREWORKS_BURSTS) {
+      if (b.kind === 4 || b.reach < 12) continue;
+      const at = dieFaceSampler(shell, b.face);
+      // Texel coordinates of the burst's middle: u runs with x and v with y on the four sides round the dice; the caps are cut differently, so they are left out.
+      if (b.face === 2 || b.face === 3) continue;
+      const ring = (r: number): number => {
         let sum = 0;
         let n = 0;
-        for (let y = x * slope - 1.6; y <= x * slope + 1.6; y += 0.01) if (fireworkAt(x, up + y, kind).edge < 0) { sum += y; n++; }
-        assert(n > 20, `burst ${kind}: no trail at ${x} out`);
-        return sum / n / x;
+        for (let k = 0; k < 96; k++) {
+          const a = (k / 96) * Math.PI * 2;
+          const u = b.u + Math.cos(a) * r;
+          const v = b.v + Math.sin(a) * r;
+          if (Math.abs(u) > 31 || Math.abs(v) > 31 || Math.hypot(u, v) < RADIUS * (FIREWORKS_CLEAR[1] + 0.05)) continue;
+          const c = at(31.5 + u, 31.5 + v);
+          sum += 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          n++;
+        }
+        return n > 6 ? sum / n : NaN;
       };
-      assert(FIREWORKS_FALL[kind] > 0 && ridge(5.4) < ridge(3.4) - 0.005, `burst ${kind}: its trails are straight (${ridge(3.4).toFixed(3)} then ${ridge(5.4).toFixed(3)})`);
-      assert(ridge(3.4) < slope, `burst ${kind}: a trail rises instead of falling`);
-      note(`burst ${kind}: ${long} long trails; the sideways one slopes ${ridge(3.4).toFixed(3)} then ${ridge(5.4).toFixed(3)}, where a straight spoke keeps ${slope.toFixed(3)}`);
+      const peak = ring(0.01);
+      assert(peak > 200, `the burst at ${b.u}, ${b.v} on side ${b.face} has no white-hot middle (${peak.toFixed(0)})`);
+      let was = peak;
+      for (let r = 0.5; r <= b.reach * 0.9; r += 0.5) {
+        const now = ring(r);
+        if (Number.isNaN(now)) continue;
+        assert(now < was + 6, `side ${b.face} burst ${b.u},${b.v}: the glow gets brighter going out, at ${r} texels (${was.toFixed(0)} then ${now.toFixed(0)})`);
+        assert(was - now < peak * 0.14, `side ${b.face}: an edge in the glow at ${r} texels (${was.toFixed(0)} then ${now.toFixed(0)})`);
+        was = now;
+      }
+      // A halo, not a dot: a third of the way out it is still a quarter as bright, and well past half way it is not yet dark.
+      assert(ring(b.reach * 0.33) > peak * 0.25, `side ${b.face}: the glow is gone a third of the way out`);
+      assert(ring(b.reach * 0.6) > 12, `side ${b.face}: nothing left of the glow past half way out`);
+      measured++;
     }
-    // Uneven: the gold one has long trails and short ones by turns.
-    assertEqual(turnsAt(0, 4.2), 10, 'the gold burst\'s trails, long and short, counted near the middle');
-    assertEqual(turnsAt(0, 6.9), 5, 'the gold burst\'s long trails');
+    assert(measured >= 5, `only ${measured} bursts were measured`);
   });
 
-  test('every side is a dark sky with gold in two corners, teal in a third and pink in the fourth', () => {
+  test('a burst is many fine trails of uneven length, never a snowflake or an asterisk', () => {
+    const light = fireworksLight(FACE_FRAMES, cubeFace, RADIUS);
+    const sum = [0, 0, 0];
+    // Counted in the fine light the glow map is painted with, round the biggest chrysanthemum (the gold one on the
+    // front), on the half of it that looks away from the sticker.
+    const b = FIREWORKS_BURSTS[0];
+    assert(b.face === 4 && b.kind === 0, 'the first burst is not the front\'s gold one');
+    const trailsAt = (r: number): number => {
+      let peaks = 0;
+      let was = 0;
+      let rising = false;
+      for (let k = 0; k <= 720; k++) {
+        const a = (k / 720) * Math.PI * 2;
+        const u = b.u + Math.cos(a) * r;
+        const v = b.v + Math.sin(a) * r;
+        // Laid flat: past the edge of the side the point is on the side next door, which the light folds back.
+        light.at([Math.max(-32, Math.min(32, u)), Math.max(-32, Math.min(32, v)), 32], 0.3, 0, sum);
+        const now = Math.abs(u) > 31.5 || Math.abs(v) > 31.5 ? 0 : sum[0];
+        if (now < was - 1e-4 && rising) peaks++;
+        rising = now > was + 1e-4 ? true : now < was - 1e-4 ? false : rising;
+        was = now;
+      }
+      return peaks;
+    };
+    const near = trailsAt(b.reach * 0.22);
+    const mid = trailsAt(b.reach * 0.5);
+    const far = trailsAt(b.reach * 0.86);
+    note(`trails counted on the part of the gold burst that is on its own side: ${near} near the middle, ${mid} half way out, ${far} near its reach`);
+    // Many, and fewer the further out: the rings are of different lengths, so it thins toward its edge as a real one does.
+    assert(mid >= 12, `only ${mid} trails half way out: that is a snowflake`);
+    assert(far < mid, `as many trails at its reach (${far}) as half way out (${mid}): they are all one length`);
+    // No kind has six or eight trails in a ring, and every kind has at least thirty in all.
+    const source = readFileSync('src/dice/paintFireworks.ts', 'utf8');
+    const kinds = (source.match(/const KINDS[^;]+;/) ?? [''])[0];
+    const rings = [...kinds.matchAll(/\[(\d+), [\d.]+, [\d.]+, [\d.]+, [\d.]+\]/g)].map((m) => Number(m[1]));
+    assert(rings.length >= 14, `only ${rings.length} rings of trails were read`);
+    assert(rings.every((n) => n !== 6 && n !== 8 && n >= 7), `a ring of ${rings.join()} trails`);
+  });
+
+  test('nothing bright under or round the color sticker, on the paint or in the glow', () => {
     for (let face = 0; face < 6; face++) {
-      const px = side('fireworks', face);
-      // Deep gold only: the pale heads of the trails are not counted, so a burst's count is its trails'.
-      const gold = quartersWith(px, isGold, 20);
-      const teal = byQuarter(px, isTeal);
-      const pink = byQuarter(px, isHotPink);
-      assert(diagonal(gold), `side ${face}: gold bursts in ${gold.join()}`);
-      // The other two corners: one is mostly teal and the other mostly pink.
-      const others = [0, 1, 2, 3].filter((q) => gold[q] === 0);
-      const [a, b] = others;
-      assert((teal[a] > 40 && pink[b] > 25 && teal[a] > pink[a] * 2 && pink[b] > teal[b] * 2) || (teal[b] > 40 && pink[a] > 25 && teal[b] > pink[b] * 2 && pink[a] > teal[a] * 2), `side ${face}: teal ${teal.join()} pink ${pink.join()}`);
-      // The sky is still most of it: a dark dice with bursts on it, not a bright one.
-      const dark = shareOutside(px, (r, g, b2) => r < 110 && g < 90 && b2 < 160);
-      assert(dark > 0.5, `side ${face}: only ${(dark * 100).toFixed(0)}% of it is sky`);
+      const px = FW_SIDES[face];
+      const glow = fireworksGlowTexture(face).image as { data: Uint8Array; width: number };
+      assertEqual(glow.width, FIREWORKS_GLOW_SIZE, 'the glow map');
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const d = Math.hypot(x - 31.5, y - 31.5);
+        const i = (y * S + x) * 3;
+        // Under the sticker and its ring: sky and the dark ring, nothing lit.
+        if (d < RADIUS * FIREWORKS_CLEAR[0]) assert(lum(px, i) < 70, `side ${face}: paint of brightness ${lum(px, i).toFixed(0)} at ${x}, ${y}, under the sticker's ring`);
+        // Just outside it the light is still coming up from nothing.
+        else if (d < RADIUS * (FIREWORKS_CLEAR[0] + 0.07)) assert(lum(px, i) < 120, `side ${face}: brightness ${lum(px, i).toFixed(0)} crowds the sticker at ${x}, ${y}`);
+      }
+      const N = FIREWORKS_GLOW_SIZE;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const d = (Math.hypot(x - (N - 1) / 2, y - (N - 1) / 2) * S) / N;
+        if (d > RADIUS * FIREWORKS_CLEAR[0]) continue;
+        const i = (y * N + x) * 4;
+        assert(glow.data[i] === 0 && glow.data[i + 1] === 0 && glow.data[i + 2] === 0, `side ${face}: the glow adds light under the sticker's ring at ${x}, ${y}`);
+      }
     }
-    note(`sky on side 0: ${(shareOutside(side('fireworks', 0), (r, g, b) => r < 110 && g < 90 && b < 160) * 100).toFixed(0)}%`);
+    assert(FIREWORKS_CLEAR[0] >= 1.02 + 0.075, 'the light starts inside the ring');
   });
 
-  test('the gold is not the Yellow face, the pink is not Red or Purple, the teal is not Green', () => {
-    assert(dieGap('fireworks', 'Yellow', isGold) > 20, `gold is ${dieGap('fireworks', 'Yellow', isGold).toFixed(1)} from Yellow`);
-    assert(dieGap('fireworks', 'Red', isHotPink) > 25 && dieGap('fireworks', 'Purple', isHotPink) > 25, 'the pink is near Red or Purple');
-    assert(dieGap('fireworks', 'Green', isTeal) > 25, 'the teal is near Green');
-    note(`gold to Yellow ${dieGap('fireworks', 'Yellow', isGold).toFixed(1)}, pink to Red ${dieGap('fireworks', 'Red', isHotPink).toFixed(1)} and Purple ${dieGap('fireworks', 'Purple', isHotPink).toFixed(1)}, teal to Green ${dieGap('fireworks', 'Green', isTeal).toFixed(1)}`);
+  test('the six lights are not the six faces, on the paint or at the glow\'s brightest', () => {
+    for (const hex of FIREWORKS_COLORS) assert(nearestFace(hex).d > 20, `the light ${hex} is ${nearestFace(hex).d.toFixed(1)} from the ${nearestFace(hex).name} face`);
+    // The paint is measured with the other five (every texel, above). The glow ADDS light to it, so the dice on
+    // the board is brighter than its paint: measured here as the shader makes it, between turns and at a burst's
+    // brightest, at every texel of the glow map.
+    const shell = shellSampler('fireworks', '#03040c', '#03040c');
+    const out = [0, 0, 0, 0];
+    for (const gain of [TUNING.fireworks.glowIdle, 1]) {
+      let tightest = { d: Infinity, name: '' };
+      let under20 = 0;
+      const N = FIREWORKS_GLOW_SIZE;
+      for (let face = 0; face < 6; face++) {
+        const where = dieFaceSampler((x, y) => sheetToCube(x, y), face);
+        const paint = dieFaceSampler(shell, face);
+        for (let y = 0; y < N; y += 1) for (let x = (y % 2); x < N; x += 2) {
+          const tx = ((x + 0.5) * S) / N - 0.5;
+          const ty = ((y + 0.5) * S) / N - 0.5;
+          const base = paint(tx, ty);
+          fireworksGlowLight(where(tx, ty), out);
+          const c = [0, 1, 2].map((k) => lightToByte(srgbToLight(base[k]) + out[k] * gain * TUNING.fireworks.glowGain));
+          const near = nearestFace(hexOf(c[0], c[1], c[2]));
+          if (near.d < tightest.d) tightest = near;
+          if (near.d < 20) under20++;
+        }
+      }
+      assert(tightest.d > 15, `lit at ${gain}, a texel comes within ΔLab ${tightest.d.toFixed(1)} of the ${tightest.name} face`);
+      assert(under20 < 3 * N * N * 0.02, `lit at ${gain}, ${under20} texels are within 20 of a face`);
+      note(`lit at ${gain} of its glow: the nearest texel to a face is ΔLab ${tightest.d.toFixed(1)} from ${tightest.name}; ${under20} within 20`);
+    }
+  });
+
+  test('the glow map is the painted bursts, finer, with a turn for each', () => {
+    const light = fireworksLight(FACE_FRAMES, cubeFace, RADIUS);
+    assertEqual(light.bursts, FIREWORKS_BURSTS.length, 'the bursts');
+    // Twice the shell's texels and no more: six maps of it are kept between launches with the paint.
+    assertEqual(FIREWORKS_GLOW_SIZE, 128, 'the glow map');
+    for (let face = 0; face < 6; face++) {
+      const t = fireworksGlowTexture(face) as THREE.DataTexture;
+      const img = t.image as { data: Uint8Array; width: number; height: number };
+      assertEqual(img.width * img.height * 4, img.data.length, 'the map');
+      assertEqual(t.generateMipmaps, false, `side ${face}: the map has mipmaps`);
+      assertEqual(t.colorSpace, THREE.NoColorSpace, `side ${face}: the map is treated as color`);
+      assert(fireworksGlowTexture(face) === t, `side ${face}: the map is painted again every time it is asked for`);
+      // Where the paint is bright the map has light, and where the paint is dark sky it has next to none.
+      const px = FW_SIDES[face];
+      const N = FIREWORKS_GLOW_SIZE;
+      let onBright = 0;
+      let bright = 0;
+      let onDark = 0;
+      let dark = 0;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        if (Math.hypot(x - 31.5, y - 31.5) < RADIUS * (FIREWORKS_CLEAR[1] + 0.05)) continue;
+        let most = 0;
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const i = ((y * 2 + dy) * N + x * 2 + dx) * 4;
+          most = Math.max(most, img.data[i], img.data[i + 1], img.data[i + 2]);
+        }
+        const l = lum(px, (y * S + x) * 3);
+        if (l > 170) { bright++; if (most > 110) onBright++; }
+        if (l < 30) { dark++; if (most < 90) onDark++; }
+      }
+      assert(bright > 40 && onBright > bright * 0.97, `side ${face}: the glow is on only ${onBright} of ${bright} bright texels of the paint`);
+      assert(dark > 40 && onDark > dark * 0.97, `side ${face}: the glow lights ${dark - onDark} of ${dark} texels of dark sky`);
+      // More than one turn on every side with more than one burst: they do not all come up together.
+      const turns = new Set<number>();
+      for (let i = 0; i < img.data.length; i += 4) if (img.data[i] > 150) turns.add(Math.round(img.data[i + 3] / 16));
+      const bursts = FIREWORKS_BURSTS.filter((b) => b.face === face).length;
+      assert(turns.size >= Math.min(3, bursts), `side ${face}: ${turns.size} turns for ${bursts} bursts`);
+    }
+    // Every burst has a turn of its own.
+    assertEqual(new Set(FIREWORKS_BURSTS.map((_, i) => fireworksTurn(i).toFixed(3))).size, FIREWORKS_BURSTS.length, 'two bursts share a turn');
+  });
+
+  test('lit from within: each burst comes up fast, dies away slowly, and never goes out; one finale a throw', () => {
+    const T = TUNING.fireworks;
+    // A turn: nothing, up fast, held, away slowly, nothing: and never a jump from one frame to the next.
+    assertEqual(fireworksPulseAt(0.25, 0.25), 0, 'a burst is lit before its turn');
+    assert(fireworksPulseAt(0.25 + T.glowRise + 0.01, 0.25) > 0.99, 'a burst never reaches its brightest');
+    assertEqual(fireworksPulseAt(0.25 + T.glowHold + T.glowFall + 0.01, 0.25), 0, 'a burst is still lit after its turn');
+    assert(T.glowFall > T.glowRise * 3, 'a burst dies away as fast as it comes up');
+    assert(T.glowHold + T.glowFall < 1, 'a turn is longer than the round');
+    let jump = 0;
+    const frame = T.glowRollCycles / 60;
+    for (let w = 0; w < 1; w += frame) jump = Math.max(jump, Math.abs(fireworksPulseAt(w + frame, 0) - fireworksPulseAt(w, 0)));
+    assert(jump < 0.3, `a burst jumps by ${jump.toFixed(2)} in one frame while a dice rolls: that is a flash`);
+    // Slow at rest: a round takes at least five seconds, so nothing blinks.
+    assert(1 / T.glowIdleCycles >= 5, `a round at rest is ${(1 / T.glowIdleCycles).toFixed(1)} seconds`);
+    // Between turns a burst still glows: the dice is never dark, and the paint under it is whole whatever the glow does.
+    assert(T.glowIdle >= 0.2 && T.glowIdle < T.glowRoll && T.glowRoll < 1, 'what a burst glows with between turns');
+    assertEqual(fireworksGlowAt(0.2, 0.25, T.glowIdle, 0), T.glowIdle, 'between turns');
+    assert(fireworksGlowAt(0.25 + T.glowRise + 0.01, 0.25, T.glowIdle, 0) > 0.99, 'on its turn');
+    assertEqual(fireworksGlowAt(0.2, 0.25, T.glowIdle, 1), 1, 'the finale');
+    assert(fireworksFlareAt(0) === 0 && fireworksFlareAt(T.flareTail) === 1, 'the finale does not fade to nothing');
+    // The clock: still at rest it idles, a rolling dice quickens it, and it idles again when nothing says it is rolling.
+    FIREWORKS_ROUND.value = 0;
+    FIREWORKS_ROLL.value = 0;
+    FIREWORKS_FLARE.value = 0;
+    FIREWORKS_TICK(100);
+    FIREWORKS_TICK(100 + FRAME);
+    const idle = FIREWORKS_ROUND.value;
+    assert(Math.abs(idle - T.glowIdleCycles * FRAME) < 1e-9, 'the round at rest');
+    assertEqual(FIREWORKS_GAIN.value, T.glowIdle, 'the glow at rest');
+    for (let n = 2; n < 40; n++) { fireworksRolling(); FIREWORKS_TICK(100 + n * FRAME); }
+    assertEqual(FIREWORKS_ROLL.value, 1, 'a rolling dice does not quicken the round');
+    assert(Math.abs(FIREWORKS_GAIN.value - T.glowRoll) < 1e-9, 'the glow while one rolls');
+    for (let n = 40; n < 140; n++) FIREWORKS_TICK(100 + n * FRAME);
+    assertEqual(FIREWORKS_ROLL.value, 0, 'the round races on after the dice have stopped');
+    // The finale: one a throw. The first landing is all of it; a second only holds what is left; it is over in time.
+    fireworksLanded(true);
+    assertEqual(FIREWORKS_FLARE.value, 1, 'the finale');
+    for (let n = 140; n < 170; n++) FIREWORKS_TICK(100 + n * FRAME);
+    const left = FIREWORKS_FLARE.value;
+    assert(left > 0 && left < T.flareJoin, 'the finale half a second on');
+    fireworksLanded(false);
+    assertEqual(FIREWORKS_FLARE.value, T.flareJoin, 'a second dice landing');
+    fireworksLanded(false);
+    assertEqual(FIREWORKS_FLARE.value, T.flareJoin, 'a third landing started it again');
+    for (let n = 170; n < 170 + 60 * (T.flareSeconds + 0.1); n++) FIREWORKS_TICK(100 + n * FRAME);
+    assertEqual(FIREWORKS_FLARE.value, 0, 'the finale never ends');
+    // A jump in the clock (the board starting again after a menu) is no time at all.
+    const before = FIREWORKS_ROUND.value;
+    FIREWORKS_TICK(5000);
+    assert(FIREWORKS_ROUND.value - before <= T.glowIdleCycles * 0.1 + 1e-9, 'the round leapt when the board started again');
+  });
+
+  test('the dice on the board is the one that glows, its maps are warmed and kept, and the shop card stays a still picture', () => {
+    const mesh = readFileSync('src/dice/DieMesh.tsx', 'utf8');
+    assert(/pattern === 'fireworks'\) return glowingFireworksMaterials\(/.test(mesh), 'the Fireworks dice does not glow');
+    assert(/pattern === 'fireworks' \? FIREWORKS_TICK/.test(mesh), 'nothing moves the glow');
+    const warm = readFileSync('src/dice/warmPreviews.ts', 'utf8');
+    assert(/fireworksGlowJob\b/.test(warm), 'the glow map is not warmed with the rest');
+    assert(/die:fireworks-glow:/.test(warm), 'the glow map is not kept between launches with the rest');
+    assert(!/fireworksGlow/.test(readFileSync('src/dice/preview.ts', 'utf8')), 'the shop card has started glowing');
+    // It follows the board's clock and keeps nothing drawing: no frame loop, no timer, of its own.
+    const glow = readFileSync('src/dice/fireworksGlow.ts', 'utf8');
+    assert(!/useFrame|requestAnimationFrame|setInterval|setTimeout|invalidate\(/.test(glow), 'the glow keeps the phone drawing');
+    assert(!/Math\.random/.test(glow) && !/Math\.random/.test(readFileSync('src/dice/paintFireworks.ts', 'utf8')), 'the paint is not the same on every phone');
+    // The shader squares by multiplying and takes one extra picture: no power, no loop.
+    const shader = (glow.match(/const GLOW_GLSL = `[^`]+`/) ?? [''])[0];
+    assert(shader.length > 0 && !/pow\(|for\s*\(/.test(shader), 'the shader');
+    assertEqual((shader.match(/texture2D\(/g) ?? []).length, 1, 'pictures the shader reads');
+    // Painted twice, the same to the byte.
+    const again = dieFacePixels('fireworks', '#03040c', '#03040c', 4);
+    assertEqual(again.join(), FW_SIDES[4].join(), 'the front painted twice');
+  });
+
+  test('it paints in time: no slower than the dice already in the game', () => {
+    // The table's whole picture of a dice: its six sides and whatever maps it has, as the warm-up paints them.
+    const whole = (id: string): number => {
+      let best = Infinity;
+      for (let n = 0; n < 3; n++) {
+        clearTextureCacheForTests();
+        const t0 = performance.now();
+        for (const job of dieJobs(skinById(id))) while (!job.step());
+        best = Math.min(best, performance.now() - t0);
+      }
+      return best;
+    };
+    const sides = (id: string): number => {
+      let best = Infinity;
+      for (let n = 0; n < 3; n++) {
+        const t0 = performance.now();
+        for (let face = 0; face < 6; face++) side(id, face);
+        best = Math.min(best, performance.now() - t0);
+      }
+      return best;
+    };
+    const paint = sides('fireworks');
+    const carousel = sides('carousel');
+    const all = whole('fireworks');
+    const fish = whole('fish');
+    const pizza = whole('pizza');
+    clearTextureCacheForTests();
+    note(`six sides ${paint.toFixed(0)}ms (the Carousel's ${carousel.toFixed(0)}ms); with its glow maps ${all.toFixed(0)}ms (the Fish ${fish.toFixed(0)}ms, the Pizza ${pizza.toFixed(0)}ms)`);
+    // Its paint is no slower than the Carousel's, and paint and glow together are under the slowest dice there is.
+    assert(paint < carousel * 1.25, `its six sides take ${paint.toFixed(0)}ms, the Carousel's ${carousel.toFixed(0)}ms`);
+    assert(all < Math.max(fish, pizza) * 1.1, `paint and glow take ${all.toFixed(0)}ms; the slowest dice in the game takes ${Math.max(fish, pizza).toFixed(0)}ms`);
+    // And no step of it holds the thread: the glow map goes a row at a time.
+    clearTextureCacheForTests();
+    let longest = 0;
+    let total = 0;
+    for (const job of dieJobs(skinById('fireworks'))) {
+      for (;;) {
+        const t0 = performance.now();
+        const done = job.step();
+        const dt = performance.now() - t0;
+        total += dt;
+        longest = Math.max(longest, dt);
+        if (done) break;
+      }
+    }
+    clearTextureCacheForTests();
+    assert(longest * 20 < total, `one step is ${longest.toFixed(1)}ms of ${total.toFixed(0)}ms: not sliced`);
   });
 });
 
@@ -943,6 +1228,40 @@ suite('shop dice F · the Fireworks\' burst of sparks', () => {
     assert(TUNING.fireworks.size >= 0.12, 'a spark is too small to see on a phone');
     // The shared file of particles was not touched for it: no kind is named for fireworks.
     assert(!/firework/i.test(readFileSync('src/dice/particles.ts', 'utf8')), 'particles.ts has a kind for the fireworks');
+  });
+
+  test('it tells the shell when a dice rolls and when one lands: a quicker round, and one finale a throw', () => {
+    const settle = () => { for (let n = 0; n < 200; n++) FIREWORKS_TICK(900 + n * FRAME); };
+    settle();
+    FIREWORKS_FLARE.value = 0;
+    const fx = new DiceFireworks(2);
+    const dice = [die(-1, 0, true), die(1, 0, true)];
+    dice[0].y = 1.2;
+    dice[1].y = 1.2;
+    fx.thrown();
+    fx.update(FRAME, 0, dice, 1000);
+    FIREWORKS_TICK(1000);
+    FIREWORKS_TICK(1000 + FRAME);
+    assert(FIREWORKS_ROLL.value > 0, 'a rolling dice did not quicken the round');
+    assertEqual(FIREWORKS_FLARE.value, 0, 'a finale in the air');
+    dropOnto(fx, dice, -1, 0, 0);
+    assertEqual(FIREWORKS_FLARE.value, 1, 'no finale where the first dice landed');
+    FIREWORKS_FLARE.value = 0.2;
+    dropOnto(fx, dice, 1, 0, 1);
+    assertEqual(FIREWORKS_FLARE.value, TUNING.fireworks.flareJoin, 'the second dice started the finale again');
+    // The next throw has a finale of its own.
+    fx.thrown();
+    FIREWORKS_FLARE.value = 0;
+    dice[0].moving = true;
+    dropOnto(fx, dice, -1, 0, 0);
+    assertEqual(FIREWORKS_FLARE.value, 1, 'no finale on the next throw');
+    // At rest it says nothing: the round idles.
+    dice[0].moving = false;
+    dice[1].moving = false;
+    for (let n = 0; n < 200; n++) { fx.update(FRAME, n * FRAME, dice, 1000); FIREWORKS_TICK(2000 + n * FRAME); }
+    assertEqual(FIREWORKS_ROLL.value, 0, 'dice at rest keep the round quick');
+    FIREWORKS_FLARE.value = 0;
+    fx.dispose();
   });
 
   test('nothing comes off a dice in the air, and nothing off one at rest', () => {

@@ -1,4 +1,4 @@
-import { RETREAT_POOL, RETREAT_POOL_RADIUS } from '../game/stations';
+import { CORNER_TOWERS, RETREAT_POOL, RETREAT_POOL_RADIUS } from '../game/stations';
 import { TUNING } from '../game/tuning';
 
 /*
@@ -64,14 +64,23 @@ export const FLOW = 0.1;
 /** The paddling pool by the pads (every battlefield has a pond there, ThemedArena.tsx): where it is, how big, and how high this board's own water lies on it. */
 export const PADDLING = { x: RETREAT_POOL[0], z: RETREAT_POOL[1], r: RETREAT_POOL_RADIUS, y: 0.2 } as const;
 
-/** The lane the swimmers use: its middle, and how far either side of it they keep. The lane rope floats beyond it. */
-export const LANE = { x: 3.3, half: 0.125, rope: 3.76 } as const;
+/**
+ * The lane the swimmers use: its middle at each end, and how far either
+ * side of that they keep there (`half`). Going away from the player a
+ * swimmer keeps a straight line on the side nearer the board; coming
+ * back they swing wide of it, furthest (`pass` from the lane's middle)
+ * half way down the pool, which is where two swimmers half a loop
+ * apart always meet. The lane rope floats beyond all of it.
+ */
+export const LANE = { x: 3.33, half: 0.14, pass: 0.31, rope: 3.93 } as const;
 /** How fast a swimmer goes, in units a second: every one the same, so nobody ever catches anybody up. */
 export const SWIM_SPEED = 0.3;
 
 /**
  * A swimmer: which pool (-1 the left, 1 the right), the two ends of
  * the lengths they swim, how far round their loop they start (0..1),
+ * how wide of the lane's middle they come back down it (LANE.pass
+ * where somebody is coming the other way, LANE.half where nobody is),
  * and what they wear.
  */
 export interface Swimmer {
@@ -79,6 +88,7 @@ export interface Swimmer {
   far: number;
   near: number;
   start: number;
+  pass: number;
   cap: string;
   suit: string;
   skin: string;
@@ -91,18 +101,80 @@ export interface Swimmer {
   suits in the pool's own muted colors, none of them a face color.
 */
 export const SWIMMERS: readonly Swimmer[] = [
-  { side: -1, far: -4.75, near: 2.2, start: 0.0, cap: '#da7e6a', suit: '#2f6a8a', skin: '#e0b48c' },
-  { side: -1, far: -4.75, near: 2.2, start: 0.5, cap: '#e3c05c', suit: '#5a4a7a', skin: '#b98660' },
-  { side: 1, far: -3.2, near: 1.2, start: 0.3, cap: '#ece2ca', suit: '#b0564a', skin: '#d9a57c' },
+  { side: -1, far: -4.75, near: 2.2, start: 0.0, pass: LANE.pass, cap: '#da7e6a', suit: '#2f6a8a', skin: '#e0b48c' },
+  { side: -1, far: -4.75, near: 2.2, start: 0.5, pass: LANE.pass, cap: '#e3c05c', suit: '#5a4a7a', skin: '#b98660' },
+  { side: 1, far: -3.2, near: 1.2, start: 0.3, pass: LANE.half, cap: '#ece2ca', suit: '#b0564a', skin: '#d9a57c' },
 ];
 
-/** How big a swimmer is drawn, and how long and how wide one is before that (nose of the reaching hand to the toes; shoulder to shoulder). */
-export const SWIMMER = { scale: 1.7, length: 0.56, width: 0.17 } as const;
+/**
+ * How big a swimmer is drawn, and what one measures before that: how
+ * long (nose of the reaching hand to the toes), how wide across the
+ * back, how far out from the middle of the back the outside of an arm
+ * is (`reach`), and how far behind the middle of the back the hips and
+ * the feet are.
+ */
+export const SWIMMER = { scale: 1.7, length: 0.56, width: 0.17, reach: 0.117, hips: 0.11, feet: 0.3 } as const;
+/** The least water two swimmers leave between their arms as they pass. */
+export const PASS_GAP = 0.03;
+
+/*
+  A swimmer's loop, laid out once as points an equal step apart, so
+  that a swimmer only ever looks their place up and goes round at one
+  steady speed whatever the shape is: [across the lane from its middle
+  (away from the board is +), along it from the middle of the length
+  (toward the player is +)].
+*/
+const LOOP_STEPS = 1024;
+function layLoop(s: Swimmer): { points: Float32Array; length: number } {
+  const r = LANE.half;
+  const h = (s.near - s.far) / 2 - r;
+  const raw: number[] = [];
+  const fine = 0.004;
+  // Away from the player, straight, on the side of the lane nearer the board.
+  for (let i = 0, n = Math.ceil((2 * h) / fine); i < n; i++) raw.push(-r, h - (2 * h * i) / n);
+  // Round at the far wall.
+  for (let i = 0, n = Math.ceil((Math.PI * r) / fine); i < n; i++) {
+    const a = (Math.PI * i) / n;
+    raw.push(-r * Math.cos(a), -h - r * Math.sin(a));
+  }
+  // Back toward the player, swinging wide of whoever is coming the other way: widest half way, and straight again at each end.
+  for (let i = 0, n = Math.ceil((2 * h) / fine); i < n; i++) {
+    const along = -h + (2 * h * i) / n;
+    const c = Math.cos((Math.PI * along) / (2 * h));
+    raw.push(r + (s.pass - r) * c * c, along);
+  }
+  // Round at the near wall.
+  for (let i = 0, n = Math.ceil((Math.PI * r) / fine); i < n; i++) {
+    const a = (Math.PI * i) / n;
+    raw.push(r * Math.cos(a), h + r * Math.sin(a));
+  }
+  raw.push(-r, h);
+  const count = raw.length / 2;
+  const gone = new Float64Array(count);
+  for (let i = 1; i < count; i++) gone[i] = gone[i - 1] + Math.hypot(raw[i * 2] - raw[i * 2 - 2], raw[i * 2 + 1] - raw[i * 2 - 1]);
+  const length = gone[count - 1];
+  const points = new Float32Array((LOOP_STEPS + 1) * 2);
+  let j = 0;
+  for (let i = 0; i <= LOOP_STEPS; i++) {
+    const d = (i / LOOP_STEPS) * length;
+    while (j < count - 2 && gone[j + 1] < d) j++;
+    const k = gone[j + 1] > gone[j] ? (d - gone[j]) / (gone[j + 1] - gone[j]) : 0;
+    points[i * 2] = raw[j * 2] + (raw[j * 2 + 2] - raw[j * 2]) * k;
+    points[i * 2 + 1] = raw[j * 2 + 1] + (raw[j * 2 + 3] - raw[j * 2 + 1]) * k;
+  }
+  return { points, length };
+}
+const LOOPS = SWIMMERS.map(layLoop);
 
 /** How long a swimmer's loop is: two lengths and the two turns. */
 export function loopLength(s: Swimmer): number {
-  const h = (s.near - s.far) / 2 - LANE.half;
-  return 4 * h + 2 * Math.PI * LANE.half;
+  return LOOPS[SWIMMERS.indexOf(s)].length;
+}
+
+/** How far round the loop (in units) a swimmer has got when they come out of the turn at the far wall; they come out of the near one at 0. */
+export function farTurnEnds(i: number): number {
+  const s = SWIMMERS[i];
+  return s.near - s.far - 2 * LANE.half + Math.PI * LANE.half;
 }
 
 /**
@@ -113,62 +185,159 @@ export function loopLength(s: Swimmer): number {
  */
 export function swimAt(t: number, i: number, out: { x: number; z: number; heading: number }): void {
   const s = SWIMMERS[i];
-  const r = LANE.half;
-  const h = (s.near - s.far) / 2 - r;
-  const mid = (s.near + s.far) / 2;
-  const lap = 4 * h + 2 * Math.PI * r;
-  const u = (t * SWIM_SPEED) / lap + s.start;
-  let d = (u - Math.floor(u)) * lap;
-  // `along` is toward the player, `across` away from the board.
-  let along: number;
-  let across: number;
-  let goAlong: number;
-  let goAcross: number;
-  if (d < 2 * h) {
-    // Away from the player, on the side of the lane nearer the board.
-    along = h - d;
-    across = -r;
-    goAlong = -1;
-    goAcross = 0;
-  } else if ((d -= 2 * h) < Math.PI * r) {
-    const a = d / r;
-    along = -h - r * Math.sin(a);
-    across = -r * Math.cos(a);
-    goAlong = -Math.cos(a);
-    goAcross = Math.sin(a);
-  } else if ((d -= Math.PI * r) < 2 * h) {
-    along = -h + d;
-    across = r;
-    goAlong = 1;
-    goAcross = 0;
-  } else {
-    const a = (d - 2 * h) / r;
-    along = h + r * Math.sin(a);
-    across = r * Math.cos(a);
-    goAlong = Math.cos(a);
-    goAcross = -Math.sin(a);
-  }
+  const loop = LOOPS[i];
+  const u = (t * SWIM_SPEED) / loop.length + s.start;
+  const f = (u - Math.floor(u)) * LOOP_STEPS;
+  const n = Math.min(LOOP_STEPS - 1, Math.floor(f));
+  const k = f - n;
+  const p = loop.points;
+  const across = p[n * 2] + (p[n * 2 + 2] - p[n * 2]) * k;
+  const along = p[n * 2 + 1] + (p[n * 2 + 3] - p[n * 2 + 1]) * k;
   out.x = s.side * (LANE.x + across);
-  out.z = mid + along;
+  out.z = (s.near + s.far) / 2 + along;
+  // The way they are going, from a little behind to a little ahead, so that the heading does not step from point to point.
+  const a = (n + LOOP_STEPS - 2) % LOOP_STEPS;
+  const b = (n + 3) % LOOP_STEPS;
+  // Between the two, the nearer to `b` the further through the step they are.
+  const a1 = (a + 1) % LOOP_STEPS;
+  const b1 = (b + 1) % LOOP_STEPS;
+  const goAcross = p[b * 2] + (p[b1 * 2] - p[b * 2]) * k - (p[a * 2] + (p[a1 * 2] - p[a * 2]) * k);
+  const goAlong = p[b * 2 + 1] + (p[b1 * 2 + 1] - p[b * 2 + 1]) * k - (p[a * 2 + 1] + (p[a1 * 2 + 1] - p[a * 2 + 1]) * k);
   out.heading = Math.atan2(s.side * goAcross, goAlong);
 }
 
+/** How fast the arms go round, in radians a second, and how far apart in their stroke one swimmer is from the next. */
+export const STROKE = { rate: 3.1, apart: 2.1 } as const;
+
 /** How far round its stroke a swimmer's arms are at `t` (radians): one arm reaches as the other pulls. */
 export function strokeAt(t: number, i: number): number {
-  return t * 3.1 + i * 2.1;
+  return t * STROKE.rate + i * STROKE.apart;
 }
 
-/** How hard the feet are kicking at `t`, 0..1: the white water behind a swimmer swells and sinks with it, and never goes. */
-export function kickAt(t: number, i: number): number {
-  return 0.72 + 0.28 * Math.sin(t * 9.5 + i * 1.7);
+/**
+ * The flutter kick: how many times a second each leg goes up and down,
+ * how far it swings from the hip either way (radians), and how far
+ * apart in their kick one swimmer is from the next.
+ */
+export const KICK = { hz: 2.4, swing: 0.36, apart: 1.7 } as const;
+
+/** How far round its kick a swimmer is at `t` (radians): the legs go opposite ways, a whole kick every 2 pi. */
+export function kickPhase(t: number, i: number): number {
+  return t * KICK.hz * Math.PI * 2 + i * KICK.apart;
+}
+
+/** How far leg `leg` (0 the left, 1 the right) of swimmer `i` is swung up from the hip at `t`, in radians: one up as the other is down, and never still. */
+export function legAt(t: number, i: number, leg: number): number {
+  return (leg ? -1 : 1) * KICK.swing * Math.sin(kickPhase(t, i));
+}
+
+/*
+  The white water a swimmer leaves. Every bit of it is born at one
+  moment in one place and STAYS in that place while it spreads and
+  fades; the swimmer goes on without it. Three kinds:
+
+  - a splash where a foot comes up, two to a kick, one foot and then
+    the other, so the kick is what makes them;
+  - a ring where a hand goes in ahead of the shoulder, one to each
+    half of the stroke, so a line of them is left down each side;
+  - a bigger push of white water at the wall, as the swimmer comes out
+    of a turn.
+
+  Each swimmer has FOAM.each of them to show, in a fixed order: the
+  kicks, the hands, the wall.
+*/
+export const FOAM = {
+  kicks: 6,
+  hands: 2,
+  each: 9,
+  /** How long a splash from a foot lasts, how big it is born, how big it has spread when it goes, and how bright it is at first (0..1). */
+  kick: { seconds: 1.1, from: 0.028, to: 0.085, bright: 0.5 },
+  /** The same for the ring a hand leaves. */
+  hand: { seconds: 1.4, from: 0.03, to: 0.11, bright: 0.3 },
+  /** The same for the push off the wall. */
+  wall: { seconds: 1.3, from: 0.08, to: 0.26, bright: 0.6 },
+  /** How far either side of the swimmer's middle line a foot comes up, before the swimmer's scale. */
+  footOut: 0.05,
+  /** How far ahead of the middle of the back, and how far out, a hand goes in, before the swimmer's scale. */
+  handAhead: 0.27,
+  handOut: 0.09,
+} as const;
+
+const FOAM_AT = { x: 0, z: 0, heading: 0 };
+
+/** One piece of foam: where it lies, how big across (its radius), and how bright (0 none). */
+export interface Foam {
+  x: number;
+  z: number;
+  size: number;
+  bright: number;
+}
+
+function foamOut(out: Foam, age: number, look: { seconds: number; from: number; to: number; bright: number }): void {
+  const k = age / look.seconds;
+  if (k < 0 || k >= 1) {
+    out.size = 0;
+    out.bright = 0;
+    return;
+  }
+  // It spreads fast and then slowly, and fades as it goes; it does not snap on, either.
+  out.size = look.from + (look.to - look.from) * (1 - (1 - k) * (1 - k));
+  out.bright = look.bright * (1 - k) * Math.sqrt(1 - k) * Math.min(1, age / 0.06);
+}
+
+/**
+ * Piece `j` (0..FOAM.each - 1) of swimmer `i`'s foam at `t`. Where it
+ * lies is where the swimmer's foot, or hand, or the wall WAS at the
+ * moment it was made: it does not follow the swimmer. Allocates
+ * nothing.
+ */
+export function foamAt(t: number, i: number, j: number, out: Foam): void {
+  const scale = SWIMMER.scale;
+  if (j < FOAM.kicks) {
+    // A foot comes up at every half kick: the left at a quarter of the way round, the right at three quarters.
+    const count = Math.floor(kickPhase(t, i) / Math.PI - 0.5);
+    // This slot's splash is the newest one whose number, counted in sixes, is `j`.
+    const m = count - ((((count - j) % FOAM.kicks) + FOAM.kicks) % FOAM.kicks);
+    const born = ((m + 0.5) * Math.PI - i * KICK.apart) / (KICK.hz * Math.PI * 2);
+    swimAt(born, i, FOAM_AT);
+    const out0 = (((m % 2) + 2) % 2 ? 1 : -1) * FOAM.footOut * scale;
+    const back = SWIMMER.feet * scale;
+    out.x = FOAM_AT.x - Math.sin(FOAM_AT.heading) * back + Math.cos(FOAM_AT.heading) * out0;
+    out.z = FOAM_AT.z - Math.cos(FOAM_AT.heading) * back - Math.sin(FOAM_AT.heading) * out0;
+    foamOut(out, t - born, FOAM.kick);
+  } else if (j < FOAM.kicks + FOAM.hands) {
+    // A hand goes in at every half stroke: the right at 0, the left half way round.
+    const count = Math.floor(strokeAt(t, i) / Math.PI);
+    const slot = j - FOAM.kicks;
+    const m = count - ((((count - slot) % FOAM.hands) + FOAM.hands) % FOAM.hands);
+    const born = (m * Math.PI - i * STROKE.apart) / STROKE.rate;
+    swimAt(born, i, FOAM_AT);
+    const out0 = (((m % 2) + 2) % 2 ? -1 : 1) * FOAM.handOut * scale;
+    const ahead = FOAM.handAhead * scale;
+    out.x = FOAM_AT.x + Math.sin(FOAM_AT.heading) * ahead + Math.cos(FOAM_AT.heading) * out0;
+    out.z = FOAM_AT.z + Math.cos(FOAM_AT.heading) * ahead - Math.sin(FOAM_AT.heading) * out0;
+    foamOut(out, t - born, FOAM.hand);
+  } else {
+    // The wall: how long since they came out of the last turn, and where their feet were then.
+    const s = SWIMMERS[i];
+    const lap = LOOPS[i].length;
+    const u = (t * SWIM_SPEED) / lap + s.start;
+    const d = (u - Math.floor(u)) * lap;
+    const far = farTurnEnds(i);
+    const since = (d >= far ? d - far : d) / SWIM_SPEED;
+    swimAt(t - since, i, FOAM_AT);
+    const back = SWIMMER.feet * scale;
+    out.x = FOAM_AT.x - Math.sin(FOAM_AT.heading) * back;
+    out.z = FOAM_AT.z - Math.cos(FOAM_AT.heading) * back;
+    foamOut(out, since, FOAM.wall);
+  }
 }
 
 /* ── the water slide ──────────────────────────────────────────────── */
 
 /**
- * The slide, on the far right corner, measured from the corner's own
- * foot (the middle of the corner of the wall, on the tray's floor
- * level). A flume winds down round a post, wider with every turn, so
+ * The slide, on the far right corner, measured from the place the
+ * corner's piece is stood (SLIDE_CORNER, on the tray's floor level). A flume winds down round a post, wider with every turn, so
  * that from overhead it is a spiral like a snail's shell; where it
  * comes round to the front it straightens and runs out over the kerb
  * into the right-hand pool.
@@ -185,7 +354,7 @@ export const SLIDE = {
   yTop: wallHeight + 0.07 + 1.0,
   yFoot: wallHeight + 0.07 + 0.14,
   /** Where the chute lets out: how far beyond the corner, and how high above the water. */
-  outX: 1.04,
+  outX: 0.84,
   outY: GROUND + POOL.waterY + 0.1,
   /** Half the width of the flume. */
   half: 0.105,
@@ -249,25 +418,59 @@ export function slideAt(u: number, out: { x: number; y: number; z: number; headi
   }
 }
 
-/** Where the far right corner's foot is, and so where the slide lets out into the pool. */
-export const SLIDE_CORNER = { x: WALL_X, z: -WALL_Z } as const;
-export const SPLASH_AT = { x: SLIDE_CORNER.x + SLIDE.outX + 0.08, z: SLIDE_CORNER.z + SLIDE.hubZ + SLIDE.rFoot } as const;
+/** How steeply the flume goes down round the post, and down the chute, in radians below level. */
+const SPIRAL_PITCH = Math.atan2(SLIDE.yTop - SLIDE.yFoot, Math.sqrt(Math.max(1e-6, SPIRAL_LENGTH * SPIRAL_LENGTH - (SLIDE.yTop - SLIDE.yFoot) ** 2)));
+const CHUTE_PITCH = Math.atan2(CHUTE_FROM.y - SLIDE.outY, SLIDE.outX - CHUTE_FROM.x);
+/** How far either side of the bend (in parts of the whole slide) a rider's tilt goes over from the one to the other. */
+const BEND_EASE = 0.05;
 
-/** One go on the slide, in seconds: the ride down, the splash, and the wait for the next child. */
-export const RIDE = { seconds: 15, down: 0.46, splash: 0.2 } as const;
+/**
+ * How steeply the slide's bed goes down `u` of the way along it, in
+ * radians below level: what somebody sitting in the flume is tipped
+ * forward by. It eases from the spiral's slope to the chute's about
+ * the bend, where the flume itself kinks.
+ */
+export function slidePitch(u: number): number {
+  const k = (u - (SLIDE_BEND - BEND_EASE)) / (2 * BEND_EASE);
+  const c = k < 0 ? 0 : k > 1 ? 1 : k;
+  return SPIRAL_PITCH + (CHUTE_PITCH - SPIRAL_PITCH) * c * c * (3 - 2 * c);
+}
+
+/*
+  Where the far right corner's piece is stood, and so where everything
+  measured along the slide is in the world. It is the place
+  ThemedArena.tsx mounts the corner's piece (CORNER_TOWERS), and not
+  the middle of the wall: the child used to be put on the slide from
+  the middle of the wall, a quarter of a unit across and a quarter
+  along from the flume that was drawn (David, 14 Dec 2026: "the kid
+  going down the slide is off the slide").
+*/
+export const SLIDE_CORNER = { x: CORNER_TOWERS[1].x, z: CORNER_TOWERS[1].z } as const;
+/** How wide the splash grows from, and by. */
+export const SPLASH = { from: 0.1, grow: 0.17 } as const;
+/** The middle of the splash: in the water just beyond the mouth of the chute. */
+export const SPLASH_AT = { x: SLIDE_CORNER.x + SLIDE.outX + 0.04, z: SLIDE_CORNER.z + SLIDE.hubZ + SLIDE.rFoot } as const;
+
+/**
+ * One go on the slide, in seconds: the ride down, the splash, and the
+ * wait for the next child. `push` is how fast the child sets off, as a
+ * part of their speed over the whole ride (they are going as much
+ * faster than that at the mouth).
+ */
+export const RIDE = { seconds: 15, down: 0.46, splash: 0.2, push: 0.4 } as const;
 
 /**
  * The child on the slide at `t`: how far down it they are (0..1), how
  * big they are drawn (0 when nobody is on it: a child grows out of
  * nothing at the top in half a second and is gone under the water at
  * the mouth), and how far the splash has spread (0 none, rising to 1,
- * then nothing again).
+ * then nothing again). They set off slowly and go faster all the way.
  */
 export function rideAt(t: number, out: { u: number; size: number; splash: number }): void {
   const s = (((t / RIDE.seconds) % 1) + 1) % 1;
   if (s < RIDE.down) {
     const k = s / RIDE.down;
-    out.u = k;
+    out.u = k * (RIDE.push + (1 - RIDE.push) * k);
     out.size = Math.min(1, k * 14, (1 - k) * 30);
     out.splash = 0;
   } else if (s < RIDE.down + RIDE.splash) {
@@ -279,6 +482,42 @@ export function rideAt(t: number, out: { u: number; size: number; splash: number
     out.size = 0;
     out.splash = 0;
   }
+}
+
+const RODE = { u: 0, size: 0, splash: 0 };
+const BED = { x: 0, y: 0, z: 0, heading: 0 };
+/** How far above the flume's bed the child's own origin rides: they sit in the trough. */
+export const RIDER_SITS = 0.01;
+
+/** The child on the slide, in the world. */
+export interface Rider {
+  x: number;
+  y: number;
+  z: number;
+  /** Which way they face (radians about y), and how far they are tipped forward. */
+  heading: number;
+  pitch: number;
+  /** How big they are drawn, 0..1, and how far the splash has spread, 0..1. */
+  size: number;
+  splash: number;
+}
+
+/**
+ * Where the child is at `t`, in the world: on the flume's own line
+ * (slideAt, the same line flumeGeometry is swept along) from where the
+ * corner's piece is stood, facing down it and tipped to its slope.
+ * Allocates nothing.
+ */
+export function riderAt(t: number, out: Rider): void {
+  rideAt(t, RODE);
+  slideAt(RODE.u, BED);
+  out.x = SLIDE_CORNER.x + BED.x;
+  out.y = BED.y + RIDER_SITS;
+  out.z = SLIDE_CORNER.z + BED.z;
+  out.heading = BED.heading;
+  out.pitch = slidePitch(RODE.u);
+  out.size = RODE.size;
+  out.splash = RODE.splash;
 }
 
 /* ── the swim ring adrift ─────────────────────────────────────────── */
@@ -338,13 +577,22 @@ export function fringeAt(t: number, seed: number): number {
  */
 export const LANE_POINTS: readonly (readonly [number, number, number])[] = [
   ...SWIMMERS.flatMap((s) => {
-    const x = s.side * (LANE.x + LANE.half + (SWIMMER.width / 2) * SWIMMER.scale);
-    return [
+    const shoulder = (SWIMMER.width / 2) * SWIMMER.scale;
+    const x = s.side * (LANE.x + LANE.half + shoulder);
+    const points: [number, number, number][] = [
       [x, s.far, 0.1],
       [x, s.near, 0.1],
-    ] as [number, number, number][];
+    ];
+    // And down the side they come back on, where they swing wide to pass.
+    const h = (s.near - s.far) / 2 - LANE.half;
+    for (let k = -4; k <= 4; k++) {
+      const along = (k / 4) * h;
+      const c = Math.cos((Math.PI * along) / (2 * h));
+      points.push([s.side * (LANE.x + LANE.half + (s.pass - LANE.half) * c * c + shoulder), (s.near + s.far) / 2 + along, 0.1]);
+    }
+    return points;
   }),
   [ADRIFT.x + ADRIFT.wanderX + ADRIFT.radius + ADRIFT.tube, ADRIFT.z + ADRIFT.wanderZ, 0.1],
   [ADRIFT.x + ADRIFT.wanderX + ADRIFT.radius + ADRIFT.tube, ADRIFT.z - ADRIFT.wanderZ, 0.1],
-  [SPLASH_AT.x + 0.27, SPLASH_AT.z, 0.1],
+  [SPLASH_AT.x + SPLASH.from + SPLASH.grow, SPLASH_AT.z, 0.1],
 ];

@@ -8,17 +8,18 @@ import { buildJail } from '../src/arena/jails';
 import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import {
-  armParts, BAYS_LONG, BAYS_SHORT, BLOOMS, capParts, fenceParts, GLOBE_R, globeSpots, LAMP_HEIGHT, lampSpots, signalBoxParts, trackGeometry, TRUNK_HUES,
-  watchParts, waterTowerParts,
+  armParts, BAYS_LONG, BAYS_SHORT, BLOOMS, capParts, FENCE, fenceParts, GLOBE_R, globeSpots, LAMP_HEIGHT, lampSpots, SHELTER, shelterParts, shelterSpots, signalBoxParts,
+  trackGeometry, TRUNK_HUES, watchParts, waterTowerParts,
 } from '../src/arena/trainstationBoard';
 import {
-  chimneyAt, FLAG_HAND, FLAG_REACH, FLAG_REST, FLAG_SWEEP, GATE_PIVOT, GATE_SWING, gateArmParts, masterParts, vehicleAt, vehicleParts,
+  caseParts, chimneyAt, FLAG_HAND, FLAG_REACH, FLAG_REST, FLAG_SWEEP, GATE_PIVOT, GATE_SWING, gateArmParts, masterParts, passengerParts, vehicleAt, vehicleParts,
 } from '../src/arena/trainstationLife';
 import { PIT_MODES } from '../src/arena/pitShader';
 import {
   CARRIAGE, CARRIAGES, COUPLING, CROSSING, crossingLampAt, DWELL_SECONDS, ENGINE, ENGINE_PAINT, flagLiftAt, flagWaveAt, GATE_SHUT, gateAt, goneAt, GROUND,
   headAt, LANE_POINTS, LAP_SECONDS, MASTER, MASTER_SCALE, PACE, paceAt, PUFF_RISE, PUFF_SECONDS, puffAt, PUFFS, puffSize, RAMP_SECONDS, SEMAPHORE,
   SIGNAL_RAISE, signalAt, sinceStop, STOP, TRACK, trackAt, TRACK_LENGTH, TRAIN_LENGTH, vehicleBehind, vehicleLength, VEHICLES, WALL_TOP,
+  COATS, HALT, HALT_DOOR, HALT_FROM, HALT_SECONDS, HAS_CASE, offAt, onAt, PASSENGER_POSE, passengerPose, PASSENGERS, PEOPLE, PLATFORMS, sinceHalt, sincePlatform, TO_HALT, WALL_MID,
 } from '../src/arena/trainstationPlace';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
@@ -324,7 +325,8 @@ suite(`${WHAT.name} · the life`, () => {
       if (step < 1e-9) stood += 0.02;
       last = h;
     }
-    assert(Math.abs(stood / 2 - DWELL_SECONDS) < 0.5, `it stands ${(stood / 2).toFixed(1)}s a lap, not ${DWELL_SECONDS}`);
+    // Two stops a lap since 15 Dec 2026: the station, and the halt on the right-hand side.
+    assert(Math.abs(stood / 2 - (DWELL_SECONDS + HALT_SECONDS)) < 0.5, `it stands ${(stood / 2).toFixed(1)}s a lap, not ${DWELL_SECONDS + HALT_SECONDS}`);
     assert(DWELL_SECONDS >= 5 && RAMP_SECONDS >= 3, 'it barely stops, or stops dead');
     assert(LAP_SECONDS >= 30, 'a lap takes under half a minute');
     assert(fastest < 1.4 && Math.abs(fastest - PACE) < 0.01, `the train is too fast for a board drawn 20 times a second (${fastest.toFixed(2)})`);
@@ -346,6 +348,213 @@ suite(`${WHAT.name} · the life`, () => {
     const hidden = (2 * (TRACK.half - TRACK.r) + TRAIN_LENGTH) / PACE;
     note(`a lap is ${LAP_SECONDS}s at ${PACE.toFixed(2)} a second; the train is behind the ticket office for about ${hidden.toFixed(0)}s of it`);
     assert(hidden < LAP_SECONDS * 0.2, 'the train is out of sight for too much of the lap');
+  });
+
+  test('it stops a second time, at the halt on the right-hand side, with the coach drawn beside the gate in the fence', () => {
+    const still = -sinceStop(0) + LAP_SECONDS;
+    assert(HALT_SECONDS >= 5 && HALT_SECONDS <= DWELL_SECONDS, 'it barely stops at the halt, or stands there longer than at the station');
+    // It is standing all the time it is meant to be there, and moving a moment either side.
+    for (const s of [0.01, HALT_SECONDS / 2, HALT_SECONDS - 0.01]) assertEqual(paceAt(still + HALT_FROM + s), 0, `it is moving ${s}s into its stop at the halt`);
+    assert(paceAt(still + HALT_FROM - 0.5) > 0 && paceAt(still + HALT_FROM + HALT_SECONDS + 0.5) > 0, 'it stands at the halt longer than it says');
+    assert(Math.abs(sinceHalt(still + HALT_FROM)) < 1e-6 || Math.abs(sinceHalt(still + HALT_FROM) - LAP_SECONDS) < 1e-6, 'the halt keeps its own time wrongly');
+    assert(Math.abs(goneAt(HALT_FROM + 1) - TO_HALT) < 1e-9, 'it is not at the halt when it stands there');
+    // On the right-hand straight, all of it, nose toward the far end; nowhere near the road on the other side.
+    const mid = still + HALT_FROM + HALT_SECONDS / 2;
+    const heading = vehicleAt(mid, 0, P);
+    assert(Math.abs(Math.abs(heading) - Math.PI) < 1e-6 && Math.abs(P.x - TRACK.half) < 1e-6 && Math.abs(P.z - HALT.z) < 1e-6, 'it does not stand where HALT says');
+    const nose = P.z - ENGINE.length / 2;
+    vehicleAt(mid, VEHICLES - 1, P);
+    const tail = P.z + CARRIAGE.length / 2;
+    assert(nose > TRACK.zFar + TRACK.r + 0.3 && tail < TRACK.zNear - TRACK.r - 0.3, `the train at the halt is round a corner (${nose.toFixed(2)} to ${tail.toFixed(2)})`);
+    // The coach, where people get on, is whole inside both frames and under the title band.
+    vehicleAt(mid, 1, P);
+    assert(Math.abs(P.z - HALT_DOOR) < 1e-6, 'the middle of the coach is not at the door');
+    for (const { label, camera } of cameras) {
+      for (const dz of [-CARRIAGE.length / 2, CARRIAGE.length / 2]) {
+        const r = reach(camera, P.x + CARRIAGE.width / 2, GROUND + CARRIAGE.height, P.z + dz);
+        assert(r.x <= 0.93 && r.y <= 0.86, `${label}: the coach at the halt is at ${r.x.toFixed(3)}, ${r.y.toFixed(3)} of the frame`);
+      }
+    }
+    // The gate is on the wall top and the coach is on the ground, and a phone draws them side by side: the same height up the screen.
+    const halt = PLATFORMS[1];
+    for (const { label, camera } of cameras) {
+      const gate = new THREE.Vector3(WALL_MID.x + WALL_MID.width / 2, WALL_TOP, halt.gate).project(camera);
+      const door = new THREE.Vector3(TRACK.half - CARRIAGE.width / 2, GROUND + 0.2, halt.door).project(camera);
+      assert(Math.abs(gate.y - door.y) < 0.012, `${label}: the gate is drawn ${(Math.abs(gate.y - door.y) * 426).toFixed(0)} points up or down the screen from the coach's door`);
+      assert(door.x > gate.x - 0.01 && door.x - gate.x < 0.09, `${label}: the coach is not drawn beside the gate (${gate.x.toFixed(3)}, ${door.x.toFixed(3)})`);
+    }
+    assert(Math.abs(halt.door - HALT_DOOR) <= CARRIAGE.length / 2 - 0.1 && Math.abs(PLATFORMS[0].door - (STOP.x - ENGINE.length / 2 - COUPLING - CARRIAGE.length / 2)) <= CARRIAGE.length / 2 - 0.1, 'a door is not in the coach');
+    // The gate in the right-hand fence is the gap opposite the road's side gate.
+    assert(Math.abs(halt.gate - CROSSING.z) < 0.2, 'the halt is not at the gap in the fence');
+    note(`the halt is ${TO_HALT.toFixed(1)} round the line from the station; it stops there ${HALT_FROM.toFixed(1)}s after stopping at the station, for ${HALT_SECONDS}s`);
+  });
+
+  test('people wait on the platform at each stop, get off and get on while the train stands, and are clear of the line before it moves', () => {
+    const P2 = new THREE.Vector3();
+    const still = -sinceStop(0) + LAP_SECONDS;
+    assertEqual(PLATFORMS.length, 2, 'how many places the train stops');
+    const lamps = lampSpots();
+    PLATFORMS.forEach((p, at) => {
+      const on = PASSENGERS.filter((q) => q.platform === at && q.on).length;
+      const off = PASSENGERS.filter((q) => q.platform === at && !q.on).length;
+      assert(on >= 2 && on <= 4 && off >= 2 && off <= 4, `platform ${at}: ${on} get on and ${off} get off`);
+      assertEqual(on, p.spots.length, 'a place to wait for each one going');
+      assertEqual(p.dwell, at === 0 ? DWELL_SECONDS : HALT_SECONDS, 'how long the train stands there');
+      // The last one off is through the gate before the first one on sets off, and the last one on is in the coach a good second before the train moves.
+      assert(offAt(off - 1) + PEOPLE.step < onAt(at, 0), `platform ${at}: they get on while others are still getting off`);
+    });
+    assert(PASSENGERS.length <= COATS.length, 'two of them wear the same coat');
+    assertEqual(new Set(COATS).size, COATS.length, 'how many different coats there are');
+    for (const coat of COATS) for (const [name, face] of Object.entries(FACES)) assert(apart(hex(coat), hex(face)) > 25, `a coat of ${coat} could be taken for the ${name} face`);
+    assert(HAS_CASE.some(Boolean) && HAS_CASE.some((c) => !c), 'they all carry a case, or none does');
+    assert(passengerPose(0, 3) === PASSENGER_POSE, 'a pose is made anew each time it is asked for');
+
+    const dt = 0.05;
+    const n = PASSENGERS.length;
+    const was = PASSENGERS.map((_, i) => ({ ...passengerPose(i, still - dt) }));
+    const seen = PASSENGERS.map(() => 0);
+    const waited = PASSENGERS.map(() => 0);
+    const now = PASSENGERS.map(() => ({ x: 0, y: 0, z: 0, size: 0 }));
+    let nearest = 9;
+    let worst = 0;
+    for (let s = 0; s < LAP_SECONDS; s += dt) {
+      const t = still + s;
+      for (let i = 0; i < n; i++) {
+        const who = PASSENGERS[i];
+        const p = PLATFORMS[who.platform];
+        const o = passengerPose(i, t);
+        const here = sincePlatform(who.platform, t);
+        const standing = here < p.dwell;
+        now[i].x = o.x; now[i].y = o.y; now[i].z = o.z; now[i].size = o.size;
+        assert(o.size >= 0 && o.size <= 1, 'a size out of range');
+        const inShelter = Math.abs(o.a - p.shelter) < p.shelterLength / 2 - 0.03 && Math.abs(o.o) < SHELTER.width / 2 && o.y === WALL_TOP;
+        const inCoach = o.o > p.coach - 0.12 && o.y < GROUND + CARRIAGE.height && Math.abs(o.a - p.door) < 0.05;
+        if (o.size > 0) {
+          seen[i] += dt;
+          if (!o.walking && who.on) waited[i] += dt;
+          // On the wall top, inside its fence, clear of the board: anywhere else only while stepping between the gate and the standing coach.
+          const onPlatform = o.y === WALL_TOP && o.o <= WALL_MID.width / 2 - 0.045 - 0.09 + 1e-9 && o.o >= -WALL_MID.width / 2 + 0.09;
+          if (!onPlatform) {
+            assert(standing && here < p.dwell - 1, `passenger ${i} is off the platform ${here.toFixed(2)}s after the train stopped (it stands ${p.dwell}s)`);
+            assert(Math.abs(o.a - p.gate) <= Math.abs(p.door - p.gate) + 0.01 || Math.abs(o.a - p.door) < 0.01, `passenger ${i} is off the platform away from the gate`);
+          }
+          // Never over the board, and never in a lamp post or the station master.
+          assert(Math.abs(o.x) - 0.09 >= inX - 1e-9 || Math.abs(o.z) - 0.09 >= inZ - 1e-9, `passenger ${i} is over the board at (${o.x.toFixed(2)}, ${o.z.toFixed(2)})`);
+          for (const { p: [lx, , lz] } of lamps) assert(Math.hypot(o.x - lx, o.z - lz) > 0.11 || o.y < WALL_TOP - 0.5, `passenger ${i} walks through a lamp post at ${here.toFixed(2)}s`);
+          if (o.y === WALL_TOP) assert(Math.hypot(o.x - MASTER.x, o.z - MASTER.z) > 0.26, `passenger ${i} walks into the station master (${Math.hypot(o.x - MASTER.x, o.z - MASTER.z).toFixed(2)})`);
+          for (const { label, camera } of cameras) {
+            const r = reach(camera, o.x + Math.sign(o.x) * 0.12, o.y + 0.6 * PEOPLE.scale, o.z);
+            if (label === 'iPhone 15') worst = Math.max(worst, r.x);
+            assert(r.x <= 0.93 && r.y <= 0.86, `${label}: passenger ${i} is at ${r.x.toFixed(3)}, ${r.y.toFixed(3)} of the frame`);
+          }
+        }
+        // It comes and goes only in the coach, small, under its roof, or under the shelter's roof: never in the open.
+        if ((o.size > 0) !== (was[i].size > 0)) {
+          const q = o.size > 0 ? o : was[i];
+          const there = o.size > 0 ? { inShelter, inCoach } : {
+            inShelter: Math.abs(was[i].a - p.shelter) < p.shelterLength / 2 - 0.03 && was[i].y === WALL_TOP,
+            inCoach: was[i].o > p.coach - 0.12 && was[i].y < GROUND + CARRIAGE.height,
+          };
+          assert(there.inShelter || (there.inCoach && q.size < PEOPLE.small + 0.1 && standing), `passenger ${i} ${o.size > 0 ? 'appears' : 'vanishes'} in the open at (${q.a.toFixed(2)}, ${q.o.toFixed(2)}), ${here.toFixed(2)}s after the train stopped`);
+        } else if (o.size > 0) {
+          // Across the ground: the step down from the wall top into the coach is the height of the wall, straight under the camera.
+          const step = Math.hypot(o.x - was[i].x, o.z - was[i].z);
+          assert(step < 2.6 * dt, `passenger ${i} jumps ${step.toFixed(3)} at ${here.toFixed(2)}s`);
+          assert(Math.abs(o.size - was[i].size) < 0.2, `passenger ${i} changes size at once`);
+        }
+        // While the train is moving here, or about to: nobody is in it or on their way to it.
+        if (!standing || here > p.dwell - 1) assert(o.size === 0 || o.y === WALL_TOP, `passenger ${i} is between the platform and the train with the train moving`);
+        Object.assign(was[i], o);
+      }
+      // No two of them stand in each other.
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          if (now[i].size < 0.95 || now[j].size < 0.95 || PASSENGERS[i].platform !== PASSENGERS[j].platform) continue;
+          const d = Math.hypot(now[i].x - now[j].x, now[i].z - now[j].z);
+          nearest = Math.min(nearest, d);
+          assert(d > 0.19, `passengers ${i} and ${j} are ${d.toFixed(2)} apart, ${s.toFixed(2)}s after the train stopped at the station`);
+        }
+      }
+    }
+    PASSENGERS.forEach((who, i) => {
+      const p = PLATFORMS[who.platform];
+      assert(seen[i] > 1.5, `passenger ${i} is never seen`);
+      if (who.on) assert(waited[i] > 8, `passenger ${i} waits on the platform for only ${waited[i].toFixed(1)}s before the train comes`);
+      else assert(seen[i] < p.dwell + 4, `passenger ${i}, who got off, is still about ${seen[i].toFixed(1)}s later`);
+      // The same a lap later.
+      const a = { ...passengerPose(i, still + 7.3) };
+      const b = passengerPose(i, still + 7.3 + LAP_SECONDS);
+      assert(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.z - b.z) < 1e-6 && a.size === b.size, `passenger ${i} is not where it was a lap ago`);
+    });
+    // In the first frame the ones going from the station are already out and waiting.
+    for (let i = 0; i < n; i++) if (PASSENGERS[i].platform === 0 && PASSENGERS[i].on) assert(passengerPose(i, 0).size === 1, `passenger ${i} is not on the platform in the first frame`);
+    void P2;
+    note(`${n} passengers; no two are ever nearer than ${nearest.toFixed(2)}; they reach ${(worst * 100).toFixed(0)}% of the way to the side of an iPhone 15`);
+  });
+
+  test('a passenger is a hat and shoulders in a coat of its own; they and their cases are two draw calls, and each stop has a shelter and a gate', () => {
+    const g = fuse(passengerParts());
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    const wide = (b.max.x - b.min.x) * PEOPLE.scale;
+    assert(Math.abs(wide - PEOPLE.width) < 0.01, `a passenger is ${wide.toFixed(3)} across the shoulders, and the sums say ${PEOPLE.width}`);
+    assert((wide / 5.6) * 320 >= 12, `a passenger is ${((wide / 5.6) * 320).toFixed(0)} points across: too small to see`);
+    assert(wide < MASTER_SCALE * 0.27 && wide <= WALL_MID.width / 2, 'a passenger is as big as the station master, or half the platform wide');
+    const tall = b.max.y * PEOPLE.scale * 1.08;
+    assert(tall < SHELTER.eaves, `a passenger (${tall.toFixed(2)}) does not fit under the shelter's eaves (${SHELTER.eaves})`);
+    g.dispose();
+    const bag = fuse(caseParts());
+    bag.computeBoundingBox();
+    assert(bag.boundingBox!.min.y > 0.03 && bag.boundingBox!.max.x < 0.2, 'the case drags on the platform or is held out at arm\'s length');
+    bag.dispose();
+    const life = code(WHAT.lifeFile);
+    assertEqual((life.match(/<instancedMesh\b/g) ?? []).length, 3, 'how many instanced meshes the life draws: the steam, the passengers, their cases');
+    assert(/args=\{\[body, undefined, PASSENGERS\.length\]\}/.test(life) && /passengerPose\(i, t\)/.test(life), 'the passengers are not one instanced mesh on the clock');
+    assert(/shelterSpots\(\)\.map/.test(code('src/arena/trainstationBoard.tsx').split('export function IronFence')[1].slice(0, 400)), 'the shelters are not in the platform\'s own draw call');
+    // A shelter at each stop: on the coping, off the board, clear of the lamps, its roof over where people go in, inside both frames.
+    const shelters = shelterSpots();
+    assertEqual(shelters.length, PLATFORMS.length, 'a shelter to each stop');
+    shelters.forEach((sh, at) => {
+      const p = PLATFORMS[at];
+      const [x, y, z] = sh.p;
+      assert(Math.abs(y - WALL_TOP) < 1e-6, 'a shelter does not stand on the coping');
+      const alongX = p.wall === 'near';
+      const hx = (alongX ? sh.length : SHELTER.width) / 2 + 0.035;
+      const hz = (alongX ? SHELTER.width : sh.length) / 2 + 0.035;
+      assert(Math.abs(x) - hx > inX - 1e-9 || Math.abs(z) - hz > inZ - 1e-9, `the shelter at (${x}, ${z}) overhangs the board`);
+      assert(Math.abs(x) + hx < outX + 0.05 && Math.abs(z) + hz < outZ + 0.05, `the shelter at (${x}, ${z}) overhangs the line`);
+      for (const { p: [lx, , lz] } of lampSpots()) assert(Math.abs(lx - x) > hx + 0.05 || Math.abs(lz - z) > hz + 0.05, 'a shelter stands on a lamp post');
+      assert(Math.abs(p.lane) + PEOPLE.width / 2 < SHELTER.width / 2 + 0.035, 'people go into the shelter through its wall');
+      for (const { label, camera } of cameras) {
+        const r = reach(camera, x + Math.sign(x) * hx, y + SHELTER.top + 0.04, z - hz);
+        assert(r.x <= 0.93 && r.y <= 0.86, `${label}: a shelter is at ${r.x.toFixed(3)}, ${r.y.toFixed(3)} of the frame`);
+      }
+      // It is open toward the gate.
+      assert(Math.sign(p.gate - p.shelter) === p.open, 'a shelter has its back to the gate');
+    });
+    const built = fuse(shelterParts(PLATFORMS[0].shelterLength));
+    built.computeBoundingBox();
+    assert(Math.abs(built.boundingBox!.max.y - (SHELTER.top + 0.038)) < 0.02 && built.boundingBox!.max.z - built.boundingBox!.min.z < WALL_MID.width, 'the shelter is not the size the sums say');
+    assert(SHELTER.top < LAMP_HEIGHT + 0.15, 'a shelter stands higher than the lamps');
+    built.dispose();
+    // A gate in the fence at each stop: no picket stands where people go through.
+    const pickets = fenceParts().filter((part) => {
+      part.g.computeBoundingBox();
+      const bb = part.g.boundingBox!;
+      const is = Math.abs(bb.max.y - bb.min.y - FENCE) < 1e-6 && bb.max.x - bb.min.x < 0.04 && part.p !== undefined;
+      part.g.dispose();
+      return is;
+    });
+    assert(pickets.length > 150, `only ${pickets.length} pickets found`);
+    for (const p of PLATFORMS) {
+      const gx = p.wall === 'near' ? p.gate : WALL_MID.x;
+      const gz = p.wall === 'near' ? WALL_MID.z : p.gate;
+      for (const part of pickets) {
+        const [x, , z] = part.p!;
+        const onWall = p.wall === 'near' ? z > inZ : x > inX;
+        if (onWall) assert(Math.abs(p.wall === 'near' ? x - gx : z - gz) > PEOPLE.width / 2 + 0.03, `a picket stands in the gate at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+      }
+    }
   });
 
   test('the engine and its three carriages are each their own color, and none could be taken for a dice face', () => {

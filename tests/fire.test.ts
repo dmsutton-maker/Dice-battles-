@@ -252,6 +252,8 @@ suite('fire dice · it never hides the roll', () => {
       './dicePenguin',
       './diceIceCream',
       './diceFireworks',
+      // The Fireworks' painted bursts, brightened on the shell (15 Dec 2026).
+      './fireworksGlow',
       './diceRocket',
     ]);
     for (const file of ['diceFire', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {

@@ -21,7 +21,9 @@ import { CoinItem, skinRarity } from './rarity';
  *
  *   - Priced in coins, so it has a rarity like any dice, but its route is
  *     'event' (rarity.ts): never in a Mystery Box, never in Today's Six,
- *     not a cup or a pass prize.
+ *     never a pass prize, and a cup prize in exactly one place: its own
+ *     holiday's cup, while that cup is on (`cupHoliday` below,
+ *     holidayCups.ts).
  *   - Bought for coins on the Shop's "limited time" shelf, which is there
  *     only while a holiday's window is open (`holidayShelves`).
  *   - HIDDEN UNTIL ITS FIRST WINDOW. Before the first time its holiday
@@ -53,6 +55,10 @@ export interface HolidayDef {
   name: string;
   /** The grayed card's line outside the window. No year in it. */
   back: string;
+  /** Its cup, as a player reads it: "Valentine's Cup" (holidayCups.ts). */
+  cup: string;
+  /** The id of the one dice its cup awards. Something that already exists, never made for the cup. */
+  prize: string;
   /**
    * The day this holiday's items shipped (YYYY-MM-DD, New York). An item
    * stays hidden until the first window still open on, or opening after,
@@ -111,6 +117,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'newyear',
     name: "New Year's",
     back: "Back for New Year's",
+    cup: "New Year's Cup",
+    prize: 'fireworks',
     since: FIRST_SHIPPED,
     // 26 December to 5 January: the one window that runs over the year end.
     window: fixed(12, 26, 1, 5),
@@ -119,6 +127,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'valentine',
     name: "Valentine's Day",
     back: "Back for Valentine's Day",
+    cup: "Valentine's Cup",
+    prize: 'sweetheart',
     since: FIRST_SHIPPED,
     window: fixed(2, 1, 2, 14),
   },
@@ -126,6 +136,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'stpatrick',
     name: "St. Patrick's Day",
     back: "Back for St. Patrick's Day",
+    cup: "St. Patrick's Cup",
+    prize: 'luckyclover',
     since: FIRST_SHIPPED,
     window: fixed(3, 8, 3, 17),
   },
@@ -133,6 +145,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'easter',
     name: 'Easter',
     back: 'Back for Easter',
+    cup: "Easter Cup",
+    prize: 'easteregg',
     since: FIRST_SHIPPED,
     // Moves every year: the 14 days ending on Easter Monday.
     window: (year) => {
@@ -144,6 +158,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'july4',
     name: 'Fourth of July',
     back: 'Back for the Fourth of July',
+    cup: "Fourth of July Cup",
+    prize: 'stars',
     since: FIRST_SHIPPED,
     window: fixed(6, 27, 7, 6),
   },
@@ -151,6 +167,8 @@ export const HOLIDAYS: readonly HolidayDef[] = [
     id: 'halloween',
     name: 'Halloween',
     back: 'Back for Halloween',
+    cup: "Halloween Cup",
+    prize: 'pumpkin',
     since: FIRST_SHIPPED,
     window: fixed(10, 17, 10, 31),
   },
@@ -285,6 +303,47 @@ const MONTHS = [
   'December',
 ];
 
+/**
+ * The holiday whose CUP is on at an instant, as its open window, or null.
+ *
+ * David, 15 Dec 2026: "Make sure that the dice and arenas that are for
+ * specific holidays or events get what they need like maybe a special
+ * event cup to win it and make sure they are released on time".
+ *
+ * A holiday's cup runs for exactly the days its shelf does, with one
+ * exception that keeps the Cups page at two cups (the week's and this
+ * one, AGENTS.md "Cups"): when two holidays are open on the same day
+ * (St. Patrick's Day and an early Easter), only ONE has its cup on, the
+ * one that closes sooner. The other's cup starts the moment the first
+ * closes, so each still gets its days. Both stay on the Shop's shelf
+ * throughout.
+ *
+ * A holiday whose prize is not out yet (`holidayHidden`) has no cup:
+ * before its first window nothing about it is shown anywhere.
+ */
+export function cupHoliday(now: number = Date.now(), skins: readonly DiceSkin[] = DICE_SKINS): HolidayWindow | null {
+  let best: HolidayWindow | null = null;
+  for (const h of HOLIDAYS) {
+    const w = openWindow(h.id, now);
+    if (!w) continue;
+    const prize = skins.find((s) => s.id === h.prize);
+    if (!prize || prize.event !== h.id || holidayHidden(prize, now)) continue;
+    // Strictly sooner, so two closing together fall to the table's order.
+    if (best === null || w.closes < best.closes) best = w;
+  }
+  return best;
+}
+
+/** Whether a holiday's cup is the one on at an instant. */
+export function holidayCupOn(id: HolidayId, now: number = Date.now(), skins: readonly DiceSkin[] = DICE_SKINS): boolean {
+  return cupHoliday(now, skins)?.holiday === id;
+}
+
+/** The cup card's closing line: "Ends January 5", and "Ends today" on the last day. */
+export function cupEnds(w: HolidayWindow, now: number = Date.now()): string {
+  return onLastDay(w, now) ? 'Ends today' : `Ends ${dayWords(w.last)}`;
+}
+
 /** "January 5". */
 export function dayWords(day: Day): string {
   return `${MONTHS[day.month - 1]} ${day.day}`;
@@ -312,12 +371,22 @@ export function shelfHeading(id: HolidayId, now: number = Date.now()): string {
  * Index card and on its preview's button: where and when it is got.
  * "In the Shop until January 5" inside its window, "Back for New
  * Year's" outside. Never a year.
+ *
+ * The dice its holiday's cup awards says both ways of getting it, while
+ * that cup is on: "Win the New Year's Cup or buy it in the Shop until
+ * January 5". On a day its cup is waiting behind another holiday's
+ * (`cupHoliday`), and for any other dice of the holiday, the line is
+ * the Shop's alone, because that is then the only way.
  */
-export function holidayHow(skin: EventSkin, now: number = Date.now()): string {
+export function holidayHow(skin: EventSkin, now: number = Date.now(), skins: readonly DiceSkin[] = DICE_SKINS): string {
   const holiday = holidayById(skin.event!);
   const w = holidayOnSale(skin, now) ? openWindow(holiday.id, now) : null;
   if (!w) return holiday.back;
-  return onLastDay(w, now) ? 'In the Shop today only' : `In the Shop until ${dayWords(w.last)}`;
+  const until = onLastDay(w, now) ? 'today only' : `until ${dayWords(w.last)}`;
+  if (skin.id === holiday.prize && holidayCupOn(holiday.id, now, skins)) {
+    return `Win the ${holiday.cup} or buy it in the Shop ${until}`;
+  }
+  return `In the Shop ${until}`;
 }
 
 /** One holiday's part of the limited time shelf. */

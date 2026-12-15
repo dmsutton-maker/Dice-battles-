@@ -108,6 +108,12 @@ export interface TournamentDef {
   opens?: string;
   closes?: string;
   /**
+   * The card's closing line, in place of "3 days left": "Ends January 5".
+   * Only a holiday cup carries it (holidayCups.ts), and it is taken off
+   * anything the board sends (cupRotation.ts, `withRotation`).
+   */
+  ends?: string;
+  /**
    * A cup that never rotates. NOT SHOWN since 30 Sep 2026 — David:
    * "there shouldn't be any always on cups" — and `liveTournaments`
    * drops any cup carrying it. The field stays so a cached or

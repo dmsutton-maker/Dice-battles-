@@ -4,7 +4,7 @@ import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, hoop, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
-import { BIRD, BUCKET, GROUND, jit, SQUIRREL, SWING, swingAngle, swingTwist } from './treehousePlace';
+import { BIRD, BUCKET, GROUND, HOUSE, jit, SQUIRREL, SWING, swingAngle, swingTwist, TABLE } from './treehousePlace';
 import { ARENA_THEMES } from './themeData';
 import type { ArenaTheme } from './themeData';
 
@@ -678,8 +678,8 @@ export function TreehouseCorner({ theme }: { theme: ArenaTheme }) {
 /* ── the bird table on the retreat's posts ────────────────────────── */
 
 /** How far in toward the board, and toward the player, the table is set from its post, and its size. */
-const TABLE_IN = 0.34;
-const TABLE_FORE = 0.22;
+const TABLE_IN = TABLE.inward;
+const TABLE_FORE = TABLE.fore;
 
 /** A little bird sitting on the origin, its beak toward +z: a round body, a head, a beak, a tail, two folded wings. */
 export function birdParts(body: string, breast: string, at: V3 = [0, 0, 0], turn = 0, size = 1): Part[] {
@@ -701,7 +701,7 @@ export function birdParts(body: string, breast: string, at: V3 = [0, 0, 0], turn
  * A bird table on each of the retreat's two posts: these two are the
  * things nearest the camera, so each is a flat tray seen from straight
  * above and nothing taller. A square board with a rim, seed scattered
- * on it; a robin at the one on the left, and on the right three acorns
+ * on it (the robin that comes to the one on the left is the life's: treehouseLife.tsx), and on the right three acorns
  * somebody has left out for the squirrel.
  */
 export function BirdTable({ theme }: { theme: ArenaTheme }) {
@@ -720,8 +720,9 @@ function Table({ rim, left }: { rim: string; left: boolean }) {
     for (let i = 0; i < 26; i++) {
       parts.push({ g: ball(0.014, 5, 4), p: [(jit(i, 91) - 0.5) * 0.44, 0.036, (jit(i, 92) - 0.5) * 0.44], c: jit(i, 93) > 0.5 ? '#e8d49a' : '#6b4a2c' });
     }
-    if (left) parts.push(...birdParts('#8a6a4a', '#d9764e', [0.05, 0.03, -0.04], 0.7, 1.25));
-    else {
+    // The robin that fed at the left-hand one is the life's now: it sits on the coil of rope beside the table, where
+    // it can be seen, and flies (treehouseLife.tsx, SmallBirds).
+    if (!left) {
       for (const [x, z, a] of [[-0.08, 0.02, 0.3], [0.09, -0.07, 1.9], [0.04, 0.12, 4.0]] as const) parts.push(...acornParts([x, 0.05, z], a, 1.25));
     }
     const table = fuse(parts);
@@ -749,7 +750,7 @@ export function acornParts(at: V3, turn: number, size = 1): Part[] {
 /**
  * A nest in a fork of the tree: a ring of woven twigs, some sticking
  * out, down in the middle, three pale eggs in it, a few leaves under it,
- * and the mother sitting on the rim.
+ * and the mother sitting on the rim (she is the life's: treehouseLife.tsx).
  */
 export function BirdNest({ seed }: { seed: number }) {
   const geo = useBuilt(() => {
@@ -776,7 +777,7 @@ export function BirdNest({ seed }: { seed: number }) {
     for (const [x, z, hue] of [[-0.06, 0.03, '#cfe6e0'], [0.06, 0.05, '#dcefe6'], [0.0, -0.07, '#c4dfdc']] as const) {
       parts.push({ g: ball(0.5, 10, 8), p: [x, y + 0.085, z], s: [0.1, 0.1, 0.13], r: [0, jit(seed, x * 9) * 3, 0], c: hue });
     }
-    parts.push(...birdParts('#8a6a4a', '#d9764e', [Math.sin(seed) * 0.2, y + 0.1, Math.cos(seed) * 0.2], seed + Math.PI, 1.3));
+    // The mother who sits on the rim is the life's now: she flies (treehouseLife.tsx, SmallBirds; treehousePlace.ts has where).
     parts.push(...sprig([0.2, y - 0.1, 0.1], [0.5, y - 0.02, 0.36], seed + 3, 3, 0.34));
     parts.push(...sprig([-0.2, y - 0.1, -0.1], [-0.46, y - 0.02, -0.4], seed + 5, 3, 0.34));
     return fuse(parts);
@@ -793,9 +794,9 @@ export function BirdNest({ seed }: { seed: number }) {
 export function BirdHouse({ color = BARN, seed }: { color?: string; seed: number }) {
   const geo = useBuilt(() => {
     const top = BIRD.perch;
-    const RISE = 0.17;
-    const W = 0.36;
-    const H = 0.3;
+    const RISE = HOUSE.rise;
+    const W = HOUSE.width;
+    const H = HOUSE.height;
     const y0 = top - RISE - H;
     const roof = color;
     const walls = CREAM;
@@ -804,7 +805,7 @@ export function BirdHouse({ color = BARN, seed }: { color?: string; seed: number
       { g: box(W + 0.08, 0.03, W + 0.08), p: [0, y0 - 0.015, 0], c: WOODS[2] },
       { g: box(W, H, W), p: [0, y0 + H / 2, 0], c: walls },
       { g: cyl(0.06, 0.06, 0.012, 12), p: [0, y0 + H * 0.6, W / 2 + 0.002], r: [Math.PI / 2, 0, 0], c: '#33261c' },
-      rod([0, y0 + H * 0.28, W / 2], [0, y0 + H * 0.28, W / 2 + 0.11], 0.012, WOODS[2], 0.012, 5),
+      rod([0, y0 + H * HOUSE.pegUp, W / 2], [0, y0 + H * HOUSE.pegUp, W / 2 + HOUSE.peg], 0.012, WOODS[2], 0.012, 5),
     ];
     const half = W / 2 + 0.07;
     const slope = Math.hypot(half, RISE);
@@ -820,6 +821,7 @@ export function BirdHouse({ color = BARN, seed }: { color?: string; seed: number
     parts.push({ g: box(0.045, 0.03, W + 0.18), p: [0, top - 0.008, 0], c: blend(roof, '#6b4c30', 0.35) });
     parts.push(...sprig([0.1, y0 - 0.3, -0.1], [0.42, y0 - 0.12, -0.34], seed + 2, 3, 0.32));
     const g = fuse(parts);
+    // treehousePlace.ts (houseTurn) does this same sum for the bird that lands on the perch.
     g.rotateY((jit(seed, 1) - 0.5) * 0.5);
     return g;
   }, [color, seed]);

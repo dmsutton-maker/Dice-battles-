@@ -283,12 +283,55 @@ function stringParts(): Part[] {
 /* ── the neighboring holes ────────────────────────────────────────── */
 
 /**
+ * The left-hand hole's log: ONE WHOLE hollow log lying along the
+ * fairway (David, 15 Dec 2026: "make the log on the left whole"; it was
+ * half a shell standing on edge, open to the board). Bark all the way
+ * round, a dark hollow right through it, and a pale ring of cut wood
+ * round the hollow at both ends. It is bedded a little into the felt,
+ * so the ball rolls in at one end along the fairway and out of the
+ * other.
+ */
+export function logParts(): Part[] {
+  const parts: Part[] = [];
+  const x = -FAIRWAY.x;
+  const y = GROUND + 0.012 + LOG.axis;
+  const flare = 1.06;
+  // The bark, all round: the near end is a little the fatter.
+  const bark = new THREE.CylinderGeometry(LOG.radius * flare, LOG.radius, LOG.length, 18, 5, true);
+  const barked = paintByFace(bark, (px, py, pz) => {
+    const k = jit(Math.floor(py * 9) * 7 + Math.floor(Math.atan2(pz, px) * 3), 11);
+    return k > 0.8 ? '#6f4c30' : k < 0.18 ? '#a37a52' : '#8a6242';
+  });
+  barked.rotateX(Math.PI / 2);
+  parts.push({ g: barked, p: [x, y, LOG.z] });
+  // The hollow: dark wood inside, the whole length.
+  const hollow = new THREE.CylinderGeometry(LOG.radius * flare - LOG.wall, LOG.radius - LOG.wall, LOG.length - 0.004, 14, 1, true);
+  hollow.rotateX(Math.PI / 2);
+  parts.push({ g: hollow, p: [x, y, LOG.z], c: '#3a281a' });
+  for (const e of [-1, 1]) {
+    // The cut end: a pale ring of wood, the whole way round the dark of the hollow.
+    const r = LOG.radius * (e < 0 ? 1 : flare);
+    const ring = new THREE.RingGeometry(r - LOG.wall, r, 18, 1);
+    if (e < 0) ring.rotateY(Math.PI);
+    parts.push({ g: ring, p: [x, y, LOG.z + e * (LOG.length * 0.5 + 0.001)], c: '#d8b98a' });
+    const lip = new THREE.TorusGeometry(r - 0.006, 0.012, 5, 18);
+    parts.push({ g: lip, p: [x, y, LOG.z + e * LOG.length * 0.5], c: '#7a5638' });
+  }
+  // Moss on its top, and a knot.
+  const top = y + LOG.radius;
+  parts.push({ g: ball(0.5, 8, 6), p: [x + 0.03, top, LOG.z - 0.18], s: [0.2, 0.05, 0.3], c: '#6f9a4a' });
+  parts.push({ g: ball(0.5, 8, 6), p: [x - 0.05, top - 0.008, LOG.z + 0.22], s: [0.14, 0.05, 0.2], c: '#7fa856' });
+  parts.push({ g: cyl(0.035, 0.045, 0.05, 8), p: [x + 0.1, top - 0.03, LOG.z + 0.3], r: [0, 0, -0.5], c: '#6f4c30' });
+  return parts;
+}
+
+/**
  * The two holes that run down the strips, flat on the paving: a ribbon
  * of felt each side in a kerb of small bricks, a dark rubber tee mat at
  * the far end where the golfer stands, and a thin worn line down the
  * middle the way the board's own green has one. The left-hand hole has
- * a hollow log lying along it for the ball to run through and a cup
- * with a coral flag beyond; the right-hand hole ends under the frog
+ * a whole hollow log lying along it for the ball to run through
+ * (logParts) and a cup with a coral flag beyond; the right-hand hole ends under the frog
  * (minigolfLife.tsx). Beyond the kiosk: the castle hole's green on the
  * left, with its own cup and flag.
  */
@@ -333,26 +376,7 @@ export function courseParts(): Part[] {
     parts.push(disc(0.088, '#1f2a26', [side * x, y + 0.006, cupZ]));
     parts.push(...pennantParts([side * x, GROUND, cupZ], 0.62, 0.3, side < 0 ? CORAL : BUTTER, 77 + side, WHITE));
   }
-  // The left-hand hole's log: hollow, lying along the fairway, bark outside and pale wood at each cut end.
-  {
-    const bark = new THREE.CylinderGeometry(LOG.radius, LOG.radius * 1.06, LOG.length, 14, 5, true, Math.PI / 2, Math.PI);
-    const barked = paintByFace(bark, (px, py, pz) => {
-      const k = jit(Math.floor(py * 9) * 7 + Math.floor(Math.atan2(pz, px) * 3), 11);
-      return k > 0.8 ? '#6f4c30' : k < 0.18 ? '#a37a52' : '#8a6242';
-    });
-    barked.rotateZ(Math.PI / 2);
-    barked.rotateY(Math.PI / 2);
-    parts.push({ g: barked, p: [-x, GROUND + 0.01, LOG.z] });
-    for (const e of [-1, 1]) {
-      // The cut end: a pale ring round the dark of the hollow.
-      const ring = new THREE.TorusGeometry(LOG.radius * (e < 0 ? 1 : 1.06) - 0.022, 0.03, 6, 16, Math.PI);
-      parts.push({ g: ring, p: [-x, GROUND + 0.01, LOG.z + e * LOG.length * 0.5], c: '#d8b98a' });
-    }
-    // Moss on its top, and a knot.
-    parts.push({ g: ball(0.5, 8, 6), p: [-x + 0.03, GROUND + LOG.radius + 0.0, LOG.z - 0.18], s: [0.2, 0.05, 0.3], c: '#6f9a4a' });
-    parts.push({ g: ball(0.5, 8, 6), p: [-x - 0.05, GROUND + LOG.radius - 0.01, LOG.z + 0.22], s: [0.14, 0.05, 0.2], c: '#7fa856' });
-    parts.push({ g: cyl(0.035, 0.045, 0.05, 8), p: [-x + 0.1, GROUND + LOG.radius - 0.03, LOG.z + 0.3], r: [0, 0, -0.5], c: '#6f4c30' });
-  }
+  parts.push(...logParts());
   // Beyond the kiosk: the castle hole's green, a kerb round it, its cup and flag.
   {
     const gx0 = CASTLE.x - 0.88;

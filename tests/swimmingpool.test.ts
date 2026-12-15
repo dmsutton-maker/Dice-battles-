@@ -8,22 +8,21 @@ import { surfacePixels } from '../src/arena/groundTexture';
 import { ARENA_THEMES, THEMED_ARENA_META } from '../src/arena/themeData';
 import {
   boardTrayParts, BUOY, buoyTrayParts, chairParts, CHAIR, COPING, flumeGeometry, fringeParts, guardHeadParts, LADDER, LADDERS, lifebuoyParts, LOUNGER,
-  duckParts, loungerParts, PALM, palmParts, PARASOL, parasolParts, poolParts, RACK_TOWELS, ROPE, ROSETTES, showerParts, slideParts, STONE, towelRackParts, TOYS,
+  duckParts, loungerParts, PALM, palmParts, PARASOL, parasolParts, POOL_ROPE, poolParts, RACK_TOWELS, ROPE, ROSETTES, showerParts, slideParts, STONE, towelRackParts, TOYS,
   TRIM, wallParts,
 } from '../src/arena/swimmingpoolBoard';
 import {
-  driftRingGeometry, FEET, foamParts, GLINT_SIZE, glintGeometry, RIDER_SCALE, riderParts, SHOULDER, SPLASH_R, splashParts,
-  swimmerArmParts, swimmerBodyParts, WAKE, WATER_Y,
+  driftRingGeometry, FOAM_HUE, FOAM_PIECES, foamGeometry, GLINT_SIZE, glintGeometry, HIP, legParts, RIDER_SCALE, RIDER_TIPS, riderParts, RIDES, ROLL, SHOULDER, splashParts, swimmerArmParts, swimmerBodyParts, WATER_Y,
 } from '../src/arena/swimmingpoolLife';
 import {
-  ADRIFT, driftAt, FLOW, fringeAt, GLINT_SECONDS, glintAt, GLINTS_EACH, GROUND, kickAt, LANE, LANE_POINTS, loopLength, PADDLING, POOL, POOL_LONG, POOL_WIDE, RIDE,
-  rideAt, SLIDE, SLIDE_BEND, SLIDE_CORNER, SLIDE_LENGTH, slideAt, SPLASH_AT, strokeAt, SWIM_SPEED, swimAt, SWIMMER, SWIMMERS, watchAt,
+  ADRIFT, driftAt, farTurnEnds, FLOW, FOAM, foamAt, fringeAt, GLINT_SECONDS, glintAt, GLINTS_EACH, GROUND, KICK, kickPhase, LANE, LANE_POINTS, legAt, loopLength, PADDLING, PASS_GAP, POOL, POOL_LONG, POOL_WIDE, RIDE, rideAt, RIDER_SITS, riderAt, SLIDE, SLIDE_BEND, SLIDE_CORNER, SLIDE_LENGTH, slideAt, slidePitch, SPLASH, SPLASH_AT, STROKE, strokeAt, SWIM_SPEED, swimAt, SWIMMER, SWIMMERS, watchAt,
 } from '../src/arena/swimmingpoolPlace';
 import { BOTTOM_TILE, createPoolWaterMaterial, POOL_WATER, SUN_NET, TUB_WATER } from '../src/arena/swimmingpoolWater';
 import { fuse } from '../src/arena/fairKit';
 import { fitCamera } from '../src/demo/cameraFit';
 import { ARENA_BLURBS, BLURB_MAX } from '../src/game/itemBlurbs';
 import { ARENA_PRICES, ARENA_UNLOCKS, PASS_ARENAS, STORE_ARENAS } from '../src/game/loadout';
+import { CORNER_TOWERS } from '../src/game/stations';
 import { TUNING } from '../src/game/tuning';
 
 /*
@@ -205,8 +204,9 @@ suite(`${WHAT.name} · the life`, () => {
     }
     // What a tick asks the place for writes into what it is handed.
     const place = code('src/arena/swimmingpoolPlace.ts');
-    for (const name of ['swimAt', 'slideAt', 'rideAt', 'driftAt', 'glintAt']) {
-      const body = place.slice(place.indexOf(`export function ${name}(`)).split('\n}\n')[0];
+    for (const name of ['swimAt', 'slideAt', 'rideAt', 'riderAt', 'foamAt', 'foamOut', 'legAt', 'driftAt', 'glintAt']) {
+      const body = place.slice(place.indexOf(`function ${name}(`)).split('\n}\n')[0];
+      assert(place.includes(`function ${name}(`) && body.length > 40, `no ${name}`);
       assert(!/\bnew\b/.test(body) && !/=\s*\[/.test(body) && !/return \[/.test(body) && !/return \{/.test(body), `${name} makes something new every time it is asked`);
     }
   });
@@ -288,7 +288,7 @@ suite(`${WHAT.name} · the life`, () => {
       assert(pool.count > 2500 && pool.count < 6000, `a pool basin is ${pool.count} vertices`);
     }
     // The rope floats beyond the swimmers' lane, never across it.
-    assert(LANE.rope > LANE.x + LANE.half + (SWIMMER.width / 2) * SWIMMER.scale + 0.08, 'the lane rope lies across the swimmers');
+    assert(LANE.rope > LANE.x + LANE.pass + SWIMMER.reach * SWIMMER.scale + POOL_ROPE.r + 0.02, 'the lane rope lies across the swimmers');
     assert(LANE.rope < POOL.outer - 0.3, 'the lane rope is on the kerb');
   });
 
@@ -308,8 +308,10 @@ suite(`${WHAT.name} · the life`, () => {
         // In their own pool, in the lane, in the water, between their two walls.
         assert(A.x * s.side > 0, `swimmer ${i} is in the other pool`);
         const across = Math.abs(A.x);
-        assert(across >= LANE.x - LANE.half - 0.001 && across <= LANE.x + LANE.half + 0.001, `swimmer ${i} is out of the lane`);
-        assert(across - (SWIMMER.width / 2) * SWIMMER.scale > POOL.inner + 0.01, `swimmer ${i} swims into the kerb`);
+        assert(across >= LANE.x - LANE.half - 0.001 && across <= LANE.x + s.pass + 0.001, `swimmer ${i} is out of the lane`);
+        // Arms and all: clear of the kerb on the one side and of the lane rope on the other.
+        assert(across - SWIMMER.reach * SWIMMER.scale > POOL.inner, `swimmer ${i} swims into the kerb`);
+        assert(across + SWIMMER.reach * SWIMMER.scale < LANE.rope - POOL_ROPE.r, `swimmer ${i} swims into the lane rope`);
         assert(A.z >= s.far - 0.001 && A.z <= s.near + 0.001, `swimmer ${i} is past the end of a length`);
         assert(A.z - (SWIMMER.length / 2) * SWIMMER.scale > POOL.far && A.z + (SWIMMER.length / 2) * SWIMMER.scale < POOL.near, `swimmer ${i} is on the kerb`);
         // Heading the way they are going.
@@ -326,32 +328,207 @@ suite(`${WHAT.name} · the life`, () => {
       // Going away from the player they keep to the side of the lane nearer the board; coming back, the other.
       swimAt((loopLength(s) * 0.2) / SWIM_SPEED - (s.start * loopLength(s)) / SWIM_SPEED, i, A);
       assert(Math.abs(A.x) < LANE.x && Math.abs(Math.abs(A.heading) - Math.PI) < 0.01, `swimmer ${i} is on the wrong side going out`);
+      swimAt((loopLength(s) * 0.75) / SWIM_SPEED - (s.start * loopLength(s)) / SWIM_SPEED, i, A);
+      assert(Math.abs(A.x) > LANE.x + LANE.half - 0.001 && Math.abs(A.heading) < 0.2, `swimmer ${i} is on the wrong side coming back`);
     });
-    // The two in the left-hand pool keep half a loop apart always: they pass, on opposite sides, and never touch.
-    let nearest = 99;
-    for (let t = 0; t < 200; t += 0.1) {
-      swimAt(t, 0, A);
-      swimAt(t, 1, B);
-      nearest = Math.min(nearest, Math.hypot(A.x - B.x, A.z - B.z));
-    }
-    assert(nearest >= LANE.half * 2 - 0.001, `the two swimmers come within ${nearest.toFixed(2)}`);
     assert(SWIMMERS[0].side === SWIMMERS[1].side && Math.abs(Math.abs(SWIMMERS[0].start - SWIMMERS[1].start) - 0.5) < 0.001, 'the two swimmers are not half a loop apart');
-    // Each one wide enough across the lane's two sides to pass the other shoulder to shoulder.
-    assert(LANE.half * 2 >= SWIMMER.width * SWIMMER.scale * 0.85, 'two swimmers passing swim through one another');
-    // Arms go over without stopping, the kick never stops, and the swimmers are not in step.
+  });
+
+  test('no two swimmers ever touch: passing, there is water between their arms (David, 14 Dec 2026: "the people on the left overlap when they cross")', () => {
+    /*
+      A swimmer from above is as long as SWIMMER.length and, arms and
+      all, SWIMMER.reach either side of their middle line. Each is
+      taken here as a row of rounds of that radius down their length,
+      which is a little MORE than they are; two swimmers are clear of
+      one another when no round of the one comes within PASS_GAP of a
+      round of the other. Walked every twentieth of a second through
+      a time long enough for every way two loops can line up.
+    */
+    const radius = SWIMMER.reach * SWIMMER.scale;
+    const half = (SWIMMER.length / 2) * SWIMMER.scale - radius;
+    assert(half > 0.2, 'a swimmer is rounder than long');
+    const ROUNDS = 7;
+    const gapOf = (a: typeof A, b: typeof B) => {
+      let least = 99;
+      for (let p = 0; p < ROUNDS; p++) {
+        const up = (p / (ROUNDS - 1) - 0.5) * 2 * half;
+        const ax = a.x + Math.sin(a.heading) * up;
+        const az = a.z + Math.cos(a.heading) * up;
+        for (let q = 0; q < ROUNDS; q++) {
+          const uq = (q / (ROUNDS - 1) - 0.5) * 2 * half;
+          least = Math.min(least, Math.hypot(ax - (b.x + Math.sin(b.heading) * uq), az - (b.z + Math.cos(b.heading) * uq)) - 2 * radius);
+        }
+      }
+      return least;
+    };
+    const span = SWIMMERS.reduce((most, s) => Math.max(most, loopLength(s) / SWIM_SPEED), 0);
+    for (let i = 0; i < SWIMMERS.length; i++) {
+      for (let j = i + 1; j < SWIMMERS.length; j++) {
+        let least = 99;
+        let when = 0;
+        let abreast = 0;
+        for (let t = 0; t < span * 3; t += 0.05) {
+          swimAt(t, i, A);
+          swimAt(t, j, B);
+          const gap = gapOf(A, B);
+          if (gap < least) { least = gap; when = t; }
+          if (Math.abs(A.z - B.z) < 0.05 && Math.abs(A.x - B.x) < 1.5) abreast++;
+        }
+        note(`${WHAT.name}: swimmers ${i} and ${j} are never nearer than ${least.toFixed(3)} (arms and all), at ${when.toFixed(1)}s`);
+        assert(least >= PASS_GAP, `swimmers ${i} and ${j} come within ${least.toFixed(3)} of touching at ${when.toFixed(1)}s`);
+        // The two in the left-hand pool really do pass, shoulder to shoulder: the walk above went through it.
+        if (SWIMMERS[i].side === SWIMMERS[j].side) assert(abreast > 2, `swimmers ${i} and ${j} never pass`);
+      }
+    }
+    // What the rounds stand for is what is drawn: the arms no further out than `reach`, the body no longer than `length`.
+    const arms = measure(swimmerArmParts('#e0b48c'));
+    assert(arms.box.max.x <= SWIMMER.reach + 0.001 && -arms.box.min.x <= SWIMMER.reach + 0.001, `an arm is ${arms.box.max.x.toFixed(3)} out, and the swimmers are kept apart as if it were ${SWIMMER.reach}`);
+    assert(SWIMMER.width / 2 < SWIMMER.reach, 'the back is wider than the arms');
+    const whole = measure([...swimmerBodyParts('#da7e6a', '#2f6a8a', '#e0b48c'), ...swimmerArmParts('#e0b48c')]);
+    assert(whole.box.max.z <= SWIMMER.length / 2 + 0.02 && -(SWIMMER.hips + HIP.leg + 0.05) >= -SWIMMER.length / 2 - 0.08, 'a swimmer is longer than they are kept apart as');
+    // Nor does the one in the right-hand pool reach the swim ring, or the splash at the foot of the slide.
+    const R = { x: 0, z: 0, spin: 0, bob: 0 };
+    for (let t = 0; t < 400; t += 0.1) {
+      swimAt(t, 2, A);
+      driftAt(t, R);
+      assert(Math.hypot(A.x - R.x, A.z - R.z) > (SWIMMER.length / 2) * SWIMMER.scale + ADRIFT.radius + ADRIFT.tube + 0.03, `the swimmer swims into the swim ring at ${t.toFixed(1)}s`);
+    }
+  });
+
+  test('the legs kick: each one up and down from the hip a few times a second, opposite ways, in one draw call', () => {
+    assert(KICK.hz >= 1.5 && KICK.hz <= 4 && KICK.swing > 0.15 && KICK.swing < 0.6, `a kick is ${KICK.hz} a second and ${KICK.swing} either way`);
+    for (let i = 0; i < SWIMMERS.length; i++) {
+      let ups = 0;
+      let was = legAt(0, i, 0);
+      let high = 0;
+      for (let t = 0; t < 10; t += 0.01) {
+        const left = legAt(t, i, 0);
+        const right = legAt(t, i, 1);
+        // One up as the other is down, always.
+        assert(Math.abs(left + right) < 1e-9, 'the legs go the same way');
+        assert(Math.abs(left) <= KICK.swing + 1e-9, 'a leg swings further than it says');
+        assert(Math.abs(legAt(t + 0.01, i, 0) - left) < 0.08, 'a leg jerks');
+        if (was <= 0 && left > 0) ups++;
+        was = left;
+        high = Math.max(high, left);
+      }
+      assert(Math.abs(ups - KICK.hz * 10) <= 1 && high > KICK.swing * 0.99, `swimmer ${i} kicks ${ups} times in ten seconds`);
+    }
+    assert(Math.abs(legAt(1, 0, 0) - legAt(1, 1, 0)) > 0.01, 'the swimmers kick in step');
+    // A leg: from the hip back to the feet, a foot on the end, light. The body no longer has legs built into it.
+    const leg = measure(legParts());
+    assert(Math.abs(leg.box.max.z) < 0.04 && leg.box.min.z < -HIP.leg && leg.box.min.z > -HIP.leg - 0.06 && leg.count < 200, `a leg is ${leg.count} vertices from ${leg.box.max.z.toFixed(2)} to ${leg.box.min.z.toFixed(2)}`);
+    assert(Math.abs(SWIMMER.hips + HIP.leg - SWIMMER.feet) < 1e-9 && HIP.x > 0.03 && HIP.x < SWIMMER.width / 2, 'the legs do not hang from the hips');
+    // Kicked up, a foot is out of the water; kicked down, it is under it (the water hides it): that is what is seen from above.
+    const footY = (swing: number) => (RIDES / SWIMMER.scale + HIP.y - 0.02 * Math.cos(swing) + HIP.leg * Math.sin(swing)) * SWIMMER.scale;
+    assert(footY(KICK.swing) > 0.03 && footY(-KICK.swing) < -0.05, `a foot goes from ${footY(-KICK.swing).toFixed(3)} to ${footY(KICK.swing).toFixed(3)} about the water`);
+    for (const s of SWIMMERS) {
+      const body = measure(swimmerBodyParts(s.cap, s.suit, s.skin));
+      assert(body.box.min.z > -SWIMMER.hips - 0.03, 'the body still has legs built into it');
+    }
+    assert(/function Legs\(\)[\s\S]*?<instancedMesh ref=\{ref\} args=\{\[undefined, undefined, SWIMMERS\.length \* 2\]\}/.test(life), 'the legs are not one instanced mesh');
+    assert(/Q2\.setFromAxisAngle\(ACROSS, legAt\(t, i, leg\)\)/.test(life) && /<Legs \/>/.test(life), 'the legs are not turned by legAt, or not mounted');
+    assert(ROLL > 0.05 && ROLL < 0.3, 'the swimmers do not roll with the stroke');
+  });
+
+  test('the white water is made by the kick and the stroke, stays where it was made, spreads and fades (David: "make the bubbles ... make more sense and aren\'t static")', () => {
+    const F = { x: 0, z: 0, size: 0, bright: 0 };
+    const G = { x: 0, z: 0, size: 0, bright: 0 };
+    assertEqual(FOAM.each, FOAM.kicks + FOAM.hands + 1, 'pieces of foam to a swimmer');
+    assertEqual(FOAM_PIECES, SWIMMERS.length * FOAM.each, 'pieces of foam in all');
+    // Enough pieces for every splash that has not yet faded.
+    assert(FOAM.kicks >= Math.ceil(FOAM.kick.seconds * KICK.hz * 2), 'a splash would be taken away before it had faded');
+    assert(FOAM.hands >= Math.ceil((FOAM.hand.seconds * STROKE.rate) / Math.PI), 'a ring would be taken away before it had faded');
+    const STEP = 0.01;
+    for (let i = 0; i < SWIMMERS.length; i++) {
+      const lap = loopLength(SWIMMERS[i]) / SWIM_SPEED;
+      const born = new Array<number>(FOAM.each).fill(0);
+      let seen = 0;
+      for (let j = 0; j < FOAM.each; j++) {
+        const look = j < FOAM.kicks ? FOAM.kick : j < FOAM.kicks + FOAM.hands ? FOAM.hand : FOAM.wall;
+        foamAt(0, i, j, G);
+        for (let t = STEP; t < lap + 3; t += STEP) {
+          foamAt(t, i, j, F);
+          assert(F.bright >= 0 && F.bright <= look.bright + 1e-9 && F.size >= 0 && F.size <= look.to + 1e-9, 'a piece of foam is out of range');
+          if (F.bright > 0 && G.bright > 0 && Math.hypot(F.x - G.x, F.z - G.z) < 1e-9) {
+            // The same piece as a moment ago: it has not moved at all, it has spread, and (once it is up) it has dimmed.
+            assert(F.size >= G.size - 1e-9, `a piece of foam shrinks at ${t.toFixed(2)}s`);
+            if (F.bright > G.bright) assert(F.size < look.from + (look.to - look.from) * 0.25, 'a piece of foam brightens again after it has spread');
+            seen++;
+          } else if (F.bright > 0) {
+            // A new piece, somewhere else: the old one had faded right out first, and the new one starts small and comes up from nothing.
+            assert(G.bright < look.bright * 0.06, `a piece of foam (${j}) is snatched away at ${t.toFixed(2)}s, still ${G.bright.toFixed(2)} bright`);
+            assert(F.size < look.from + (look.to - look.from) * 0.1 && F.bright < look.bright * 0.5, 'a piece of foam appears full grown');
+            born[j]++;
+            // Where it is born: a kick's at a foot, a stroke's ahead of a shoulder, the wall's behind the feet, all within the swimmer's own length of them.
+            swimAt(t, i, A);
+            const fwd = (F.x - A.x) * Math.sin(A.heading) + (F.z - A.z) * Math.cos(A.heading);
+            const side = Math.abs((F.x - A.x) * Math.cos(A.heading) - (F.z - A.z) * Math.sin(A.heading));
+            if (j < FOAM.kicks) assert(Math.abs(fwd + SWIMMER.feet * SWIMMER.scale) < 0.03 && Math.abs(side - FOAM.footOut * SWIMMER.scale) < 0.03, `a kick's splash is born ${fwd.toFixed(2)} along and ${side.toFixed(2)} out`);
+            else if (j < FOAM.kicks + FOAM.hands) assert(Math.abs(fwd - FOAM.handAhead * SWIMMER.scale) < 0.03 && Math.abs(side - FOAM.handOut * SWIMMER.scale) < 0.03, `a hand's ring is born ${fwd.toFixed(2)} along and ${side.toFixed(2)} out`);
+            else assert(Math.abs(fwd + SWIMMER.feet * SWIMMER.scale) < 0.03 && side < 0.03, 'the push off the wall is not at the feet');
+          }
+          G.x = F.x; G.z = F.z; G.size = F.size; G.bright = F.bright;
+        }
+      }
+      assert(seen > 1000, 'the foam is never seen');
+      // A splash for every time a foot comes up, a ring for every hand, a push at each wall.
+      const kicks = born.slice(0, FOAM.kicks).reduce((n, v) => n + v, 0);
+      const hands = born.slice(FOAM.kicks, FOAM.kicks + FOAM.hands).reduce((n, v) => n + v, 0);
+      assert(Math.abs(kicks - (lap + 3) * KICK.hz * 2) <= FOAM.kicks, `swimmer ${i}: ${kicks} splashes for ${((lap + 3) * KICK.hz * 2).toFixed(0)} kicks`);
+      assert(Math.abs(hands - ((lap + 3) * STROKE.rate) / Math.PI) <= FOAM.hands, `swimmer ${i}: ${hands} rings for ${(((lap + 3) * STROKE.rate) / Math.PI).toFixed(0)} strokes`);
+      assert(born[FOAM.each - 1] >= 2 && born[FOAM.each - 1] <= 3, `swimmer ${i} pushes off a wall ${born[FOAM.each - 1]} times a loop`);
+    }
+    // In time with the legs: a splash is born on the left as the left leg comes right up, and on the right as the right one does.
+    for (let k = 0; k < 12; k++) {
+      const t = ((k + 0.5) * Math.PI - 0 * KICK.apart) / (KICK.hz * Math.PI * 2);
+      const leg = k % 2;
+      assert(legAt(t, 0, leg) > KICK.swing * 0.999, `no foot is up at ${t.toFixed(2)}s`);
+      foamAt(t + 0.03, 0, ((k % FOAM.kicks) + FOAM.kicks) % FOAM.kicks, F);
+      swimAt(t, 0, A);
+      const out = (F.x - A.x) * Math.cos(A.heading) - (F.z - A.z) * Math.sin(A.heading);
+      assert(F.bright > 0 && F.size < FOAM.kick.from * 1.3 && (leg ? out > 0 : out < 0), `the splash at ${t.toFixed(2)}s is not at the foot that kicked`);
+    }
+    assert(Math.abs(kickPhase(1, 0) - kickPhase(0, 0) - KICK.hz * Math.PI * 2) < 1e-9, 'the kick is not at the rate it says');
+    // A second or so, small, and never a blanket of white: the foam is dimmer than white and smaller than the swimmer is wide.
+    assert(FOAM.kick.seconds > 0.7 && FOAM.kick.seconds < 1.6 && FOAM.kick.to < SWIMMER.width * SWIMMER.scale * 0.5 && FOAM.kick.bright <= 0.7, 'a kick\'s splash is a cloud');
+    assert(FOAM.wall.to < 0.35 && FOAM.hand.bright < FOAM.kick.bright, 'the rings outshine the kick');
+    // The foam of a turn at the wall stays in the pool.
+    for (let i = 0; i < SWIMMERS.length; i++) {
+      for (const d of [0.02, farTurnEnds(i) + 0.02]) {
+        foamAt((d / SWIM_SPEED) - (SWIMMERS[i].start * loopLength(SWIMMERS[i])) / SWIM_SPEED + (2 * loopLength(SWIMMERS[i])) / SWIM_SPEED, i, FOAM.each - 1, F);
+        assert(F.bright > 0, `no push off the wall for swimmer ${i}`);
+        assert(F.z - FOAM.wall.to > POOL.far && F.z + FOAM.wall.to < POOL.near && Math.abs(F.x) - FOAM.wall.to > POOL.inner - 0.06, 'the push off the wall is on the kerb');
+      }
+    }
+    // One draw call for all of it, added to the water's own light, nothing made on a tick; the old still foam is gone.
+    const foam = foamGeometry();
+    const count = foam.getAttribute('position').count;
+    foam.computeBoundingBox();
+    assert(count < 300 && foam.boundingBox!.max.y === 0 && Math.abs(foam.boundingBox!.max.x - 1) < 1e-6, `a piece of foam is ${count} vertices`);
+    const hue = foam.getAttribute('color');
+    let rim = 0;
+    for (let n = 0; n < count; n++) if (Math.hypot(foam.getAttribute('position').getX(n), foam.getAttribute('position').getZ(n)) > 0.99) rim = Math.max(rim, hue.getX(n));
+    assertEqual(rim, 0, 'how bright the rim of a piece of foam is');
+    foam.dispose();
+    assert(/function Foam\(\)[\s\S]*?<instancedMesh ref=\{ref\} args=\{\[undefined, undefined, FOAM_PIECES\]\}[\s\S]*?blending=\{THREE\.AdditiveBlending\} depthWrite=\{false\}/.test(life), 'the foam is not one instanced mesh, or is not added to the water');
+    assert(/foamAt\(t, Math\.floor\(n \/ FOAM\.each\), n % FOAM\.each, BIT\)/.test(life) && /<Foam \/>/.test(life), 'the foam is not put where foamAt says, or is not mounted');
+    assert(!/foamParts|kickAt/.test(life), 'the still foam that rode along behind a swimmer is still there');
+    const c = hex(FOAM_HUE);
+    assert(c[0] + c[1] + c[2] < 740 && c[2] >= c[0], 'the foam is pure white');
+    // Arms go over without stopping, and the swimmers are not in step.
     assert(strokeAt(10, 0) > strokeAt(9, 0) && Math.abs(strokeAt(5, 0) - strokeAt(5, 1)) > 0.5, 'the arms stop, or are in step');
-    for (let t = 0; t < 20; t += 0.07) assert(kickAt(t, 0) > 0.4 && kickAt(t, 0) <= 1, 'the kick stops');
-    // The swimmer: a cap, a suit, legs; arms as one piece through the shoulders; white water behind the feet and a wake behind that.
+    // The swimmer: a cap, a suit; arms as one piece through the shoulders.
     for (const s of SWIMMERS) {
       for (const hue of [s.cap, s.suit]) assert(nearestFace(hue) >= 28, `${hue} is ${nearestFace(hue).toFixed(0)} from a face color`);
       const body = measure(swimmerBodyParts(s.cap, s.suit, s.skin));
-      assert(body.count < 1300, `a swimmer's body is ${body.count} vertices`);
-      assert(body.box.max.z - body.box.min.z > 0.45 && body.box.max.x - body.box.min.x <= SWIMMER.width + 0.01, 'a swimmer is not long and thin');
+      const leg = measure(legParts());
+      assert(body.count + leg.count * 2 < 1300, `a swimmer's body is ${body.count + leg.count * 2} vertices`);
+      // From the top of the head to the toes, the legs hung from the hips.
+      assert(body.box.max.z - (-SWIMMER.hips + leg.box.min.z) > 0.45 && body.box.max.x - body.box.min.x <= SWIMMER.width + 0.01, 'a swimmer is not long and thin');
     }
     const arms = measure(swimmerArmParts('#e0b48c'));
     assert(arms.box.max.z > SHOULDER.arm - 0.01 && arms.box.min.z < -SHOULDER.arm + 0.01 && arms.count < 400, 'the arms do not reach forward and back');
-    const foam = measure(foamParts());
-    assert(foam.box.min.z < -WAKE + 0.01 && foam.box.max.y < 0.01 && foam.count < 250 && FEET > 0.2, 'no wake behind the feet');
   });
 
   test('a child comes down the spiral slide and lands in the right-hand pool with a splash, again and again', () => {
@@ -386,6 +563,7 @@ suite(`${WHAT.name} · the life`, () => {
     assert(P.y > WATER_Y + 0.03 && P.y < WATER_Y + 0.2, 'the mouth of the slide is under the water, or high above it');
     assert(Math.abs(SPLASH_AT.z - mouthZ) < 0.01 && SPLASH_AT.x > mouthX && SPLASH_AT.x - mouthX < 0.2, 'the splash is not at the mouth of the slide');
     // The splash is in the water, clear of the swimmer in that pool.
+    const SPLASH_R = SPLASH.from + SPLASH.grow;
     assert(SPLASH_AT.x + SPLASH_R + 0.12 < POOL.outer && SPLASH_AT.x - SPLASH_R - 0.12 > POOL.inner, 'the splash is on the kerb');
     const right = SWIMMERS.filter((s) => s.side === 1);
     for (const s of right) assert(s.far - (SWIMMER.length / 2) * SWIMMER.scale > SPLASH_AT.z + SPLASH_R + 0.4, 'a swimmer swims through the splash');
@@ -418,9 +596,20 @@ suite(`${WHAT.name} · the life`, () => {
       } else waited++;
     }
     assert(rode > 250 && splashed > 100 && waited > 150, `the ride is ${rode} riding, ${splashed} splashing, ${waited} waiting`);
-    // At one steady speed down the slide: slow enough to follow, quick enough to be a slide.
+    // Slow enough to follow, quick enough to be a slide, and faster all the way down: they set off at a push and are going several times that at the mouth.
     const speed = SLIDE_LENGTH / (RIDE.seconds * RIDE.down);
     assert(speed > 0.3 && speed < 1.2, `the child slides at ${speed.toFixed(2)} a second`);
+    let lastStep = 0;
+    for (let t = 0.02; t < RIDE.seconds * RIDE.down - 0.02; t += 0.02) {
+      rideAt(t, R);
+      const u0 = R.u;
+      rideAt(t + 0.02, R);
+      assert(R.u - u0 > lastStep - 1e-9, `the child slows at ${t.toFixed(2)}s`);
+      lastStep = R.u - u0;
+    }
+    rideAt(0.02, R);
+    const first = (R.u * SLIDE_LENGTH) / 0.02;
+    assert(first > 0.15 && first < speed * 0.6 && (lastStep * SLIDE_LENGTH) / 0.02 > speed * 1.4 && (lastStep * SLIDE_LENGTH) / 0.02 < 2, `the child sets off at ${first.toFixed(2)} a second and ends at ${((lastStep * SLIDE_LENGTH) / 0.02).toFixed(2)}`);
     rideAt(RIDE.seconds * RIDE.down * 0.5, R);
     assertEqual(R.size, 1, 'the child half way down');
     // The child: arms up, small; the splash: a ring and a crown of drops.
@@ -428,6 +617,100 @@ suite(`${WHAT.name} · the life`, () => {
     assert(rider.box.max.y > 0.24 && rider.count < 1600 && RIDER_SCALE >= 1 && RIDER_SCALE < 1.6, 'the child is not a child with arms up');
     const splash = measure(splashParts());
     assert(splash.box.max.x > 1.2 && splash.box.max.y < 0.01 && splash.count < 400, 'the splash is not a flat ring with drops round it');
+  });
+
+  test('the child is IN the flume all the way down, and the splash is where the chute really ends (David, 14 Dec 2026: "the kid going down the slide is off the slide")', () => {
+    /*
+      The flume as it is DRAWN: flumeGeometry's own vertices, stood
+      where ThemedArena.tsx stands the far right corner's piece
+      (CORNER_TOWERS, by structure below). The line down the middle of
+      its bed is the middle vertex of each row across it. The child as
+      they are DRAWN: riderAt, which the life puts them at and nothing
+      else. The one is held to the other at every moment of the ride.
+    */
+    const arena = code('src/arena/ThemedArena.tsx');
+    assert(/CORNER_TOWERS\.map\(\(\{ x, z \}, i\) => \(\s*<group key=\{`corner-\$\{i\}`\} position=\{\[x, 0, z\]\}>/.test(arena), 'ThemedArena.tsx no longer stands the corners\' pieces at CORNER_TOWERS');
+    const corner = CORNER_TOWERS[1];
+    assert(corner.x > 0 && corner.z < 0, 'the second corner is not the far right one');
+    assertEqual(SLIDE_CORNER.x, corner.x, 'where the slide is measured from, across');
+    assertEqual(SLIDE_CORNER.z, corner.z, 'where the slide is measured from, along');
+    const flume = flumeGeometry();
+    const fp = flume.getAttribute('position');
+    // Each strip across the flume is six faces of six corners; the first corner of the fourth face of a strip is the middle of the bed.
+    const ACROSS = 6;
+    const rows = fp.count / (ACROSS * 6);
+    const line: [number, number, number][] = [];
+    for (let i = 0; i < rows; i++) {
+      const n = (i * ACROSS + 3) * 6;
+      line.push([corner.x + fp.getX(n), fp.getY(n), corner.z + fp.getZ(n)]);
+      // It IS the lowest corner of its row: the bottom of the trough.
+      for (let j = 0; j < ACROSS; j++) assert(fp.getY((i * ACROSS + j) * 6) >= fp.getY(n) - 1e-6, 'the middle of the flume is not its lowest line');
+    }
+    const last = (rows - 1) * ACROSS * 6 + 3 * 6 + 1;
+    line.push([corner.x + fp.getX(last), fp.getY(last), corner.z + fp.getZ(last)]);
+    // The trough is as wide as it says: its lip is `half` from the middle, give or take the turn of the pipe.
+    const lip = Math.hypot(fp.getX(0) - fp.getX(18), fp.getZ(0) - fp.getZ(18));
+    assert(lip > SLIDE.half * 0.9 && lip <= SLIDE.half + 1e-6, `the flume's lip is ${lip.toFixed(3)} from its middle`);
+    flume.dispose();
+    /** How far a point is from the line down the middle of the drawn flume, and how far along that line the nearest place is (0..1). */
+    const off = (x: number, y: number, z: number) => {
+      let least = 99;
+      let where = 0;
+      for (let i = 0; i < line.length - 1; i++) {
+        const [ax, ay, az] = line[i];
+        const [bx, by, bz] = line[i + 1];
+        const len2 = (bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2;
+        const k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay) + (z - az) * (bz - az)) / len2));
+        const d = Math.hypot(x - ax - (bx - ax) * k, y - ay - (by - ay) * k, z - az - (bz - az) * k);
+        if (d < least) { least = d; where = (i + k) / (line.length - 1); }
+      }
+      return { least, where };
+    };
+    const C = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, size: 0, splash: 0 };
+    const N = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, size: 0, splash: 0 };
+    let worst = 0;
+    let lastWhere = -1;
+    let seen = 0;
+    for (let t = 0; t < RIDE.seconds; t += 0.01) {
+      riderAt(t, C);
+      if (C.size <= 0) continue;
+      seen++;
+      const { least, where } = off(C.x, C.y - RIDER_SITS, C.z);
+      worst = Math.max(worst, least);
+      // In the trough: far nearer the middle of the bed than its lip, at every moment.
+      assert(least < SLIDE.half * 0.25, `the child is ${least.toFixed(3)} off the middle of the flume at ${t.toFixed(2)}s (the trough is ${SLIDE.half} either side)`);
+      // Sitting on the bed, not through it and not hovering over it.
+      assert(RIDER_SITS >= 0 && RIDER_SITS < 0.03, 'the child floats over the flume');
+      // Going down it, never back up it or across the spiral from one turn to the next.
+      assert(where >= lastWhere - 1e-6 && (lastWhere < 0 || where - lastWhere < 0.03), `the child jumps along the flume at ${t.toFixed(2)}s`);
+      lastWhere = where;
+      // Facing the way they are going, feet first, and tipped forward no further than the flume slopes.
+      riderAt(t + 0.01, N);
+      if (N.size > 0 && Math.hypot(N.x - C.x, N.z - C.z) > 1e-5) {
+        const go = Math.atan2(N.x - C.x, N.z - C.z);
+        let d = Math.abs(go - C.heading);
+        if (d > Math.PI) d = Math.PI * 2 - d;
+        assert(d < 0.25, `the child faces ${C.heading.toFixed(2)} and is going ${go.toFixed(2)} at ${t.toFixed(2)}s`);
+        const falls = Math.atan2(C.y - N.y, Math.hypot(N.x - C.x, N.z - C.z));
+        assert(C.pitch > 0 && Math.abs(C.pitch - falls) < 0.75, `the child is tipped ${C.pitch.toFixed(2)} where the flume falls ${falls.toFixed(2)} at ${t.toFixed(2)}s`);
+        assert(Math.abs(N.pitch - C.pitch) < 0.05, 'the child tips over with a jerk');
+      }
+    }
+    note(`${WHAT.name}: the child is never more than ${worst.toFixed(4)} from the middle of the drawn flume's bed`);
+    assert(seen > 600 && lastWhere > 0.95, `the child is seen for ${seen} moments and gets ${lastWhere.toFixed(2)} of the way down`);
+    assert(slidePitch(0.1) > 0.1 && slidePitch(0.1) < 0.6 && slidePitch(0.95) > slidePitch(0.1) + 0.3 && RIDER_TIPS > 0.4 && RIDER_TIPS <= 1, 'the child is not tipped to the flume');
+    // The life puts the child exactly there, and the splash exactly at SPLASH_AT.
+    assert(/riderAt\(t, RIDER\);/.test(life) && /g\.position\.set\(RIDER\.x, RIDER\.y, RIDER\.z\);/.test(life), 'the life does not put the child where riderAt says');
+    assert(/g\.rotation\.set\(RIDER\.pitch \* RIDER_TIPS, RIDER\.heading, 0, 'YXZ'\);/.test(life), 'the life does not turn the child to the flume');
+    assert(!/SLIDE_CORNER|slideAt/.test(life), 'the life works out the child\'s place a second way');
+    assert(/position=\{\[SPLASH_AT\.x, WATER_Y \+ 0\.008, SPLASH_AT\.z\]\}/.test(life), 'the splash is not at SPLASH_AT');
+    // The splash: in the water just beyond the last of the drawn flume, on its line.
+    const mouth = line[line.length - 1];
+    assert(Math.abs(SPLASH_AT.z - mouth[2]) < 0.01 && SPLASH_AT.x - mouth[0] > 0 && SPLASH_AT.x - mouth[0] < 0.1, `the splash is at (${SPLASH_AT.x.toFixed(2)}, ${SPLASH_AT.z.toFixed(2)}) and the chute ends at (${mouth[0].toFixed(2)}, ${mouth[2].toFixed(2)})`);
+    assert(mouth[1] > WATER_Y && mouth[1] < WATER_Y + 0.2, 'the chute does not end just over the water');
+    // And the last the child is seen is at the mouth.
+    riderAt(RIDE.seconds * RIDE.down - 0.03, C);
+    assert(C.size > 0 && Math.hypot(C.x - mouth[0], C.z - mouth[2]) < 0.2, 'the child vanishes before the mouth of the chute');
   });
 
   test('a swim ring drifts at the near end of the right-hand pool and the sun glints on the water, drifting with it', () => {

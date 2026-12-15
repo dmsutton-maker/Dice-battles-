@@ -5,7 +5,7 @@ import { ball, box, cone, cyl, fuse, hoop, paintByFace, rod, useBuilt } from './
 import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 import type { ArenaTheme } from './themeData';
-import { CROSSING, GROUND, jit, SEMAPHORE, SIGNAL_RAISE, signalAt, TRACK, trackAt, TRACK_LENGTH } from './trainstationPlace';
+import { CROSSING, GROUND, jit, SEMAPHORE, SIGNAL_RAISE, signalAt, TRACK, trackAt, TRACK_LENGTH, PLATFORMS, WALL_MID } from './trainstationPlace';
 
 /*
   The Train Station's own pieces (coin shop, built 14 Dec 2026): the
@@ -322,41 +322,41 @@ export function fenceParts(): Part[] {
     const fo = T / 2 - 0.045;
     const fy = WH + COPING;
     const pickets = Math.round(L / PICKET);
-    // The side gate, where the road from the crossing comes in: on the left-hand wall only, and a gap to match on the right.
-    const gate = run.long ? CROSSING.z + OUT_Z : -1;
+    // The side gate, where the road from the crossing comes in, on the left-hand wall, and a gap to match on the right: the halt's gate, where the coach's door stands.
+    // On the end walls, the gate the station's passengers go through to the train (and, at the far end, in from the ticket office).
+    const gate = run.long ? CROSSING.z + OUT_Z : PLATFORMS[0].gate + halfW;
+    const gap = run.long ? 0.26 : 0.24;
     for (let i = 0; i <= pickets; i++) {
       const s = from + (i / pickets) * L;
-      if (run.long && Math.abs(s - gate) < 0.26) continue;
+      if (Math.abs(s - gate) < gap) continue;
       parts.push({ g: box(0.034, FENCE, 0.034), p: on(run, s, fo, fy + FENCE / 2), r: [0, yaw, 0], c: i % 2 ? GREEN : GREEN_DEEP });
       parts.push({ g: new THREE.ConeGeometry(0.042, 0.06, 4, 1, true), p: on(run, s, fo, fy + FENCE + 0.03), r: [0, yaw + PI / 4, 0], c: '#fbf7ea' });
     }
     for (const y of [0.07, 0.185]) {
-      if (run.long) {
-        for (const [a, b] of [[from, gate - 0.26], [gate + 0.26, to]] as const) {
-          parts.push({ g: box(b - a, 0.024, 0.06), p: on(run, (a + b) / 2, fo, fy + y), r: [0, yaw, 0], c: GREEN_DEEP });
-        }
-      } else {
-        parts.push({ g: box(L, 0.024, 0.06), p: on(run, mid, fo, fy + y), r: [0, yaw, 0], c: GREEN_DEEP });
+      for (const [a, b] of [[from, gate - gap], [gate + gap, to]] as const) {
+        parts.push({ g: box(b - a, 0.024, 0.06), p: on(run, (a + b) / 2, fo, fy + y), r: [0, yaw, 0], c: GREEN_DEEP });
       }
     }
+    // The gate's posts: taller, cream, a green ball on each.
+    for (const s of [-1, 1]) {
+      parts.push({ g: box(0.07, FENCE + 0.12, 0.07), p: on(run, gate + s * (gap + 0.01), fo, fy + (FENCE + 0.12) / 2), r: [0, yaw, 0], c: CREAM });
+      parts.push({ g: ball(0.045, 8, 6), p: on(run, gate + s * (gap + 0.01), fo, fy + FENCE + 0.15), c: GREEN });
+    }
     if (run.long) {
-      // The gate's posts: taller, cream, a green ball on each; and the gate itself, a low green wicket standing ajar.
-      for (const s of [-1, 1]) {
-        parts.push({ g: box(0.07, FENCE + 0.12, 0.07), p: on(run, gate + s * 0.27, fo, fy + (FENCE + 0.12) / 2), r: [0, yaw, 0], c: CREAM });
-        parts.push({ g: ball(0.045, 8, 6), p: on(run, gate + s * 0.27, fo, fy + FENCE + 0.15), c: GREEN });
-      }
+      // And the gate itself, a low green wicket: ajar on the left, where the road comes in; folded right back along the fence on the right, where people go through it to the train.
       const [gx, gy, gz] = on(run, gate - 0.23, fo, fy);
       const wicket: Part[] = [{ g: box(0.44, 0.02, 0.016), p: [0.22, 0.2, 0], c: GREEN }, { g: box(0.44, 0.02, 0.016), p: [0.22, 0.06, 0], c: GREEN }];
       for (let i = 0; i < 5; i++) wicket.push({ g: box(0.022, 0.2, 0.022), p: [0.05 + i * 0.09, 0.11, 0], c: GREEN_DEEP });
       // Hung on the far post and swung a little inward over the coping, never out over the line.
-      parts.push(moved(wicket, [gx, gy, gz], yaw + (run.nx < 0 ? -0.5 : 0.5)));
+      parts.push(moved(wicket, [gx, gy, gz], yaw + (run.nx < 0 ? -0.5 : PI + 0.12)));
     }
 
     // Lamp posts at the joints, troughs of flowers in the bays between.
     for (const k of run.long ? LAMPS_LONG : LAMPS_SHORT) parts.push(moved(lampParts(), on(run, from + k * len, 0.02, WH + COPING), yaw));
     for (const k of run.long ? TROUGHS_LONG : TROUGHS_SHORT) {
       // The two long walls are planted alike, counted from the far end.
-      parts.push(moved(troughParts((run.long ? 0 : run.id * 31) + k * 13), on(run, from + (k + 0.5) * len, -0.03, WH + COPING), yaw));
+      // On an end wall the trough stands back toward the board: the way to the gate goes by in front of it.
+      parts.push(moved(troughParts((run.long ? 0 : run.id * 31) + k * 13), on(run, from + (k + 0.5) * len, run.long ? -0.03 : -0.1, WH + COPING), yaw));
     }
 
     // A bench on the coping in two bays of each long wall and at each end of a short one, facing the board; a trunk and a hat box left in another.
@@ -545,9 +545,52 @@ export function vergeParts(): Part[] {
   return parts;
 }
 
+/** How wide a waiting shelter is across the wall top, how high its eaves are and how high its roof. */
+export const SHELTER = { width: 0.4, eaves: 0.64, top: 0.76 } as const;
+
+/**
+ * A waiting shelter, standing on the origin, `L` long along x with its
+ * open end toward +x: cream boarding to the waist and glass above on
+ * three sides, a hipped green roof with a cream edge and a finial.
+ * People wait in it and go out through it, so its roof is higher than
+ * they are and covers all of its floor.
+ */
+export function shelterParts(L: number): Part[] {
+  const W = SHELTER.width;
+  const H = SHELTER.eaves;
+  const parts: Part[] = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push({ g: box(0.03, H, 0.03), p: [sx * (L / 2 - 0.015), H / 2, sz * (W / 2 - 0.015)], c: CREAM });
+  for (const sz of [-1, 1]) {
+    parts.push({ g: box(L, 0.26, 0.014), p: [0, 0.13, sz * (W / 2 - 0.008)], c: CREAM });
+    parts.push({ g: box(L - 0.04, H - 0.3, 0.008), p: [0, 0.26 + (H - 0.3) / 2, sz * (W / 2 - 0.008)], c: '#9fb8c4' });
+  }
+  parts.push({ g: box(0.014, 0.26, W), p: [-(L / 2 - 0.008), 0.13, 0], c: CREAM });
+  parts.push({ g: box(0.008, H - 0.3, W - 0.04), p: [-(L / 2 - 0.008), 0.26 + (H - 0.3) / 2, 0], c: '#9fb8c4' });
+  // The floor inside, dark, so that the open end reads as a way in.
+  parts.push({ g: box(L - 0.02, 0.006, W - 0.02), p: [0, 0.004, 0], c: '#6f6858' });
+  // The roof: a cream board round the eaves, four green slopes, a finial.
+  parts.push({ g: box(L + 0.07, 0.022, W + 0.07), p: [0, H + 0.011, 0], c: CREAM });
+  const roof = new THREE.ConeGeometry(0.5, SHELTER.top - H - 0.02, 4, 1);
+  roof.rotateY(PI / 4);
+  roof.scale((L + 0.05) / 0.7071, 1, (W + 0.05) / 0.7071);
+  parts.push({ g: roof, p: [0, H + 0.022 + (SHELTER.top - H - 0.02) / 2, 0], c: GREEN });
+  parts.push({ g: ball(0.026, 8, 6), p: [0, SHELTER.top + 0.012, 0], c: CREAM });
+  return parts;
+}
+
+/** The waiting shelters: one on the coping at each place the train stops. */
+export function shelterSpots(): { p: V3; yaw: number; length: number }[] {
+  return PLATFORMS.map((p) => ({
+    p: p.wall === 'near' ? [p.shelter, WH + COPING, WALL_MID.z] : [WALL_MID.x, WH + COPING, p.shelter],
+    // Its open end faces along the wall, toward the gate.
+    yaw: p.wall === 'near' ? (p.open > 0 ? 0 : PI) : p.open > 0 ? -PI / 2 : PI / 2,
+    length: p.shelterLength,
+  }));
+}
+
 /** The platform's edge, the line round it and the lamps along it: the solid parts in one draw call, the lit globes in a second. */
 export function IronFence() {
-  const geo = useBuilt(() => fuse([...fenceParts(), ...vergeParts(), { g: trackGeometry() }]));
+  const geo = useBuilt(() => fuse([...fenceParts(), ...vergeParts(), ...shelterSpots().map((s) => moved(shelterParts(s.length), s.p, s.yaw)), { g: trackGeometry() }]));
   const globes = useBuilt(() => fuse(globeSpots().map((p) => ({ g: ball(GLOBE_R, 10, 8), p, c: GLOBE }))));
   return (
     <group>
