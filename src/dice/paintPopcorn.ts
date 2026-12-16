@@ -26,30 +26,29 @@ import type { PaintKit, Rgb, Vec } from './shopPaintKit';
  *
  * THE COLORS KEEP CLEAR OF THE STICKERS. A popcorn box is red and the
  * popcorn is yellow, two of the six faces. So the stripes are a dark
- * cherry and the butter is a pale cream-gold that never goes to a full
- * yellow. tests/shopDiceB.test.ts reads every hex written here, and
+ * cherry and the popcorn is a butter gold, deeper and warmer than the
+ * Yellow face, that never goes to a full yellow. tests/shopDiceB.test.ts reads every hex written here, and
  * every texel painted.
  */
 
 // Colors parsed once: a painter runs 4,096 times a side.
+/** The box: cream card (the shell is the popcorn's own cream), and the cherry stripe, each with its shade. */
+const CARD = rgb('#fbf1dc');
+const CARD_SHADE = rgb('#cdb892');
+const CHERRY = rgb('#8a1c2e');
+const CHERRY_LIT = rgb('#9c2a3e');
+const CHERRY_SHADE = rgb('#571220');
 /**
- * A look for the die. The box: its cream card (CARD, which the shell shares) and
- * its stripe (CHERRY, whatever color the stripe is), each with its shade. Popcorn:
- * where the light catches it, its body, the butter in its hollows, and the gap
- * between two kernels. SHADOW is what the heap throws on the box.
+ * Popcorn: where the light catches it, its body, the butter in its hollows, and the gap between two kernels.
+ * Buttered (David, 16 Dec 2026: "make the popcorn more yellow like it has butter in it"): the body was a
+ * cream, #f6e7b4, and is now a butter gold, as yellow as it can go and still be 25 clear of the Yellow face.
  */
-interface Palette { CARD: Rgb; CARD_SHADE: Rgb; CHERRY: Rgb; CHERRY_LIT: Rgb; CHERRY_SHADE: Rgb; POP_LIT: Rgb; POP: Rgb; POP_BUTTER: Rgb; POP_GAP: Rgb; SHADOW: Rgb }
-const look = (o: Record<keyof Palette, string>): Palette =>
-  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rgb(v)])) as unknown as Palette;
-const PALETTES = {
-  butter: look({ CARD: '#fbf1dc', CARD_SHADE: '#cdb892', CHERRY: '#8a1c2e', CHERRY_LIT: '#9c2a3e', CHERRY_SHADE: '#571220',
-    POP_LIT: '#fff3b8', POP: '#f3c850', POP_BUTTER: '#e0a21c', POP_GAP: '#7a4c12', SHADOW: '#3d1a14' }),
-  cinema: look({ CARD: '#fbf1dc', CARD_SHADE: '#cdb892', CHERRY: '#1c3f4a', CHERRY_LIT: '#2a5663', CHERRY_SHADE: '#0f2830',
-    POP_LIT: '#fff3b8', POP: '#f3c850', POP_BUTTER: '#e0a21c', POP_GAP: '#7a4c12', SHADOW: '#1c1a14' }),
-  bucket: look({ CARD: '#f3dc8e', CARD_SHADE: '#c4a45a', CHERRY: '#7a2a8a', CHERRY_LIT: '#8e3aa0', CHERRY_SHADE: '#4a1656',
-    POP_LIT: '#fff3b8', POP: '#f3c850', POP_BUTTER: '#e0a21c', POP_GAP: '#7a4c12', SHADOW: '#2e1a2a' }),
-};
-export type PopcornLook = keyof typeof PALETTES;
+const POP_LIT = rgb('#fff3b8');
+const POP = rgb('#f3c850');
+const POP_BUTTER = rgb('#e0a21c');
+const POP_GAP = rgb('#7a4c12');
+/** The shadow the heap throws on the box. */
+const SHADOW = rgb('#3d1a14');
 
 /** Cherry stripes on each side of the box. Odd, so cream lies on every upright edge. */
 export const POPCORN_STRIPES = 3;
@@ -75,8 +74,7 @@ function spillAt(kit: PaintKit, x: number, z: number): number {
  * The shell's painter, built once by patterns.ts from its own tools.
  * Also handed out: `inHeap`, which says whether a point is popcorn, for the test.
  */
-export function makePopcornPainter(kit: PaintKit, which: PopcornLook = 'butter'): ((x: number, y: number) => Rgb) & { inHeap(P: Vec): boolean } {
-  const { CARD, CARD_SHADE, CHERRY, CHERRY_LIT, CHERRY_SHADE, POP_LIT, POP, POP_BUTTER, POP_GAP, SHADOW } = PALETTES[which];
+export function makePopcornPainter(kit: PaintKit): ((x: number, y: number) => Rgb) & { inHeap(P: Vec): boolean } {
   const ring = kit.STICKER_FRACTION * SIZE;
   const loose = new kit.StickerSheet(kit.scatterStickers(977, 3, 6.5, 14, 2.5, 8));
   // A seed is a kernel of the heap when it lies near enough to an end of the box.
