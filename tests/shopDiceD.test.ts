@@ -12,7 +12,7 @@ import { Kind, ParticlePool } from '../src/dice/particles';
 import { cardSquare, dieFacePixels, FACE_FRAMES, PatternId, shellSampler, STICKER_FRACTION } from '../src/dice/patterns';
 import { AVOCADO_LEAN, AVOCADO_SEAT, AVOCADO_SHAPE, AVOCADO_STONE, avocadoAt } from '../src/dice/paintAvocado';
 import { cherriesAt, ICECREAM_CHERRY, ICECREAM_CONE, ICECREAM_PAIR_SEAT, ICECREAM_SCOOPS, ICECREAM_SEAT, iceCreamAt } from '../src/dice/paintIceCream';
-import { PANCAKES_BERRIES, PANCAKES_BUTTER, PANCAKES_CAKE, PANCAKES_DRIPS, PANCAKES_HIGH, PANCAKES_RIM, PANCAKES_SEAT, pancakesAt } from '../src/dice/paintPancakes';
+import { PANCAKES_BUTTER, PANCAKES_CAKE, PANCAKES_DRIPS, PANCAKES_HIGH, PANCAKES_RIM, PANCAKES_SEAT, pancakesAt } from '../src/dice/paintPancakes';
 import { PRETZEL_BELLY, PRETZEL_DIAMOND, PRETZEL_KNOT, PRETZEL_ROPE, PRETZEL_SALT, PRETZEL_SEATS, PRETZEL_SPILL, pretzelAt, pretzelCloth, pretzelSeat } from '../src/dice/paintPretzel';
 import { TACO_CHEESE, TACO_CHIP, TACO_CHIP_SEAT, TACO_DIP, TACO_SEAT, TACO_SHELL, TACO_TOMATO, tacoAt } from '../src/dice/paintTaco';
 import { cornerSeats, huddleSeats } from '../src/dice/shopPaintKitC';
@@ -273,7 +273,7 @@ suite('shop dice D · five things to eat for the coin shelf', () => {
       ['avocado', [...leanSeats(FACE_FRAMES, true, AVOCADO_SEAT, AVOCADO_LEAN, 21), ...leanSeats(FACE_FRAMES, false, AVOCADO_SEAT, AVOCADO_LEAN, 21)], (x, y) => avocadoAt(x, y).edge < 0, 0.13, 25, 270],
       ['taco', huddleSeats(FACE_FRAMES, true, TACO_SEAT, 18), (x, y) => tacoAt(x, y).edge < 0, 0.12, 22.5, 260],
       ['tortilla chip', cornerSeats(FACE_FRAMES, false, TACO_CHIP_SEAT, 12).map((s) => ({ ...s, rot: s.rot + 0.42 })), (x, y) => wedge(x, y, TACO_CHIP, 1.3) < 0, 0.12, 13, 95],
-      ['pancakes', cornerSeats(FACE_FRAMES, true, PANCAKES_SEAT, 16), (x, y) => pancakesAt(x, y).edge < 0, 0.13, 20, 240],
+      ['pancakes', [...cornerSeats(FACE_FRAMES, true, PANCAKES_SEAT, 16), ...cornerSeats(FACE_FRAMES, false, PANCAKES_SEAT, 16)], (x, y) => pancakesAt(x, y).edge < 0, 0.13, 20, 240],
       ['ice cream', huddleSeats(FACE_FRAMES, true, ICECREAM_SEAT, 18), (x, y) => iceCreamAt(x, y).edge < 0, 0.15, 26, 270],
       ['cherries', cornerSeats(FACE_FRAMES, false, ICECREAM_PAIR_SEAT, 16), (x, y) => cherriesAt(x, y).edge < 0, 0.15, 19, 150],
     ];
@@ -665,35 +665,32 @@ suite('shop dice D · Pancakes', () => {
     }
   });
 
-  test('every side is a blue checked cloth with golden stacks in two corners and cream and blueberries in the other two', () => {
-    assertEqual(PANCAKES_BERRIES.length, 3, 'blueberries on the cream');
+  test('every side is a mint checked cloth with a golden stack in every corner', () => {
     const gold = (r: number, g: number, b: number) => r > 140 && g > 85 && r > g && r > b + 60 && g > b + 25;
-    const cream = (r: number, g: number, b: number) => r > 185 && g > 195 && b > 220;
     const butter = (r: number, g: number, b: number) => r > 240 && g > 225 && b > 120 && b < 215 && r - b > 40;
+    const mint = (r: number, g: number, b: number) => g > r + 12 && g > b && g > 190 && r > 140 && b > 180;
     for (let face = 0; face < 6; face++) {
       const px = side('pancakes', face);
-      const blue = shareOutside(px, (r, g, b) => b > r * 1.25 && b > g * 1.1 && b > 90 && b < 215 && r < 140);
-      assert(blue > 0.5, `side ${face} is only ${(blue * 100).toFixed(0)}% blue cloth`);
+      const cloth = shareOutside(px, mint);
+      assert(cloth > 0.3, `side ${face} is only ${(cloth * 100).toFixed(0)}% mint cloth`);
       const golds = quartersWith(px, gold, 60);
-      const creams = quartersWith(px, cream, 40);
-      assert(diagonal(golds), `side ${face}: stacks by quarter ${golds.join()}`);
-      assert(diagonal(creams) && golds.every((g, q) => g !== creams[q]), `side ${face}: cream by quarter ${creams.join()}`);
-      assert(shareOutside(px, butter) > 0.004, `side ${face} has no butter on its stacks`);
+      assert(golds.every(Boolean), `side ${face}: stacks by quarter ${golds.join()}`);
+      assert(shareOutside(px, butter) > 0.008, `side ${face} has no butter on its stacks`);
       // The cloth is CHECKED: both its pale and its deep squares are there.
-      assert(shareOutside(px, (r, g, b) => b > 170 && r > 90 && r < 140 && g < 150) > 0.06 && shareOutside(px, (r, g, b) => b > 100 && b < 140 && r < 70) > 0.06, `side ${face}: the cloth is not checked`);
+      assert(shareOutside(px, (r, g, b) => mint(r, g, b) && r > 205) > 0.06 && shareOutside(px, (r, g, b) => mint(r, g, b) && r < 175) > 0.06, `side ${face}: the cloth is not checked`);
     }
   });
 
-  test('it is not Chicken & Waffles: the shell is blue, and far from the Blue face all the same', () => {
+  test('it is not Chicken & Waffles: the shell is mint, and far from the Green face all the same', () => {
     const lab = toLab(skinById('pancakes').body);
     const waffles = toLab(skinById('waffles').body);
-    assert(lab[2] < -20 && waffles[2] > 20 && labGap(lab, waffles) > 70, 'the Pancakes and Chicken & Waffles are the same color');
-    const blue = toLab(faceHex('Blue'));
-    assert(Math.hypot(lab[1], lab[2]) < Math.hypot(blue[1], blue[2]) * 0.5, 'the cloth is as strong a blue as the Blue face');
-    const nearest = dieGap('pancakes', 'Blue');
-    note(`pancakes: the nearest painted texel to the Blue face is ΔLab ${nearest.toFixed(1)} from it`);
-    assert(nearest > 35, `a texel of the Pancakes is ΔLab ${nearest.toFixed(1)} from the Blue face`);
-    for (let face = 0; face < 6; face++) assert(bandGap(side('pancakes', face), 'Blue', 3) > 60, `side ${face}: Blue is against the cloth`);
+    assert(lab[1] < -10 && waffles[2] > 20 && labGap(lab, waffles) > 40, 'the Pancakes and Chicken & Waffles are the same color');
+    const green = toLab(faceHex('Green'));
+    assert(Math.hypot(lab[1], lab[2]) < Math.hypot(green[1], green[2]) * 0.5, 'the cloth is as strong a green as the Green face');
+    const nearest = dieGap('pancakes', 'Green');
+    note(`pancakes: the nearest painted texel to the Green face is ΔLab ${nearest.toFixed(1)} from it`);
+    assert(nearest > 35, `a texel of the Pancakes is ΔLab ${nearest.toFixed(1)} from the Green face`);
+    for (let face = 0; face < 6; face++) assert(bandGap(side('pancakes', face), 'Green', 3) > 45, `side ${face}: Green is against the cloth`);
   });
 });
 

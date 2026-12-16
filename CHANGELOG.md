@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.206.0 — 2026-12-16 · requested by David
+
+The Pancakes dice repainted. JS only, runtime 4.0.0. No news post.
+
+### Changed (dice looks)
+- **Pancakes**: David, "I like the design of the pancakes themselves in
+  the original but I don't like the design of the dice", then, of four
+  cloths under the same stacks, "I like the mint one". The shell is now
+  a pale mint gingham (`#bfe6dc`, ΔLab 60 from the Green face) with a
+  stack in every corner; the blue cloth, the whipped cream and the
+  blueberries are gone. The stack itself, the shelf card's plate and
+  the blurb are unchanged.
+
 ## v1.205.0 — 2026-12-15 · requested by David
 
 Three dice repainted after David looked at design boards. JS only,

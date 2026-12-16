@@ -1,19 +1,25 @@
-import { cardWith, cover, dot3, fbm, inRoundel, mix, oval, rgb, ringed, SIZE, smoothstep } from './shopPaintKit';
+import { cardWith, cover, dot3, inRoundel, mix, oval, rgb, ringed, SIZE, smoothstep } from './shopPaintKit';
 import type { PaintKit, Painter, Rgb } from './shopPaintKit';
 import { cornerSeats } from './shopPaintKitC';
-import { box, disc, gingham, laid, lit, shadowed } from './shopPaintKitD';
+import { box, disc, gingham, laid, shadowed } from './shopPaintKitD';
 
 /**
  * PANCAKES, a coin-shop dice (14 Dec 2026, the second shop round).
  *
- * A STACK OF PANCAKES ON A BLUE CHECKED CLOTH. The shell is a
- * blueberry-blue gingham tablecloth. In two corners of every side is
- * a stack of three golden pancakes, whole and flat on that side, seen
- * from a little above: the round browned top of the top cake, a
- * square pat of butter on it, dark maple syrup pooled round the
- * butter and running down the front, and the pale rims of the three
- * cakes below it. In the other two corners is a spoon of whipped
- * cream with three blueberries on it.
+ * A STACK OF PANCAKES ON A MINT CHECKED CLOTH. The shell is a pale
+ * mint gingham tablecloth. In EVERY corner of every side is a stack
+ * of three golden pancakes, whole and flat on that side, seen from a
+ * little above: the round browned top of the top cake, a square pat
+ * of butter on it, dark maple syrup pooled round the butter and
+ * running down the front, and the pale rims of the three cakes below
+ * it.
+ *
+ * (Repainted on 16 Dec 2026. David: "I like the design of the
+ * pancakes themselves in the original but I don't like the design of
+ * the dice", then, of four cloths under the same stacks, "I like the
+ * mint one". Until then the cloth was a blueberry-blue gingham with a
+ * stack in two corners and a spoon of whipped cream and blueberries in
+ * the other two. The stack itself is untouched.)
  *
  * (The first Pancakes had the stack drawn flat from the side, three
  * cakes tapering to the corner of the dice: turned 45 degrees and four
@@ -29,25 +35,25 @@ import { box, disc, gingham, laid, lit, shadowed } from './shopPaintKitD';
  * butter half as big again, and three runs over the lip.)
  *
  * NOT CHICKEN & WAFFLES. That dice is golden all over, a waffle's
- * grid with drumsticks on it. This one is BLUE, and its gold is only
+ * grid with drumsticks on it. This one is MINT, and its gold is only
  * the round cakes, with no grid anywhere.
  *
- * THE BLUE FACE. The cloth is a dusty blueberry, 54 ΔLab from the
- * nearest face (Purple) and far duller than the Blue sticker, and
- * every sticker sits in a white ring like the rim of a plate.
+ * THE GREEN FACE. The cloth is a pale, milky mint: far lighter and
+ * far duller than the Green sticker, and every sticker sits in a
+ * white ring like the rim of a plate.
  * tests/shopDiceD.test.ts reads every hex written here and measures
  * every texel painted.
  *
  * LIGHT IS PAINTED IN: the top is browned in the middle and pale at
  * its rim, every rim below it is lit above and shaded where it sits
  * on the next, the syrup shines, the butter has a lit top and a
- * shaded side, and the berries are balls with a bloom on them.
+ * shaded side.
  */
 
-const CLOTH = rgb('#4a5a94');
-const CLOTH_PALE = rgb('#6f82c0');
-const CLOTH_DEEP = rgb('#34427a');
-const SHADOW = rgb('#1c2450');
+const CLOTH = rgb('#bfe6dc');
+const CLOTH_PALE = rgb('#dcf4ee');
+const CLOTH_DEEP = rgb('#9fd0c4');
+const SHADOW = rgb('#4f8a7e');
 const CAKE = rgb('#eec47c');
 const CAKE_LIT = rgb('#fae2ae');
 const CAKE_TOP = rgb('#b9722a');
@@ -60,13 +66,10 @@ const BUTTER = rgb('#fff1a8');
 const BUTTER_LIT = rgb('#fffbe4');
 const BUTTER_SHADE = rgb('#d9b85a');
 const WHIP = rgb('#fffaf0');
-const WHIP_SHADE = rgb('#c2cbe6');
-const BERRY = rgb('#262a66');
-const BERRY_LIT = rgb('#8490da');
-const BERRY_INK = rgb('#0f1130');
+const WHIP_SHADE = rgb('#b9d6cf');
 /** The plate under the stack on the shelf card. */
 const PLATE = rgb('#f4f6fb');
-const PLATE_SHADE = rgb('#aab4d6');
+const PLATE_SHADE = rgb('#a9c9c2');
 
 /** How far in from the middle of its side, along both axes, a stack sits. */
 export const PANCAKES_SEAT = 22.05;
@@ -79,9 +82,6 @@ export const PANCAKES_RIM = 1.6;
 export const PANCAKES_BUTTER: readonly [number, number, number, number] = [-0.4, 0.5, 3.0, 1.9];
 /** Runs of syrup down the front of the stack: where across, and how far down the rims each comes, in texels. */
 export const PANCAKES_DRIPS: readonly (readonly [number, number])[] = [[-5.6, 3.6], [1.0, 2.3], [6.0, 3.0]];
-/** How far in the spoon of cream sits, and its blueberries: across, up, and radius. */
-export const PANCAKES_CREAM_SEAT = 23;
-export const PANCAKES_BERRIES: readonly (readonly [number, number, number])[] = [[-3.3, -1.5, 3.3], [3.3, -1.5, 3.3], [0, 2.9, 3.1]];
 
 /**
  * How much of each part of a stack covers a point, in its own frame (x
@@ -150,62 +150,27 @@ function drawStack(px: Rgb, lx: number, ly: number, scale: number, bake: number,
   return laid(out, pat, CAKE_SHADE, part.butter, 0.5 * scale);
 }
 
-/** A spoon of whipped cream with three blueberries on it, laid over what is there. */
-function drawCream(px: Rgb, lx: number, ly: number, scale: number, shade: Rgb): Rgb {
-  const x = lx / scale;
-  const y = ly / scale;
-  // The cream: a soft round heap with a scalloped edge.
-  const a = Math.atan2(y, x);
-  const heap = (Math.hypot(x, y) - 7.1 - 0.75 * Math.cos(a * 6)) * scale;
-  let berries = 99;
-  let bx = 0;
-  let by = 0;
-  let br = 1;
-  for (const [cx, cy, r] of PANCAKES_BERRIES) {
-    const e = disc(x - cx, y - cy, r);
-    if (e < berries) { berries = e; bx = x - cx; by = y - cy; br = r; }
-  }
-  berries *= scale;
-  if (heap > 4 * scale) return px;
-  let out = shadowed(px, shade, heap, 3.2 * scale, 0.6);
-  let whip = mix(WHIP, WHIP_SHADE, smoothstep(-3.2, 0, heap / scale) * 0.75 + smoothstep(2.6 * scale, 0, berries) * 0.6);
-  // The swirl a piping bag leaves.
-  whip = mix(whip, WHIP_SHADE, smoothstep(0.5, 0.9, Math.cos(a * 3 + Math.hypot(x, y) * 0.9)) * 0.3);
-  out = mix(out, whip, cover(heap));
-  const light = lit(bx, by, br);
-  let berry = light > 0 ? mix(BERRY, BERRY_LIT, light * 0.75) : mix(BERRY, BERRY_INK, -light * 0.8);
-  // The little crown a blueberry has, and its bloom.
-  berry = mix(berry, BERRY_INK, smoothstep(1.2, 0.5, Math.hypot(bx - 0.5, by + 0.4)) * 0.85);
-  berry = mix(berry, BERRY_LIT, smoothstep(1.0, 0.3, Math.hypot(bx + 1.3, by - 1.3)) * 0.9);
-  return laid(out, berry, BERRY_INK, berries, 0.75 * scale);
-}
-
 export function makePancakesPainter(kit: PaintKit): Painter {
   const radius = kit.STICKER_FRACTION * SIZE;
-  const stacks = new kit.StickerSheet(cornerSeats(kit.FACE_FRAMES, true, PANCAKES_SEAT, 16));
-  const creams = new kit.StickerSheet(cornerSeats(kit.FACE_FRAMES, false, PANCAKES_CREAM_SEAT, 13));
+  // A stack in every corner: the two kinds of corner are two sheets of the same seat.
+  const stacks = [true, false].map((odd) => new kit.StickerSheet(cornerSeats(kit.FACE_FRAMES, odd, PANCAKES_SEAT, 16)));
   const ring = { plate: WHIP, band: WHIP, lit: BUTTER_LIT, shade: WHIP_SHADE, width: 0.13, shadow: 0.55 };
   return (sx, sy) => {
     const P = kit.sheetToCube(sx, sy);
     const F = kit.FACE_FRAMES[kit.cubeFace(P)];
 
-    // The cloth: blue gingham, soft, with the thread showing.
-    const soft = fbm(kit.cubeNoise, P, [30, 14], [1, 0.5]);
+    // The cloth: mint gingham.
     const check = gingham(P, 8);
     let px: Rgb = check < 1 ? mix(CLOTH_PALE, CLOTH, check) : mix(CLOTH, CLOTH_DEEP, check - 1);
-    px = mix(px, soft > 0 ? CLOTH_PALE : SHADOW, Math.abs(soft) * 0.3);
-    const thread = kit.cubeNoise([P[0] * 3 + 2, P[1] * 3 + 6, P[2] * 3 + 9], 3) - 0.5;
-    px = mix(px, CLOTH_DEEP, Math.max(0, thread) * 0.3);
 
     const bake = kit.cubeNoise([P[0] + 5, P[1] + 8, P[2] + 2], 7) - 0.5;
-    for (const hit of creams.hits(P)) px = drawCream(px, hit.lx, hit.ly, 1, SHADOW);
-    for (const hit of stacks.hits(P)) px = drawStack(px, hit.lx, hit.ly, 1, bake, SHADOW);
+    for (const sheet of stacks) for (const hit of sheet.hits(P)) px = drawStack(px, hit.lx, hit.ly, 1, bake, SHADOW);
 
     return ringed(px, dot3(P, F.u), dot3(P, F.v), radius, ring);
   };
 }
 
-/** The shelf card: the same stack on a plate, twice the size, on the blue cloth. */
+/** The shelf card: the same stack on a plate, twice the size, on the mint cloth. */
 export function pancakesCard(shell: Painter): Painter {
   const scale = 1.75;
   return cardWith(shell, (x, y, under) => {

@@ -769,7 +769,7 @@ export const DICE_SKINS: DiceSkin[] = [
   // in two corners of every side, something that goes with it in the other
   // two. The Avocado's shell is a pale yellow lime, 42 from the Green face;
   // the Taco's is a deep teal because a taco is the color of three faces;
-  // the Pancakes are on a blue cloth so they are not Chicken & Waffles.
+  // the Pancakes are on a cloth so they are not Chicken & Waffles (mint since 16 Dec 2026, blue before).
   // tests/shopDiceD.test.ts.
   // Priced with the whole shelf in one pass that night, each at a price
   // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
@@ -778,7 +778,7 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'pretzel', name: 'Pretzel', body: '#e6eff9', pattern: 'pretzel', price: 825 },
   { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 1000 },
   { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1550 },
-  { id: 'pancakes', name: 'Pancakes', body: '#4a5a94', pattern: 'pancakes', price: 1875 },
+  { id: 'pancakes', name: 'Pancakes', body: '#bfe6dc', pattern: 'pancakes', price: 1875 },
   // The Ice Cream alone does something: sprinkles as it rolls and lands (diceIceCream.ts).
   { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2175, effect: 'icecream' },
 
