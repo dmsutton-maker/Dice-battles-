@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.207.0 — 2026-12-17 · requested by David
+
+Treasure Map dice repainted: David, "I don't like the treasure map dice",
+then picked the Bright Map from four options. JS only. No news post.
+(v1.206.0 is taken by the Popcorn and Pancakes branches.)
+
+### Changed (dice looks)
+- **Treasure Map**: the same map (trail, red X, compass, mountains) on
+  fresh cream paper, with only a faint scorch, heavier ink, and the
+  teal sea cut back to a few patches. Colors stay clear of the face
+  colors.
+
 ## v1.206.0 — 2026-12-16 · requested by David
 
 David: "I don't like the look of the popcorn dice so give me new ones

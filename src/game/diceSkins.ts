@@ -384,7 +384,7 @@ export const DICE_SKINS: DiceSkin[] = [
   // Patchwork is a quilt of stuffed squares pulled over the die, every fabric an
   // off-shade; Treasure Map is old parchment with a dotted trail right around it.
   { id: 'patchwork', name: 'Patchwork', body: '#4a72b8', pattern: 'patchwork', price: 675 },
-  { id: 'treasuremap', name: 'Treasure Map', body: '#d9bd8a', pattern: 'treasuremap', price: 2050 },
+  { id: 'treasuremap', name: 'Treasure Map', body: '#ecd8a4', pattern: 'treasuremap', price: 2050 },
 
   /*
     FIRE — the first die that does something rather than just looking
