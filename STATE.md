@@ -438,9 +438,14 @@ Battles launch plan") to be done.
   **v1.193.0 put the real-money shelf back at the bottom** (David: "it
   feels like we're being money hungry", update group
   `bfe6d5b8-c0e1-48ab-9a6a-9e67e31ef71e`). Keep it last.
-- **Subtitle and keywords** are changed in `store/` and wait for the next
-  App Store version (no editable version exists; 1.60.0 is the live one).
-  That is a submission, so the full test on Fable comes first.
+- **Store search (15 Dec 2026, store/marketing/search-report.md).** New
+  subtitle "Family Dice Game for All Ages", new keywords and one new
+  description line are SAVED ON THE 1.61.0 DRAFT in App Store Connect
+  (not submitted; they go live with 1.61.0, and the Fable full test comes
+  first). Google Play short description and description are LIVE (listing
+  upload 15 Dec, about 2 Actions minutes, David said go). The website game
+  page title is live. papershipstudio.com/get is the one share link.
+  Re-measure the searches about two weeks after 1.61.0 is out.
 - **Fire & Ice In-App Event: SUBMITTED for review 12 Dec 2026** (id
   `6846191513`, 1 to 31 Jan 2027, USA, shown from 18 Dec; pictures from
   the game's own renders). Apple requires a deep link; it uses
@@ -616,18 +621,6 @@ David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
 - To make it an App Store feature: drop the `isTestFlightBuild()` check
   at the countdown in `DiceDemoScreen.tsx` (and its test), as an ordinary
   over-the-air update. No build needed.
-
-## HOLD WEBSITE DEPLOYS until Vector Faces 1.2 is released (8 Dec 2026)
-
-PR #24 (Vector Faces page: free with six faces, Unlock Every Face $1.99)
-was merged into claude/game-development-51x4zl on 8 Dec at David's word,
-but Vector Faces 1.2 was still WAITING_FOR_REVIEW and the App Store still
-sells the app at $1.99 with every face. Any `vercel deploy --prod` from
-this branch now publishes the "free" wording. Do not deploy the site until
-1.2 is live and the price is set to Free (release-day order: price to
-Free, release 1.2, then deploy). If a Dice Battles site change must ship
-first, deploy it from a branch without PR #24 and say so in chat. Delete
-this section once the site has been deployed after 1.2's release.
 
 ## LIVE ON BOTH STORES (2 Dec 2026)
 
