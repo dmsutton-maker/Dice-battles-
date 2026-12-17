@@ -26,8 +26,8 @@ import type { PaintKit, Rgb, Vec } from './shopPaintKit';
  *
  * THE COLORS KEEP CLEAR OF THE STICKERS. A popcorn box is red and the
  * popcorn is yellow, two of the six faces. So the stripes are a dark
- * cherry and the butter is a pale cream-gold that never goes to a full
- * yellow. tests/shopDiceB.test.ts reads every hex written here, and
+ * cherry and the popcorn is a butter gold, deeper and warmer than the
+ * Yellow face, that never goes to a full yellow. tests/shopDiceB.test.ts reads every hex written here, and
  * every texel painted.
  */
 
@@ -38,11 +38,15 @@ const CARD_SHADE = rgb('#cdb892');
 const CHERRY = rgb('#8a1c2e');
 const CHERRY_LIT = rgb('#9c2a3e');
 const CHERRY_SHADE = rgb('#571220');
-/** Popcorn: where the light catches it, its body, the butter in its hollows, and the gap between two kernels. */
-const POP_LIT = rgb('#fffdf2');
-const POP = rgb('#f6e7b4');
-const POP_BUTTER = rgb('#dcae52');
-const POP_GAP = rgb('#7a5220');
+/**
+ * Popcorn: where the light catches it, its body, the butter in its hollows, and the gap between two kernels.
+ * Buttered (David, 16 Dec 2026: "make the popcorn more yellow like it has butter in it"): the body was a
+ * cream, #f6e7b4, and is now a butter gold, as yellow as it can go and still be 25 clear of the Yellow face.
+ */
+const POP_LIT = rgb('#fff3b8');
+const POP = rgb('#f3c850');
+const POP_BUTTER = rgb('#e0a21c');
+const POP_GAP = rgb('#7a4c12');
 /** The shadow the heap throws on the box. */
 const SHADOW = rgb('#3d1a14');
 

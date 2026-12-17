@@ -1,5 +1,38 @@
 # Changelog
 
+## v1.207.0 — 2026-12-17 · requested by David
+
+Treasure Map dice repainted: David, "I don't like the treasure map dice",
+then picked the Bright Map from four options. JS only. No news post.
+(v1.206.0 is taken by the Popcorn and Pancakes branches.)
+
+### Changed (dice looks)
+- **Treasure Map**: the same map (trail, red X, compass, mountains) on
+  fresh cream paper, with only a faint scorch, heavier ink, and the
+  teal sea cut back to a few patches. Colors stay clear of the face
+  colors.
+
+## v1.206.0 — 2026-12-16 · requested by David
+
+David: "I don't like the look of the popcorn dice so give me new ones
+and in all of them, make the popcorn more yellow like it has butter in
+it." Shown three boards (cherry, teal and purple boxes) and chose the
+cherry one ("Do row 2"). JS only. No news post.
+
+### Changed (dice looks)
+- **Popcorn**: the popcorn is buttered. The heap, the loose kernels and
+  the kernels on the label went from a pale cream (#f6e7b4) to a butter
+  gold (#f3c850, deeper butter #e0a21c in the hollows). It is as yellow
+  as it can go: the nearest painted texel is 25.6 from the Yellow face,
+  over the 24 the test holds. The cherry-and-cream box is unchanged.
+- **Pancakes**: David, "I like the design of the pancakes themselves in
+  the original but I don't like the design of the dice", then, of four
+  cloths under the same stacks, "I like the mint one". The shell is now
+  a pale mint gingham (`#bfe6dc`, ΔLab 60 from the Green face) with a
+  stack in every corner; the blue cloth, the whipped cream and the
+  blueberries are gone. The stack itself, the shelf card's plate and
+  the blurb are unchanged.
+
 ## v1.205.0 — 2026-12-15 · requested by David
 
 Three dice repainted after David looked at design boards. JS only,
