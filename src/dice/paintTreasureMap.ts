@@ -18,6 +18,10 @@ import type { PaintKit, Rgb, Vec } from './shopPaintKit';
  * whichever sides show, there is land and sea, a trail, a compass
  * and an X.
  *
+ * BRIGHT AND CLEAN since 17 Dec 2026 (David: "I don't like the treasure map dice", then picked the Bright Map
+ * of four): fresh cream paper, only a faint scorch, heavier ink, and the sea
+ * cut back to a few teal patches so the marks read at a glance.
+ *
  * IT IS NOT THE SUPPORTER DIE, which is one gold compass on deep teal.
  * This is pale paper with brown ink, and the compass is one mark of four.
  *
@@ -33,23 +37,23 @@ import type { PaintKit, Rgb, Vec } from './shopPaintKit';
 
 // Colors parsed once: a painter runs 4,096 times a side.
 /** Parchment: itself (the shell), where it is bleached, a stain, and the scorch along an edge. */
-const PAPER = rgb('#d9bd8a');
-const PAPER_LIT = rgb('#f0dfb6');
-const PAPER_STAIN = rgb('#b48d55');
-const SCORCH = rgb('#6e4a26');
+const PAPER = rgb('#ecd8a4');
+const PAPER_LIT = rgb('#f7ebc6');
+const PAPER_STAIN = rgb('#d8bd82');
+const SCORCH = rgb('#a47c46');
 /** Brown ink, the wine red of the X, and the dull teal of the sea and the compass. */
-const INK = rgb('#4a2f1a');
+const INK = rgb('#3a2312');
 const X_RED = rgb('#8e1f2e');
 const X_RED_LIT = rgb('#96243a');
-const SEA = rgb('#2f6f7a');
-const SEA_WASH = rgb('#8fbdb4');
+const SEA = rgb('#4a8f9a');
+const SEA_WASH = rgb('#b4d6cf');
 
 /** How far the trail is pushed toward a corner of each side, how thick it is drawn, and how many dashes go round the die. */
 export const MAP_TRAIL_PUSH = 7.2;
 const TRAIL_WIDTH = 1.7;
 export const MAP_DASHES = 30;
-/** How high the slow field has to run for a place to be sea: about a third of the map. */
-export const MAP_SEA_FROM = 0.06;
+/** How high the slow field has to run for a place to be sea: about a sixth of the map. */
+export const MAP_SEA_FROM = 0.2;
 /** How far the trail runs from the middle of a side at its nearest, in texels. */
 export const MAP_TRAIL_AT = (HALF + Math.sqrt(3) * MAP_TRAIL_PUSH) / Math.SQRT2;
 /** How far in from a corner of a side its mark sits, along the diagonal from the side's middle, in texels. */
@@ -147,7 +151,7 @@ export function makeTreasureMapPainter(kit: PaintKit): (x: number, y: number) =>
     // Scorched along every edge of the die, raggedly: darkest at the edge itself.
     const toEdge = HALF - Math.max(Math.abs(u), Math.abs(v));
     const ragged = 3 + kit.cubeNoise([P[0] + 8, P[1] + 8, P[2] + 8], 9) * 4;
-    px = mix(px, SCORCH, smoothstep(ragged, 0, toEdge) * 0.62);
+    px = mix(px, SCORCH, smoothstep(ragged, 0, toEdge) * 0.22);
 
     // The sea: wherever a slow field in space runs high, a wash of teal with an inked coast, hatched on its seaward side.
     const land = fbm(kit.cubeNoise, [P[0] + 55, P[1] + 12, P[2] + 77], [44, 22], [1, 0.45]);
