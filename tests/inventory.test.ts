@@ -22,6 +22,7 @@ import { resetWalletForTests } from '../src/game/currency';
 import { resetPurchasesForTest } from '../src/game/purchases';
 import { resetProgressForTests, setUnlockAll, TIERS } from '../src/game/progress';
 import { SEASONS } from '../src/game/seasonPass';
+import { holidayHidden } from '../src/game/holidays';
 import { tierItem } from '../src/game/tierItem';
 import { actionLabel, isActionPressable, previewAction } from '../src/game/itemPreview';
 
@@ -204,13 +205,26 @@ suite('inventory · a season still to come is shown nowhere', () => {
     // 8 Nov 2026, so its items count and show for whoever has them.
     const hidden = (season: typeof SUN_MOON) => season.month > '2026-11' && season.earnedFrom === undefined;
     const futureDice = SEASONS.filter(hidden).flatMap((season) => idsOf(season, 'dice'));
-    assertEqual(obtainableDiceCount(NOV), DICE_SKINS.length - futureDice.length - RETIRED_SKINS.length, 'the future dice');
+    // A holiday dice whose holiday has not come round yet is out of
+    // sight the same way (holidays.ts), tester mode included.
+    const waiting = (now: number) => DICE_SKINS.filter((s) => holidayHidden(s, now)).length;
+    assertEqual(obtainableDiceCount(NOV), DICE_SKINS.length - futureDice.length - RETIRED_SKINS.length - waiting(NOV), 'the future dice');
     const futureArenas = SEASONS.filter(hidden).flatMap((season) => idsOf(season, 'arena'));
     assertEqual(obtainableArenaCount(0, NOV), ARENA_ORDER.length - futureArenas.length, 'the future battlefields');
     assert(!dice.some((s) => s.id === 'sun' || s.id === 'moon'), 'tester mode shows June in November');
-    // In June, tester mode has the lot.
-    assertEqual(inventoryDice(0, JUNE).length, DICE_SKINS.length, 'tester mode in June');
-    assertEqual(inventoryArenas(0, JUNE).length, ARENA_ORDER.length, 'tester mode in June');
+    // In June, tester mode has the lot, less whatever is built for a
+    // month after June (Big Top & Boardwalk, July 2027, since 13 Dec
+    // 2026): a season still to come is hidden from tester mode too.
+    const afterJune = SEASONS.filter((season) => season.month > '2027-06' && season.earnedFrom === undefined);
+    const afterJuneDice = afterJune.flatMap((season) => idsOf(season, 'dice'));
+    const afterJuneArenas = afterJune.flatMap((season) => idsOf(season, 'arena'));
+    assertEqual(inventoryDice(0, JUNE).length, DICE_SKINS.length - afterJuneDice.length - waiting(JUNE), 'tester mode in June');
+    assertEqual(inventoryArenas(0, JUNE).length, ARENA_ORDER.length - afterJuneArenas.length, 'tester mode in June');
+    for (const id of afterJuneDice) assert(!inventoryDice(0, JUNE).some((x) => x.id === id), `tester mode shows ${id} in June`);
+    // Once the last season built has started, it has the lot.
+    const LAST = at(`${SEASONS[SEASONS.length - 1].month}-15T12:00:00Z`);
+    assertEqual(inventoryDice(0, LAST).length, DICE_SKINS.length - waiting(LAST), 'tester mode in the last built season');
+    assertEqual(inventoryArenas(0, LAST).length, ARENA_ORDER.length, 'tester mode in the last built season');
     setUnlockAll(false);
     fresh();
   });
@@ -254,7 +268,7 @@ suite('inventory · the Records tab opens every ladder reward', () => {
       });
       if (tier.at > 0) {
         assertEqual(below.kind, 'locked', `${tier.name} below its rung`);
-        assertEqual(actionLabel(below), '1 more trophies to go', `${tier.name} below its rung`);
+        assertEqual(actionLabel(below), '1 more trophy to go', `${tier.name} below its rung`);
         assert(!isActionPressable(below), `${tier.name} can be taken from the ladder`);
       }
       const reached = previewAction({
@@ -298,14 +312,15 @@ suite('inventory · the screen draws the rule', () => {
     assert(!/cardLocked|passTag|paidSkinWhere|Win it in a cup/.test(source), 'a locked card is back');
   });
 
-  test('equipped markers and tap-to-see are kept', () => {
+  test('equipped markers are kept, and nothing tells you to tap a card', () => {
     assert((source.match(/EQUIPPED/g) ?? []).length >= 2, 'an EQUIPPED marker is gone');
-    assert((source.match(/Tap to see/g) ?? []).length >= 2, 'a "Tap to see" is gone');
+    // 10 Dec 2026: "Tap to see" under every card and a sentence under
+    // every heading saying what the heading had just said. A card looks
+    // like a card; the screen stopped explaining itself.
+    assert(!/Tap to see|Tap a set|Tap one/.test(source), 'the cupboard is explaining how to tap again');
   });
 
   test('the notes describe a cupboard', () => {
-    assert(/Every set you own/.test(source), 'the dice note does not say these are yours');
-    assert(/Every battlefield you own/.test(source), 'the battlefield note does not say these are yours');
     assert(/onlyStarters\(/.test(source), 'nothing says where to get more');
   });
 });

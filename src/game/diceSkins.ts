@@ -1,5 +1,6 @@
 import { PatternId } from '../dice/patterns';
 import { UnlockId } from './progress';
+import type { HolidayId } from './holidays';
 
 /**
  * Dice skins colour the SHELL of the die only.
@@ -23,7 +24,8 @@ export interface DiceSkin {
   /**
    * How this skin is obtained — exactly one of:
    *  - `unlock`: earned by climbing the trophy ladder.
-   *  - `price`: bought in the Store with coins.
+   *  - `price`: bought with coins, on the day it is one of Today's Six,
+   *    or found in a Mystery Box (mysteryBox.ts, dailySix.ts).
    *  - `prize`: won in a tournament, and available no other way.
    * A skin with none of the three is free from the start.
    */
@@ -62,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -77,6 +79,20 @@ export interface DiceSkin {
    * "only with admin mode" means read literally.
    */
   retired?: true;
+  /**
+   * A HOLIDAY ITEM (src/game/holidays.ts, docs/holiday-items.md): sold
+   * for its coin `price` on the Shop's limited time shelf while this
+   * holiday's window is open, every year, and at no other time. Never in
+   * a Mystery Box or Today's Six. It needs a `price` as well, and none
+   * of the other route flags.
+   */
+  event?: HolidayId;
+  /**
+   * The day this holiday item shipped (YYYY-MM-DD), when that is later
+   * than its holiday's own `since` in holidays.ts. It is hidden until
+   * the first window on or after it.
+   */
+  eventSince?: string;
 }
 
 export const DICE_SKINS: DiceSkin[] = [
@@ -148,15 +164,23 @@ export const DICE_SKINS: DiceSkin[] = [
     unlock: 'midnight-dice',
   },
 
-  // Bought in the Store with coins. Patterned, so they read as a different
-  // kind of prize from the ladder's flat colours.
+  // Bought with coins. Patterned, so they read as a different kind of
+  // prize from the ladder's flat colours.
+  //
+  // EVERY COIN PRICE WAS RAISED on 14 Dec 2026, when the Shop's shelves
+  // became Mystery Boxes and Today's Six (David: "the prices should all
+  // be raised a decent bit"). By how rare the die is (rarity.ts): Common
+  // +40%, Rare +45%, Epic +50%, Legendary +60%, rounded to a tidy
+  // number, 250-1,400 before and 350-2,250 now. RETIRED_DICE_REFUNDS
+  // below is what was PAID, so it did not move. docs/mystery-boxes.md
+  // has the whole table.
   {
     id: 'zebra',
     name: 'Zebra',
     body: '#f4f2ef',
     pattern: 'stripes',
     ink: '#3b3b46',
-    price: 250,
+    price: 350,
   },
   {
     id: 'bubbles',
@@ -165,7 +189,7 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'bubbles',
     // Near-white so the rims and glints read as light on glass.
     ink: '#f4fbff',
-    price: 265,
+    price: 375,
   },
   {
     id: 'starry',
@@ -175,7 +199,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // White, not the palette's yellow: stars in that exact yellow competed
     // with the yellow face sticker they sit beside.
     ink: '#ffffff',
-    price: 435,
+    price: 600,
   },
   {
     id: 'timber',
@@ -185,7 +209,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // painter marble would have used and read as neither.
     pattern: 'wood',
     ink: '#7d5228',
-    price: 355,
+    price: 500,
   },
   {
     id: 'frost',
@@ -193,7 +217,7 @@ export const DICE_SKINS: DiceSkin[] = [
     body: '#e8f6ff',
     pattern: 'frost',
     ink: '#9fd3f0',
-    price: 300,
+    price: 425,
   },
   {
     id: 'marble',
@@ -204,7 +228,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // a die is actually seen, and #7f8792 was still a step too pale to
     // survive a Store thumbnail.
     ink: '#6b7480',
-    price: 525,
+    price: 725,
   },
   {
     id: 'granite',
@@ -214,7 +238,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // Pale quartz. The dark flecks come from the shading side of the mask
     // rather than from a second colour.
     ink: '#eef1f4',
-    price: 680,
+    price: 975,
   },
   {
     id: 'silver',
@@ -226,7 +250,7 @@ export const DICE_SKINS: DiceSkin[] = [
     // coolest of the four, so its glint is pure white.
     pattern: 'sheen',
     ink: '#ffffff',
-    price: 925,
+    price: 1350,
   },
 
   /*
@@ -275,22 +299,39 @@ export const DICE_SKINS: DiceSkin[] = [
   // a bright warm metal, and the old one was the colour of a dull penny.
   { id: 'copper', name: 'Copper', body: '#cf7a41', pattern: 'sheen', ink: '#ffe6d2', unlock: 'copper-dice' },
 
+  // Five more for the shelf, 14 Dec 2026 (David: "Make another 10 dice and
+  // 4 arenas for the shop"). Painted dice with no effect, each a painter
+  // in its own file (src/dice/paintLadybug.ts and its neighbors), each
+  // one thing wrapped round the whole die, with its own shelf card
+  // (CARD_SAMPLERS in patterns.ts). The Ladybug (repainted 15 Dec 2026 as
+  // ladybugs on a leaf) is an olive leaf green 33 from the Green face,
+  // and the Cactus a dusty green 40 from it; a shell needs 28. tests/shopDiceA.test.ts. Built at 345 to
+  // 990 coins and raised with every coin price the same day; the price
+  // is what decides the rarity (rarity.ts). The Cactus came down from
+  // 1,225 to 1,200 that night (and the Leopard to 1,175, the Sprinkles to
+  // 1,225) so that 1,275 could be a battlefield's: no two prices match.
+  { id: 'ladybug', name: 'Ladybug', body: '#6c9c2a', pattern: 'ladybug', price: 800 },
+  { id: 'dalmatian', name: 'Dalmatian', body: '#f6f4ee', pattern: 'dalmatian', price: 550 },
+  { id: 'panda', name: 'Panda', body: '#f1efe6', pattern: 'panda', price: 1425 },
+  { id: 'cactus', name: 'Cactus', body: '#3e7d46', pattern: 'cactus', price: 1200 },
+  { id: 'checkered', name: 'Checkered Flag', body: '#f4f5f7', pattern: 'checkered', price: 650 },
+
   // Animals.
-  { id: 'paws', name: 'Paw Prints', body: '#b98a5e', pattern: 'paws', ink: '#4a2f16', price: 280 },
-  { id: 'cow', name: 'Cow', body: '#f7f4ee', pattern: 'patches', ink: '#2e2a26', price: 315 },
+  { id: 'paws', name: 'Paw Prints', body: '#b98a5e', pattern: 'paws', ink: '#4a2f16', price: 400 },
+  { id: 'cow', name: 'Cow', body: '#f7f4ee', pattern: 'patches', ink: '#2e2a26', price: 450 },
   // Amber bands, not true yellow: #f5c518 sat ΔLab 15.9 from the
   // yellow FACE, and pattern ink obeys the same rule shells do.
-  { id: 'bee', name: 'Bumblebee', body: '#2a2418', pattern: 'bands', ink: '#c98a2e', price: 375 },
-  { id: 'turtle', name: 'Turtle', body: '#7aa85c', pattern: 'shell', ink: '#3d5c2a', price: 455 },
-  { id: 'fish', name: 'Fish', body: '#7fb8d9', pattern: 'fish', price: 550 },
-  { id: 'snake', name: 'Snake', body: '#8fae4a', pattern: 'diamonds', ink: '#3d4a1a', price: 710 },
-  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 825 },
-  { id: 'tiger', name: 'Tiger', body: '#a85a1a', pattern: 'tigerStripes', ink: '#1d1a2e', price: 955 },
-  { id: 'giraffe', name: 'Giraffe', body: '#e8c078', pattern: 'giraffe', ink: '#a5651e', price: 1025 },
-  { id: 'peacock', name: 'Peacock', body: '#1f7a8a', pattern: 'peacock', ink: '#0a3d4a', price: 1130 },
+  { id: 'bee', name: 'Bumblebee', body: '#2a2418', pattern: 'bands', ink: '#c98a2e', price: 525 },
+  { id: 'turtle', name: 'Turtle', body: '#7aa85c', pattern: 'shell', ink: '#3d5c2a', price: 625 },
+  { id: 'fish', name: 'Fish', body: '#7fb8d9', pattern: 'fish', price: 775 },
+  { id: 'snake', name: 'Snake', body: '#8fae4a', pattern: 'diamonds', ink: '#3d4a1a', price: 1025 },
+  { id: 'leopard', name: 'Leopard', body: '#d9a55c', pattern: 'rosettes', ink: '#4a3018', price: 1175 },
+  { id: 'tiger', name: 'Tiger', body: '#a85a1a', pattern: 'tigerStripes', ink: '#1d1a2e', price: 1375 },
+  { id: 'giraffe', name: 'Giraffe', body: '#e8c078', pattern: 'giraffe', ink: '#a5651e', price: 1475 },
+  { id: 'peacock', name: 'Peacock', body: '#1f7a8a', pattern: 'peacock', ink: '#0a3d4a', price: 1700 },
 
   // Sports balls.
-  { id: 'golf', name: 'Golf Ball', body: '#f2f7f2', pattern: 'dimples', ink: '#ffffff', price: 335 },
+  { id: 'golf', name: 'Golf Ball', body: '#f2f7f2', pattern: 'dimples', ink: '#ffffff', price: 475 },
   // Retired 5 Nov 2026 (Marc: "Take tennis ball out the same way you did
   // with the other balls"); what it cost is in RETIRED_DICE_REFUNDS.
   { id: 'tennis', name: 'Tennis Ball', body: '#a8b83d', pattern: 'tennis', ink: '#f2f7f2', retired: true },
@@ -308,28 +349,42 @@ export const DICE_SKINS: DiceSkin[] = [
   { id: 'volleyball', name: 'Volleyball', body: '#f0ede6', pattern: 'volleyball', ink: '#2a4a8a', retired: true },
 
   // Food.
-  { id: 'cookie', name: 'Cookie', body: '#d9a55c', pattern: 'cookie', ink: '#4a2f1a', price: 415 },
+  { id: 'cookie', name: 'Cookie', body: '#d9a55c', pattern: 'cookie', ink: '#4a2f1a', price: 575 },
   // Cherry-dark stripes — the same face rule that recoloured the
   // baseball stitches. On white they still read as candy at a glance.
-  { id: 'candycane', name: 'Candy Cane', body: '#ffffff', pattern: 'candyStripes', ink: '#8e2438', price: 500 },
-  { id: 'lemon', name: 'Lemon Slice', body: '#f5e69a', pattern: 'citrus', ink: '#c98a2e', price: 600 },
-  { id: 'chocolate', name: 'Chocolate', body: '#6e4226', pattern: 'chocolate', ink: '#a5764a', price: 625 },
-  { id: 'strawberry', name: 'Strawberry', body: '#e87a8a', pattern: 'strawberry', ink: '#f7e6a0', price: 765 },
-  { id: 'honeycomb', name: 'Honeycomb', body: '#c2882e', pattern: 'honeycomb', ink: '#6e4a16', price: 890 },
+  { id: 'candycane', name: 'Candy Cane', body: '#ffffff', pattern: 'candyStripes', ink: '#8e2438', price: 700 },
+  { id: 'lemon', name: 'Lemon Slice', body: '#f5e69a', pattern: 'citrus', ink: '#c98a2e', price: 850 },
+  { id: 'chocolate', name: 'Chocolate', body: '#6e4226', pattern: 'chocolate', ink: '#a5764a', price: 900 },
+  { id: 'strawberry', name: 'Strawberry', body: '#e87a8a', pattern: 'strawberry', ink: '#f7e6a0', price: 1100 },
+  { id: 'honeycomb', name: 'Honeycomb', body: '#c2882e', pattern: 'honeycomb', ink: '#6e4a16', price: 1300 },
   // The one David named. The waffle carries its own chicken.
-  { id: 'waffles', name: 'Chicken & Waffles', body: '#e8b45c', pattern: 'waffle', ink: '#8a5a1e', price: 1165 },
-  { id: 'watermelon', name: 'Watermelon', body: '#2a6a34', pattern: 'watermelon', ink: '#bfdf96', price: 1240 },
-  { id: 'pizza', name: 'Pizza', body: '#e8c078', pattern: 'pizza', ink: '#7a2a3d', price: 1320 },
-  { id: 'donut', name: 'Donut', body: '#e8a8b8', pattern: 'donut', ink: '#d9a55c', price: 1360 },
+  { id: 'waffles', name: 'Chicken & Waffles', body: '#e8b45c', pattern: 'waffle', ink: '#8a5a1e', price: 1750 },
+  { id: 'watermelon', name: 'Watermelon', body: '#2a6a34', pattern: 'watermelon', ink: '#bfdf96', price: 1850 },
+  { id: 'pizza', name: 'Pizza', body: '#e8c078', pattern: 'pizza', ink: '#7a2a3d', price: 2100 },
+  { id: 'donut', name: 'Donut', body: '#e8a8b8', pattern: 'donut', ink: '#d9a55c', price: 2200 },
+  // Three more for the shelf (David, 14 Dec 2026: "Make another 10 dice and 4
+  // arenas for the shop"), each painted in its own file. Sprinkles is the top of
+  // a cupcake: ropes of aqua buttercream and big sprinkles, not the Donut's pink
+  // glaze. Popcorn is a cherry-striped box heaped at its open end; its stripes are a
+  // dark cherry, 28 from the Red face. Sushi is rice in a belt of seaweed, with
+  // salmon over one end and roe over the other. No ink: each mixes its own paint.
+  { id: 'popcorn', name: 'Popcorn', body: '#f6e7b4', pattern: 'popcorn', price: 1075 },
+  { id: 'sprinkles', name: 'Sprinkles', body: '#58c4bd', pattern: 'sprinkles', price: 1225 },
+  { id: 'sushi', name: 'Sushi', body: '#f6f2e8', pattern: 'sushi', price: 1600 },
 
   // Fabrics and oddities.
-  { id: 'denim', name: 'Denim', body: '#3d5a80', pattern: 'denim', ink: '#a8c0d9', price: 655 },
-  { id: 'camo', name: 'Camo', body: '#4a5c3d', pattern: 'camo', ink: '#2e3d26', price: 795 },
-  { id: 'tartan', name: 'Tartan', body: '#742533', pattern: 'tartan', ink: '#1d2438', price: 1095 },
+  { id: 'denim', name: 'Denim', body: '#3d5a80', pattern: 'denim', ink: '#a8c0d9', price: 950 },
+  { id: 'camo', name: 'Camo', body: '#4a5c3d', pattern: 'camo', ink: '#2e3d26', price: 1150 },
+  { id: 'tartan', name: 'Tartan', body: '#742533', pattern: 'tartan', ink: '#1d2438', price: 1650 },
   // Teal traces, not mint: mint sat ΔLab 15 from the green face.
-  { id: 'circuit', name: 'Circuit Board', body: '#143a2a', pattern: 'circuit', ink: '#57d0c9', price: 1205 },
-  { id: 'rainbow', name: 'Rainbow', body: '#f2f7fc', pattern: 'rainbow', ink: '#2a4a8a', price: 1280 },
-  { id: 'galaxy', name: 'Galaxy', body: '#1d1440', pattern: 'galaxy', ink: '#8a3d8f', price: 1400 },
+  { id: 'circuit', name: 'Circuit Board', body: '#143a2a', pattern: 'circuit', ink: '#57d0c9', price: 1800 },
+  { id: 'rainbow', name: 'Rainbow', body: '#f2f7fc', pattern: 'rainbow', ink: '#2a4a8a', price: 1900 },
+  { id: 'galaxy', name: 'Galaxy', body: '#1d1440', pattern: 'galaxy', ink: '#8a3d8f', price: 2250 },
+  // Two more for the shelf (David, 14 Dec 2026), each painted in its own file.
+  // Patchwork is a quilt of stuffed squares pulled over the die, every fabric an
+  // off-shade; Treasure Map is old parchment with a dotted trail right around it.
+  { id: 'patchwork', name: 'Patchwork', body: '#4a72b8', pattern: 'patchwork', price: 675 },
+  { id: 'treasuremap', name: 'Treasure Map', body: '#ecd8a4', pattern: 'treasuremap', price: 2050 },
 
   /*
     FIRE — the first die that does something rather than just looking
@@ -466,6 +521,307 @@ export const DICE_SKINS: DiceSkin[] = [
     pass: true,
     effect: 'snowglobe',
   },
+  /*
+    THE THUNDER DICE (built 11 Dec 2026): the level 12 Gold die of the
+    season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md). A
+    storm: cloud in two greys heaped on the corners and banked along
+    the edges, forks of lightning through the dark between them
+    (paintThunder.ts). The forks crackle on the shell while it rolls
+    and flash once where it lands (thunderGlow.ts), and a grey cloud
+    puffs out round its foot (diceThunder.ts).
+
+    Dark storm-cloud slate, 77 ΔLab from the nearest face (Purple). The
+    lightning is white-blue, never yellow.
+  */
+  {
+    id: 'thunder',
+    name: 'Thunder',
+    body: '#2e3448',
+    pattern: 'thunder',
+    pass: true,
+    effect: 'thunder',
+  },
+  /*
+    THE BUTTERFLY DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    Eight butterflies resting on a dusky wing, one on every corner, four
+    rose and four aqua, each with its wings spread over the two edges
+    that meet there (paintButterfly.ts, butterflyWing.ts). Wing dust
+    comes off it as it rolls, and where it lands two butterflies lift
+    off, flutter up and away, and fade (diceButterfly.ts).
+
+    Dusky plum, 69 ΔLab from the nearest face (Purple, which is far
+    paler). The butterflies are rose and aqua, the two hues no face has.
+  */
+  {
+    id: 'butterfly',
+    name: 'Butterfly',
+    body: '#3a2a4a',
+    pattern: 'butterfly',
+    pass: true,
+    effect: 'butterfly',
+  },
+
+  /*
+    BAMBOO. The level 12 Gold die of the season "Bamboo & Blossom"
+    (docs/seasons-3-to-8.md, built 11 Dec 2026). A die bound round with
+    bamboo canes: each is a hoop round the whole die, with its joints,
+    and slim leaves lie across them (paintBamboo.ts, bambooLeaf.ts).
+    A few leaves spin off behind it as it rolls, and where it comes to
+    rest a ring of leaves settles round it (diceBamboo.ts).
+
+    Green-gold, as the plan gave it: a dull olive between the Green
+    face and the Yellow one and vivid as neither, 44 ΔLab from Green,
+    its nearest. Every colour sits in a dark ring, so no cane is
+    mistaken for a face.
+  */
+  {
+    id: 'bamboo',
+    name: 'Bamboo',
+    body: '#8a9a4a',
+    pattern: 'bamboo',
+    pass: true,
+    effect: 'bamboo',
+  },
+  /*
+    THE RAINDROP DICE (built 11 Dec 2026): the free-row die at level 20
+    of the season "Rumble & Rain" in David's plan (docs/seasons-3-to-8.md).
+    Rain on a window: a pane of rain-grey blue glass with beads of water
+    on it, a big one on every corner and middling and small ones between,
+    and thin trickles that run from some of them over an edge to a smaller
+    bead (paintRaindrop.ts). A fine spray of drops flicks off it as it
+    rolls, and where it lands a ring of ripples spreads out on the floor
+    and two drops hop up (diceRaindrop.ts).
+
+    Rain-grey blue as the plan gave it, 73 ΔLab from the nearest face
+    (Purple, which is far paler and far more vivid). The water is a deeper
+    blue with a white glint, never one of the face colours.
+  */
+  {
+    id: 'raindrop',
+    name: 'Raindrop',
+    body: '#5f8fa8',
+    pattern: 'raindrop',
+    pass: true,
+    effect: 'raindrop',
+  },
+  /*
+    THE LOTUS DICE (built 11 Dec 2026): the free-row die at level 20 of
+    the season "Bamboo & Blossom" in David's plan (docs/seasons-3-to-8.md).
+    A lotus round every colour: a ring of gold stamens, then eight pale
+    petals in two layers, the edge petals reaching over the edge onto the
+    next side so the flowers are laced into one design, the three sides
+    round one corner wide open and the three round the other closing, and
+    a few drops of dew (paintLotus.ts, lotusPetal.ts). A few petals drift
+    off it as it rolls, and where it lands a lotus blooms open on the floor
+    beside it, lies there and fades (diceLotus.ts).
+
+    The palest petal pink, 76 ΔLab from the nearest face (Purple). The
+    roses are lighter and pinker than Red and the gold is neither Yellow
+    nor Orange; a deep rose ring circles every colour.
+  */
+  {
+    id: 'lotus',
+    name: 'Lotus',
+    body: '#f4e0e4',
+    pattern: 'lotus',
+    pass: true,
+    effect: 'lotus',
+  },
+  /*
+    THE DRAGON DICE (built 13 Dec 2026): the free-row die at level 20 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A dragon's hide: big overlapping scales laid like roof tiles in rows
+    that run round the die as one belt and close over its top and bottom,
+    every scale somewhere between emerald and teal (paintDragon.ts). The
+    colour of the scales shifts as the die turns, and where it lands one
+    shimmer ripples over them from corner to corner (dragonGlow.ts). Two
+    thin wisps of smoke trail behind it while it rolls, and a smoke ring
+    puffs out round its foot where it lands (diceDragon.ts). Smoke, never
+    fire: the dragon is a friendly, sleepy one, and the Fire dice burn.
+
+    Deep emerald, 68 ΔLab from the nearest face (Green): far darker than
+    the Green sticker, which sits in a nearly black rim besides.
+  */
+  {
+    id: 'dragon',
+    name: 'Dragon',
+    body: '#1f4a3a',
+    pattern: 'dragon',
+    pass: true,
+    effect: 'dragon',
+  },
+  /*
+    THE KNIGHT DICE (built 13 Dec 2026): the Gold-row die at level 12 of
+    the season "Shield & Scale" in David's plan (docs/seasons-3-to-8.md).
+    A suit of armor: polished steel plates laid one over the next from
+    two corners of the die down to its waist, riveted, with a belt of
+    antique gold round the waist that carries a golden fleur-de-lis on
+    every side (paintKnight.ts). The steel catches the light in flashes
+    while it rolls, and where it lands the belt shines once round its
+    whole length (knightGlow.ts) and a small spark of gold jumps from
+    its foot (diceKnight.ts).
+
+    Brushed steel grey, 72 ΔLab from the nearest face (Purple). The gold
+    is a dark antique gold, 44 from Orange and further from Yellow.
+  */
+  {
+    id: 'knight',
+    name: 'Knight',
+    body: '#7d8794',
+    pattern: 'knight',
+    pass: true,
+    effect: 'knight',
+  },
+  /*
+    THE KITE DICE (built 13 Dec 2026): the Gold die at level 12 of the
+    season "Wind & Wings" in David's plan (docs/seasons-3-to-8.md).
+    A breezy blue sky with white clouds, and two diamond kites flying
+    whole on every side, in teal, coral and kite-paper white, each with
+    a ribbon tail and two bows going round the color beside it
+    (paintKite.ts). Three ribbon tails stream out behind it as it
+    rolls, and where it lands a gust ruffles the floor and the ribbons
+    settle with a flick (diceKite.ts).
+
+    The plan's shell was kite-paper white (#f2eee4) with pastel panels.
+    Built that way it read as a pale patchwork at the size of a die on
+    a phone, so the review of 13 Dec 2026 put the kites in a sky. Sky
+    blue, 67 ΔLab from the nearest face (Purple) and far paler than the
+    Blue face. Coral is 33 from Red, the closest any color comes.
+  */
+  {
+    id: 'kite',
+    name: 'Kite',
+    body: '#74b4e2',
+    pattern: 'kite',
+    pass: true,
+    effect: 'kite',
+  },
+  /*
+    THE BIG TOP DICE (built 13 Dec 2026): the Gold die at level 12 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A circus tent: broad stripes of deep
+    raspberry and tent cream fan out from a gold knob on one corner,
+    sweep round the die and gather at a second knob on the opposite
+    corner, with big gold stars on the raspberry and a scalloped gold
+    valance round every color (paintCircus.ts). A trail of paper
+    confetti follows it as it rolls, and where it lands the confetti
+    pops (diceCircus.ts).
+
+    Tent cream, 71 ΔLab from the nearest face (Green). The plan asked
+    for navy stripes rather than red, since red and cream would read as
+    the Red face and as Candy Cane; built in navy it read as stars and
+    stripes, not a tent, so the review of 13 Dec 2026 made them a
+    fairground raspberry, 44 from Red and 53 from Purple. The gold is
+    antique, 39 from Yellow.
+  */
+  {
+    id: 'circus',
+    name: 'Big Top',
+    body: '#f4ece0',
+    pattern: 'circus',
+    pass: true,
+    effect: 'circus',
+  },
+  /*
+    THE CAROUSEL DICE (built 13 Dec 2026): the Free die at level 20 of
+    the season "Big Top & Boardwalk" in David's plan
+    (docs/seasons-3-to-8.md). A carousel seen from over its canopy:
+    mulberry cloth in gores, a ring of sixteen light bulbs round every
+    color, a white horse's head with a gold mane in each corner of
+    every side, all facing the same way round, and a painted mirror
+    panel folded over the middle of every edge (paintCarousel.ts). The
+    bulbs chase round the ring while it rolls and all light at once
+    where it lands (carouselGlow.ts), and it leaves a string of lights
+    in the air behind it and a ring of them where it lands
+    (diceCarousel.ts).
+
+    Painted mulberry, the plan's color: 63 ΔLab from the nearest face
+    (Purple, which is far paler). The gold is antique, 39 from Yellow,
+    and a lit bulb is warm white, never the Yellow of a face.
+  */
+  {
+    id: 'carousel',
+    name: 'Carousel',
+    body: '#5a3a5a',
+    pattern: 'carousel',
+    pass: true,
+    effect: 'carousel',
+  },
+  // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
+  // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its
+  // neighbors, with shopPaintKitC.ts): the animal in the corners of every
+  // side, what it lives among in the others. The Fox is a rust, browner
+  // and duller than the Orange face (32 from Red, its nearest), in a dark
+  // collar; the Flamingo's pink is 45 from Red. tests/shopDiceC.test.ts.
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  { id: 'flamingo', name: 'Flamingo', body: '#f58aa6', pattern: 'flamingo', price: 875 },
+  { id: 'koala', name: 'Koala', body: '#7b818c', pattern: 'koala', price: 1450 },
+  { id: 'fox', name: 'Fox', body: '#a8552c', pattern: 'fox', price: 1725 },
+  { id: 'owl', name: 'Owl', body: '#1f2a4d', pattern: 'owl', price: 1975 },
+  // The Penguin alone does something: a light frost as it rolls and lands (dicePenguin.ts).
+  { id: 'penguin', name: 'Penguin', body: '#17181d', pattern: 'penguin', price: 2125, effect: 'penguin' },
+
+  // Five things to eat for the shelf, the second shop round (14 Dec 2026).
+  // Painted dice, each a painter in its own file (src/dice/paintPretzel.ts
+  // and its neighbors, with shopPaintKitD.ts): the food lies whole and flat
+  // in two corners of every side, something that goes with it in the other
+  // two. The Avocado's shell is a pale yellow lime, 42 from the Green face;
+  // the Taco's is a deep teal because a taco is the color of three faces;
+  // the Pancakes are on a cloth so they are not Chicken & Waffles (mint since 16 Dec 2026, blue before).
+  // tests/shopDiceD.test.ts.
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  // The Pretzel was repainted on 15 Dec 2026 as "Pretzel Stand": golden pretzels on a blue-and-white diamond
+  // cloth, dealt differently to every side. Its shell is the pale cloth, and its blue is far from the Blue face.
+  { id: 'pretzel', name: 'Pretzel', body: '#e6eff9', pattern: 'pretzel', price: 825 },
+  { id: 'avocado', name: 'Avocado', body: '#cfe38a', pattern: 'avocado', price: 1000 },
+  { id: 'taco', name: 'Taco', body: '#12606a', pattern: 'taco', price: 1550 },
+  { id: 'pancakes', name: 'Pancakes', body: '#bfe6dc', pattern: 'pancakes', price: 1875 },
+  // The Ice Cream alone does something: sprinkles as it rolls and lands (diceIceCream.ts).
+  { id: 'icecream', name: 'Ice Cream', body: '#9fd4f2', pattern: 'icecream', price: 2175, effect: 'icecream' },
+
+  // Six HOLIDAY dice (14 Dec 2026). David: "Make some special event or holiday
+  // themed dice like new years or valentines day". Each is sold for coins on
+  // the Shop's LIMITED TIME shelf while its holiday is on, every year, and at
+  // no other time (`event`: src/game/holidays.ts, docs/holiday-items.md).
+  // Painted dice, each a painter in its own file (src/dice/paintFireworks.ts
+  // and its neighbors, with shopPaintKitF.ts): the holiday's own things lie
+  // whole and flat in the corners of every side. The Lucky Clover's shell is
+  // far darker and bluer than the Green face (53 from it), the Stars' navy
+  // is 60 from Blue, and the Pumpkin's shell is plum, not orange.
+  // tests/shopDiceF.test.ts.
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  // The Fireworks alone does something: a burst of sparks where it lands (diceFireworks.ts), and since 15 Dec 2026
+  // it is a black night sky whose glowing bursts brighten and fade in turn, a different sky on every side
+  // (paintFireworks.ts, fireworksGlow.ts).
+  { id: 'fireworks', name: 'Fireworks', body: '#03040c', pattern: 'fireworks', price: 2000, event: 'newyear', effect: 'fireworks' },
+  { id: 'sweetheart', name: 'Sweetheart', body: '#f7bccb', pattern: 'sweetheart', price: 1825, event: 'valentine' },
+  { id: 'luckyclover', name: 'Lucky Clover', body: '#0c664a', pattern: 'luckyclover', price: 1525, event: 'stpatrick' },
+  { id: 'easteregg', name: 'Easter Egg', body: '#bfe6a4', pattern: 'easteregg', price: 1675, event: 'easter' },
+  { id: 'stars', name: 'Stars', body: '#16306b', pattern: 'summerstars', price: 1125, event: 'july4' },
+  { id: 'pumpkin', name: 'Pumpkin', body: '#3a1f4f', pattern: 'pumpkin', price: 1575, event: 'halloween' },
+
+  // Five toys for the shelf, the second shop round (14 Dec 2026). Painted
+  // dice, each a painter in its own file (src/dice/paintRubberDuck.ts and
+  // its neighbors, with shopPaintKitE.ts): the toy lies whole and flat in
+  // the corners of every side, with a dark line round it. The Rubber Duck's
+  // water is a pale aqua 62 from the nearest face and its ducks a warm
+  // yellow 27 from the Yellow one, each in a brown line; the Crayon's
+  // crayons are the ones that are NOT the six face colors; the Toy Blocks
+  // are eight maple blocks with no letters or numbers on them; the Robot
+  // has one face to a side, so no corner shows two pairs of eyes.
+  // tests/shopDiceE.test.ts.
+  // Priced with the whole shelf in one pass that night, each at a price
+  // nothing else had (docs/mystery-boxes.md, "Thirty-one more").
+  { id: 'rubberduck', name: 'Rubber Duck', body: '#7fd6e0', pattern: 'rubberduck', price: 750 },
+  { id: 'crayon', name: 'Crayon', body: '#f7f4ec', pattern: 'crayon', price: 925 },
+  { id: 'toyblocks', name: 'Toy Blocks', body: '#e3c08a', pattern: 'toyblocks', price: 1050 },
+  { id: 'robot', name: 'Robot', body: '#95a0ad', pattern: 'robot', price: 1925 },
+  // The Rocket alone does something: sparks behind it as it rolls and a puff of exhaust where it lands (diceRocket.ts).
+  { id: 'rocket', name: 'Rocket', body: '#0e426b', pattern: 'rocket', price: 2225, effect: 'rocket' },
 
   /*
     WON, NEVER BOUGHT.

@@ -136,7 +136,20 @@ export function newsIsMajor(item: unknown): boolean {
  * a month after its date (`recentNews`), so nothing needs taking out by
  * hand.
  */
-export const NEWS: NewsItem[] = [];
+export const NEWS: NewsItem[] = [
+  // Read and approved by David in chat, 14 Dec 2026 ("yes do it"), as
+  // written and as a post that pops up once.
+  {
+    id: 'v1-198-0-mystery-boxes',
+    date: '14 December 2026',
+    title: 'A new Shop, with Mystery Boxes',
+    icon: 'shop',
+    version: 'v1.198.0',
+    major: true,
+    body:
+      "The Shop has a new look. Open a Wood Box, a Silver Box or a Gold Box and watch it spin to a surprise: dice, a battlefield or coins. Tap any box to see exactly what's inside and your chances. You'll never get something you already own. Today's Six puts six dice and battlefields on the shelf each day, and every item now has a rarity: Common, Rare, Epic or Legendary. There are ten new dice and four new battlefields to find, from Ladybug to Treasure Map and from Mini Golf to Speedway. And the Inventory has an Index that shows everything there is to collect.",
+  },
+];
 
 const MONTHS = [
   'january', 'february', 'march', 'april', 'may', 'june',

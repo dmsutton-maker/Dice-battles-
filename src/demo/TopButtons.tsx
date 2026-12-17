@@ -53,7 +53,7 @@ export function TopButtons({
     // First in the row: the one people come back to.
     {
       Icon: FriendsIcon,
-      label: friendsReady ? 'Friends' : 'Friends — one moment',
+      label: friendsReady ? 'Friends' : 'Friends, loading',
       press: onFriends,
       ready: friendsReady,
     },
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     // Matches the trophy/coin cards opposite, so the top of the screen
     // reads as one row of furniture rather than two designs.
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
   },
 });

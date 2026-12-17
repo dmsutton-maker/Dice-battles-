@@ -67,6 +67,6 @@ export function TierIcon({ tier, size = TIER_ICON }: { tier: Tier; size?: number
 const styles = StyleSheet.create({
   art: {
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
 });

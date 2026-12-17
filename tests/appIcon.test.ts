@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assert, assertEqual, note, suite, test } from './harness';
-import { THEME } from '../src/ui/theme';
+import { NATIVE_GROUND, THEME } from '../src/ui/theme';
 
 /**
  * The app icon, in the three variants iOS asks for on the Customize
@@ -89,8 +89,9 @@ suite('app icon · the three variants iOS asks for', () => {
     // visibly different icons.
     assertEqual(
       String(app.android?.adaptiveIcon?.backgroundColor ?? '').toLowerCase(),
-      THEME.ground.toLowerCase(),
-      'the Android icon background is not the game’s paper colour',
+      // Baked into the binary, so it is the native colour until a build.
+      NATIVE_GROUND.toLowerCase(),
+      'the Android icon background is not the colour the binary was built with',
     );
   });
 

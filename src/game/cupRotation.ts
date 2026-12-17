@@ -1,4 +1,5 @@
 import { easternLocalToUtc, easternOffsetMs } from './easternTime';
+import { holidayCup, isHolidayCupId } from './holidayCups';
 import { todayStamp, type TournamentDef } from './tournament';
 
 /** New York's clock, shared with the season pass. Re-exported for the tests. */
@@ -52,7 +53,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'courtyard-streak',
     name: 'Courtyard Streak',
-    blurb: 'Five Color Rush wins in a row, on Medium. The gentlest cup there is, and it is still five.',
+    blurb: 'The easiest cup. Still not easy!',
     mode: 'classic',
     difficulty: 'medium',
     target: 5,
@@ -61,7 +62,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'ultimate-five',
     name: 'Ultimate Five',
-    blurb: 'Five Ultimate wins in a row, on Medium. One careless match sends a prisoner back.',
+    blurb: 'One bad match sends a prisoner back!',
     mode: 'ultimate',
     difficulty: 'medium',
     target: 5,
@@ -70,7 +71,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'standoff',
     name: 'Color War Standoff',
-    blurb: 'Six Color War wins in a row, on Medium. One color each, six times, no slips.',
+    blurb: 'Six in a row. No slip-ups!',
     mode: 'colorwar',
     difficulty: 'medium',
     target: 6,
@@ -79,7 +80,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'seven-skirmishes',
     name: 'Seven Skirmishes',
-    blurb: 'Seven Skirmish wins in a row, on Medium. A draw will not break the run, but it will not help either.',
+    blurb: "A tie doesn't end your run, but it doesn't count either.",
     mode: 'skirmish',
     difficulty: 'medium',
     target: 7,
@@ -88,7 +89,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'siege',
     name: 'Skirmish Siege',
-    blurb: 'Five Skirmish wins in a row, on Hard. The shared jail, against the sharpest rival.',
+    blurb: 'One jail, one tough opponent.',
     mode: 'skirmish',
     difficulty: 'hard',
     target: 5,
@@ -97,7 +98,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'marathon',
     name: 'Color Rush Marathon',
-    blurb: 'Six Color Rush wins in a row, on Hard. The classic game, and no second chances.',
+    blurb: 'No second chances!',
     mode: 'classic',
     difficulty: 'hard',
     target: 6,
@@ -106,7 +107,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'iron-ultimate',
     name: 'Iron Ultimate',
-    blurb: 'Six Ultimate wins in a row, on Hard. Every roll can undo you.',
+    blurb: 'Any roll can cost you.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 6,
@@ -115,7 +116,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'color-war-seven',
     name: 'Color War Seven',
-    blurb: 'Seven Color War wins in a row, on Hard. Your three before theirs, seven times running.',
+    blurb: 'Free your three first, seven times over.',
     mode: 'colorwar',
     difficulty: 'hard',
     target: 7,
@@ -124,7 +125,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
   {
     id: 'long-haul',
     name: 'The Long Haul',
-    blurb: 'Eight Color Rush wins in a row, on Hard. Most runs end at five. Yours will not.',
+    blurb: 'Most runs end at five. Can you go further?',
     mode: 'classic',
     difficulty: 'hard',
     target: 8,
@@ -139,7 +140,7 @@ export const ROTATION_CUPS: readonly Omit<TournamentDef, 'opens' | 'closes'>[] =
     */
     id: 'gauntlet',
     name: 'The Gauntlet',
-    blurb: 'Eight Ultimate wins in a row, on Hard. The hardest cup there is, and the Amethyst dice are its prize.',
+    blurb: 'The toughest cup. Win it and the Amethyst dice are yours.',
     mode: 'ultimate',
     difficulty: 'hard',
     target: 8,
@@ -228,7 +229,26 @@ export function rotationCup(utcMs: number): TournamentDef {
   };
 }
 
-/** The week's cup first, then whatever the board sent. */
+/**
+ * The week's cup first, then the holiday's cup while a holiday is on,
+ * then whatever the board sent.
+ *
+ * The order is the two-cup rule: `liveTournaments` shows the first two
+ * that are running, so the week's cup and a holiday's cup fill the tab
+ * between them and a board cup waits those days out (David, 15 Dec
+ * 2026, holidayCups.ts). Most of the year there is no holiday cup and
+ * the board's first cup has the second place, as before.
+ *
+ * A board row may not carry a holiday cup's id or its closing words.
+ */
 export function withRotation(board: TournamentDef[], utcMs: number): TournamentDef[] {
-  return [rotationCup(utcMs), ...board];
+  const holiday = holidayCup(utcMs);
+  const fromBoard = board
+    .filter((t) => !isHolidayCupId(t.id))
+    .map((t) => {
+      if (t.ends === undefined) return t;
+      const { ends: _ends, ...rest } = t;
+      return rest;
+    });
+  return [rotationCup(utcMs), ...(holiday ? [holiday] : []), ...fromBoard];
 }

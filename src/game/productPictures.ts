@@ -81,7 +81,7 @@ export function includedItems(product: Product): (ProductPicture['items'][number
  */
 export function coinsInPile(coins: number): number {
   if (coins <= 0) return 0;
-  if (coins <= 500) return 3;
-  if (coins <= 3000) return 6;
+  if (coins <= 650) return 3;
+  if (coins <= 4000) return 6;
   return 10;
 }

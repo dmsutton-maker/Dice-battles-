@@ -20,7 +20,7 @@ import {
   STORE_SKINS,
 } from '../src/game/diceSkins';
 import { passOrder, seasonLevelOf } from '../src/game/seasonPass';
-import { COIN_CODE_MAX, TIERS, UnlockId } from '../src/game/progress';
+import { COIN_CODE_MAX, resetProgressForTests, TIERS, UnlockId } from '../src/game/progress';
 
 const priceInTrophies = (id: UnlockId): number =>
   TIERS.find((t) => t.id === id)?.at ?? 0;
@@ -153,6 +153,9 @@ suite('currency · spending', () => {
   test('trophies and coins never unlock each other', () => {
     // The two currencies must stay separate: coins buy Store skins only,
     // trophies unlock ladder skins only.
+    // A save that has never held a trophy: the ladder unlocks against
+    // the best ever held, and earlier tests here have climbed it.
+    resetProgressForTests();
     resetWalletForTests({ coins: 99999, owned: [] });
     // Ivory sits on the ladder at zero trophies — it is the dice you start
     // with, so being usable at 0 is correct, not a leak. Everything that

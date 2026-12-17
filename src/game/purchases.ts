@@ -514,7 +514,7 @@ function answer(result: BuyResult): void {
   open?.settle(result);
 }
 
-const NOT_CHARGED = 'That did not go through. You have not been charged.';
+const NOT_CHARGED = "That didn't go through. You haven't been charged.";
 
 /** Listen once, for the life of the app. Safe to call again. */
 function listen(mod: Record<string, unknown>): void {
@@ -567,7 +567,7 @@ async function settle(mod: Record<string, unknown>, purchase: StorePurchase): Pr
         answer({
           ok: false,
           reason: 'pending',
-          message: 'A grown-up has been asked. It will arrive by itself once they say yes.',
+          message: "We've asked a grown-up. You'll get it as soon as they say yes.",
         });
       }
       return;
@@ -631,7 +631,7 @@ const SHEET_TIMEOUT_MS = 10 * 60_000;
 export async function buy(productId: string): Promise<BuyResult> {
   const product = productById(productId);
   if (!product || !product.available) {
-    return { ok: false, reason: 'unavailable', message: 'That is not for sale.' };
+    return { ok: false, reason: 'unavailable', message: "That's not for sale." };
   }
 
   // Tester mode never reaches the App Store: coins are added, everything
@@ -644,7 +644,7 @@ export async function buy(productId: string): Promise<BuyResult> {
     return {
       ok: false,
       reason: 'unavailable',
-      message: 'Buying is not available on this phone yet.',
+      message: "Buying isn't available on this phone yet.",
     };
   }
   if (waiting) {
@@ -659,7 +659,7 @@ export async function buy(productId: string): Promise<BuyResult> {
         answer({
           ok: false,
           reason: 'failed',
-          message: 'That took too long. If you were charged, it will arrive by itself.',
+          message: "That took too long. If you were charged, you'll get it automatically.",
         }),
       SHEET_TIMEOUT_MS,
     );

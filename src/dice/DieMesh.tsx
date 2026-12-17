@@ -19,6 +19,11 @@ import { FISH_TICK, swimmingFishMaterials } from './fishSwim';
 import { PULSE_TICK, pulsingCircuitMaterials } from './circuitPulse';
 import { glowingNeonMaterials, NEON_TICK } from './neonGlow';
 import { flowingOceanMaterials, OCEAN_TICK } from './oceanFlow';
+import { glowingThunderMaterials, THUNDER_TICK } from './thunderGlow';
+import { glowingKnightMaterials, KNIGHT_TICK } from './knightGlow';
+import { glowingDragonMaterials, DRAGON_TICK } from './dragonGlow';
+import { CAROUSEL_TICK, glowingCarouselMaterials } from './carouselGlow';
+import { FIREWORKS_TICK, glowingFireworksMaterials } from './fireworksGlow';
 import { useSceneryTick } from '../arena/sceneryClock';
 
 /*
@@ -147,6 +152,24 @@ export const DieMesh = forwardRef<
     // the sea coloured by the GPU with the clock added (oceanFlow.ts).
     // 4 Nov 2026.
     if (pattern === 'ocean') return flowingOceanMaterials(shade);
+    // The Thunder dice crackle: the storm painted once, its forks of
+    // lightning lit by the GPU (thunderGlow.ts). 11 Dec 2026.
+    if (pattern === 'thunder') return glowingThunderMaterials(shade, bodyColor);
+    // The Knight dice catch the light: the armor painted once, the
+    // flashes on its steel and the shine round its gold belt lit by the
+    // GPU (knightGlow.ts). 13 Dec 2026.
+    if (pattern === 'knight') return glowingKnightMaterials(shade, bodyColor);
+    // The Dragon dice shimmer: the hide painted once, its scales turned
+    // between emerald and teal by the GPU (dragonGlow.ts). 13 Dec 2026.
+    if (pattern === 'dragon') return glowingDragonMaterials(shade, bodyColor);
+    // The Carousel dice light up: the carousel painted once, the bulbs
+    // round each color chased and lit by the GPU (carouselGlow.ts).
+    // 13 Dec 2026.
+    if (pattern === 'carousel') return glowingCarouselMaterials(shade, bodyColor);
+    // The Fireworks dice are lit from within: the night sky painted once,
+    // its bursts brightened and faded in turn by the GPU
+    // (fireworksGlow.ts). 15 Dec 2026.
+    if (pattern === 'fireworks') return glowingFireworksMaterials(shade, bodyColor);
     return createDieFaceTextures(pattern, bodyColor, patternInk ?? bodyColor).map(
       // A colour painter ignores the ink; a mask painter cannot do
       // without one.
@@ -156,7 +179,7 @@ export const DieMesh = forwardRef<
   // The board's own clock moves the fish, the pulses, the neon and the
   // sea, so they run while the board draws and hold still when it stops,
   // like the water and the torches.
-  useSceneryTick(pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : null);
+  useSceneryTick(pattern === 'fish' ? FISH_TICK : pattern === 'circuit' ? PULSE_TICK : pattern === 'neon' ? NEON_TICK : pattern === 'ocean' ? OCEAN_TICK : pattern === 'thunder' ? THUNDER_TICK : pattern === 'knight' ? KNIGHT_TICK : pattern === 'dragon' ? DRAGON_TICK : pattern === 'carousel' ? CAROUSEL_TICK : pattern === 'fireworks' ? FIREWORKS_TICK : null);
   // Unlit stickers with toneMapped:false — the face color IS the game
   // signal, so it must render as the exact palette hex from every angle and
   // must bypass the scene's tone mapping curve. This lets the rest of the

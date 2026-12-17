@@ -7,10 +7,10 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '../ui/Text';
 import { sendBugReport } from './bugReport';
 import { Card, PrimaryButton, SecondaryButton } from '../ui/Card';
 import { SHAPE, THEME, TYPE } from '../ui/theme';
@@ -100,8 +100,8 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
             <Card style={styles.panel} radius={SHAPE.radiusLg}>
           <Text style={styles.title}>Report a Bug</Text>
           <Text style={styles.subtitle}>
-            What happened? Your device and game version are attached
-            automatically — you don&apos;t need to type those.
+            What happened? We already know your device and game version,
+            so you can skip those.
           </Text>
 
           {sent ? (
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.sunk,
     borderRadius: SHAPE.radiusSm,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     color: THEME.ink,
     fontSize: 15,
     fontWeight: '600',

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useHudFrame } from '../game/safeArea';
 import { MODES } from '../game/modes';
 import { AI_DIFFICULTIES } from '../game/ai';
@@ -68,8 +69,8 @@ export function ChallengeBanner({
               {rematch ? rematchAskLine(who) : `${who} wants a battle!`}
             </Text>
             <Text style={styles.detail} numberOfLines={1}>
-              {MODES[challenge.mode].name} · {AI_DIFFICULTIES[challenge.difficulty].label}
-              {rematch ? '' : ' · no trophies'}
+              {MODES[challenge.mode].name}, {AI_DIFFICULTIES[challenge.difficulty].label}
+              {rematch ? '' : ', no trophies'}
             </Text>
           </View>
           {/* The clock, so a challenge that is about to go says so. */}
@@ -101,8 +102,13 @@ const styles = StyleSheet.create({
       thing that must never be drawn through: `npm test` fails if
       anything in this folder climbs past it, and it caught this at 900
       on the first run.
+
+      One above the free chest's popup and a Mystery Box's sheet (45
+      each, DailyChest.tsx and MysteryBoxes.tsx), which are drawn later
+      in the tree: at the same number they covered it, and a friend's
+      challenge ran out unseen behind a box.
     */
-    zIndex: 45,
+    zIndex: 46,
     paddingHorizontal: 10,
     // Clear of the status bar and the notch: 54 under a status bar across
     // the top, moved with the pills where there is none (useHudFrame,
@@ -113,8 +119,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: THEME.surface,
     borderRadius: SHAPE.radius,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     padding: 10,
     gap: 8,
     // The paper drop shadow the rest of the game uses, drawn as an offset
@@ -140,8 +146,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     borderRadius: SHAPE.radius - 4,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     alignItems: 'center',
   },
   decline: { backgroundColor: THEME.sunk },

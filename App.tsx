@@ -15,6 +15,11 @@ import {
   onLaunchChange,
   shouldReveal,
 } from './src/game/launchReady';
+import { loadGameFont } from './src/ui/gameFont';
+
+// The game's lettering, asked for before the first frame so the launch
+// card is usually drawn in it. It cannot throw or reject (gameFont.ts).
+void loadGameFont();
 
 /**
  * The app, wrapped so a failure shows a message instead of vanishing.

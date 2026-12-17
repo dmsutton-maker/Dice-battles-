@@ -326,8 +326,12 @@ suite('fast start · the hidden pages do not redraw for nothing', () => {
       desktop before, under a millisecond each after.
     */
     const store = code('src/demo/StoreScreen.tsx');
-    assert(/const StoreDieCard = memo\(/.test(store), 'the Store dice cards are not memoised');
-    assert(/const StoreArenaCard = memo\(/.test(store), 'the Store battlefield cards are not memoised');
+    // The Store's cards are Today's Six and the three boxes since
+    // 14 Dec 2026, in MysteryBoxes.tsx; the long shelves are gone.
+    const shelves = code('src/demo/MysteryBoxes.tsx');
+    assert(/const SixCard = memo\(/.test(shelves), "the cards of today's six are not memoised");
+    assert(/export const TodaysSix = memo\(/.test(shelves), "today's six is redrawn with the screen");
+    assert(/export const BoxShelf = memo\(/.test(shelves), 'the box shelf is redrawn with the screen');
     assert(/const QuietShelf = memo\(MoneyShelf\)/.test(store), 'the money shelf redraws with the screen');
     assert(/const openDie = useCallback\([\s\S]*?\}, \[\]\);/.test(store), 'the Store opener changes every draw');
     const inv = code('src/demo/InventoryScreen.tsx');

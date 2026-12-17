@@ -108,7 +108,9 @@ suite('preview · only the Store can take coins', () => {
   test('a Store die previewed from the Inventory points at the Store', () => {
     const action = previewAction({ ...base, canBuy: false, price: 300, coins: 9999 });
     assertEqual(action.kind, 'in-store', 'must not offer to sell it');
-    assertEqual(actionLabel(action), 'In the Shop for 300', 'names the price and the place');
+    // Since 14 Dec 2026 a coin item comes from a box, or from Today's Six
+    // on its day: there is no shelf to send anybody to.
+    assertEqual(actionLabel(action), "In Mystery Boxes or Today's Six", 'names where it comes from');
     assertEqual(isActionPressable(action), false, 'must not be pressable');
   });
 

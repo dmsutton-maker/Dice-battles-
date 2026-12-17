@@ -15,7 +15,7 @@ import type { Highlight, QA } from './content';
 
 /** The one-sentence version, for the Games page card. */
 export const VECTOR_FACES_SUMMARY =
-  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials, holidays, animals, sports and little companions. One purchase, every face.';
+  'Retro, glowing vector watch faces: dozens of animated faces, live flights, rain radar, the sky above you, classic dials, holidays, animals, sports and little companions. Free with six faces, and one purchase unlocks every face.';
 
 /** Shorter again, for the card on the home page. */
 export const VECTOR_FACES_TAGLINE = 'Retro, glowing watch faces for Apple Watch';
@@ -24,7 +24,7 @@ export const VECTOR_FACES_DESCRIPTION =
   'Retro, glowing vector watch faces for Apple Watch: dozens of animated faces drawn in lines of light, like old radar screens, cockpit displays and arcade cabinets. Every face shows the date, the weather, your battery and the time to the second.';
 
 /** The claim badges under the title. Promises about the app: keep them true. */
-export const VECTOR_FACES_PILLS = ['One purchase', 'No subscriptions', 'No tracking'];
+export const VECTOR_FACES_PILLS = ['Free to download', 'One purchase for every face', 'No tracking'];
 
 export const VECTOR_FACES_HIGHLIGHTS: Highlight[] = [
   {
@@ -44,8 +44,8 @@ export const VECTOR_FACES_HIGHLIGHTS: Highlight[] = [
     body: "Press and hold a face to change its colors and choose what each corner shows: weather, today's high and low, rain, sunrise, the moon, steps, heart rate, your next event, a second time zone or a countdown.",
   },
   {
-    title: 'One purchase, every face',
-    body: 'Buy it once and every face is yours, including new faces as they arrive in free updates. No subscriptions, no in-app purchases, no ads.',
+    title: 'Free to start, one purchase for every face',
+    body: 'Buddy, Fish Tank, Corridor, Launch, Forecast and Numerals are free for everyone. One purchase, Unlock Every Face, opens every other face, and every new face as it arrives in free updates. No subscription and no ads. Bought Vector Faces before it was free? Every face is already yours.',
   },
 ];
 
@@ -62,6 +62,10 @@ export const VECTOR_FACES_FAQ: QA[] = [
   {
     q: 'Does it work without my iPhone?',
     a: 'Yes. The faces run on the watch. The weather and the live faces need a connection, through your iPhone or Wi-Fi.',
+  },
+  {
+    q: 'What is free, and what does the purchase unlock?',
+    a: 'Six faces are free for everyone: Buddy, Fish Tank, Corridor, Launch, Forecast and Numerals. One purchase, Unlock Every Face, opens every other face on your watch and iPhone, and every face we add later. It is bought once, with no subscription. If you bought Vector Faces before it was free, every face is already yours; if one ever shows a lock, tap Restore Purchase.',
   },
   {
     q: 'Why does Rain Radar say US only?',

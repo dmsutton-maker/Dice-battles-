@@ -132,6 +132,15 @@ export function pauseClock(clock: ClockState, now: number): ClockState {
   return { ...clock, spentMs: clock.spentMs + Math.max(0, now - clock.since), since: null };
 }
 
+/**
+ * How far into the battle the clock has run: 0 at "BATTLE!", the whole
+ * limit at 0:00. The battle's music is as long as the battle and is kept
+ * at this position (src/audio/sounds.ts, setBattleMusicClock).
+ */
+export function clockElapsed(clock: ClockState, now: number): number {
+  return clock.limitMs - clockLeft(clock, now);
+}
+
 export function clockLeft(clock: ClockState, now: number): number {
   const running = clock.since === null ? 0 : Math.max(0, now - clock.since);
   return Math.max(0, clock.limitMs - clock.spentMs - running);

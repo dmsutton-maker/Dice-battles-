@@ -186,7 +186,8 @@ suite('icons · the four game modes', () => {
   test('every mode has a drawing, and no mode has an emoji', () => {
     const modes = readFileSync('src/game/modes.ts', 'utf8');
     const map = readFileSync('src/ui/modeIcons.ts', 'utf8');
-    const screen = readFileSync('src/demo/DiceDemoScreen.tsx', 'utf8');
+    // The mode picker is on the home screen, its own file since 8 Dec 2026.
+    const screen = readFileSync('src/demo/HomeMenu.tsx', 'utf8');
     const tutorial = readFileSync('src/demo/TutorialScreen.tsx', 'utf8');
 
     assert(
@@ -207,7 +208,7 @@ suite('icons · the four game modes', () => {
       tutorial at 30; they are 21 and 36 now. Floors rather than exact
       numbers, so a future nudge upward does not fail this.
     */
-    const screen = readFileSync('src/demo/DiceDemoScreen.tsx', 'utf8');
+    const screen = readFileSync('src/demo/HomeMenu.tsx', 'utf8');
     const tutorial = readFileSync('src/demo/TutorialScreen.tsx', 'utf8');
     const picker = /MODE_ICONS\[id\], \{ size: (\d+) \}/.exec(screen);
     const tut = /MODE_ICONS\[id\], \{ key: id, size: (\d+) \}/.exec(tutorial);
@@ -581,17 +582,22 @@ suite('icons · nothing left that types a picture', () => {
       on 27 Aug — a cherry standing in for Ruby Dice while the Store two
       taps away shows the real painted die.
 
-      It appears twice, on the home screen and on the victory screen,
-      and neither may reach for tier.emoji.
+      It appears twice, on the home screen (HomeMenu.tsx, as "Next:")
+      and on the victory screen, and neither may reach for tier.emoji.
     */
     const screen = read('src/demo/DiceDemoScreen.tsx');
-    const lines = [...screen.matchAll(/Next unlock:[^\n]*/g)].map((m) => m[0]);
+    const home = read('src/demo/HomeMenu.tsx');
+    const lines = [
+      ...[...screen.matchAll(/Next unlock:[^\n]*/g)].map((m) => m[0]),
+      ...[...home.matchAll(/Next: \{[^\n]*/g)].map((m) => m[0]),
+    ];
     assertEqual(lines.length, 2, `expected two "Next unlock" lines, found ${lines.length}`);
     for (const line of lines) {
       assert(!/emoji/.test(line), `the "Next unlock" line still shows an emoji: ${line.trim()}`);
     }
     assert(
-      (screen.match(/<TierIcon tier=\{upNext\}/g) ?? []).length === 2,
+      (screen.match(/<TierIcon tier=\{upNext\}/g) ?? []).length === 1 &&
+        /<TierIcon tier=\{next\.tier\}/.test(home),
       'the "Next unlock" lines do not both draw the item',
     );
     note('both "Next unlock" lines draw the item');

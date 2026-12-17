@@ -5,9 +5,10 @@
  * which also draw the pictures in public/images/vector-faces/gallery/. Regenerate both
  * when faces change rather than editing by hand, so the site never shows a face the app
  * does not have. `soon` marks a face that is built but not yet in the App Store version;
- * `loop` one that also has a moving picture, <key>.loop.webp, beside its still <key>.webp.
+ * `loop` one that also has a moving picture, <key>.loop.webp, beside its still <key>.webp;
+ * `free` one of the faces everybody has without the purchase (from 1.2).
  */
-export type GalleryFace = { key: string; title: string; summary: string; soon?: boolean; loop?: boolean };
+export type GalleryFace = { key: string; title: string; summary: string; soon?: boolean; loop?: boolean; free?: boolean };
 export type GalleryGroup = { id: string; title: string; faces: GalleryFace[] };
 
 export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
@@ -15,7 +16,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
     id: 'live',
     title: 'Live',
     faces: [
-      { key: 'forecast', title: 'Forecast', summary: 'The next twelve hours of temperature and rain.', loop: true },
+      { key: 'forecast', title: 'Forecast', summary: 'The next twelve hours of temperature and rain.', loop: true, free: true },
       { key: 'flights', title: 'Flights', summary: 'Real aircraft round you on a radar scope.', loop: true },
       { key: 'rainRadar', title: 'Rain Radar', summary: 'The real weather radar round you.', loop: true },
       { key: 'decibels', title: 'Decibels', summary: 'How loud it is round you, from the microphone. An estimate.', loop: true },
@@ -39,7 +40,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
     id: 'characters',
     title: 'Characters',
     faces: [
-      { key: 'buddy', title: 'Buddy', summary: 'A round little friend who looks about, blinks and says the time. Tap and Buddy giggles.', loop: true },
+      { key: 'buddy', title: 'Buddy', summary: 'A round little friend who looks about, blinks and says the time. Tap and Buddy giggles.', loop: true, free: true },
       { key: 'bot', title: 'Bot', summary: 'A small robot with light-panel eyes and a dancing mouth. Tap to make it happy.', loop: true },
     ],
   },
@@ -68,7 +69,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
       { key: 'pawPrints', title: 'Paw Prints', summary: 'Tracks cross the screen a step a second, a new animal each hour.', loop: true },
       { key: 'chase', title: 'Chase', summary: 'A dog chases a cat round the screen once a minute.', loop: true },
       { key: 'hamster', title: 'Hamster Wheel', summary: 'A hamster runs its wheel with the seconds.', loop: true },
-      { key: 'fishTank', title: 'Fish Tank', summary: 'Fish swim and bubbles rise in a little tank.', loop: true },
+      { key: 'fishTank', title: 'Fish Tank', summary: 'Fish swim and bubbles rise in a little tank.', loop: true, free: true },
       { key: 'laserCat', title: 'Laser Cat', summary: 'A cat chases a laser dot that keeps the seconds. Tap and it pounces.', loop: true },
       { key: 'goodDog', title: 'Good Dog', summary: 'A dog wags its tail with the seconds and perks up on the hour. Tap to toss it a treat.', loop: true },
       { key: 'yarn', title: 'Yarn', summary: 'A cat plays with a ball of yarn, unrolling it across the floor over the hour.', loop: true },
@@ -184,7 +185,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
     title: 'Digital',
     faces: [
       { key: 'calendar', title: 'Calendar', summary: 'This month with today circled.', loop: true },
-      { key: 'numerals', title: 'Numerals', summary: 'Just the time, as big as it goes.', loop: true },
+      { key: 'numerals', title: 'Numerals', summary: 'Just the time, as big as it goes.', loop: true, free: true },
       { key: 'lcd', title: 'LCD', summary: 'A retro digital watch screen, segments and all. Tap to reverse the colors.', loop: true },
     ],
   },
@@ -194,7 +195,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
     faces: [
       { key: 'orbit', title: 'Orbit', summary: 'Moons for the hands, a satellite for seconds.', loop: true },
       { key: 'eclipse', title: 'Eclipse', summary: 'The moon covers the sun at the top of each hour.', loop: true },
-      { key: 'launch', title: 'Launch', summary: 'Counts down the seconds, then lifts off every minute.', loop: true },
+      { key: 'launch', title: 'Launch', summary: 'Counts down the seconds, then lifts off every minute.', loop: true, free: true },
       { key: 'moon', title: 'Moon', summary: 'Tonight\'s real moon phase, with days to full.', loop: true },
       { key: 'daylight', title: 'Daylight', summary: 'Today\'s real sunrise and sunset on a 24-hour dial.', loop: true },
       { key: 'orrery', title: 'Orrery', summary: 'The planets where they really are today.', loop: true },
@@ -225,7 +226,7 @@ export const VECTOR_FACES_GALLERY: GalleryGroup[] = [
     id: 'sciFi',
     title: 'Sci-Fi',
     faces: [
-      { key: 'corridor', title: 'Corridor', summary: 'Gate lines close in and meet on the minute.', loop: true },
+      { key: 'corridor', title: 'Corridor', summary: 'Gate lines close in and meet on the minute.', loop: true, free: true },
       { key: 'horizon', title: 'Horizon', summary: 'Sun by day, moon by night, over a grid.', loop: true },
       { key: 'jump', title: 'Jump', summary: 'Stars streak past, and stretch as the minute ends.', loop: true },
       { key: 'bridge', title: 'Bridge', summary: 'Control panel bars fill for hour, minute and second.', loop: true },

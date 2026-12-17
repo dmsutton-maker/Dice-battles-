@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { PrimaryButton, SecondaryButton } from '../ui/Card';
 import { THEME, TYPE } from '../ui/theme';
@@ -8,13 +9,13 @@ import { Popup } from './Popup';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "today", "yesterday", or "4 Nov". */
+/** "today", "yesterday", or "Nov 4". */
 export function playedWhen(savedAt: number, now: number): string {
   const day = (t: number) => new Date(t).toDateString();
   if (day(savedAt) === day(now)) return 'today';
   if (day(savedAt) === day(now - 86_400_000)) return 'yesterday';
   const d = new Date(savedAt);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
 /**
@@ -48,14 +49,14 @@ export function AccountPickPopup({
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         {state === 'working' && <Text style={styles.lead}>Bringing your game back…</Text>}
         {state === 'restart' && (
-          <Text style={styles.lead}>Done! Close the game and open it again to carry on where you left off.</Text>
+          <Text style={styles.lead}>Done! Close the game and open it again to pick up where you left off.</Text>
         )}
         {(state === 'choose' || state === 'failed') && (
           <>
             <Text style={styles.lead}>
               {state === 'failed'
-                ? "That didn't work, and nothing was changed. You can try again."
-                : 'This iPhone is new to Dice Battles, but your iCloud has played before. Pick your player to bring back your trophies, coins, items and friends.'}
+                ? "That didn't work. Nothing was changed, so you can try again."
+                : "Someone on this iCloud account has played Dice Battles before. If that's you, pick your player to get your trophies, coins, items and friends back."}
             </Text>
             {shown.map((account) => (
               <View key={account.playerId} style={styles.player}>
@@ -63,14 +64,14 @@ export function AccountPickPopup({
                   {account.name}
                 </Text>
                 <Text style={styles.stats}>
-                  {account.trophies.toLocaleString()} trophies · last played {playedWhen(account.savedAt, now)}
+                  {account.trophies.toLocaleString()} {account.trophies === 1 ? 'trophy' : 'trophies'} · last played {playedWhen(account.savedAt, now)}
                 </Text>
                 <PrimaryButton style={styles.pick} onPress={() => pick(account)}>
                   <Text style={styles.pickText}>That's me</Text>
                 </PrimaryButton>
               </View>
             ))}
-            <Text style={styles.note}>Things bought with real money come back with "Bought before? Put it back" at the bottom of the Shop.</Text>
+            <Text style={styles.note}>To get back anything you paid for, tap Restore purchases at the bottom of the Shop.</Text>
             <SecondaryButton
               style={styles.skip}
               onPress={() => {
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   lead: { ...TYPE.body, color: THEME.ink, lineHeight: 22 },
   player: {
     borderWidth: 2,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     borderRadius: 14,
     padding: 12,
     gap: 4,

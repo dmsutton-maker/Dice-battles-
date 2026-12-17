@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { isAndroid } from '../game/platform';
 import {
@@ -128,8 +129,8 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 6,
     borderRadius: SHAPE.radiusSm,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
   },
   gateTitle: { color: THEME.ink, fontSize: 14, fontWeight: '800' },
@@ -154,8 +155,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: SHAPE.radiusSm,
     backgroundColor: THEME.gold,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.goldLip,
   },
   goText: { color: THEME.onGold, fontSize: 14, fontWeight: '800' },
   notNow: { alignSelf: 'flex-start', minHeight: MIN_TAP, justifyContent: 'center' },

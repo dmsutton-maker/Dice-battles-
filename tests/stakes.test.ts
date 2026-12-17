@@ -88,7 +88,7 @@ suite('stakes · practice', () => {
     // paidLines (won and lost) and the tie screen.
     assertEqual((screen.match(/\{PRACTICE_RESULT_LINE\}/g) ?? []).length, 2, 'the result screens do not say practice');
     assertEqual((screen.match(/\{paidLines\(/g) ?? []).length, 2, 'won and lost should both use paidLines');
-    assertEqual(PRACTICE_RESULT_LINE, 'Practice — nothing changes', 'the result line');
+    assertEqual(PRACTICE_RESULT_LINE, 'Practice battle. Nothing changes.', 'the result line');
   });
 
   test('leaving practice threatens nothing', () => {

@@ -213,7 +213,7 @@ suite('battle timer · a pocket stops it the way it stops the opponent', () => {
     );
     // The computer's own roll timer, for comparison.
     assert(
-      /if \(phase !== 'battle'\) return;[\s\S]{0,900}if \(!battleLive\) return;/.test(screen),
+      /if \(phase !== 'battle'\) \{\s*(?:\/\/[^\n]*\s*)?aiWaitRef\.current = null;\s*return;\s*\}[\s\S]{0,900}if \(!battleLive\) return;/.test(screen),
       'the opponent\'s roll timer no longer stops with the phone',
     );
   });

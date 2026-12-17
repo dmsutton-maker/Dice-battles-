@@ -383,7 +383,7 @@ suite('purchases · the switch and the runtime version agree', () => {
     assert(!storeState().available, 'the shop claims to work with no module');
     const shelf = source('src/demo/MoneyShelf.tsx');
     assert(
-      shelf.includes('Not on this phone yet'),
+      shelf.includes('The shop is closed right now'),
       'there is no honest state for a build that cannot buy anything',
     );
   });
@@ -395,7 +395,7 @@ suite('purchases · Apple’s own requirements', () => {
     const shelf = source('src/demo/MoneyShelf.tsx');
     assert(/restore\(/.test(shelf), 'the Store never calls restore');
     assert(
-      /put it back/i.test(shelf),
+      /Restore purchases/.test(shelf),
       'there is no visible control to restore purchases',
     );
     assert(

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { CardLines } from '../share/shareCard';
 import { MIN_TAP, SHAPE, THEME, TYPE } from '../ui/theme';
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
   picture: {
     borderRadius: SHAPE.radiusSm,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     backgroundColor: THEME.tile,
   },
   placeholder: {
@@ -132,8 +133,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
     justifyContent: 'center',
   },
   shareText: {
@@ -148,8 +149,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: SHAPE.radiusLg,
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     justifyContent: 'center',
   },
   notNowText: {

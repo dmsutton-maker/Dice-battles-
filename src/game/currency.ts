@@ -206,6 +206,29 @@ export function grantItem(itemId: string): boolean {
 }
 
 /**
+ * A Mystery Box paid for and what was in it put away, as ONE change and
+ * one write (mysteryBox.ts openBox).
+ *
+ * One step rather than spendCoins followed by grantItem, so there is
+ * never a saved wallet in which the coins have gone and the prize has
+ * not arrived. Refuses, changing nothing, when the coins are not there
+ * or the item is already owned: a box never lands on something owned,
+ * so that would be a mistake upstream, and nobody is charged for one.
+ */
+export function settleBox(cost: number, prize: { coins?: number; item?: string }): boolean {
+  const price = Math.max(0, Math.floor(cost));
+  if (current.coins < price) return false;
+  if (prize.item && owns(prize.item)) return false;
+  const gain = Math.max(0, Math.floor(prize.coins ?? 0));
+  current = {
+    coins: current.coins - price + gain,
+    owned: prize.item ? [...current.owned, prize.item] : current.owned,
+  };
+  persist();
+  return true;
+}
+
+/**
  * Take one item out of the cupboard — a retired die being refunded
  * (loadout.ts refundRetiredDice). The one place an `owned` entry is
  * removed on its own; clearPurchases below is the RESET code's sweep.

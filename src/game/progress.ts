@@ -64,6 +64,23 @@ export interface Progress {
    */
   cheated?: boolean;
   /**
+   * The most trophies this save has ever held. WHAT THE LADDER UNLOCKS
+   * AGAINST (10 Dec 2026).
+   *
+   * It used to unlock against the trophies held right now, so one loss
+   * just above a rung took the item back: Sunset Castle at 100, a loss
+   * to 91, and the battlefield was locked again, the dice you had on
+   * were swapped for the plain ones, and the next win announced "NEW
+   * REWARD UNLOCKED" for something you had already been given. An item
+   * won on the ladder is kept. The league shown in Records still follows
+   * the trophies you hold.
+   *
+   * A save from before this has none: it reads as the trophies it holds.
+   * The trophy code sets it outright, so a tester can still step down
+   * the ladder and see things lock.
+   */
+  best?: number;
+  /**
    * Where this player stands in every tournament they have played, by
    * tournament id.
    *
@@ -309,7 +326,7 @@ export const COIN_CODE_MAX = 999_999;
 export function setTrophies(trophies: number): MatchResult {
   const before = current.trophies;
   const after = Math.max(0, Math.min(Math.floor(trophies), TROPHY_CODE_MAX));
-  current = { ...current, trophies: after, cheated: true };
+  current = { ...current, trophies: after, best: after, cheated: true };
   persist();
   return {
     trophies: after,
@@ -334,14 +351,17 @@ export function setTrophies(trophies: number): MatchResult {
  */
 export function awardTrophies(amount: number): MatchResult {
   const before = current.trophies;
+  const held = bestTrophies();
   const add = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
   const after = before + add;
-  current = { ...current, trophies: after };
+  current = { ...current, trophies: after, best: Math.max(held, after) };
   persist();
   return {
     trophies: after,
     delta: after - before,
-    newUnlocks: TIERS.filter((t) => t.at > before && t.at <= after),
+    // Past the best ever held, not past where it stood a moment ago: a
+    // rung climbed back over is not unlocked a second time.
+    newUnlocks: TIERS.filter((t) => t.at > held && t.at <= after),
   };
 }
 
@@ -480,9 +500,13 @@ function readProgress(parsed: Record<string, unknown>): Progress {
   // Saves written before per-mode counting existed have no modeWins;
   // they start at zero rather than breaking the read.
   const modeWins = { ...EMPTY_MODE_WINS, ...((parsed.modeWins as object) ?? {}) };
+  const trophies = Number(parsed.trophies);
+  const best = Number(parsed.best);
   return {
     ...current,
     ...(parsed as Partial<Progress>),
+    // A save from before `best` has held at least what it holds now.
+    best: Math.max(Number.isFinite(best) ? best : 0, Number.isFinite(trophies) ? trophies : 0),
     wins,
     modeWins,
     played: seedPlayed(parsed.played as Record<AiDifficultyId, number> | undefined, wins),
@@ -552,15 +576,22 @@ export function notePlayed(difficulty: AiDifficultyId, mode: ModeId): Progress {
   return current;
 }
 
+/** The most trophies ever held (see `best`), never less than held now. */
+export function bestTrophies(): number {
+  return Math.max(current.best ?? 0, current.trophies);
+}
+
 export function isUnlocked(id: UnlockId, trophies: number): boolean {
   if (current.unlockAll) return true;
   const tier = TIERS.find((t) => t.id === id);
-  return tier !== undefined && trophies >= tier.at;
+  // Against the best ever held: a loss does not take an item back.
+  return tier !== undefined && Math.max(trophies, current.best ?? 0) >= tier.at;
 }
 
-/** The next tier still above this trophy count, if any. */
+/** The next tier not yet won, if any. */
 export function nextTier(trophies: number): Tier | null {
-  return TIERS.find((t) => t.at > trophies) ?? null;
+  const held = Math.max(trophies, current.best ?? 0);
+  return TIERS.find((t) => t.at > held) ?? null;
 }
 
 export interface MatchResult {
@@ -578,6 +609,7 @@ export function applyMatchResult(
 ): MatchResult {
   const stakes = TROPHY_STAKES[difficulty];
   const before = current.trophies;
+  const held = bestTrophies();
   // Varies inside the band, like coins — two easy wins should not be worth
   // an identical number every time.
   const delta = won
@@ -590,10 +622,10 @@ export function applyMatchResult(
   const modeWins = won
     ? { ...current.modeWins, [mode]: current.modeWins[mode] + 1 }
     : current.modeWins;
-  current = { ...current, trophies: after, wins, modeWins };
+  current = { ...current, trophies: after, best: Math.max(held, after), wins, modeWins };
   persist();
   const newUnlocks = won
-    ? TIERS.filter((t) => t.at > before && t.at <= after)
+    ? TIERS.filter((t) => t.at > held && t.at <= after)
     : [];
   return { trophies: after, delta: after - before, newUnlocks };
 }

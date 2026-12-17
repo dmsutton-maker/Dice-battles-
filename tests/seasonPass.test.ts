@@ -343,7 +343,7 @@ suite('season pass · the battle screen', () => {
 
   test('experience is earned inside the paid path, never by a friendly', () => {
     const friendlyReturn = screen.indexOf('setLastXp(0);\n        return;');
-    const earned = screen.indexOf('const xp = battleXp(outcome, difficultyRef.current);');
+    const earned = screen.indexOf('const xp = walkedOut ? 0 : battleXp(outcome, difficultyRef.current);');
     assert(friendlyReturn > 0 && earned > 0, 'the season payout has moved');
     assert(earned > friendlyReturn, 'a friendly battle earns experience');
     // And before the tie's early return, so a draw counts.

@@ -1,25 +1,25 @@
 import React from 'react';
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 import { splitPlacement } from './placement';
-import { SHAPE, THEME } from './theme';
+import { lipOf, SHAPE, THEME } from './theme';
 
 /**
- * A piece of card on a table: an outline, and a hard shadow offset below
- * it. This one component carries the whole direction, which is why it is a
- * component rather than a copied style — every surface in the game is
- * either this or a mistake.
+ * A game piece: a face, and a lip under it in a darker shade of the
+ * face's own colour. This one component carries the whole direction,
+ * which is why it is a component rather than a copied style.
  *
- * WHY THE SHADOW IS A VIEW, not a shadow.
+ * WHY THE LIP IS A VIEW, not a shadow.
  *
- * React Native's shadow API is inconsistent in exactly the way this design
- * cannot tolerate. On iOS `shadowRadius: 0` does give a hard edge, but
- * Android ignores the whole shadow family and honours only `elevation`,
- * which is always a soft, blurred, system-drawn shade — the one thing that
- * would turn a piece of card into a floating glassy panel and undo the
- * direction on half the phones.
+ * React Native's shadow API cannot be trusted with this. iOS will draw a
+ * hard edge at `shadowRadius: 0`; Android ignores the whole shadow
+ * family and honours only `elevation`, which is always a soft, blurred,
+ * system-drawn shade. So the lip is drawn: a second View of the same
+ * shape sitting `drop` lower. Identical on both platforms, and free.
  *
- * So the drop is drawn: a second View of the same shape, in ink, sitting
- * `SHAPE.drop` lower. Identical on both platforms, exact, and free.
+ * The lip takes its colour from the face (lipOf in theme.ts): green
+ * under green, gold under gold, a blue-grey under white. It used to be
+ * black under everything, with a black outline round the face as well,
+ * and that pair is the look David asked to be rid of on 8 Dec 2026.
  */
 
 export function Card({
@@ -27,7 +27,7 @@ export function Card({
   style,
   radius = SHAPE.radius,
   background = THEME.surface,
-  border = THEME.ink,
+  lip,
   drop = SHAPE.drop,
   onPress,
 }: {
@@ -35,7 +35,8 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   radius?: number;
   background?: string;
-  border?: string;
+  /** The lip's colour, when the face's own does not decide it. */
+  lip?: string;
   /** 0 for a card that sits flat — an inset track, a nested panel. */
   drop?: number;
   onPress?: () => void;
@@ -49,8 +50,6 @@ export function Card({
       style={[
         {
           backgroundColor: background,
-          borderColor: border,
-          borderWidth: SHAPE.line,
           borderRadius: radius,
         },
         faceStyle,
@@ -95,7 +94,7 @@ export function Card({
             // that height.
             top: drop,
             bottom: -drop,
-            backgroundColor: THEME.ink,
+            backgroundColor: lip ?? lipOf(background),
             borderRadius: radius,
           }}
         />
@@ -154,6 +153,9 @@ export function SecondaryButton({
     <Card
       onPress={onPress}
       radius={SHAPE.radiusLg}
+      // Pale rather than white: most of these sit on a white popup, and
+      // with no outline a white button there would be a floating lip.
+      background={THEME.tile}
       style={[{ paddingVertical: 16, alignItems: 'center' }, style]}
     >
       {children}

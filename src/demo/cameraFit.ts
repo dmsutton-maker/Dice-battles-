@@ -139,6 +139,8 @@ const scratch = new THREE.Vector3();
  * viewport aspect ratio. Call on mount and whenever the viewport changes.
  */
 export function fitCamera(camera: THREE.PerspectiveCamera, aspect: number): void {
+  // The home screen slides the picture down (menuCamera); a battle does not.
+  camera.clearViewOffset();
   // Longer lens = flatter, board-game look; slightly wider on narrow screens.
   camera.fov = aspect < 0.65 ? 46 : 40;
   camera.aspect = aspect;
@@ -178,4 +180,25 @@ export function fitCamera(camera: THREE.PerspectiveCamera, aspect: number): void
   camera.lookAt(TARGET);
   camera.updateMatrixWorld(true);
   cameraBase.copy(camera.position);
+}
+
+/**
+ * The camera for the board BEHIND THE HOME SCREEN.
+ *
+ * The same fitted view as a battle, so every battlefield is seen from
+ * the angle it was built for, moved DOWN the screen. The home menu
+ * covers the lower half and the game's name sits under the trophy pill,
+ * so the jail and the far end of the courtyard, which are what is left
+ * showing, are slid down clear of the name. Done with a view offset
+ * (the picture is shifted, the camera does not move), which is why
+ * `cameraBase` and the shake that reads it need to know nothing about
+ * it. See src/demo/HomeMenu.tsx for what covers the rest.
+ */
+export function menuCamera(camera: THREE.PerspectiveCamera, aspect: number): void {
+  fitCamera(camera, aspect);
+  // In screen heights: the full view is `aspect` wide and 1 tall (three
+  // takes the camera's aspect from these two, so they must keep it), and
+  // the window onto it starts `viewDown` above its top edge.
+  camera.setViewOffset(aspect, 1, 0, -TUNING.menuScene.viewDown, aspect, 1);
+  camera.updateProjectionMatrix();
 }

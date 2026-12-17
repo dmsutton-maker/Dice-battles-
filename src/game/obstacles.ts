@@ -141,10 +141,10 @@ export function obstacleHint(
   words: { pit: string; mound: string },
 ): string {
   if (difficulty === 'easy') {
-    return 'A clear battlefield — nothing in your way. Just outroll them!';
+    return 'Nothing in your way. Just outroll them!';
   }
   if (difficulty === 'medium') {
-    return `A ${words.mound} in a new spot every battle — dice bounce off it.`;
+    return `A ${words.mound} in a new spot every battle. Dice bounce off it!`;
   }
   return `The ${words.mound} AND a ${words.pit} that swallows dice whole.`;
 }

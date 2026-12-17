@@ -32,7 +32,7 @@ suite('android · the store', () => {
 
   test('the Shop names Google, not Apple, on Android', () => {
     const shelf = read('src', 'demo', 'MoneyShelf.tsx');
-    assert(/This \$\{isAndroid\(\) \? 'Google' : 'Apple'\} account/.test(shelf), 'Android players are told about an Apple account');
+    assert(/this \$\{isAndroid\(\) \? 'Google' : 'Apple'\} account/.test(shelf), 'Android players are told about an Apple account');
   });
 });
 

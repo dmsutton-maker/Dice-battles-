@@ -172,7 +172,9 @@ suite('coin price tag · no doubled margin, no drift', () => {
       'utf8',
     );
     const store = fs.readFileSync(
-      path.join(__dirname, '..', 'src/demo/StoreScreen.tsx'),
+      // The Store's price tags are on Today's Six and the boxes now
+      // (14 Dec 2026), drawn in MysteryBoxes.tsx.
+      path.join(__dirname, '..', 'src/demo/MysteryBoxes.tsx'),
       'utf8',
     );
     assert(

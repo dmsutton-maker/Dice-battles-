@@ -19,9 +19,9 @@ suite('starter pack · on sale, with a real Supporter die', () => {
     assert(pack !== undefined, 'the starter pack is gone from the catalogue');
     assertEqual(pack!.available, true, 'the starter pack is still parked');
     assertEqual(pack!.kind, 'once', 'the starter pack is no longer a one-off');
-    assertEqual(pack!.coins, 1500, 'the pack no longer pays 1,500 coins');
+    assertEqual(pack!.coins, 2000, 'the pack no longer pays 2,000 coins');
     assert((pack!.grants ?? []).includes('supporter'), 'the pack no longer grants the Supporter die');
-    assert(/Supporter die/.test(pack!.details), 'the description does not mention the Supporter die');
+    assert(/Supporter dice/.test(pack!.details), 'the description does not mention the Supporter dice');
   });
 
   test('the Supporter die exists, is money-only, and is not on any other shelf', () => {

@@ -1,5 +1,845 @@
 # Changelog
 
+## v1.207.0 — 2026-12-17 · requested by David
+
+Treasure Map dice repainted: David, "I don't like the treasure map dice",
+then picked the Bright Map from four options. JS only. No news post.
+(v1.206.0 is taken by the Popcorn and Pancakes branches.)
+
+### Changed (dice looks)
+- **Treasure Map**: the same map (trail, red X, compass, mountains) on
+  fresh cream paper, with only a faint scorch, heavier ink, and the
+  teal sea cut back to a few patches. Colors stay clear of the face
+  colors.
+
+## v1.206.0 — 2026-12-16 · requested by David
+
+David: "I don't like the look of the popcorn dice so give me new ones
+and in all of them, make the popcorn more yellow like it has butter in
+it." Shown three boards (cherry, teal and purple boxes) and chose the
+cherry one ("Do row 2"). JS only. No news post.
+
+### Changed (dice looks)
+- **Popcorn**: the popcorn is buttered. The heap, the loose kernels and
+  the kernels on the label went from a pale cream (#f6e7b4) to a butter
+  gold (#f3c850, deeper butter #e0a21c in the hollows). It is as yellow
+  as it can go: the nearest painted texel is 25.6 from the Yellow face,
+  over the 24 the test holds. The cherry-and-cream box is unchanged.
+- **Pancakes**: David, "I like the design of the pancakes themselves in
+  the original but I don't like the design of the dice", then, of four
+  cloths under the same stacks, "I like the mint one". The shell is now
+  a pale mint gingham (`#bfe6dc`, ΔLab 60 from the Green face) with a
+  stack in every corner; the blue cloth, the whipped cream and the
+  blueberries are gone. The stack itself, the shelf card's plate and
+  the blurb are unchanged.
+
+## v1.205.0 — 2026-12-15 · requested by David
+
+Three dice repainted after David looked at design boards. JS only,
+runtime 4.0.0. No news post.
+
+### Changed (dice looks)
+- **Fireworks** ("Grand Finale"): a near-black night sky with glowing
+  bursts in gold, pink, teal, violet and white, a soft glow that pulses
+  as if lit from within and a finale burst on landing. Every side is a
+  different sky (David: "make sure not every side is the same"); the
+  one big pink ring round the color was replaced by corner bursts
+  ("repaint the pink side to match the others"). Still hidden until the
+  New Year shelf opens on 26 December, New York time.
+- **Ladybug** ("On a Leaf", then "make the ladybug dice look higher
+  quality"): a smooth lit green leaf with faint veins and clear dew
+  drops, one or two glossy ladybugs per side, each side different.
+  Blurb: "Ladybugs on a dewy leaf. Good luck!"
+- **Pretzel** ("Pretzel Stand", David: "I like the pretzel stand one,
+  do it"): golden, shaded pretzels with salt and soft shadows on a
+  blue-and-white diamond cloth, one to three per side, each side
+  different. Blurb: "Golden pretzels on a pretzel-stand cloth."
+
+## v1.204.0 — 2026-12-15 · requested by David
+
+David watched the new battlefields on his phone and listed what was
+wrong with ten of them ("Fix the following things about the following
+arenas ..."), then: "Make sure that the dice and arenas that are for
+specific holidays or events get what they need like maybe a special
+event cup to win it and make sure they are released on time". JS only,
+runtime 4.0.0. No news post.
+
+### Fixed (battlefield scenery)
+- **Mini Golf:** the golfers hold a putter and putt side-on with a
+  pendulum stroke; the log on the left hole is a whole hollow log.
+- **Skate Park:** riders sit on the ramp, ledge and rail instead of
+  sinking into them (the mini ramp is a gentler curve); each has a pace
+  of their own that changes with where they are.
+- **Hedge Maze:** the girl turns round before the corner pier and no
+  longer touches the hedge; the rabbit slips out from under the near
+  hedge and back under it instead of vanishing.
+- **Campsite:** the owl flies between its stump, the two tents and the
+  near corner logs, sometimes across the board; the raccoon now and then
+  jumps on the table, takes a hot dog (really gone from the tray), runs
+  off for 20 seconds and comes back.
+- **Swimming Pool:** swimmers pass without overlapping; a kick wake that
+  stays behind them; legs that kick; the child follows the slide.
+- **Train Station:** two stops (the station and a halt), with passengers
+  getting off and on at each; a lap is 60 s.
+- **Construction Site:** the earth heaps shrink when dug and grow when
+  tipped on, balancing over a lap.
+- **Bowling Alley:** the hit spreads through the pins and each falls its
+  own way, strikes and leaves varied; the kid walks back to the rack for
+  the ball; the ball reaches the pins in 1.2 s; a turn is 15 s.
+- **Treehouse:** the squirrel bounds smoothly with its tail following;
+  every bird flies now and then.
+- **Speedway:** a real race. Cars 55% of their old size, two abreast;
+  five red lamps count down at the grid and the cars launch 15 s into
+  the round; 10 laps, about fifteen passes, a winner drawn from the
+  round's seed on the line at 1:45 (a 1:30 race); the gantry, the
+  checkered line and the flag marshal are at the grid. New
+  `src/arena/roundClock.ts` hands the battle clock and a seed to the
+  scenery (both phones of a friend battle share them); on the home
+  screen the show repeats on the plain clock.
+
+### Added
+- **Holiday cups** (`src/game/holidayCups.ts`): one for each holiday,
+  live on the same New York days as its shelf, paying that holiday's
+  dice (coins instead if owned): New Year's, Valentine's, St. Patrick's,
+  Easter, Fourth of July, Halloween. Still two cups on screen at most:
+  the week's cup and the holiday cup; a board cup yields for those days.
+  `tests/holidayCups.test.ts` walks every day to the end of 2028.
+  First: Fireworks and the New Year's Cup, 26 Dec 2026.
+
+### Not checked
+- None of the new motion has been seen moving: it was judged from
+  frame-by-frame stills and tests. Speedway cars are small (about 26 by
+  11 points on an iPhone 15).
+
+## v1.203.0 — 2026-12-15 · found by the test suite
+
+JS only, runtime 4.0.0. No news post.
+
+### Fixed
+- **Lotus dice: a petal could lie on the pit's water for a moment.** A
+  falling petal is tipped, so its low end reaches the water before its
+  middle, and one coming down across the pit's rim hung over it. About
+  one throw in eighty over a pit; the pit test caught it now and then.
+  Now a petal over the pit, or within half a petal of its rim, is gone
+  when its low end reaches the surface (`src/dice/diceLotus.ts`). 6,000
+  repeats of the pit test: none.
+
+## v1.202.0 — 2026-12-15 · requested by David
+
+David: "Add a way in the inventory and index to sort by rarity, when you
+obtained them(just say obtained), or anything else like that. And make
+sure you can do ascending or descending". JS only, runtime 4.0.0. No
+news post.
+
+### Added
+- **Sorting in the Inventory**, on Mine and on the Index: Rarity,
+  Obtained, Name, Price, each either way (an arrow button, with the
+  direction in words underneath: "Rarest first", "Newest first", "A to
+  Z", "Highest first"). Each tab remembers its choice on the phone.
+  Defaults: Mine by Obtained, newest first; Index by Rarity, most common
+  first (its old order). `src/game/inventorySort.ts`.
+- Obtained follows the order things entered the wallet (the save format
+  is unchanged); free starters, trophy-ladder items and real-money items
+  have no recorded order and count as oldest. Unpriced items come after
+  priced ones under Price.
+
+## v1.201.0 — 2026-12-15 · requested by David
+
+David, asked about the battlefield prices the overnight round forced:
+"The prices are whatever you think they should be". JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Battlefield prices respaced.** The ladder rule is now "a step is
+  never smaller than the one before" (it was "every step bigger than the
+  last", which with 22 battlefields made Toy Room 7,025 and five
+  Legendary). Now 1,250 to 5,400; Toy Room is back at 5,400; two
+  Legendary (Rooftop City, Toy Room). Full table in
+  `docs/mystery-boxes.md` ("The battlefield ladder, respaced").
+  Box odds and prices unchanged.
+
+## v1.200.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want you to make another 20 dice and 10 arenas.
+Spend the next bunch of hours doing this. Also do whatever you need to
+do to make the game better." Then: "Make most of these items available
+now, but make some of them unobtainable now ... Make some special event
+or holiday themed dice like new years or valentines day or any other
+stuff like that". Built overnight while he slept; each item was built,
+then reviewed and fixed by a second pass from its own pictures. JS only,
+runtime 4.0.0. No news post (a post needs his or Marc's yes). Numbers:
+`docs/mystery-boxes.md`; holidays: `docs/holiday-items.md`.
+
+### Added
+- **Ten coin-shop battlefields:** Bakery, Skate Park, Hedge Maze,
+  Aquarium, Swimming Pool, Train Station, Construction Site, Bowling
+  Alley, Arcade, Ice Rink. Each has its own floor, walls, jail, bump,
+  pit, scenery and moving life.
+- **Fifteen coin-shop dice:** Rubber Duck, Pretzel, Flamingo, Crayon,
+  Avocado, Toy Blocks, Koala, Taco, Fox, Pancakes, Robot, Owl, and three
+  with an effect: Penguin (frost), Ice Cream (sprinkles), Rocket
+  (exhaust sparks).
+- **Six holiday dice, and holiday items as a thing:** Fireworks (New
+  Year's, Dec 26 to Jan 5), Sweetheart (Valentine's Day, Feb 1 to 14),
+  Lucky Clover (St. Patrick's Day, Mar 8 to 17), Easter Egg (the 14 days
+  ending Easter Monday), Stars (Fourth of July, Jun 27 to Jul 6), Pumpkin
+  (Halloween, Oct 17 to 31). New York days, worked out on every phone
+  alike (`src/game/holidays.ts`). A holiday dice is bought for coins from
+  a LIMITED TIME shelf that exists only while its holiday is on; it is
+  never in a box or Today's Six; it is hidden everywhere until its first
+  holiday opens and listed in the Index for ever after.
+
+### Changed
+- **Final prices for all of it, and a longer battlefield ladder.** The
+  coin shop is 60 dice and 22 battlefields. The ladder test wants every
+  step bigger than the last, so with 22 rungs eleven existing battlefield
+  prices moved (Treasure Beach 1,450 to 1,275 ... Toy Room 5,400 to
+  7,025) and four changed rarity; three dice moved one slot (Leopard,
+  Cactus, Sprinkles). Tables in `docs/mystery-boxes.md`. FOR DAVID: this
+  made some battlefields cheaper and five Legendary; relaxing the rule
+  would undo it.
+- Box odds and prices are unchanged.
+
+### Fixed (found by a read-through of the new Shop)
+- A box sheet or the chest popup no longer comes back after a battle
+  that started while it was open.
+- The free chest no longer stays locked for days after the phone's clock
+  is set forward and back; it unlocks at the next New York midnight.
+- The Index no longer builds every card in one frame when reopened.
+- "Buy for 5,400", not "5400". Long names fit on the sliding strip.
+- A double tap on Confirm no longer skips the box opening.
+- A battle invitation shows above an open box or chest.
+- The free chest honors Reduce Motion.
+- The Penguin's frost clears off a resting dice like other effects.
+- Store text outside the game (`tools/google-play/google_play.py`,
+  `store/app-review-reply-2.1b.txt`) gives the new pack sizes and the
+  Shop as it is. `store/iap-review-screenshot.png` still needs a retake.
+
+### Not checked
+- Nothing here has run on a phone: ten new boards (five new pit shader
+  modes, 24 to 31, and the Swimming Pool's own water shader), the new
+  effects, the holiday shelf. Seen only in the software-rendered preview
+  and measured by tests.
+
+## v1.199.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026, after the Shop's coin prices went up: "adjust the
+coin packs to give a little more". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **Coin packs give more for the same money:** Pouch 500 to 650 ($0.99),
+  Chest 3,000 to 4,000 ($4.99), Vault 7,000 to 9,500 ($9.99). The
+  starter pack gives 2,000 coins, up from 1,500. Prices in dollars are
+  unchanged.
+
+### Not checked
+- The product names and descriptions typed into App Store Connect and
+  Google Play cannot be read from this repo. If any of them states a
+  coin amount, it has to be changed there by hand to match.
+
+## v1.198.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "I want the dice and arenas to be gotten from mystery
+boxes. Give every item in the game different rarities ... There should
+also be 6 random dice/arenas available in the shop every day and the
+prices should all be raised a decent bit." Then "Make another 10 dice and
+4 arenas for the shop", "In the inventory tab there should be a sub-tab
+... called Index", "Boxes should not give trophies. Box names should be:
+wood box, silver box, and gold box ... The free chest should say jackpot
+if you get the max payout", and "The free chest should have an animation
+and sound effect and ... a slight glow ... The mystery boxes should have
+a glow to them also and ... an opening animation." JS only, runtime
+4.0.0. News post (major), read and approved by David in chat. Every
+number: `docs/mystery-boxes.md`.
+
+### Added
+- **Mystery Boxes:** Wood Box (400), Silver Box (1,000), Gold Box
+  (1,500). One prize each: a coin-shop dice or battlefield the player
+  does not own, or coins. No trophies. The odds are shown ("What's
+  inside") and equal the real odds; the prize is saved in one write
+  before anything is shown. A box shakes, pops open and then the strip
+  slides to the prize; a tap skips.
+- **Rarities** on every item: Common, Rare, Epic, Legendary
+  (`src/game/rarity.ts`).
+- **Today's Six:** six coin-shop items a New York day, rarer ones less
+  often (`src/game/dailySix.ts`). This replaces the full coin shelves.
+- **Index** sub-tab in the Inventory: everything there is, unowned ones
+  grayed out; unreleased seasons are not shown or counted anywhere.
+- **Ten shop dice:** Dalmatian, Checkered Flag, Patchwork, Ladybug,
+  Popcorn, Cactus, Sprinkles, Panda, Sushi, Treasure Map.
+- **Four shop battlefields:** Mini Golf, Campsite, Treehouse, Speedway.
+- **Glow** on the ready free chest and on each box; opening sounds for
+  the chest (and a brighter one for its top prize) and the boxes.
+
+### Changed
+- **Coin prices raised**, roughly 40 to 60% (dice 350 to 2,250,
+  battlefields 1,250 to 5,400; Treasure Beach, Candy Meadow and Glow
+  Glade rose 24 to 35% so twelve battlefields fit a widening ladder).
+- The free chest says "JACKPOT!" only for its biggest prize, read from
+  its prize table rather than a fixed number.
+- The real-money shelf is still last in the Shop.
+
+### Not checked
+- Nothing here has run on a phone: the animations, the glow on Android
+  and the three new sounds have only been measured and seen as stills.
+- Before the App Store or Google Play submission, the age-rating forms
+  need "random items for purchase" answered Yes by David.
+
+## v1.197.0 — 2026-12-14 · requested by David
+
+David, 14 Dec 2026: "change die to say dice because die sounds too much
+like die as in death. i would rather it not say die anywhere in the
+game". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The game never says "die".** Every message for dice falling in a pit
+  ("Splash! A dice fell in the pond!", 44 of them) and one quest hint now
+  say "dice". Code and comments still use the word; words on screen may
+  not, and `tests/launchFixes.test.ts` holds that for the messages,
+  blurbs, quests, reward text and the screens.
+
+## v1.196.0 — 2026-12-14 · requested by David
+
+David, 13 Dec 2026: "Build the seasons in the order that they are in and
+so continue building the dice and arenas now", and of the finished four
+seasons, 14 Dec: "do whatever you think is best and then put them into
+the game". JS only, runtime 4.0.0. No news post. Everything here is
+hidden until its month (`tests/shieldScale.test.ts`, `windWings.test.ts`,
+`bambooBlossom.test.ts`, `bigTopBoardwalk.test.ts`).
+
+### Added (hidden until their month)
+- **Season 4, Shield & Scale (March 2027):** Jousting Field, Knight dice,
+  Dragon dice (free row), Dragon's Peak.
+- **Season 5, Wind & Wings (April):** Kite Hill, Kite dice, Butterfly
+  dice (free row), Butterfly House.
+- **Season 6, Bamboo & Blossom (May):** Panda Grove, Bamboo dice, Lotus
+  dice (free row), Lotus Pond.
+- **Season 8, Big Top & Boardwalk (July, after June's Sun & Moon):** Big
+  Top, Big Top dice, Carousel dice (free row), Seaside Fair.
+- Every item was built, reviewed by a second builder from their own
+  pictures, and fixed. Every month from October 2026 to July 2027 now has
+  its own season; August 2027 is the first with nothing built.
+
+### Decided for David, who left the open calls to Claude
+- Kite dice stay sky blue (the plan's white read as washed-out
+  patchwork); Big Top dice stay raspberry (the plan's navy read as stars
+  and stripes); the dragon's chin stays on the wall (its head was too
+  small on the ground); Panda Grove keeps its raked gravel; Bamboo &
+  Blossom is May and Big Top & Boardwalk is July.
+- **Carousel dice ship as built** and read as fairground lights more than
+  a carousel at phone size. It is July's free die; a redesign with bigger
+  horses can go out any time before then.
+
+### Not checked
+- Nothing here has been seen on a phone. New shader work (the Dragon
+  dice's view-angle shimmer, three pit modes, the pond and sea sheets, the
+  carousel bulb chase) has only run in the browser preview.
+
+## v1.195.0 — 2026-12-13 · requested by David
+
+David, 13 Dec 2026, of Lighthouse Point: "the water and the arena floor
+are not good"; then of the rework, "Darken the sea and tone down the
+compass"; then "It's good, put it in". JS only, runtime 4.0.0. No news
+post. Lighthouse Point is still hidden until 1 February 2027.
+
+### Changed
+- **Lighthouse Point's sea**: dark blue-green offshore, a deeper teal
+  over the shelf, a band of surf round the shore and rocks. It was one
+  flat grey slab with white scribbles.
+- **Its floor**: warm oiled planks with a soft navy border and a compass
+  rose that reads as paint worn into the deck. It was pale, striped and
+  blotchy.
+- Greener turf with a few flowers, a dimmer lighthouse beam across the
+  board, and a new shop picture to match.
+
+## v1.194.0 — 2026-12-13 · requested by David
+
+David, 12 Dec 2026: "Work on the stuff for the next unbuilt season", and
+on 13 Dec, of the pictures: "The dice look good and so does rainforest
+falls. Put it into the game but obviously not available or viewable until
+the gold pass for that season". JS only, runtime 4.0.0. No news post.
+
+### Added (hidden until 1 February 2027)
+- **Season 3, Rumble & Rain**, in `SEASONS` for `2027-02`: Lighthouse
+  Point (Gold, level 6), the Thunder dice (Gold, 12), the Raindrop dice
+  (free row, 20) and Rainforest Falls (Gold, 30). Each was built,
+  reviewed from an independent reviewer's own pictures, and fixed. Nothing
+  of it shows in the Shop, the collection or the pass before February
+  (`tests/rumbleRain.test.ts`). March is now the first month with no
+  season built.
+
+### Known, to fix before February
+- **David does not like Lighthouse Point**: "the water and the arena
+  floor are not good". It ships hidden as it is and gets reworked.
+
+## v1.193.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.192.0: "I don't like the real money purchases
+at the top because it feels like we're being money hungry, move them back
+down". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **The Shop's WITH REAL MONEY shelf is back at the bottom**, below the
+  dice and battlefields, exactly where it was before v1.192.0. The test
+  now keeps it there.
+
+## v1.192.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, from the launch plan ("Three fixes so new players
+stick around"), asking for everything in it to be done. JS only, runtime
+4.0.0. No news post.
+
+### Changed
+- **Easy's computer rival rolls every 3 seconds instead of 2.** A
+  simulation with the game's own physics gave a slow tapper (a
+  five-year-old, a grandparent) only a third of Easy games. Medium and
+  Hard keep the human 2-second pace, so online play and friend battles
+  are untouched. The Easy cups get easier with it.
+- **A player Game Center has not named can type a name** (every Android
+  player, and an iPhone not signed into Game Center). Friends tab, new
+  YOUR NAME card, "Change name". Checked by `src/game/nameFilter.ts`:
+  2 to 16 letters, digits, spaces and `.'-`, and a short list of words a
+  family game should not show, with the usual disguises (5h1t, s.h.i.t)
+  undone. The server still only trims names (`hq/` deploys are on hold),
+  so the filter lives in the game for now.
+- **The Shop's WITH REAL MONEY shelf is under the free chest**, above
+  the dice and battlefields. It was last on the page, and App Review
+  could not find the purchases.
+
+### Store listing (not in this update)
+- `store/subtitle.txt` is "Family board game, 2 players" and
+  `store/keywords.txt` drops the words now in the name or subtitle for
+  ones families search. They go live with the next App Store version.
+
+## v1.191.0 — 2026-12-11 · requested by David
+
+David, 11 Dec 2026, of v1.189.0 on his phone: "In split screen, both
+players cannot throw at the same time". JS only, runtime 4.0.0. No news
+post.
+
+### Fixed
+- **Split screen: a tap throws again, and both players can throw at
+  once.** v1.189.0 moved the touch handling from one handler per half to
+  one for the whole screen, and proved it in a browser. On a phone it was
+  WORSE than before, for three reasons a browser does not show:
+  1. **The view over each board was not really there.** It had no props
+     but a position, and React Native leaves such a view out on a phone
+     ("view flattening"). The touch fell through to the 3D canvas, whose
+     own touch layer claims every touch before anything above it is asked
+     (r3f's `onStartShouldSetPanResponderCapture`). The screen only got a
+     touch once the finger had moved, so a clean tap threw nothing. The
+     view is `collapsable={false}` now, and the canvas's touch layer is
+     off (`pointerEvents="none"`): nothing in the scene is tapped.
+  2. **Two fingers in one event.** A phone reports two fingers that land
+     or lift in the same instant as ONE event, with both in
+     `changedTouches` and only the first in the top-level fields
+     (`TouchEventEmitter.cpp`). The handlers read the top level, so the
+     second finger was never seen. They walk `changedTouches` now.
+  3. **The same event twice.** It is delivered once for each view a
+     changed finger is on. A repeat is ignored.
+- The browser stand-in now has the canvas's touch layer in it
+  (`tools/screen-preview/split-touch.tsx`, `?mode=v189`) and shows the
+  failure David saw: v1.189.0, 0 throws from clean taps; this version,
+  every one, including two fingers down and up in the same instant.
+
+### Not proved
+- Still not seen on a phone by anybody but David, and the first fix was
+  "proved" in a browser too. The difference this time is that the browser
+  stand-in reproduces the failure before it shows the fix.
+
+## v1.190.0 — 2026-12-10 · requested by David
+
+David, 10 Dec 2026: "Get rid of the white background behind the logo on
+the startup screen". JS and one small picture, runtime 4.0.0. No news post.
+
+### Changed
+- **The white card behind "A game by Paper Ship Studio" on the loading
+  screen is gone.** The words and the ship sit straight on the blue.
+- The ship there is the studio's REVERSED mark, the one drawn for dark
+  backgrounds: a paper-white hull and the same cyan sail
+  (`assets/logo/ship-light.png`, made from `ship.png` with only the ink
+  changed; the colours are the ones in hq's `Logo.tsx`). The ink-hulled
+  ship would have vanished into the blue.
+
+### Not changed, and why
+- For the first instant of a launch, before the game's own code is
+  running, the screen is still the old cream with the logo on it. That
+  picture is in app.json, which is inside the installed app, so it only
+  changes with a new build (STATE.md, "Still the old paper colour"). The
+  loading screen starts in that cream and glides to blue in under half a
+  second so there is no flash between the two.
+
+## v1.189.0 — 2026-12-10 · requested by David
+
+David, 10 Dec 2026: "Make sure everything from every design to every
+sentence to every mechanic is the best it can be. I don't want anything to
+look like it was made by AI and I want it to look like it was made by a
+human, so try not to really do too much of your signature Claude style for
+designs". JS, one font file and its licence; runtime 4.0.0. No news post.
+
+Every screen was drawn and looked at, and three separate read-throughs
+were made of the battle rules, of coins and progression, and of whether
+each sentence a player reads is true. What follows is what was changed.
+What was found and NOT changed, because it is David's to decide, is in
+STATE.md under "Found on 10 Dec 2026, waiting on David".
+
+### Design
+- **The game has its own lettering: Lilita One**, for titles, buttons and
+  numbers. Until now every word was the phone's own font at its heaviest,
+  which is what an app looks like before anybody has picked a typeface.
+  Sentences stay in the phone's font, and so do the battle clock (the new
+  face's digits are uneven widths and the time would jitter) and anything
+  under 13 points. Chosen from seven drawn side by side in the game's
+  colours. SIL Open Font License; the file is unmodified.
+- It is loaded through a native module every Expo build contains, looked
+  up the way that returns null if it is missing (`src/ui/gameFont.ts`),
+  and added to a word only once it has really loaded (`src/ui/Text.tsx`,
+  which every screen now uses). A phone that cannot load it draws
+  everything exactly as before. `GAME_FONT_ON = false` turns it off.
+- **Records is a score sheet, not a dashboard.** Fourteen big-number tiles
+  in four grids became two ruled cards: what you hold, and battles WON
+  and PLAYED by difficulty and by mode. Same numbers.
+- **The menus stopped explaining themselves.** Gone: "Tap to see" under
+  every Inventory card, the sentence under each Inventory and Shop
+  heading, "The next season starts on the 1st", the ladder's
+  instructions. A cup card said its rule three times (line, blurb,
+  button); the blurbs are now the one thing the card did not already say
+  ("No second chances!").
+
+### Mechanics
+- **Pausing no longer beats the rival.** The battle menu stopped the
+  rival and the clock while dice already thrown went on tumbling and
+  counted, and every Resume gave the rival a fresh two-second wait. Throw,
+  menu, resume, throw won any battle and any cup. Now the pause waits for
+  your dice to land, and the rival's wait carries across a pause.
+- **Walking out of a battle pays nothing.** Leave was an ordinary loss,
+  which pays coins and XP, so starting a Hard battle and leaving in the
+  countdown was the fastest way to earn both (the whole pass in about an
+  hour). It still costs the trophies and ends a cup run and a winning
+  streak; it earns no coins, no XP and is not a battle played for today's
+  quest. The Leave question says so.
+- **Ladder items are kept once won.** They unlocked against the trophies
+  held right now, so one loss just above a rung locked the item again,
+  swapped the dice you had on for plain ones, and the next win announced
+  "NEW REWARD UNLOCKED" for the same thing. They now unlock against the
+  most trophies ever held (`best` in progress.ts). The league shown still
+  follows current trophies; the trophy code still steps down.
+- **Split screen: each finger is its own.** Each half had its own touch
+  handler and React Native lets one view answer at a time, so a thumb
+  resting on one half locked the other player out, and two fast tappers
+  swallowed each other's throws. One handler now follows every finger by
+  its id (`src/game/splitTouch.ts`). Proved with simulated two-finger
+  touches in a browser (`tools/screen-preview/split-touch-run.js`): old,
+  the other player got 0 of 3 throws; new, 3 of 3. Not yet on a phone.
+- **Result buttons wait 0.7 s.** Play again, Home and the difficulty chips
+  came up live under fingers still tapping to roll.
+- A die fished out of the pit is no longer put down inside the other die
+  (about one in ten, and they flew apart). The target spot (TestFlight)
+  credited the wrong die when the dice had crossed. A second Gauntlet win
+  said "you got coins for it instead" and paid none; it pays 1,000.
+
+### Sentences that were not true
+- Restore said the account "hasn't bought anything" when everything was
+  already on the phone. The shop said "You need a newer version" when it
+  was only offline. "Works on all your devices" (it needs Restore there).
+  "We don't store anything personal" (we store a name and progress).
+  "the only way to win the Amethyst dice" (a board cup can offer it).
+  "Looks like you've played before on another iPhone" (it may be the same
+  one, or a brother's). "It stays with this phone" (it can move with
+  iCloud). "coins at every level" (27 of 30; it now gives the count).
+  "A rating on the App Store" on Android.
+- How to play now mentions the 2:30 clock.
+- A friendly battle's result no longer prints "+0 trophies".
+- The server's log notes ("cannot request from friends", "friend list is
+  full") reached players as written; they are sentences now
+  (`src/game/serverWords.ts`).
+- "1 trophies", "1 more coins to go"; dates read "Nov 4"; "No more ads is
+  yours." is "Ads are off for good."; the friend-battle picker called its
+  difficulty row BATTLEFIELD.
+
+### Tests
+- `tests/polish.test.ts`, 34 new. Eleven older tests quoted lines that
+  changed and quote the new ones.
+
+## v1.188.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026: "Make all the words in the game look less like
+typical Claude and more human". JS only, runtime 4.0.0. No news post.
+
+### Changed
+- **Every sentence a player reads was gone through and most were
+  rewritten.** The old text was correct and stiff: long dashes joining two
+  thoughts, "cannot" and "did not" where a person says "can't" and
+  "didn't", British turns ("round", "straight away", "purse", "a draw",
+  "whenever you like"), and a habit of explaining itself. The new text is
+  short, American, and says one thing at a time.
+- No long dashes are left in anything a player sees. Callouts are two
+  short sentences now: "Blue rescued! One more to win!", "Marc freed
+  Blue. You're falling behind!", "Oh no! Sir Rollsalot wins!".
+- How to play: all seven pages reworded ("Roll the same color on BOTH
+  dice and that prisoner goes free.").
+- The ten cup blurbs say the rule first: "Win 5 Color Rush battles in a
+  row on Medium. The easiest cup. Still not easy!"
+- The Shop's restore button is **Restore purchases** (it was "Bought
+  before? Put it back"), and the two places that point at it say so.
+  Money messages: "That didn't go through. You haven't been charged."
+- Friends, Records, Cups, Inventory, News, the season pass, quests, the
+  battle menu, matchmaking, the bug report and the crash screen: the same
+  treatment. "YOUR CUPBOARD" is "YOUR COLLECTION"; the two-player tie
+  says "It's a tie!".
+- The line under the name on the loading screen is "Match the dice. Free
+  the prisoners!" (it was "Colors, not numbers").
+- Three item blurbs that all ended "... and all" no longer do.
+
+### Not changed
+- Names: modes, dice, battlefields, cups, seasons, rivals.
+- "SEARCHING FOR AN OPPONENT", which is Marc's wording.
+- The typeface. It is still the phone's own; a drawn one needs a build.
+- News posts, the App Store listing and the website.
+- What anything does. Sixteen tests quoted old sentences and now quote
+  the new ones; nothing else in them moved.
+
+## v1.187.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, of the free chest: "Make the chest look more 3d and
+less AI". JS and six pictures, runtime 4.0.0. No news post.
+
+### Changed
+- **The chest is a real 3D model now, not a flat drawing.** The first one
+  was made of Views: a brown box, two yellow stripes and a question mark,
+  which is what every generated "mystery box" looks like. This one is
+  built the way the battlefields are, from solid pieces under light
+  (`tools/chest-art/entry.ts`, new): planked wood with grain and knots, a
+  barrel lid hung on a hinge, brass straps, corner caps and rivets, a lock
+  plate with a keyhole, and a heap of gold inside with a light in it.
+- It is drawn to six pictures from one fixed view (`assets/chest/`): shut,
+  three steps of the lid going up, open and full, and open and empty. The
+  game steps through them on the third tap, so the lid really swings; the
+  coins then fly out of the open mouth as before. Pictures and not a live
+  model, because a second GL canvas over the Shop for one chest would cost
+  every phone a good deal for very little.
+- The Shop card shows it shut when a chest is ready and standing open and
+  empty after it has been opened.
+- No question mark. `src/ui/ChestArt.tsx` is the pictures now.
+
+### Cost
+- Six PNGs of about 100 KB each, 0.68 MB in all. Cut to 256 colours they
+  would be a fifth of that, with rings in the shadow and inside the lid,
+  so they are left in full colour.
+- Rendered in a browser; not seen on a phone before shipping.
+
+## v1.186.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, on the free chest of v1.185.0, which counted 24 hours
+from the last opening: "No it should be from midnight est". JS only,
+runtime 4.0.0. No news post.
+
+### Changed
+- **The free chest is one a day, and the day turns at midnight in New
+  York**, the same day the quests and the cups keep (`easternTime.ts`),
+  daylight saving included and the same on every phone wherever it is.
+  Open one at 11 PM New York time and the next is ready an hour later;
+  open one at a minute past midnight and the next is nearly a day away.
+  The Shop card counts down to that midnight. `chestWait`, `chestDay`,
+  `nextChestMidnight` in `src/game/dailyChest.ts`.
+- A chest opened under v1.185.0 carries over: the saved time is the same
+  field, read by the new rule.
+- **A clock set back opens nothing.** With days rather than hours, a clock
+  set back a day would have made "today" a different day from the one
+  written down and opened the chest again, as often as the clock was
+  moved. A time of opening that is still in the future is read as "just
+  now", so it waits for midnight and never longer.
+
+### Tests
+- `tests/dailyChest.test.ts`: the timing suite rewritten for the New York
+  day: ready at midnight and not before, an hour before and a minute after
+  midnight, summer and winter, the 23 and 25 hour days when the clocks
+  change, and the clock set back.
+
+## v1.185.0 — 2026-12-09 · requested by David
+
+David, 9 Dec 2026, after a first look at v1.184.0 on his phone: "Fix the
+game name at the top of the Home Screen and just give it a black outline.
+Whenever I click on the background of the Home Screen it tries to load me
+into a battle but I don't want that. You can do the blue background on the
+bottom, I just wanted the icons to be what they were before and in color.
+Add a free coins thing at the top of the shop ... every 24 hours ... 25
+coins, 50 coins, 75 coins, 100 coins, or 250 coins with the bigger amounts
+getting increasingly more rare and 250 coins being only like 1 percent
+chance. You should have to click on a mystery chest and tap the chest a
+few times ... on the third tap it opens and spews out the amount of coins
+that you won." JS only, runtime 4.0.0. No news post.
+
+### Fixed
+- **A tap on the picture behind the home screen no longer starts a
+  battle.** The board's gesture layer had always started one on any touch
+  in the home phase ("tap anywhere to play"); it could not be reached
+  while a solid page covered the board, and v1.184.0 took the page away.
+  The line is gone, and the home screen now keeps its own touches
+  (`HomeMenu.tsx`: a view with nothing to draw is flattened away by React
+  Native, and the touch went straight through it). Only BATTLE! starts a
+  battle.
+- **The game's name is white with a plain black outline, and straight.**
+  It was drawn as nine copies that each shrank themselves to fit; on a
+  phone they did not agree on a size and the name came out smeared, which
+  a browser render did not show. Every copy is now given one size, worked
+  out from the screen's width, and the dark-blue drop under it is gone.
+
+### Changed
+- **The bottom bar is blue**, with the same icons in the same colours. The
+  line each is drawn in is ink on the gold tile of the tab you are on and
+  white on the blue, where ink cannot be seen (the Cups bracket is nothing
+  but line and vanished altogether in a test render).
+
+### Added
+- **Free coins: a mystery chest at the top of the Shop, once every 24
+  hours.** Tap the card, then tap the chest: the first two taps shake it,
+  the third opens it and the coins fly out, with the amount underneath.
+  `src/game/dailyChest.ts` (the rules), `src/demo/DailyChest.tsx` (the card
+  and the chest's own screen), `src/ui/ChestArt.tsx` (the drawing).
+- What is in it, in chances out of a hundred: **25 coins 50, 50 coins 30,
+  75 coins 14, 100 coins 5, 250 coins 1.** An average chest is 45.5 coins,
+  about a fifth of the cheapest die.
+- The coins are in the wallet and the time is saved the instant it opens,
+  so closing the game during the animation loses nothing and wins nothing
+  twice. Between chests the card shows the chest standing open and "Next
+  chest in 5h 12m". A clock set back never asks for more than a day.
+- It is free and cannot be bought, sped up or re-rolled, with coins or
+  money, and a test holds that: a paid chest of random size is a loot box.
+- The time of the last chest is kept on the phone only, not in the server
+  backup, so a reinstall has a chest ready straight away.
+
+### Tests
+- `tests/dailyChest.test.ts` (new): the five prizes and their odds, every
+  boundary of the roll, 200,000 seeded chests against the written shares,
+  the 24 hours, the clock set back, paying exactly once, three taps, top
+  of the Shop, nothing for sale; and the two home-screen fixes.
+- Not seen on a phone before shipping: rendered in a browser, the chest
+  included (shut, shaken, open with the coins out).
+
+## v1.184.0 — 2026-12-09 · requested by David
+
+David, 8 Dec 2026: "Make the UI look less AI and more like it was made by a
+human. There's a style that people have begun to recognize as being made by
+AI and I want it to look human." He was shown three directions as mock-ups
+and chose the first: "Build A. Make the background be whatever dice and
+arena you have selected and make a couple different scenes or positions
+that the dice can be in. Keep the icons and their colors we already have at
+the bottom. Keep the coin, trophy, and game mode icons we already have."
+JS and assets, runtime 4.0.0. No news post.
+
+### Changed: the look ("Game Night", replacing Paper & Ink)
+- **No cream, no black outline, no hard black shadow, no burnt-orange
+  button.** That combination, on every box, was the look he meant. The
+  ground is a deep blue; a card or a button has a LIP (a thicker bottom
+  edge in a darker shade of its own colour) instead of an outline; the one
+  loud button is green and says BATTLE! `src/ui/theme.ts` is still the only
+  place a colour is decided, and `Card.tsx` still carries the shape.
+- **Cards stay white with dark text**, on purpose: every icon is drawn in
+  ink for a light background, and David asked for the icons to stay. So the
+  bottom bar, the trophy and coin pills and the mode tiles are light, and
+  no icon was redrawn or recoloured.
+- **Page names are white capitals with a hard blue edge** (SHOP, CUPS);
+  headings on a page are white; the small spaced-out capital labels are
+  gone or set as ordinary headings.
+- **The paragraphs of explanation are a line each.** The Shop's three
+  became "Dice and battlefields change the look, never the luck." and two
+  one-liners; the Inventory and Cups notes the same. David was told this
+  with the mock-ups.
+
+### Changed: the home screen
+- **The home screen is the board.** The equipped battlefield and the
+  equipped dice are drawn live behind the Battle tab, the way the board
+  draws between rolls (twenty frames a second, on demand). The controls are
+  on a solid panel that rises from the bottom; the game's name is outlined
+  so it reads over any battlefield. `src/demo/HomeMenu.tsx`.
+- **Five arrangements of the dice** (side by side, stacked, one tipped up
+  against the other, apart, two diamonds), a different one each time you
+  come home or back to the tab, each die showing a face picked at random,
+  set down clear of that round's hill and pond. `src/game/menuScenes.ts`.
+  Behind the menu the dice are drawn half as big again and the picture is
+  slid down the screen clear of the name (`menuCamera`); both are undone
+  before a preview or a battle, which start from the usual spots.
+- Modes are four tiles in a row; the trophy stakes are on the BATTLE!
+  button; "2 Players" is the blue button beside it; the next rung of the
+  ladder is a bar with a count ("Next: Gold Dice 23 / 40").
+- **This reverses David's own call of 24 Aug 2026** (a solid home page,
+  after a pale wash over the board "made the home screen read as
+  transparent"). Nothing here is a wash: every word is on the solid panel
+  or outlined.
+
+### Changed: elsewhere
+- The screen after a battle is a dark wash with white words (it was a
+  paper one with dark words); 0.72 thick, which keeps white readable over
+  a board as pale as snow.
+- The launch card starts in the native splash's colour and glides to blue
+  in under half a second. The native splash, the root view and the Android
+  icon background are in the binary and stay the old paper colour until
+  the next build (`NATIVE_GROUND`); at that build make all three the
+  ground colour.
+- The status bar's clock and battery turn white over a dark page or a
+  dark battlefield.
+
+### Cost and limits
+- The board now draws while the home screen is up, where it used to stop.
+  Twenty frames a second, not sixty, and only on the Battle tab.
+- Still the phone's own typeface. A display face needs a font loaded by
+  native code and has to be proved on a real phone first.
+- **The six App Store and Google Play screenshots show the old menus** in
+  three of them. They need redoing before the next submission.
+- Checked by rendering the real screens in a browser
+  (`tools/screen-preview/look.tsx`, new) and the board with the home
+  camera and dice (`tools/arena-preview`, `?menu=`), on eight battlefields.
+  Not seen on a phone before shipping. Roll back with
+  `eas update:republish` of group `6149c83b` (v1.183.0).
+
+### Tests
+- `tests/look.test.ts` (new): nothing bordered in ink, nothing painted the
+  old paper colour, every text and ground pair the theme offers at 4.5:1,
+  the icons still ink on light surfaces.
+- `tests/menuScenes.test.ts` (new): every arrangement whole, inside the
+  walls, clear of the hazards, never the same twice running, and never
+  thrown from.
+- The tests that held the old look now hold the new one: the home screen,
+  the result glass, the reserved lines, the launch colours.
+
+## v1.183.0 — 2026-12-08 · requested by David
+
+David, 8 Dec 2026: "Make sure all the songs fit the game length". The three
+battle tracks were loops of 42, 45 and 51 seconds; a battle lasts up to two
+and a half minutes, so a song came round three and a half times and was cut
+off wherever the clock found it. JS and assets, runtime 4.0.0. No news post.
+
+### Changed
+- **Each battle song is now one piece exactly as long as a battle (2:30)**,
+  with an intro, the same tunes, a quieter middle and a real ending. Nothing
+  new was composed: every section is one the family already chose, and the
+  thin ones are a section with instruments taken out. Pixel Rush is 100 bars
+  at 160 BPM, Brass Chase 84 bars at 134.4 (it was 132), Neon Sprint 94 bars
+  at 150.4 (it was 150). The built-up ("hot") render of each is the same
+  length, bar for bar. `tools/music/tracks.py`, `BATTLE_SECONDS`.
+- **The song keeps step with the battle clock.** It starts as "BATTLE!"
+  comes up, stops when the clock is stopped (the battle menu, the phone put
+  away) and carries on from the same place, and its last chord lands about
+  three seconds before 0:00. It no longer loops. `setBattleMusicClock` in
+  `src/audio/sounds.ts`, `clockElapsed` in `battleTimer.ts`, called where
+  each screen runs its clock.
+- **The search for an opponent keeps the lobby music**, and the countdown has
+  only the announcer; before, the battle song started as soon as Battle was
+  tapped.
+- Mastering is one gain for the whole file plus a limiter (`master.sh`),
+  not ffmpeg's one-pass `loudnorm`, which would have pulled the intro and
+  the quiet middle up to match the rest.
+
+### Cost
+- Three and a half times as much music. The six battle files are encoded
+  at 48 kbps (was 64) to limit that: all the sound is now 6.5 MB, 3.3 MB
+  more than before. The download-size test's limits were moved to match and
+  say why (`tests/downloadSize.test.ts`); David's 23 Oct "make the game
+  download smaller" got it down from 7.4 MB.
+- Not heard on a phone before shipping: checked by measurement only (exact
+  length, loudness by section, no silent gaps, the hot render aligned).
+
 ## v1.182.0 — 2026-12-08 · requested by David
 
 Both v1.181.0 updates, together. Two sessions each called their update

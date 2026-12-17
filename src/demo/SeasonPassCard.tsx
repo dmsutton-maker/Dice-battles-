@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import type { PreviewTarget } from '../game/itemPreview';
 import { resolveItem } from '../game/prizes';
@@ -78,9 +79,13 @@ export function SeasonPassCard({
   const goldNames = season.items
     .filter((s) => s.track === 'gold')
     .map((s) => resolveItem(s.item)?.name ?? s.item.id)
-    .map((name, i, all) => (i === all.length - 1 && all.length > 1 ? `and ${name}` : name))
-    .join(season.items.length > 2 ? ', ' : ' ')
-    .replace(', and', ' and');
+    .join(', ');
+  // Counted, not "coins at every level": the levels with an item on them
+  // pay no coins, so that sentence was three levels short of true.
+  const goldCoins = Array.from({ length: LEVELS }, (_, i) => goldRewardFor(i + 1, season).coins).reduce(
+    (sum, coins) => sum + coins,
+    0,
+  );
   const { level, into, need } = progressIn(xp);
   const done = level >= LEVELS;
   const fill = done ? 1 : need > 0 ? into / need : 0;
@@ -177,10 +182,10 @@ export function SeasonPassCard({
   return (
     <View style={styles.card}>
       <Text style={styles.kicker}>
-        SEASON {season.number} · {season.name.toUpperCase()}
+        Season {season.number}: {season.name}
       </Text>
       <Text style={styles.ends}>
-        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`} · the next season starts on the 1st
+        {daysLeft === 1 ? 'Last day' : `${daysLeft} days left`}
       </Text>
       <View style={styles.headRow}>
         <Text style={styles.level}>Level {level}</Text>
@@ -201,11 +206,11 @@ export function SeasonPassCard({
       </View>
       <Text style={styles.railText}>
         {done
-          ? 'Every level reached — the whole pass is yours.'
+          ? "You've reached every level! The whole pass is yours."
           : `${into} / ${need} XP to level ${level + 1}`}
       </Text>
       <Text style={styles.how}>
-        Every battle earns XP — a win more than a loss, Hard most of all.
+        Battles earn XP. A win earns more, and Hard earns the most.
       </Text>
 
       {/*
@@ -218,14 +223,14 @@ export function SeasonPassCard({
         <View style={styles.goldOwnedRow}>
           <GoldPassMark size={28} />
           <Text style={styles.goldOwned}>
-            You have the Gold Pass — both rows are yours.
+            You have the Gold Pass. Both rows are yours!
           </Text>
         </View>
       ) : (
         <View style={styles.goldAsk}>
           <Text style={styles.goldWhy}>
-            The bottom row is the Gold Pass: {goldNames} and coins at every
-            level. Levels you have already reached pay out straight away.
+            The Gold Pass adds {goldNames} and {goldCoins.toLocaleString('en-US')} coins.
+            Levels you&apos;ve already reached pay out right away.
           </Text>
           <SecondaryButton onPress={onGetGold} style={styles.goldButton}>
             <View style={styles.goldButtonRow}>
@@ -236,7 +241,7 @@ export function SeasonPassCard({
         </View>
       )}
 
-      <Text style={styles.key}>Top row: free for everyone · Bottom row: Gold Pass</Text>
+      <Text style={styles.key}>Top row is free. Bottom row is Gold.</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -322,13 +327,13 @@ export function SeasonPassCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: THEME.surface,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.edge,
     borderRadius: SHAPE.radius,
     padding: 16,
     marginBottom: 18,
   },
-  kicker: { color: THEME.accent, ...TYPE.label, letterSpacing: 0.8 },
+  kicker: { color: THEME.accent, fontSize: 15, fontWeight: '900' },
   ends: { ...TYPE.small, color: THEME.inkSoft, marginTop: 2 },
   headRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4 },
   level: { color: THEME.ink, ...TYPE.heading },
@@ -337,8 +342,8 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     backgroundColor: THEME.sunk,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
     overflow: 'hidden',
     marginTop: 10,
   },
@@ -366,7 +371,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   // A die or a battlefield: the ones worth looking for along the track.
-  tileItem: { borderColor: THEME.ink, backgroundColor: 'rgba(255,210,31,0.30)' },
+  tileItem: { borderColor: THEME.goldLip, backgroundColor: THEME.goldWash },
   // The one you are working towards.
   tileNext: { borderColor: THEME.accent, borderWidth: 2.5 },
   tileReached: { opacity: 0.55 },
@@ -395,7 +400,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 12,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     backgroundColor: THEME.tile,
     alignItems: 'center',
     justifyContent: 'center',

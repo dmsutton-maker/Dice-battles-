@@ -7,6 +7,7 @@ import { getWallet, owns, resetWalletForTests } from '../src/game/currency';
 import { resetProgressForTests, setUnlockAll } from '../src/game/progress';
 import { setsOwned } from '../src/game/achievements';
 import { SEASONS } from '../src/game/seasonPass';
+import { holidayHidden } from '../src/game/holidays';
 
 /**
  * Marc, 4 Nov 2026, after four redesigns of the Baseball dice on a design
@@ -65,17 +66,19 @@ suite('retired dice · the seven ball dice are nobody\'s to get any more', () =>
   });
 
   test('it is not counted: not in "of N", not by the Collector achievement', () => {
-    // Dice on a season that has not started by November and that nobody
-    // could have earned yet (Sun & Moon in June; not Fire & Ice, which
-    // was Season 1 until 8 Nov 2026) are not to be had yet either.
+    // Dice on a season that has not started by November are not to be
+    // had yet either. Since 14 Dec 2026 that includes Fire & Ice (Season
+    // 1 until 8 Nov 2026, back in January) for a player who earned none
+    // of it: a season that has not started is not counted (notOutYet).
     const future = new Set(
-      SEASONS.filter((season) => season.month > '2026-11' && season.earnedFrom === undefined).flatMap((season) =>
+      SEASONS.filter((season) => season.month > '2026-11').flatMap((season) =>
         season.items.filter((i) => i.item.kind === 'dice').map((i) => i.item.id),
       ),
     );
     assertEqual(
       obtainableDiceCount(NOV),
-      INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !future.has(s.id)).length,
+      // Nor is a holiday dice whose holiday has not come round yet (holidays.ts): it is out of sight until then.
+      INVENTORY_SKIN_ORDER.filter((s) => !s.retired && !future.has(s.id) && !holidayHidden(s, NOV)).length,
       'obtainable count',
     );
     resetProgressForTests();

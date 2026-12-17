@@ -12,6 +12,10 @@ import { RETREAT_SLOTS } from '../../src/game/stations';
 import { Prisoners } from '../../src/game/Prisoners';
 import { Mound, Pit } from '../../src/arena/Hazards';
 import { obstacleLook } from '../../src/arena/obstacleLooks';
+import { DieMesh } from '../../src/dice/DieMesh';
+import { skinById } from '../../src/game/diceSkins';
+import { pickMenuScene } from '../../src/game/menuScenes';
+import { menuCamera } from '../../src/demo/cameraFit';
 
 const W = 393, H = 852;
 
@@ -34,6 +38,27 @@ function Fit({ aspect }: { aspect: number }) {
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);
+      return;
+    }
+    /*
+      ?menu=<scene> draws the board the way the home screen shows it:
+      the home screen's camera (menuCamera) and the two dice set out in
+      that scene. ?cam=px,py,pz,tx,ty,tz,fov overrides the camera, for
+      trying a new angle before writing it into cameraFit.ts.
+    */
+    const q = new URLSearchParams(location.search);
+    const cam = q.get('cam');
+    if (cam) {
+      const [px, py, pz, tx, ty, tz, fov] = cam.split(',').map(Number);
+      camera.fov = fov; camera.aspect = aspect;
+      camera.position.set(px, py, pz);
+      camera.lookAt(tx, ty, tz);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      return;
+    }
+    if (q.get('menu')) {
+      menuCamera(camera, aspect);
       return;
     }
     fitCamera(camera, aspect);
@@ -132,6 +157,44 @@ function Traps({ id }: { id: ArenaId }) {
   that could not be looked at, which is the wrong way round: they are
   the ones with five hundred lines of their own scenery.
 */
+/** The home screen's dice: ?menu=pair|stack|tipped|apart|diamonds, ?skin=<id>. */
+function MenuDice() {
+  const q = new URLSearchParams(location.search);
+  const want = q.get('menu');
+  if (!want) return null;
+  const layout = hazards
+    ? { mound: TRAP_SPOTS.mound, moat: TRAP_SPOTS.pit }
+    : { mound: null, moat: null };
+  // A seeded dice roll, tried until it lands on the scene asked for.
+  let seed = Number(q.get('seed') ?? 1);
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  let scene = pickMenuScene(layout, rand);
+  for (let i = 0; i < 200 && scene.id !== want; i++) scene = pickMenuScene(layout, rand);
+  const skin = skinById(q.get('skin') ?? 'classic');
+  return (
+    <>
+      {scene.dice.map((d, i) => (
+        <DieMesh
+          key={i}
+          bodyColor={skin.body}
+          pattern={skin.pattern}
+          patternInk={skin.ink}
+          symbols={false}
+          ref={(g: THREE.Group | null) => {
+            if (!g) return;
+            g.position.set(d.x, d.y, d.z);
+            g.quaternion.set(d.quat[0], d.quat[1], d.quat[2], d.quat[3]);
+            g.scale.setScalar(TUNING.menuScene.scale);
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
 function Scene({ id, mode }: { id: ArenaId; mode: string | null }) {
   const prisoners = new URLSearchParams(location.search).get('prisoners') === '1';
   const arena = ARENAS[id];
@@ -142,6 +205,9 @@ function Scene({ id, mode }: { id: ArenaId; mode: string | null }) {
       <hemisphereLight args={[l.hemisphere.sky, l.hemisphere.ground, l.hemisphere.intensity]} />
       <directionalLight position={l.key.position} intensity={l.key.intensity} color={l.key.color} />
       <directionalLight position={l.fill.position} intensity={l.fill.intensity} color={l.fill.color} />
+      {/* The game paints the sky behind every board; with ?menu the
+          camera is slid down and that sky shows along the top. */}
+      {new URLSearchParams(location.search).get('menu') && <color attach="background" args={[arena.skyColor]} />}
       <Arena padColors={padsFor(mode)} />
       {/*
         ?prisoners=1 stands the six figures in the jail, through the real
@@ -154,6 +220,7 @@ function Scene({ id, mode }: { id: ArenaId; mode: string | null }) {
         <Prisoners units={makeUnits('classic', PRISONER_COLORS, PRISONER_COLORS[0], PRISONER_COLORS[3])} />
       )}
       {hazards && <Traps id={id} />}
+      <MenuDice />
     </>
   );
 }

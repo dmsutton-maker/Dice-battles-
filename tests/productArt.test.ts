@@ -29,7 +29,7 @@ suite('money shop · every item has a picture of what you get', () => {
   test('the Starter pack shows its die and its coins', () => {
     const pic = pictureOfProduct(productById('starter_pack')!);
     assertEqual(pic.items.map((i) => i.id).join(), 'supporter', 'Starter pack die');
-    assertEqual(pic.coins, 1500, 'Starter pack coins');
+    assertEqual(pic.coins, 2000, 'Starter pack coins');
   });
 
   test('the Gold Pass shows the things only it unlocks', () => {

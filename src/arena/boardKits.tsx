@@ -14,6 +14,30 @@ import { TempleLife } from './templeLife';
 import { GardenLife } from './gardenLife';
 import { GingerbreadLife } from './gingerbreadLife';
 import { MarketLife } from './marketLife';
+import { LighthouseLife } from './lighthouseLife';
+import { ButterflyLife } from './butterflyLife';
+import { RainforestLife } from './rainforestLife';
+import { PandaLife } from './pandaLife';
+import { JoustLife } from './joustLife';
+import { DragonLife } from './dragonLife';
+import { KiteLife } from './kiteLife';
+import { CircusLife } from './circusLife';
+import { SpeedwayLife } from './speedwayLife';
+import { TreehouseLife } from './treehouseLife';
+import { CampsiteLife } from './campsiteLife';
+import { MinigolfLife } from './minigolfLife';
+import { AquariumLife } from './aquariumLife';
+import { BakeryLife } from './bakeryLife';
+import { BowlingalleyLife } from './bowlingalleyLife';
+import { ConstructionsiteLife } from './constructionsiteLife';
+import { SwimmingpoolLife } from './swimmingpoolLife';
+import { ArcadeLife } from './arcadeLife';
+import { IcerinkLife } from './icerinkLife';
+import { TrainstationLife } from './trainstationLife';
+import { SkateparkLife } from './skateparkLife';
+import { HedgemazeLife } from './hedgemazeLife';
+import { FairLife } from './fairLife';
+import { LotusLife } from './lotusLife';
 
 /**
  * The walls, corners and surroundings of eight battlefields: Snowy
@@ -1575,6 +1599,53 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {/* Sugar & Snow (8 Nov 2026): the sweet train and smoke; skaters and shoppers. */}
       {theme.structure === 'icedBiscuit' && <GingerbreadLife />}
       {theme.structure === 'stringLights' && <MarketLife />}
+      {/* Rumble & Rain (11 Dec 2026): the sea, the gulls, the beam and far-off lightning at Lighthouse Point. */}
+      {theme.structure === 'whitewash' && <LighthouseLife />}
+      {/* Rumble & Rain (11 Dec 2026): rain, a toucan, frogs on the lily pond, butterflies and mist at Rainforest Falls. */}
+      {theme.structure === 'mossLogs' && <RainforestLife />}
+      {/* Wind & Wings (11 Dec 2026): butterflies and a gardener in the Butterfly House. */}
+      {theme.structure === 'ironGlass' && <ButterflyLife />}
+      {/* Bamboo & Blossom (11 Dec 2026): two pandas munching bamboo, a cub tumbling between them, falling leaves and mist at Panda Grove. */}
+      {theme.structure === 'bambooFence' && <PandaLife />}
+      {/* Shield & Scale (11 Dec 2026): two knights on hobby horses, a herald with a trumpet, a cheering crowd and stirring pennants at the Jousting Field. */}
+      {theme.structure === 'listsFence' && <JoustLife />}
+      {/* Shield & Scale (13 Dec 2026): a big friendly dragon asleep round the far end of Dragon's Peak, smoke rings, a swishing tail, small birds circling. */}
+      {theme.structure === 'hoardRock' && <DragonLife />}
+      {/* Wind & Wings (13 Dec 2026): six children flying six kites, windmill sails turning, dandelion seeds, rippling grass and cloud shadows on Kite Hill. */}
+      {theme.structure === 'dryStone' && <KiteLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): an acrobat on a trapeze, a juggler, a ball walker, the ringmaster bowing and pools of spotlight under the Big Top. */}
+      {theme.structure === 'ringKerb' && <CircusLife />}
+      {/* Big Top & Boardwalk (13 Dec 2026): the sea, the Ferris wheel, the carousel, walkers with balloons and gulls at the Seaside Fair. */}
+      {theme.structure === 'pierRail' && <FairLife />}
+      {/* Coin shop (14 Dec 2026): four little cars lapping the track round the Speedway, a marshal with the chequered flag, a crowd on the benches. */}
+      {theme.structure === 'tireBarrier' && <SpeedwayLife />}
+      {/* Coin shop (14 Dec 2026): a squirrel running along a bough of the Treehouse's oak, a bucket hauled up and down a rope, a tire swing, a bluebird, drifting leaves. */}
+      {theme.structure === 'plankRailing' && <TreehouseLife />}
+      {/* Coin shop (14 Dec 2026): an owl turning its head on a stump at the Campsite, a raccoon trotting out from under the picnic table, a canoe on the lake, fireflies. */}
+      {theme.structure === 'logFence' && <CampsiteLife />}
+      {/* Coin shop (14 Dec 2026): two golfers putting on the holes beside Mini Golf's board, a ball through a log and a ball through a frog whose mouth opens, a fountain. */}
+      {theme.structure === 'brickKerb' && <MinigolfLife />}
+      {/* Coin shop (14 Dec 2026): schools of fish lapping the Aquarium's tanks, a ray, a sea turtle crossing the far glass, bubbles, and a child who walks along a tank and stops to point. */}
+      {theme.structure === 'tankGlass' && <AquariumLife />}
+      {/* Coin shop (14 Dec 2026): the Bakery's baker kneading at a floured table, steam off the loaves on the cooling rack, a cat asleep on a stool whose tail flicks, smoke from the oven's chimney. */}
+      {theme.structure === 'glassCase' && <BakeryLife />}
+      {/* Coin shop (14 Dec 2026): the Train Station's little steam train going round the line outside the walls and stopping at the platform, its steam, the crossing gate that comes down for it, the station master with his flag. */}
+      {theme.structure === 'paintedIron' && <TrainstationLife />}
+      {/* Coin shop (14 Dec 2026): the Skate Park's kids, one rolling the mini ramp, one sliding the rail of the grind ledge, one waiting on the vert deck, one on a scooter along the front path, the dog that watches the scooter, and the notes over the boombox. */}
+      {theme.structure === 'quarterPipe' && <SkateparkLife />}
+      {/* Coin shop (14 Dec 2026): the Hedge Maze's hedges outside the walls, two children who walk its left-hand corridor from each end and meet at a dead end, the gardener clipping a ball of box, a rabbit that hops out of the near hedge and back, and butterflies over the roses. */}
+      {theme.structure === 'boxHedge' && <HedgemazeLife />}
+      {/* Coin shop (14 Dec 2026): the Bowling Alley's two outer lanes, a kid bowling in each, the pins going over and being swept and set again, the ball coming back up the ball return, and lamps chasing along the walls. */}
+      {theme.structure === 'laneWood' && <BowlingalleyLife />}
+      {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
+      {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Coin shop (14 Dec 2026): the Swimming Pool's two lap pools, their moving water and lane ropes, swimmers doing lengths with a kick of white water behind them, a child coming down the slide and landing with a splash, a swim ring adrift, the sun glinting on the water. */}
+      {theme.structure === 'poolCoping' && <SwimmingpoolLife />}
+      {/* Coin shop (14 Dec 2026): the Arcade's two kids, one at the air hockey with the puck sliding about the table and one at a cabinet tapping its buttons, the strip of tickets feeding out of the ticket machine and the popcorn hopping in its kettle. */}
+      {theme.structure === 'cabinetRow' && <ArcadeLife />}
+      {/* Coin shop (14 Dec 2026): the Ice Rink's four skaters going round the public loop at one pace, one with a long scarf, a child pushing a skating aid, one turning a slow spin, one with hands behind; the strings of lamps twinkling; steam off the hot-chocolate urn. */}
+      {theme.structure === 'dasherBoard' && <IcerinkLife />}
+      {theme.structure === 'lacquerRail' && <LotusLife />}
     </group>
   );
 }

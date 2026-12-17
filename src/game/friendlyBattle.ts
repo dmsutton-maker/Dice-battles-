@@ -52,8 +52,8 @@ export const FRIENDLY_MODES: ModeId[] = ['classic', 'ultimate'];
 
 /** Why a mode is missing, in words a person can be told. */
 export const MODE_NOT_READY: Partial<Record<ModeId, string>> = {
-  skirmish: 'Skirmish shares one jail, so it needs both phones to agree who grabbed which prisoner.',
-  colorwar: 'Color War puts both sets of prisoners on one board, so it needs more than a score to stay in step.',
+  skirmish: 'It needs one jail shared between two phones.',
+  colorwar: 'It needs both teams on one board across two phones.',
 };
 
 export function canBattleFriend(mode: ModeId): boolean {
@@ -200,10 +200,10 @@ export function rivalProgressCallout(
     const label = labelOf(added[added.length - 1]);
     const theirs = after.length;
     if (theirs >= total) return null;
-    if (theirs === total - 1) return { text: `${name} needs only ONE more — hurry!`, kind: 'hurry' };
+    if (theirs === total - 1) return { text: `${name} needs just ONE more. Hurry!`, kind: 'hurry' };
     if (theirs === mine && mine > 0) return { text: `${name} ties it up ${theirs}–${mine}!`, kind: 'lookout' };
     if (theirs === mine + 1) {
-      return { text: `${name} freed ${label} — you're falling behind!`, kind: 'lookout' };
+      return { text: `${name} freed ${label}. You're falling behind!`, kind: 'lookout' };
     }
     return { text: `${name} freed ${label}!`, kind: 'lookout' };
   }

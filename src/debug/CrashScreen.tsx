@@ -31,11 +31,10 @@ export function CrashScreen({ error }: { error: Error | null }) {
         <View style={[styles.crack, styles.crackB]} />
         <View style={[styles.crack, styles.crackC]} />
       </View>
-      <Text style={styles.title}>The game could not start</Text>
+      <Text style={styles.title}>The game couldn&apos;t start</Text>
       <Text style={styles.body}>
-        This is a bug in the game, not anything you did. Please send this
-        screen to whoever is building it — the text below says what went
-        wrong.
+        This one&apos;s our fault. You didn&apos;t do anything wrong. Please send us
+        a picture of this screen. The text below tells us what broke.
       </Text>
       <ScrollView style={styles.box} contentContainerStyle={styles.boxInner}>
         <Text selectable style={styles.detail}>
@@ -80,7 +79,7 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 14,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
     backgroundColor: THEME.surface,
   },
   crack: {
@@ -94,14 +93,14 @@ const styles = StyleSheet.create({
   crackC: { left: 28.5, top: 32.5, height: 21, transform: [{ rotate: '18.4deg' }] },
 
   title: {
-    color: THEME.ink,
+    color: THEME.onGround,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '900',
     textAlign: 'center',
     marginTop: 10,
   },
   body: {
-    color: THEME.inkSoft,
+    color: THEME.onGroundSoft,
     fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
@@ -114,8 +113,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: THEME.sunk,
     borderRadius: 14,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   boxInner: { padding: 14 },
   detail: {

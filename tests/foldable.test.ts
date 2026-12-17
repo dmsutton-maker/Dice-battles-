@@ -216,7 +216,7 @@ suite('foldable · the battlefield frames at both shapes', () => {
     // Without this the board would keep the folded screen's framing.
     const rig = src('src/demo/CameraRig.tsx');
     assert(
-      /\[camera, size\.width, size\.height\]/.test(rig),
+      /\[camera, size\.width, size\.height, menu, invalidate\]/.test(rig),
       'the camera no longer re-fits when the canvas changes size',
     );
   });

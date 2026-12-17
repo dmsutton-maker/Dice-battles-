@@ -49,6 +49,19 @@ const PILL_TINTS = [
 ];
 
 /** The tag on a face (or a whole group) that is built but not yet in the App Store version. */
+/** On the faces everybody has without the purchase (from 1.2). */
+const FREE_TAG = {
+  alignSelf: 'flex-start' as const,
+  display: 'inline-block',
+  padding: '3px 10px',
+  borderRadius: 999,
+  background: colors.ink,
+  color: '#fff',
+  font: `800 11px ${fonts.body}`,
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase' as const,
+};
+
 const SOON_TAG = {
   alignSelf: 'flex-start' as const,
   display: 'inline-block',
@@ -240,7 +253,7 @@ export default function VectorFacesAppPage() {
               <FaceMotionToggle />
             </div>
             <p style={{ font: `600 15px/1.6 ${fonts.body}`, color: colors.secondary, margin: '12px 0 0', maxWidth: 620 }}>
-              Every face comes with the app, sorted the way the app sorts them. Each one has its own colors, and you choose what its three spots show.
+              Every face, sorted the way the app sorts them. The ones marked Free come with the app for everyone; one purchase opens the rest. Each one has its own colors, and you choose what its three spots show.
               {VECTOR_FACES_GALLERY.some((g) => g.faces.some((f) => f.soon)) &&
                 ' Faces marked Coming soon arrive in a free update in December, for everyone who has the app.'}
             </p>
@@ -297,6 +310,7 @@ export default function VectorFacesAppPage() {
                       />
                       <figcaption style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                         {face.soon && <span style={SOON_TAG}>Coming soon</span>}
+                        {face.free && <span style={FREE_TAG}>Free</span>}
                         <span style={{ font: `800 15px ${fonts.heading}`, color: colors.ink }}>{face.title}</span>
                         <span style={{ font: `600 13px/1.45 ${fonts.body}`, color: colors.secondary }}>{face.summary}</span>
                       </figcaption>

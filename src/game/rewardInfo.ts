@@ -73,13 +73,33 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                   : effect === 'gingerbread'
                     ? 'Iced gingerbread dice that shed crumbs as they roll.'
                     : effect === 'snowglobe'
-                      ? 'Glass dice with a village inside and snow swirling round.'
+                      ? 'Glass dice with a village inside and snow swirling around.'
+                      : effect === 'thunder'
+                        ? 'Storm cloud dice that crackle with lightning as they roll.'
+                      : effect === 'butterfly'
+                        ? 'Dice with butterflies on them, and two fly off when they land.'
+                      : effect === 'bamboo'
+                        ? 'Bamboo dice that shed spinning leaves as they roll.'
+                      : effect === 'raindrop'
+                        ? 'Rainy glass dice that flick off spray, and splash where they land.'
+                      : effect === 'lotus'
+                        ? 'Lotus dice that drop petals, and bloom where they land.'
+                      : effect === 'knight'
+                        ? 'Armored dice that flash as they roll, and strike a gold spark where they land.'
+                      : effect === 'dragon'
+                        ? 'Dragon scales that shimmer, with a puff of smoke where they land.'
+                      : effect === 'kite'
+                        ? 'Kite dice that trail fluttering ribbons as they roll.'
+                      : effect === 'circus'
+                        ? 'Circus tent dice that trail confetti, and pop where they land.'
+                      : effect === 'carousel'
+                        ? 'Carousel dice with lights that chase as they roll.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';
     }
     if (alreadyOwned) {
-      body += ` You have it, so you get ${SEASON_ITEM_WORTH.toLocaleString('en-US')} coins instead.`;
+      body += ` You already have it, so you get ${SEASON_ITEM_WORTH.toLocaleString('en-US')} coins instead.`;
     }
   } else if (reward.coins > 0) {
     title = `${reward.coins.toLocaleString('en-US')} coins`;

@@ -238,7 +238,8 @@ class Mix:
 
     def render(self, sends, pump=None, loop=True):
         """sends: {bus: (gain, reverb_send)}. pump: (beat_seconds, depth, buses).
-        loop=False: a one-shot (fanfare, sting): the whole tail, faded out."""
+        loop=False: a one-shot (fanfare, sting): the whole tail, faded out.
+        loop='full': a whole piece that ends, exactly `seconds` long."""
         dry = np.zeros((2, self.n))
         wet_in = np.zeros(self.n)
         for name, b in self.buses.items():
@@ -255,6 +256,13 @@ class Mix:
             w = reverb(wet_in)
             dry[0] += w
             dry[1] += np.roll(w, 300)
+        if loop == 'full':
+            # A whole piece with its own ending (a battle track): no wrap,
+            # cut at the written length with a short fade so it ends clean.
+            out = dry[:, :self.length].copy()
+            k = int(0.05 * SR)
+            out[:, -k:] *= np.linspace(1, 0, k) ** 2
+            return out
         if not loop:
             fade = np.ones(self.n)
             k = int(0.4 * SR)

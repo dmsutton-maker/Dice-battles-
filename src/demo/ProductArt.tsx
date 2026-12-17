@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import type { ArenaId } from '../arena/arenas';
 import type { Product } from '../game/products';
 import { coinsInPile, pictureOfProduct } from '../game/productPictures';
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: THEME.surface,
     borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderColor: THEME.edge,
   },
   adText: { color: THEME.ink, fontWeight: '900', letterSpacing: 1 },
 });

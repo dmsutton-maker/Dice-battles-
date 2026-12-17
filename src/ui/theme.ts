@@ -1,65 +1,103 @@
 /**
- * Paper & Ink — the one place the game's colours and shapes are decided.
+ * Game Night: the one place the game's colours and shapes are decided.
  *
- * David chose this direction on 24 Aug 2026, light mode only, after seeing
- * it beside a darker "Deep Table" alternative. The old interface read as an
- * early-App-Store game for five specific reasons, and this exists to fix
- * the ones that are colour and shape:
+ * David, 8 Dec 2026: "Make the UI look less AI and more like it was made
+ * by a human. There's a style that people have begun to recognize as
+ * being made by AI." He picked direction A of three mock-ups ("Build
+ * A"), with the equipped battlefield and dice behind the home screen,
+ * and the icons kept as they were.
  *
- *   1. Emoji used as icons          -> src/ui/Icon.tsx draws them
- *   2. Saturated slab buttons       -> ACCENT on paper, with a real border
- *   3. ALL CAPS with no hierarchy   -> weight and size carry it instead
- *   4. No typeface                  -> see the note on fonts below
- *   5. Flat panels, hard borders    -> outline plus an offset shadow
+ * What it replaced was Paper & Ink (24 Aug 2026): a cream ground, a 2px
+ * black outline and a hard black shadow on every box, one burnt-orange
+ * button. That exact combination is what people now read as machine
+ * made, so none of it is here:
  *
- * The character of the direction is DEPTH FROM SHAPE, not from light: a
- * 2px outline and a hard offset shadow, so every card reads as a physical
- * piece sitting on a table. That is why nothing here is a gradient and
- * nothing is a soft blur — a piece of card does not glow.
+ *   - The ground is a deep blue, and the home screen is the board itself.
+ *   - Nothing has an outline. A card or a button has a LIP instead: a
+ *     thicker bottom edge in a darker shade of its OWN colour, the way a
+ *     plastic game piece has a side. Never black, never offset.
+ *   - The one loud button is green, and says so in capitals.
  *
- * NO DARK MODE. It was mocked up and deliberately dropped, so anything
- * reading a system colour scheme is a mistake rather than a feature.
+ * Cards stay white with dark text on them. That is deliberate: every
+ * icon in the game is drawn in ink for a light background (David: "Keep
+ * the icons and their colors we already have"), and a white card keeps
+ * all of them, and every line of text on a card, exactly as readable as
+ * it was.
+ *
+ * NO DARK MODE. Anything reading a system colour scheme is a mistake.
  */
 
 export const THEME = {
-  /** The table everything sits on. Warm, never blue-grey. */
-  ground: '#fdf6ec',
+  /** The table everything sits on. */
+  ground: '#1b3fa6',
+  /** A bar or a track laid on the ground, and the lip under ground-coloured things. */
+  groundDeep: '#12296f',
+  /** Text written straight on the ground, not on a card. */
+  onGround: '#ffffff',
+  /** Secondary text on the ground. 7:1 on it. */
+  onGroundSoft: '#d9e3ff',
   /** A card. */
   surface: '#ffffff',
-  /** Inset tracks — segmented controls, progress rails. */
-  sunk: '#efe4d4',
+  /** Inset tracks: segmented controls, progress rails, text fields. */
+  sunk: '#dfe6f7',
   /** A tile behind an object being shown off, e.g. a die in the Store. */
-  tile: '#f5ece0',
+  tile: '#e9eefb',
+  /** The lip under a white card or a white button. */
+  edge: '#a9b8e2',
 
-  /** Text, and the outline. One ink for both is what makes it read as ink. */
+  /** Text on a card, and the line the icons are drawn in. */
   ink: '#1d1a2e',
   /**
-   * Secondary and tertiary text. Solved against WCAG 4.5:1, not nudged —
-   * and solved on SUNK, the darkest paper text sits on, not on white:
-   * 0.62 passed white (4.79:1) and quietly failed the sunk track (4.40:1).
-   * 0.66 is the floor that passes everywhere; 0.70 keeps secondary a real
-   * step darker than tertiary.
+   * Secondary and tertiary text ON A CARD. Solved against WCAG 4.5:1 on
+   * SUNK, the darkest surface dark text sits on: 0.66 gives 4.9:1 there.
+   * Neither belongs on the ground; that is onGroundSoft.
    */
   inkSoft: 'rgba(29,26,46,0.70)',
   inkFaint: 'rgba(29,26,46,0.66)',
-  /** Text ON the ink — a selected segment, a dark pill. */
-  onInk: '#fdf6ec',
+  /** Text ON the ink: a selected segment, a dark pill. */
+  onInk: '#ffffff',
 
-  /** The one primary action per screen. */
-  accent: '#d2451e',
+  /**
+   * The one primary action per screen. White on it is 5.4:1, and as the
+   * colour of words it is 4.6:1 on a tile, the darkest card it is used on.
+   */
+  accent: '#157a2a',
+  accentLip: '#0d541c',
   onAccent: '#ffffff',
   /** Selected states, coins, the reward moment. */
   gold: '#ffd21f',
+  goldLip: '#c98f00',
   onGold: '#1d1a2e',
-  /** A gain: trophies won, coins earned. */
+  /** A card that is yours or current: pale gold, solid, so it reads the
+   *  same on the ground as on a white card. */
+  goldWash: '#fff2bf',
+  /** A gain: trophies won, coins earned. On a card only. */
   good: '#1c7a48',
-  /** A loss. Used sparingly — losing is not an error. */
+  goodLip: '#125632',
+  /** A loss. Used sparingly: losing is not an error. On a card only. */
   bad: '#b3341a',
 
   /** The six prisoner colours are NOT here. They live in src/game/colors.ts
    *  and are the game's signal; restyling them by theme would change what a
    *  match looks like, which is the one thing that must never happen. */
 } as const;
+
+/**
+ * The colour baked into the BINARY: the native splash, the root view
+ * behind the app, and the Android icon's background (app.json, three
+ * places). It is the old paper colour and an over-the-air update cannot
+ * change it, so the launch card starts here and glides to `ground`
+ * (src/demo/BootSplash.tsx). At the next build, make app.json's three
+ * colours THEME.ground and this the same; the tests hold all four
+ * together until then.
+ */
+export const NATIVE_GROUND = '#fdf6ec';
+
+/** A wash of the ground laid over the live board, with white text on it.
+ *  0.72 keeps white at 4.5:1 even over the snow battlefield. */
+export const GLASS = 'rgba(18,41,111,0.72)';
+/** A white chip over the live board, for dark text. */
+export const CHIP = 'rgba(255,255,255,0.94)';
 
 /**
  * What the ICONS are made of.
@@ -114,9 +152,11 @@ export const ICON = {
  * the interface cannot drift into having four kinds of corner.
  */
 export const SHAPE = {
-  /** The outline. Always this width; only its colour ever varies. */
+  /** A thin line where one is still wanted: a text field, a picture's frame. */
   line: 2,
-  /** How far the hard shadow is offset. Never blurred. */
+  /** The lip: how thick the bottom edge of a card or a button is. */
+  lip: 4,
+  /** The lip under a big button. */
   drop: 4,
   /** A small control — a pill, a chip, a nav highlight. */
   radiusSm: 12,
@@ -127,40 +167,75 @@ export const SHAPE = {
 } as const;
 
 /**
- * The offset shadow, as a style object.
+ * Type scale. Heavy, because the ground is a colour now and thin type
+ * on colour reads as a web page.
  *
- * React Native has no `box-shadow`, so this is the platform's shadow API
- * pinned to zero blur and zero opacity-falloff — which is what makes it
- * read as a piece of card with a hard edge rather than a soft glow.
- * `elevation` is Android's own shadow and cannot be made hard, so it is
- * left off and the drop is drawn as a real View underneath instead; see
- * `Card` in src/ui/Card.tsx.
- */
-const DROP = {
-  shadowColor: THEME.ink,
-  shadowOffset: { width: 0, height: SHAPE.drop },
-  shadowOpacity: 1,
-  shadowRadius: 0,
-} as const;
-
-/**
- * Type scale. Weights do the work that ALL CAPS used to.
- *
- * A custom typeface is the one part of the direction not shipped yet: it
- * needs the font files bundled, which is a new asset in the binary rather
- * than an over-the-air change. The scale below is built so dropping a face
- * in later changes only `fontFamily`.
+ * Still the phone's own typeface. A display face of the game's own is
+ * the next step, and it has to be proved on a real phone first: a font
+ * is loaded by native code, and this file is read by every install.
  */
 export const TYPE = {
-  display: { fontSize: 44, fontWeight: '700' as const, letterSpacing: -1 },
-  title: { fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.6 },
-  heading: { fontSize: 21, fontWeight: '700' as const },
-  cardTitle: { fontSize: 17, fontWeight: '700' as const },
+  display: { fontSize: 44, fontWeight: '900' as const, letterSpacing: 0 },
+  title: { fontSize: 32, fontWeight: '900' as const, letterSpacing: 0 },
+  heading: { fontSize: 21, fontWeight: '900' as const },
+  cardTitle: { fontSize: 17, fontWeight: '800' as const },
   body: { fontSize: 14, fontWeight: '600' as const },
   small: { fontSize: 12.5, fontWeight: '700' as const },
   label: { fontSize: 11.5, fontWeight: '800' as const },
   nav: { fontSize: 10, fontWeight: '800' as const },
 } as const;
+
+/**
+ * A title written on the ground: white, with a hard navy edge under it.
+ *
+ * The radius is 1, not 0. Android draws no text shadow at all at a
+ * radius of 0, so a "hard" shadow has to be very slightly soft there.
+ */
+export const GROUND_TITLE = {
+  color: THEME.onGround,
+  textShadowColor: THEME.groundDeep,
+  textShadowOffset: { width: 0, height: 3 },
+  textShadowRadius: 1,
+} as const;
+
+/** The name of a page, top left: SHOP, CUPS. */
+export const PAGE_TITLE = {
+  ...TYPE.title,
+  ...GROUND_TITLE,
+  textTransform: 'uppercase' as const,
+  letterSpacing: 0.5,
+} as const;
+/** A heading between groups of cards on a page. */
+export const GROUND_SECTION = {
+  color: THEME.onGround,
+  fontSize: 17,
+  fontWeight: '900' as const,
+  letterSpacing: 0.3,
+} as const;
+/** A line of explanation written on the ground. One line, not a paragraph. */
+export const GROUND_NOTE = {
+  color: THEME.onGroundSoft,
+  fontSize: 13,
+  fontWeight: '700' as const,
+  lineHeight: 18,
+} as const;
+
+/** The lip colour that belongs under a given face colour. */
+export function lipOf(background: string): string {
+  switch (background) {
+    case THEME.accent:
+      return THEME.accentLip;
+    case THEME.gold:
+      return THEME.goldLip;
+    case THEME.good:
+      return THEME.goodLip;
+    case THEME.ground:
+    case THEME.groundDeep:
+      return '#0b1b52';
+    default:
+      return THEME.edge;
+  }
+}
 
 /** Nothing tappable is smaller than this. Apple's floor, and a real one. */
 export const MIN_TAP = 44;

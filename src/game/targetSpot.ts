@@ -48,7 +48,7 @@ export function targetBounds(radius: number = T.radius) {
  * How much room a centre leaves to the nearest hazard edge (negative
  * means the ring overlaps it). Infinity with no hazards.
  */
-function clearance(p: FloorPoint, radius: number, layout: ObstacleLayout): number {
+export function clearance(p: FloorPoint, radius: number, layout: ObstacleLayout): number {
   let room = Infinity;
   if (layout.mound) {
     const d = Math.hypot(p.x - layout.mound.x, p.z - layout.mound.z);

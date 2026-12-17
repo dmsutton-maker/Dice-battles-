@@ -26,7 +26,7 @@ import { offersAt, questDayStamp, questTarget } from '../../src/game/quests';
  * a phone would apply are the ones the browser applies.
  */
 document.body.style.margin = '0';
-document.body.style.background = '#fdf6ec';
+document.body.style.background = '#1b3fa6';
 const host = document.createElement('div');
 document.body.appendChild(host);
 
@@ -77,7 +77,7 @@ const WEEKS: TournamentDef[] = [
 if (params.get('screen') === 'dots') {
   const ALL = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'] as const;
   createRoot(host).render(
-    <View style={{ width: 393, padding: 24, gap: 18, backgroundColor: '#fdf6ec' }}>
+    <View style={{ width: 393, padding: 24, gap: 18, backgroundColor: '#1b3fa6' }}>
       {[
         ['none taken yet', []],
         ['two taken', ['blue', 'yellow']],
@@ -110,7 +110,7 @@ if (params.get('screen') === 'dots') {
     .then(() => new Promise((resolve) => setTimeout(resolve, 300)))
     .then(() => {
       createRoot(host).render(
-        <View style={{ width: 393, paddingHorizontal: 16, paddingVertical: 24, backgroundColor: '#fdf6ec' }}>
+        <View style={{ width: 393, paddingHorizontal: 16, paddingVertical: 24, backgroundColor: '#1b3fa6' }}>
           <MoneyShelf familyPreview={params.get('family') === '1'} />
         </View>,
       );
@@ -124,7 +124,7 @@ if (params.get('screen') === 'dots') {
       <View style={{ width: 393, height: 852, position: 'relative' }}>
         <BootSplash />
       </View>
-      <View style={{ width: 393, height: 852, position: 'relative', backgroundColor: '#fdf6ec' }}>
+      <View style={{ width: 393, height: 852, position: 'relative', backgroundColor: '#1b3fa6' }}>
         <BottomNav active="play" onSelect={() => {}} />
       </View>
     </View>,

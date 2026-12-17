@@ -342,19 +342,18 @@ suite('game · modes', () => {
 });
 
 suite('game · opponents', () => {
-  test('every opponent rolls at the same human pace', () => {
+  test('Medium and Hard roll at the human pace, Easy slower', () => {
     // Difficulty used to be the opponent's roll speed. That cannot survive
-    // online play — a real opponent rolls at whatever pace they roll — so
-    // difficulty moved to the battlefield and the pace was equalised.
-    const intervals = Object.values(AI_DIFFICULTIES).map((d) => d.rollIntervalMs);
-    assertEqual(
-      new Set(intervals).size,
-      1,
-      'difficulties should no longer differ by opponent speed',
-    );
+    // online play, so Medium and Hard share one human pace and their
+    // difficulty is the battlefield. Easy is the exception (11 Dec 2026):
+    // a slow tapper lost two Easy games in three against the 2 s rival.
+    const { easy, medium, hard } = AI_DIFFICULTIES;
+    assertEqual(medium.rollIntervalMs, hard.rollIntervalMs, 'Medium and Hard share one pace');
     // A human roll cycle is roughly 1.5-2s including the settle, so a
     // faster opponent would be unbeatable rather than challenging.
-    assert(intervals[0] >= 1500, 'the opponent rolls faster than a human can');
+    assert(medium.rollIntervalMs >= 1500, 'the opponent rolls faster than a human can');
+    assert(easy.rollIntervalMs > medium.rollIntervalMs, 'Easy must be slower than Medium');
+    assert(easy.rollIntervalMs <= 4000, 'Easy should still be a game, not a walkover');
   });
 
   test('difficulty comes from the battlefield instead', () => {

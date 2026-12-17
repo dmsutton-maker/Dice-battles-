@@ -51,3 +51,9 @@ design-concept/dice-battles-redesign.html
 # the moment a fifth tool was added.
 tools/*/bundle.js
 __pycache__/
+tools/music/out/
+
+# Listening copies of the songs sent to David in chat; the real files are in assets/sounds.
+listen/
+tools/screen-preview/look.js
+tools/screen-preview/split-touch.js

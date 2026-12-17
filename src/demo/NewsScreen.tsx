@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { playClick } from '../audio/sounds';
 import { fetchNews, NEWS, newsIconId, NewsItem, recentNews } from '../game/news';
 import { NEWS_ICONS } from '../ui/newsIcons';
@@ -177,13 +178,12 @@ export function NewsScreen() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Nothing new right now</Text>
             <Text style={[styles.cardBody, styles.emptyBody]}>
-              When something new arrives in the game, you will read about it
-              here.
+              When something new comes to the game, you&apos;ll see it here.
             </Text>
           </View>
         ) : (
           <Text style={styles.note}>
-            What is new in the game this month. Tap a post to read all of it.
+            What&apos;s new this month. Tap a post to read more.
           </Text>
         )}
 
@@ -213,8 +213,8 @@ export function NewsScreen() {
         })}
 
         <Text style={styles.footer}>
-          Found something broken? Tap Report a bug in Settings — every
-          message is read by a person.
+          Found something broken? Tap Report a bug in Settings. A real
+          person reads every one.
         </Text>
       </ScrollView>
     </View>
@@ -297,8 +297,8 @@ const styles = StyleSheet.create({
     borderRadius: SHAPE.radius,
     alignItems: 'center',
     backgroundColor: THEME.accent,
-    borderWidth: SHAPE.line,
-    borderColor: THEME.ink,
+    borderBottomWidth: SHAPE.lip,
+    borderColor: THEME.accentLip,
   },
   buttonText: {
     color: THEME.onAccent,
