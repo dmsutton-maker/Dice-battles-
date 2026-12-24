@@ -46,6 +46,16 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { SkiPair, SnowPine, SlopeFlag, SledProp, SnowDrift, SlopeShelter } from './skislopeBoard';
+import { CosyArmchair, FirewoodRack, CocoaMug, LodgeLamp, WoolBlanket, LodgeShelter } from './firesidelodgeBoard';
+import { Saguaro, WoodBarrel, HitchPost, WagonWheel, WaterTrough, TownShelter } from './frontiertownBoard';
+import { MineCart, OreBucket, PickAxe, MinerLamp, AmberCluster, MineShelter } from './goldmineBoard';
+import { Candelabra, BookStack, ManorCauldron, JackLantern, BatFigure, ManorShelter } from './hauntedmanorBoard';
+import { BigPumpkin, CornStalk, FieldHayBale, FieldScarecrow, SquashVine, PumpkinShelter } from './pumpkinpatchBoard';
+import { BigCrayon, PaintPot, ScribbleTree, PaperHouse, PaperStar, CrayonShelter } from './crayonvalleyBoard';
+import { BigCog, CoilSpring, Pendulum, SmallBell, GearStack, ClockShelter } from './clocktowerBoard';
+import { KelpStalk, SeaUrchin, AnemoneClump, StarfishRock, ClamShell, KelpShelter } from './kelpforestBoard';
+import { WreckAnchor, WreckCannon, WreckBarrel, MastStump, WreckChest, WreckShelter } from './galleonBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
@@ -1077,6 +1087,56 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'skiPair': return <SkiPair seed={p.x * 13 + p.z * 7} />;
+      case 'snowPine': return <SnowPine seed={p.x * 13 + p.z * 7} />;
+      case 'slopeFlag': return <SlopeFlag seed={p.x * 13 + p.z * 7} />;
+      case 'sledProp': return <SledProp seed={p.x * 13 + p.z * 7} />;
+      case 'snowDrift': return <SnowDrift seed={p.x * 13 + p.z * 7} />;
+      case 'cosyArmchair': return <CosyArmchair seed={p.x * 13 + p.z * 7} />;
+      case 'firewoodRack': return <FirewoodRack seed={p.x * 13 + p.z * 7} />;
+      case 'cocoaMug': return <CocoaMug seed={p.x * 13 + p.z * 7} />;
+      case 'lodgeLamp': return <LodgeLamp seed={p.x * 13 + p.z * 7} />;
+      case 'woolBlanket': return <WoolBlanket seed={p.x * 13 + p.z * 7} />;
+      case 'saguaro': return <Saguaro seed={p.x * 13 + p.z * 7} />;
+      case 'woodBarrel': return <WoodBarrel seed={p.x * 13 + p.z * 7} />;
+      case 'hitchPost': return <HitchPost seed={p.x * 13 + p.z * 7} />;
+      case 'wagonWheel': return <WagonWheel seed={p.x * 13 + p.z * 7} />;
+      case 'waterTrough': return <WaterTrough seed={p.x * 13 + p.z * 7} />;
+      case 'mineCart': return <MineCart seed={p.x * 13 + p.z * 7} />;
+      case 'oreBucket': return <OreBucket seed={p.x * 13 + p.z * 7} />;
+      case 'pickAxe': return <PickAxe seed={p.x * 13 + p.z * 7} />;
+      case 'minerLamp': return <MinerLamp seed={p.x * 13 + p.z * 7} />;
+      case 'amberCluster': return <AmberCluster seed={p.x * 13 + p.z * 7} />;
+      case 'candelabra': return <Candelabra seed={p.x * 13 + p.z * 7} />;
+      case 'bookStack': return <BookStack seed={p.x * 13 + p.z * 7} />;
+      case 'manorCauldron': return <ManorCauldron seed={p.x * 13 + p.z * 7} />;
+      case 'jackLantern': return <JackLantern seed={p.x * 13 + p.z * 7} />;
+      case 'batFigure': return <BatFigure seed={p.x * 13 + p.z * 7} />;
+      case 'bigPumpkin': return <BigPumpkin seed={p.x * 13 + p.z * 7} />;
+      case 'cornStalk': return <CornStalk seed={p.x * 13 + p.z * 7} />;
+      case 'fieldBale': return <FieldHayBale seed={p.x * 13 + p.z * 7} />;
+      case 'fieldScarecrow': return <FieldScarecrow seed={p.x * 13 + p.z * 7} />;
+      case 'squashVine': return <SquashVine seed={p.x * 13 + p.z * 7} />;
+      case 'bigCrayon': return <BigCrayon seed={p.x * 13 + p.z * 7} />;
+      case 'paintPot': return <PaintPot seed={p.x * 13 + p.z * 7} />;
+      case 'scribbleTree': return <ScribbleTree seed={p.x * 13 + p.z * 7} />;
+      case 'paperHouse': return <PaperHouse seed={p.x * 13 + p.z * 7} />;
+      case 'paperStar': return <PaperStar seed={p.x * 13 + p.z * 7} />;
+      case 'bigCog': return <BigCog seed={p.x * 13 + p.z * 7} />;
+      case 'coilSpring': return <CoilSpring seed={p.x * 13 + p.z * 7} />;
+      case 'pendulum': return <Pendulum seed={p.x * 13 + p.z * 7} />;
+      case 'smallBell': return <SmallBell seed={p.x * 13 + p.z * 7} />;
+      case 'gearStack': return <GearStack seed={p.x * 13 + p.z * 7} />;
+      case 'kelpStalk': return <KelpStalk seed={p.x * 13 + p.z * 7} />;
+      case 'seaUrchin': return <SeaUrchin seed={p.x * 13 + p.z * 7} />;
+      case 'anemoneClump': return <AnemoneClump seed={p.x * 13 + p.z * 7} />;
+      case 'starfishRock': return <StarfishRock seed={p.x * 13 + p.z * 7} />;
+      case 'clamShell': return <ClamShell seed={p.x * 13 + p.z * 7} />;
+      case 'wreckAnchor': return <WreckAnchor seed={p.x * 13 + p.z * 7} />;
+      case 'wreckCannon': return <WreckCannon seed={p.x * 13 + p.z * 7} />;
+      case 'wreckBarrel': return <WreckBarrel seed={p.x * 13 + p.z * 7} />;
+      case 'mastStump': return <MastStump seed={p.x * 13 + p.z * 7} />;
+      case 'wreckChest': return <WreckChest seed={p.x * 13 + p.z * 7} />;
       case 'roadRoller': return <RoadRoller turn={0.5} />;
       case 'culvertRings': return <CulvertRings seed={p.x * 13 + p.z * 7} />;
       // The Swimming Pool (coin shop, 14 Dec 2026).
@@ -1537,6 +1597,36 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'blockFormwork':
       // The Construction Site: a hard hat on one post and a traffic cone on the other, both seen from above.
       return <SiteShelter theme={theme} />;
+    case 'barnacleHull':
+      // The Sunken Galleon: a lifebuoy on one post and a conch shell on the other, both seen from above.
+      return <WreckShelter theme={theme} />;
+    case 'kelpRocks':
+      // The Kelp Forest: a starfish on one post and a purple urchin on the other, both seen from above.
+      return <KelpShelter theme={theme} />;
+    case 'gearWall':
+      // The Clock Tower: a cog on one post and a clock face on the other, both seen from above.
+      return <ClockShelter theme={theme} />;
+    case 'paperFence':
+      // Crayon Valley: a pencil on one post and a rubber on the other, both seen from above.
+      return <CrayonShelter theme={theme} />;
+    case 'railFence':
+      // The Pumpkin Patch: a pumpkin on one post and a fall leaf on the other, both seen from above.
+      return <PumpkinShelter theme={theme} />;
+    case 'manorStone':
+      // The Haunted Manor: a candle on one post and a little bat on the other, both seen from above.
+      return <ManorShelter theme={theme} />;
+    case 'mineBeams':
+      // The Gold Mine: a lantern on one post and a pickaxe on the other, both seen from above.
+      return <MineShelter theme={theme} />;
+    case 'hitchRail':
+      // Frontier Town: a cowboy hat on one post and a horseshoe on the other, both seen from above.
+      return <TownShelter theme={theme} />;
+    case 'logWall':
+      // The Fireside Lodge: a mug of cocoa on one post and a woolly mitten on the other, both seen from above.
+      return <LodgeShelter theme={theme} />;
+    case 'slopeFence':
+      // The Ski Slope: a ski on one post and a pair of goggles on the other, both seen from above.
+      return <SlopeShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1816,6 +1906,16 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'dasherBoard':
     // Coin shop (14 Dec 2026): the Construction Site.
     case 'blockFormwork':
+    case 'barnacleHull':
+    case 'kelpRocks':
+    case 'gearWall':
+    case 'paperFence':
+    case 'railFence':
+    case 'manorStone':
+    case 'mineBeams':
+    case 'hitchRail':
+    case 'logWall':
+    case 'slopeFence':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1889,6 +1989,16 @@ function ThemedCorners({
       case 'poolCoping':
       case 'dasherBoard':
       case 'blockFormwork':
+      case 'barnacleHull':
+      case 'kelpRocks':
+      case 'gearWall':
+      case 'paperFence':
+      case 'railFence':
+      case 'manorStone':
+      case 'mineBeams':
+      case 'hitchRail':
+      case 'logWall':
+      case 'slopeFence':
       default:
         return <StoreCorner theme={theme} />;
     }

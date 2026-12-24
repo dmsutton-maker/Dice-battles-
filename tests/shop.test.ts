@@ -313,7 +313,7 @@ suite('shop · the prices, raised', () => {
     assertEqual(COIN_ITEMS.length, 82, 'the coin shelf is not 60 dice and 22 battlefields');
     assertEqual(COIN_ITEMS.filter((i) => i.kind === 'dice').length, 60, 'the dice on the shelf');
     assertEqual(rarityCounts(COIN_ITEMS).join(', '), '29, 25, 19, 9', 'the coin items by rarity');
-    assertEqual(rarityCounts(RATED_ITEMS).join(', '), '52, 44, 35, 21', 'every item by rarity');
+    assertEqual(rarityCounts(RATED_ITEMS).join(', '), '57, 49, 40, 26', 'every item by rarity (24 Dec 2026: Seasons 9 to 13 added ten dice and ten battlefields, five to each rarity)');
     assertEqual(COIN_ITEMS.reduce((sum, i) => sum + i.price, 0), 138075, 'what the whole coin shelf costs');
   });
 });

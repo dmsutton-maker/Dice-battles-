@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost' | 'nugget' | 'sheriff' | 'knit' | 'snowman';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -747,6 +747,160 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'carousel',
     pass: true,
     effect: 'carousel',
+  },
+  /*
+    THE CORAL DICE (built 24 Dec 2026): the Gold die at level 12 of the
+    season "Reef & Deep", August 2027. Warm sand with pink brain coral
+    wandering over every edge and sea-green polyps in the clear patches
+    (paintCoral.ts). Bubbles stream off it as it rolls, and it kicks up
+    a puff of sand and a ring of rising bubbles where it lands
+    (diceCoral.ts). Sandy shell 65 ΔLab or more from the nearest face
+    (Green); every painted colour is over 12 from all six.
+  */
+  {
+    id: 'coral',
+    name: 'Coral',
+    body: '#f2dcc8',
+    pattern: 'coral',
+    pass: true,
+    effect: 'coral',
+  },
+  /*
+    THE JELLYFISH DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Reef & Deep", August 2027. Deep blue water with soft
+    shafts of light and plankton, and glowing moon jellies with four
+    trailing arms (paintJellyfish.ts). Motes of light drift off it as it
+    rolls, and a pulse of light spreads where it lands (diceJellyfish.ts).
+    Deep-water shell 80 ΔLab or more from the nearest face (Purple).
+  */
+  {
+    id: 'jellyfish',
+    name: 'Jellyfish',
+    body: '#12263d',
+    pattern: 'jellyfish',
+    pass: true,
+    effect: 'jellyfish',
+  },
+  /*
+    THE CLOCKWORK DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Tick & Doodle", September 2027. A plate of dark brass
+    with toothed brass and steel cogs on it (paintClockwork.ts). Brass
+    sparks flick off it as it rolls and a ring ticks out where it lands
+    (diceClockwork.ts).
+  */
+  {
+    id: 'clockwork',
+    name: 'Clockwork',
+    body: '#6b5232',
+    pattern: 'clockwork',
+    pass: true,
+    effect: 'clockwork',
+  },
+  /*
+    THE CHALK DICE (built 24 Dec 2026): the Free die at level 20 of the
+    season "Tick & Doodle", September 2027. A green blackboard with a
+    sun, a house and a flower drawn in chalk (paintChalk.ts). Puffs of
+    chalk dust drift off it as it rolls and a ring of dust is thrown
+    out where it lands (diceChalk.ts).
+  */
+  {
+    id: 'chalk',
+    name: 'Chalk',
+    body: '#2f4a3c',
+    pattern: 'chalk',
+    pass: true,
+    effect: 'chalk',
+  },
+  /*
+    THE SCARECROW DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Harvest & Haunt", October 2027. Burlap sacking with
+    patches sewn on in brown, teal and berry (paintScarecrow.ts). Wisps
+    of straw drift off it as it rolls and a ring of straw dust is
+    thrown out where it lands (diceScarecrow.ts).
+  */
+  {
+    id: 'scarecrow',
+    name: 'Scarecrow',
+    body: '#c4a064',
+    pattern: 'scarecrow',
+    pass: true,
+    effect: 'scarecrow',
+  },
+  /*
+    THE GHOST DICE (built 24 Dec 2026): the Free die at level 20 of the
+    season "Harvest & Haunt", October 2027. A night sky of blue-purple
+    with small smiling white ghosts glowing on it (paintGhost.ts).
+    Wisps of light drift off it as it rolls and a soft glow spreads
+    where it lands (diceGhost.ts).
+  */
+  {
+    id: 'ghost',
+    name: 'Ghost',
+    body: '#2b2d4e',
+    pattern: 'ghost',
+    pass: true,
+    effect: 'ghost',
+  },
+  /*
+    THE NUGGET DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Frontier & Fortune", November 2027. Dark rock cracked
+    and veined with gold, with lumpy gold nuggets on it
+    (paintNugget.ts). Glints of gold flick off it as it rolls and a ring
+    of mine dust is thrown out where it lands (diceNugget.ts).
+  */
+  {
+    id: 'nugget',
+    name: 'Nugget',
+    body: '#4a3a2c',
+    pattern: 'nugget',
+    pass: true,
+    effect: 'nugget',
+  },
+  /*
+    THE SHERIFF DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Frontier & Fortune", November 2027. Tan saddle leather
+    with silver sheriff stars and horseshoes (paintSheriff.ts). Puffs of
+    trail dust drift off it as it rolls and a ring of dust is kicked up
+    where it lands (diceSheriff.ts).
+  */
+  {
+    id: 'sheriff',
+    name: 'Sheriff',
+    body: '#b08050',
+    pattern: 'sheriff',
+    pass: true,
+    effect: 'sheriff',
+  },
+  /*
+    THE KNIT DICE (built 24 Dec 2026): the Gold die at level 12 of the
+    season "Fireside & Flurry", December 2027. Cream wool in rows of
+    little V stitches with a snowflake, a fir tree and a heart worked in
+    navy, sage and mustard (paintKnit.ts). Wisps of fluff float off it
+    as it rolls and a ring of fluff puffs out where it lands
+    (diceKnit.ts).
+  */
+  {
+    id: 'knit',
+    name: 'Knit',
+    body: '#e8dcc8',
+    pattern: 'knit',
+    pass: true,
+    effect: 'knit',
+  },
+  /*
+    THE SNOWMAN DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Fireside & Flurry", December 2027. A deep blue winter
+    dusk with falling snow and small snowmen in scarves and hats
+    (paintSnowman.ts). Soft snow drifts off it as it rolls and a ring of
+    frost is thrown out where it lands (diceSnowman.ts).
+  */
+  {
+    id: 'snowman',
+    name: 'Snowman',
+    body: '#2a3a6a',
+    pattern: 'snowman',
+    pass: true,
+    effect: 'snowman',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its

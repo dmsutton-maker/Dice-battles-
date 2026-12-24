@@ -261,6 +261,96 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'seasidefair' }, track: 'gold' },
     ],
   },
+  /*
+    Season 9, Reef & Deep: August 2027. Built 24 Dec 2026 on David's ask
+    ("think of ideas for seasons for the rest of 2027 and then build the
+    dice and arenas for them"): the Sunken Galleon, the Coral dice, the
+    Jellyfish dice on the free row, and the Kelp Forest. Coral Reef and
+    Crystal Cavern were taken already, so this one stays out of the
+    reef's way and goes under the sea.
+  */
+  {
+    number: 9,
+    id: 'season-9',
+    name: 'Reef & Deep',
+    month: '2027-08',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'galleon' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'coral' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'jellyfish' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'kelpforest' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 10, Tick & Doodle: September 2027. Built 24 Dec 2026: the
+    Clock Tower, the Clockwork dice, the Chalk dice on the free row and
+    Crayon Valley. (The Crayon dice were already in the shop, so the
+    free dice are chalk on a blackboard.)
+  */
+  {
+    number: 10,
+    id: 'season-10',
+    name: 'Tick & Doodle',
+    month: '2027-09',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'clocktower' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'clockwork' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'chalk' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'crayonvalley' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 11, Harvest & Haunt: October 2027. Built 24 Dec 2026: the
+    Pumpkin Patch, the Scarecrow dice, the Ghost dice on the free row
+    and the Haunted Manor, the friendly kind. (The Pumpkin dice were
+    already in the shop as a Halloween item.)
+  */
+  {
+    number: 11,
+    id: 'season-11',
+    name: 'Harvest & Haunt',
+    month: '2027-10',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'pumpkinpatch' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'scarecrow' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'ghost' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'hauntedmanor' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 12, Frontier & Fortune: November 2027. Built 24 Dec 2026: the
+    Gold Mine, the Nugget dice, the Sheriff dice on the free row and
+    Frontier Town.
+  */
+  {
+    number: 12,
+    id: 'season-12',
+    name: 'Frontier & Fortune',
+    month: '2027-11',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'goldmine' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'nugget' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'sheriff' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'frontiertown' }, track: 'gold' },
+    ],
+  },
+  /*
+    Season 13, Fireside & Flurry: December 2027. Built 24 Dec 2026: the
+    Fireside Lodge, the Knit dice, the Snowman dice on the free row and
+    the Ski Slope.
+  */
+  {
+    number: 13,
+    id: 'season-13',
+    name: 'Fireside & Flurry',
+    month: '2027-12',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'firesidelodge' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'knit' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'snowman' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'skislope' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**

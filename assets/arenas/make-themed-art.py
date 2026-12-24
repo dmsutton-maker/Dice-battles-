@@ -59,6 +59,16 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'icerink',
        'swimmingpool',
        'constructionsite',
+       'galleon',
+       'kelpforest',
+       'clocktower',
+       'crayonvalley',
+       'pumpkinpatch',
+       'hauntedmanor',
+       'goldmine',
+       'frontiertown',
+       'firesidelodge',
+       'skislope',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2215,6 +2225,279 @@ def g_constructionsite(d, c):
     d.polygon([(16, 316), (40, 316), (37, 300), (19, 300)], fill=cream)
 
 
+def g_galleon(d, c):
+    # The Sunken Galleon: a wrecked ship's stern on the seabed, its mast
+    # snapped and leaning, a torn sail, a porthole lit, fish round it.
+    sand = (214, 196, 150)
+    d.ellipse([-30, 262, 380, 380], fill=sand)
+    wood = (104, 80, 56)
+    dark = (70, 52, 38)
+    # Hull: a big curved stern leaning on the sand.
+    d.polygon([(60, 150), (270, 120), (310, 250), (250, 300), (90, 300), (40, 230)], fill=wood)
+    d.polygon([(40, 230), (90, 300), (250, 300), (310, 250), (300, 276), (240, 320), (100, 320), (30, 262)], fill=dark)
+    for y in (170, 205, 240, 275):
+        d.line([(52, y), (300, y - 26)], fill=dark, width=4)
+    # Cabin windows, lit.
+    for x in (100, 160, 220):
+        d.ellipse([x - 16, 168 - (x - 100) // 8 - 16, x + 16, 168 - (x - 100) // 8 + 16], fill=(250, 214, 120))
+        d.ellipse([x - 9, 168 - (x - 100) // 8 - 9, x + 9, 168 - (x - 100) // 8 + 9], fill=(255, 240, 190))
+    # The mast, snapped, with a torn sail.
+    d.line([(220, 130), (276, 24)], fill=dark, width=12)
+    d.polygon([(226, 112), (272, 40), (312, 72), (300, 118), (270, 100)], fill=(226, 218, 196))
+    d.polygon([(300, 118), (312, 150), (290, 126)], fill=(226, 218, 196))
+    # Barnacles and weed.
+    for x, y in ((70, 200), (130, 246), (250, 214), (200, 280), (96, 270)):
+        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(212, 216, 200))
+    for x in (40, 70, 310, 330):
+        d.polygon([(x, 300), (x - 10, 240), (x + 4, 200), (x + 10, 250)], fill=(64, 140, 96))
+    # Fish.
+    for x, y, col in ((30, 110, (255, 170, 80)), (60, 70, (255, 200, 110)), (110, 90, (92, 190, 214))):
+        d.ellipse([x - 16, y - 8, x + 16, y + 8], fill=col)
+        d.polygon([(x + 14, y), (x + 28, y - 10), (x + 28, y + 10)], fill=col)
+
+
+def g_kelpforest(d, c):
+    # The Kelp Forest: tall swaying kelp with gold bladders, a silver school
+    # of fish, a starfish and a purple urchin on the sand, light from above.
+    sand = (208, 196, 150)
+    d.ellipse([-30, 268, 380, 380], fill=sand)
+    for x0, h, w in ((40, 230, 18), (92, 270, 22), (160, 210, 16), (230, 260, 22), (296, 220, 18)):
+        col = (72, 128, 54) if (x0 // 10) % 2 else (96, 150, 62)
+        pts = [(x0, 290), (x0 - w, 290 - h // 3), (x0 + w // 2, 290 - h * 2 // 3), (x0 - w // 2, 290 - h), (x0 + w, 290 - h * 2 // 3), (x0 + w // 3, 290 - h // 3), (x0 + w, 290)]
+        d.polygon(pts, fill=col)
+        for k in range(4):
+            y = 290 - h * (k + 1) // 5
+            d.ellipse([x0 - 8, y - 8, x0 + 8, y + 8], fill=(214, 188, 70))
+    for x, y in ((60, 80), (110, 56), (170, 96), (214, 60), (262, 100), (300, 52)):
+        d.ellipse([x - 14, y - 7, x + 14, y + 7], fill=(226, 236, 238))
+        d.polygon([(x + 12, y), (x + 24, y - 8), (x + 24, y + 8)], fill=(226, 236, 238))
+        d.ellipse([x - 8, y - 3, x - 4, y + 1], fill=(40, 60, 70))
+    # Starfish and urchin on the sand.
+    import math
+    sx, sy = 120, 310
+    for k in range(5):
+        a = k * 2 * math.pi / 5 - 0.5
+        d.polygon([(sx, sy), (sx + math.cos(a - 0.35) * 22, sy + math.sin(a - 0.35) * 22), (sx + math.cos(a) * 44, sy + math.sin(a) * 44), (sx + math.cos(a + 0.35) * 22, sy + math.sin(a + 0.35) * 22)], fill=(232, 138, 74))
+    ux, uy = 250, 318
+    d.ellipse([ux - 22, uy - 22, ux + 22, uy + 22], fill=(74, 58, 98))
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        d.line([(ux + math.cos(a) * 20, uy + math.sin(a) * 20), (ux + math.cos(a) * 36, uy + math.sin(a) * 36)], fill=(110, 90, 140), width=3)
+
+
+def g_clocktower(d, c):
+    # The Clock Tower: a big brass clock face with hands, cogs below it,
+    # a bell on the side, warm light.
+    import math
+    d.ellipse([-30, 290, 380, 400], fill=(122, 90, 54))
+    cx, cy, R = 175, 140, 110
+    d.ellipse([cx - R - 10, cy - R - 10, cx + R + 10, cy + R + 10], fill=(150, 112, 56))
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=(239, 230, 207))
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([(cx + math.cos(a) * (R - 16), cy + math.sin(a) * (R - 16)), (cx + math.cos(a) * (R - 4), cy + math.sin(a) * (R - 4))], fill=(74, 50, 32), width=6)
+    d.line([(cx, cy), (cx + 58, cy - 40)], fill=(74, 50, 32), width=10)
+    d.line([(cx, cy), (cx - 12, cy - 78)], fill=(74, 50, 32), width=7)
+    d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(184, 115, 51))
+    def cog(x, y, r, col, teeth=10):
+        for k in range(teeth):
+            a = k * 2 * math.pi / teeth
+            d.ellipse([x + math.cos(a) * r - r * 0.22, y + math.sin(a) * r - r * 0.22, x + math.cos(a) * r + r * 0.22, y + math.sin(a) * r + r * 0.22], fill=col)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+        d.ellipse([x - r * 0.35, y - r * 0.35, x + r * 0.35, y + r * 0.35], fill=(74, 50, 32))
+    cog(80, 300, 46, (200, 164, 90), 11)
+    cog(160, 330, 30, (154, 163, 168), 9)
+    cog(270, 305, 50, (184, 115, 51), 12)
+
+
+def g_crayonvalley(d, c):
+    # Crayon Valley: a drawn hill with a house and a tree, a big sun and
+    # a row of crayons standing in front, on cream paper.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(244, 236, 214))
+    d.ellipse([-80, 190, 280, 470], fill=(122, 190, 90))
+    d.ellipse([140, 230, 460, 480], fill=(96, 170, 80))
+    for k in range(40):
+        x = 20 + k * 8
+        d.line([(x, 300 + (k % 5) * 6), (x + 14, 262 + (k % 5) * 6)], fill=(70, 150, 70), width=3)
+    sx, sy = 280, 70
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([(sx + math.cos(a) * 48, sy + math.sin(a) * 48), (sx + math.cos(a) * 72, sy + math.sin(a) * 72)], fill=(242, 190, 60), width=7)
+    d.ellipse([sx - 40, sy - 40, sx + 40, sy + 40], fill=(250, 214, 80))
+    d.rectangle([90, 170, 170, 240], fill=(232, 122, 170))
+    d.polygon([(80, 172), (130, 120), (180, 172)], fill=(224, 82, 74))
+    d.rectangle([118, 202, 142, 240], fill=(138, 90, 52))
+    d.rectangle([240, 190, 252, 250], fill=(138, 90, 52))
+    for ox, oy in ((228, 170), (262, 168), (246, 146)):
+        d.ellipse([ox - 24, oy - 24, ox + 24, oy + 24], fill=(70, 160, 80))
+    cols = [(224, 82, 74), (240, 160, 48), (242, 214, 74), (88, 184, 88), (74, 138, 216), (154, 98, 200)]
+    for k, col in enumerate(cols):
+        x = 40 + k * 52
+        d.rectangle([x, 300, x + 26, 350], fill=col)
+        d.polygon([(x, 300), (x + 26, 300), (x + 13, 276)], fill=col)
+        d.rectangle([x, 318, x + 26, 328], fill=(244, 236, 214))
+
+
+def g_pumpkinpatch(d, c):
+    # The Pumpkin Patch: a big ribbed pumpkin, smaller ones round it, a
+    # corn stalk, a fence and a low orange sun.
+    import math
+    d.ellipse([-30, 262, 380, 400], fill=(92, 60, 36))
+    d.ellipse([240, 40, 330, 130], fill=(248, 190, 96))
+    def pumpkin(x, y, r, col):
+        d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=col)
+        for k in (-0.55, -0.2, 0.2, 0.55):
+            d.arc([x - r * (1 - abs(k) * 0.4) + k * r * 0.3, y - r * 0.8, x + r * (1 - abs(k) * 0.4) + k * r * 0.3, y + r * 0.8], 90, 270, fill=(190, 98, 28), width=3)
+        d.rectangle([x - r * 0.1, y - r * 1.15, x + r * 0.1, y - r * 0.65], fill=(90, 122, 58))
+    pumpkin(175, 250, 80, (232, 135, 42))
+    pumpkin(78, 292, 44, (200, 102, 30))
+    pumpkin(284, 298, 40, (240, 224, 184))
+    for x in (30, 90, 150, 210, 270, 330):
+        d.rectangle([x, 150, x + 8, 215], fill=(138, 90, 52))
+    d.rectangle([0, 164, 360, 176], fill=(138, 90, 52))
+    d.rectangle([0, 190, 360, 200], fill=(138, 90, 52))
+    d.line([(310, 270), (310, 110)], fill=(138, 160, 74), width=8)
+    for k in range(4):
+        d.polygon([(310, 250 - k * 36), (352, 222 - k * 36), (314, 238 - k * 36)], fill=(138, 160, 74))
+    d.ellipse([300, 120, 322, 175], fill=(224, 188, 74))
+
+
+def g_hauntedmanor(d, c):
+    # The Haunted Manor: a purple house with lit windows, a big moon, a
+    # smiling ghost, a bat and a pumpkin lantern.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(60, 44, 100))
+    d.ellipse([230, 30, 320, 120], fill=(250, 236, 180))
+    d.rectangle([70, 140, 290, 300], fill=(106, 90, 130))
+    d.polygon([(54, 144), (180, 70), (306, 144)], fill=(70, 54, 100))
+    d.rectangle([250, 90, 276, 150], fill=(90, 74, 118))
+    for x, y in ((96, 170), (150, 170), (206, 170), (96, 230), (206, 230)):
+        d.rectangle([x, y, x + 36, y + 42], fill=(255, 208, 90))
+        d.line([(x + 18, y), (x + 18, y + 42)], fill=(106, 90, 130), width=3)
+    d.rectangle([150, 232, 200, 300], fill=(60, 44, 80))
+    d.ellipse([-30, 290, 390, 420], fill=(46, 36, 72))
+    gx, gy = 70, 100
+    d.ellipse([gx - 34, gy - 40, gx + 34, gy + 20], fill=(238, 242, 255))
+    d.rectangle([gx - 34, gy - 8, gx + 34, gy + 44], fill=(238, 242, 255))
+    for k in range(4):
+        d.ellipse([gx - 34 + k * 17, gy + 30, gx - 17 + k * 17, gy + 56], fill=(238, 242, 255))
+    d.ellipse([gx - 16, gy - 14, gx - 6, gy - 2], fill=(20, 21, 42))
+    d.ellipse([gx + 6, gy - 14, gx + 16, gy - 2], fill=(20, 21, 42))
+    d.arc([gx - 12, gy - 2, gx + 12, gy + 14], 10, 170, fill=(20, 21, 42), width=3)
+    bx, by = 290, 190
+    d.ellipse([bx - 12, by - 10, bx + 12, by + 12], fill=(138, 90, 192))
+    d.polygon([(bx - 10, by), (bx - 52, by - 18), (bx - 40, by + 14)], fill=(138, 90, 192))
+    d.polygon([(bx + 10, by), (bx + 52, by - 18), (bx + 40, by + 14)], fill=(138, 90, 192))
+    d.ellipse([60, 288, 130, 346], fill=(232, 135, 42))
+    d.rectangle([92, 276, 100, 292], fill=(90, 122, 58))
+
+
+def g_goldmine(d, c):
+    # The Gold Mine: a timber-framed tunnel mouth, a cart of gold on rails,
+    # a lantern and amber crystals.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(150, 122, 92))
+    d.ellipse([-40, 300, 400, 420], fill=(196, 164, 124))
+    d.rectangle([70, 60, 290, 300], fill=(62, 48, 36))
+    d.rectangle([54, 52, 80, 300], fill=(122, 90, 54))
+    d.rectangle([280, 52, 306, 300], fill=(122, 90, 54))
+    d.rectangle([54, 40, 306, 70], fill=(90, 64, 38))
+    for x in (54, 60, 66):
+        d.line([(x, 52), (x, 300)], fill=(90, 64, 38), width=2)
+    d.rectangle([150, 70, 156, 110], fill=(74, 74, 82))
+    d.ellipse([136, 100, 170, 140], fill=(255, 208, 112))
+    d.rectangle([40, 292, 320, 306], fill=(90, 90, 100))
+    d.rectangle([40, 322, 320, 336], fill=(90, 90, 100))
+    for x in range(50, 320, 34):
+        d.rectangle([x, 286, x + 14, 344], fill=(106, 74, 44))
+    d.rectangle([120, 218, 240, 280], fill=(74, 74, 82))
+    d.ellipse([112, 188, 248, 244], fill=(224, 176, 48))
+    for ox, oy in ((140, 196), (180, 188), (216, 200), (160, 210)):
+        d.ellipse([ox - 14, oy - 10, ox + 14, oy + 10], fill=(246, 216, 112))
+    for wx in (140, 220):
+        d.ellipse([wx - 18, 268, wx + 18, 304], fill=(42, 42, 48))
+    for x, y, h in ((270, 250, 70), (292, 262, 50), (252, 266, 40)):
+        d.polygon([(x - 12, 300), (x, 300 - h - 40), (x + 12, 300)], fill=(240, 168, 56))
+
+
+def g_frontiertown(d, c):
+    # Frontier Town: a saloon front with a false top, a cactus, a wagon
+    # wheel and a barrel on a dusty street under a big blue sky.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(138, 208, 240))
+    d.ellipse([-40, 270, 400, 420], fill=(232, 196, 130))
+    d.rectangle([60, 120, 300, 290], fill=(160, 120, 72))
+    d.rectangle([48, 96, 312, 130], fill=(122, 90, 52))
+    d.polygon([(130, 96), (180, 52), (230, 96)], fill=(122, 90, 52))
+    d.rectangle([40, 204, 320, 220], fill=(122, 90, 52))
+    for x in (90, 222):
+        d.rectangle([x, 150, x + 44, 196], fill=(255, 224, 150))
+        d.line([(x + 22, 150), (x + 22, 196)], fill=(122, 90, 52), width=3)
+    d.rectangle([150, 224, 210, 290], fill=(90, 64, 38))
+    for x in range(54, 310, 30):
+        d.rectangle([x, 222, x + 6, 290], fill=(122, 90, 52))
+    cx = 320
+    d.rectangle([cx - 14, 190, cx + 14, 300], fill=(90, 154, 74))
+    d.rectangle([cx - 44, 230, cx - 14, 244], fill=(74, 128, 64))
+    d.rectangle([cx - 44, 200, cx - 30, 244], fill=(74, 128, 64))
+    d.rectangle([cx + 14, 214, cx + 44, 228], fill=(74, 128, 64))
+    d.rectangle([cx + 30, 184, cx + 44, 228], fill=(74, 128, 64))
+    d.ellipse([22, 284, 82, 344], outline=(122, 90, 52), width=6)
+    d.line([(52, 284), (52, 344)], fill=(122, 90, 52), width=4)
+    d.line([(22, 314), (82, 314)], fill=(122, 90, 52), width=4)
+    d.rectangle([248, 290, 298, 340], fill=(160, 120, 72))
+    for y in (300, 320):
+        d.rectangle([246, y, 300, y + 5], fill=(58, 58, 66))
+
+
+def g_firesidelodge(d, c):
+    # The Fireside Lodge: a log wall, a stone fireplace with a fire, an
+    # armchair, a mug of cocoa and falling snow in the window.
+    d.rectangle([0, 0, 360, 360], fill=(92, 62, 44))
+    for y in range(0, 360, 36):
+        d.rectangle([0, y, 360, y + 32], fill=(122, 84, 52))
+        d.line([(0, y + 32), (360, y + 32)], fill=(70, 46, 30), width=3)
+    d.rectangle([40, 40, 150, 140], fill=(36, 44, 86))
+    d.rectangle([40, 40, 150, 140], outline=(210, 170, 110), width=8)
+    d.line([(95, 40), (95, 140)], fill=(210, 170, 110), width=5)
+    for x, y in ((60, 60), (120, 80), (80, 110), (130, 120), (100, 70)):
+        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(255, 255, 255))
+    d.rectangle([190, 90, 330, 300], fill=(150, 142, 134))
+    d.rectangle([210, 170, 310, 300], fill=(30, 22, 20))
+    d.polygon([(260, 200), (234, 290), (286, 290)], fill=(255, 176, 64))
+    d.polygon([(260, 236), (246, 290), (274, 290)], fill=(255, 226, 112))
+    d.rectangle([180, 80, 340, 98], fill=(110, 102, 96))
+    d.rectangle([36, 230, 150, 300], fill=(184, 74, 58))
+    d.rectangle([28, 190, 60, 300], fill=(184, 74, 58))
+    d.rectangle([48, 226, 140, 250], fill=(216, 168, 96))
+    d.ellipse([160, 296, 214, 330], fill=(232, 220, 200))
+    d.ellipse([166, 300, 208, 312], fill=(90, 52, 32))
+    d.rectangle([20, 300, 340, 330], fill=(168, 120, 74))
+
+
+def g_skislope(d, c):
+    # The Ski Slope: a blue sky, white mountains, pines under snow, a
+    # pair of skis in the snow, a red sled and an orange fence.
+    d.rectangle([0, 0, 360, 360], fill=(168, 216, 248))
+    d.polygon([(0, 220), (110, 90), (200, 200), (260, 120), (360, 220), (360, 360), (0, 360)], fill=(228, 238, 250))
+    d.polygon([(110, 90), (140, 130), (110, 140), (86, 126)], fill=(255, 255, 255))
+    d.rectangle([0, 250, 360, 360], fill=(248, 250, 255))
+    d.line([(0, 330), (360, 330)], fill=(200, 216, 236), width=3)
+    for x, h in ((50, 110), (300, 130), (330, 80)):
+        d.polygon([(x - 36, 290), (x, 290 - h), (x + 36, 290)], fill=(63, 122, 74))
+        d.polygon([(x - 26, 262), (x, 262 - h * 0.8), (x + 26, 262)], fill=(255, 255, 255))
+        d.rectangle([x - 5, 290, x + 5, 310], fill=(138, 90, 52))
+    d.rectangle([0, 292, 360, 318], fill=(240, 122, 42))
+    for x in range(8, 360, 24):
+        d.line([(x, 292), (x, 318)], fill=(216, 216, 224), width=3)
+    d.polygon([(110, 150), (124, 150), (140, 300), (126, 300)], fill=(58, 138, 216))
+    d.polygon([(136, 150), (150, 150), (156, 300), (142, 300)], fill=(216, 74, 58))
+    d.rectangle([190, 250, 290, 280], fill=(216, 74, 58))
+    d.rectangle([184, 282, 296, 290], fill=(138, 138, 146))
+    d.line([(290, 262), (330, 250)], fill=(200, 176, 120), width=3)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2247,6 +2530,16 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'skislope': g_skislope,
+    'firesidelodge': g_firesidelodge,
+    'frontiertown': g_frontiertown,
+    'goldmine': g_goldmine,
+    'hauntedmanor': g_hauntedmanor,
+    'pumpkinpatch': g_pumpkinpatch,
+    'crayonvalley': g_crayonvalley,
+    'clocktower': g_clocktower,
+    'kelpforest': g_kelpforest,
+    'galleon': g_galleon,
 }
 
 for tid in IDS:

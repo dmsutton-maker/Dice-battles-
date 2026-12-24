@@ -70,6 +70,16 @@ export type JailKind =
   | 'skateRental'   // ice rink: the skate rental booth, a plum board wall hung with two rows of skates on pegs, pairs of every color, a wooden counter under them with a bell on it, benches of rubber matting at each end and a big skate for a sign that swings from a bracket
   | 'cabanaRow'     // swimming pool: a row of changing cabanas, striped canvas in coral and cream under peaked roofs with a scalloped edge, a towel line strung between two posts and swaying, a lifebuoy hung on each end
   | 'siteOffice'    // construction site: the site office, a portable cabin seen from the front and above, its ribbed roof with a hatch, two hard hats and a breathing lamp on it, a window with a blind, a door and a row of hats on pegs, a steel stair at one end and a rack of plans at the other
+  | 'brigCell'   // sunken galleon: the ship's brig, a cell of barnacled planks and iron bars with a lit porthole in the back wall and a lantern swinging in its own bubble of light
+  | 'netPen'   // kelp forest: a fisher's net pen, driftwood posts with a net hung across the back and down the sides, glass floats along the top and a little lantern fish swinging
+  | 'clockCage'   // clock tower: a brass-barred cage with a clock face on the back wall and a pendulum swinging at the front corner
+  | 'pencilCup'   // crayon valley: a fence of tall coloured pencils, pointed ends up, round a paper floor, with a paper star on a string swinging at the front corner
+  | 'cornCrib'   // pumpkin patch: a slatted wooden corn crib with ears of corn hanging in it and a lit jack-o'-lantern swinging at the front corner
+  | 'manorGate'   // haunted manor: a wrought-iron gate of spiked bars with a little bat on the top rail and a candle lantern swinging at the front corner
+  | 'mineCell'   // gold mine: a timber stockade of upright logs across a rock wall, a pickaxe leaning on it and a lantern swinging at the front corner
+  | 'sheriffCell'   // frontier town: a sheriff's jail of iron bars across a plank wall with a silver star on it and a lantern swinging at the front corner
+  | 'spindleGate'   // fireside lodge: a gate of turned wooden spindles across a log wall, with a woolly stocking swinging at the front corner
+  | 'skiRackCage'   // ski slope: a cage made from rows of upright skis in bright colours with a rail on top and a pennant fluttering at the front corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -129,4 +139,14 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   hedgemaze: 'gardenGazebo',
   swimmingpool: 'cabanaRow',
   constructionsite: 'siteOffice',
+  skislope: 'skiRackCage',
+  firesidelodge: 'spindleGate',
+  frontiertown: 'sheriffCell',
+  goldmine: 'mineCell',
+  hauntedmanor: 'manorGate',
+  pumpkinpatch: 'cornCrib',
+  crayonvalley: 'pencilCup',
+  clocktower: 'clockCage',
+  kelpforest: 'netPen',
+  galleon: 'brigCell',
 };

@@ -30,6 +30,16 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { SkislopeLife } from './skislopeLife';
+import { FiresidelodgeLife } from './firesidelodgeLife';
+import { FrontiertownLife } from './frontiertownLife';
+import { GoldmineLife } from './goldmineLife';
+import { HauntedmanorLife } from './hauntedmanorLife';
+import { PumpkinpatchLife } from './pumpkinpatchLife';
+import { CrayonvalleyLife } from './crayonvalleyLife';
+import { ClocktowerLife } from './clocktowerLife';
+import { KelpforestLife } from './kelpforestLife';
+import { GalleonLife } from './galleonLife';
 import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
 import { IcerinkLife } from './icerinkLife';
@@ -1639,6 +1649,26 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
       {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
       {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Fireside & Flurry (24 Dec 2026): the Ski Slope's snowflakes, snow birds, sparkles and powder. */}
+      {theme.structure === 'slopeFence' && <SkislopeLife />}
+      {/* Fireside & Flurry (24 Dec 2026): the Fireside Lodge's snowflakes, embers, robins and warm dust. */}
+      {theme.structure === 'logWall' && <FiresidelodgeLife />}
+      {/* Frontier & Fortune (24 Dec 2026): Frontier Town's tumbleweeds, hawks, dust and embers. */}
+      {theme.structure === 'hitchRail' && <FrontiertownLife />}
+      {/* Frontier & Fortune (24 Dec 2026): the Gold Mine's bats, gold glints, dust and amber sparks. */}
+      {theme.structure === 'mineBeams' && <GoldmineLife />}
+      {/* Harvest & Haunt (24 Dec 2026): the Haunted Manor's friendly ghosts, bats, wisps and moths. */}
+      {theme.structure === 'manorStone' && <HauntedmanorLife />}
+      {/* Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's fall leaves, crows, fireflies and moths. */}
+      {theme.structure === 'railFence' && <PumpkinpatchLife />}
+      {/* Tick & Doodle (24 Dec 2026): Crayon Valley's paper birds, butterflies, leaves and sparkles. */}
+      {theme.structure === 'paperFence' && <CrayonvalleyLife />}
+      {/* Tick & Doodle (24 Dec 2026): the Clock Tower's loose cogs, sparks, dust and pigeons. */}
+      {theme.structure === 'gearWall' && <ClocktowerLife />}
+      {/* Reef & Deep (24 Dec 2026): the Kelp Forest's schools of fish, loose kelp blades and rising bubbles. */}
+      {theme.structure === 'kelpRocks' && <KelpforestLife />}
+      {/* Reef & Deep (24 Dec 2026): the Sunken Galleon's two schools of fish going round the lane, bubbles rising from the sea floor, drifting weed. */}
+      {theme.structure === 'barnacleHull' && <GalleonLife />}
       {/* Coin shop (14 Dec 2026): the Swimming Pool's two lap pools, their moving water and lane ropes, swimmers doing lengths with a kick of white water behind them, a child coming down the slide and landing with a splash, a swim ring adrift, the sun glinting on the water. */}
       {theme.structure === 'poolCoping' && <SwimmingpoolLife />}
       {/* Coin shop (14 Dec 2026): the Arcade's two kids, one at the air hockey with the puck sliding about the table and one at a cabinet tapping its buttons, the strip of tickets feeding out of the ticket machine and the popcorn hopping in its kettle. */}

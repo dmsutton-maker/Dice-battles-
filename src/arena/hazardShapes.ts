@@ -2963,6 +2963,306 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+
+  /*
+    The Sunken Galleon's bump: a heap of gold coins and gems on the
+    deck, a tipped chest at the top (a crown piece, within the middle),
+    a pearl necklace trailing from it.
+  */
+  treasurePile: (kit, look) => {
+    const rand = rng(231);
+    const heap = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a6420', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.08),
+    );
+    kit.mesh(heap, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const coins = domeSpots(232, 64, 0.1, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.7 + r() * 0.6,
+      color: r() > 0.45 ? '#f2cb62' : '#c99a3a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(0.055, 0.055, 0.014, 10), kit.std('#ffffff', { rough: 0.3, metal: 0.55 }), coins);
+    const gems = domeSpots(233, 8, 0.2, 0.75).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.5,
+      color: ['#e86a8a', '#58b8e8', '#6ad49a', '#f0f0f8'][Math.floor(r() * 4)],
+    }));
+    kit.scatter(new THREE.OctahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.2, metal: 0.1 }), gems);
+    // The tipped chest on the top: a box, a half-round lid thrown back, gold in it.
+    const wood = kit.std('#6b4a30', { rough: 0.8 });
+    const iron = kit.std('#3a3a3c', { rough: 0.5, metal: 0.5 });
+    kit.mesh(new THREE.BoxGeometry(0.24, 0.12, 0.17), wood, [0, MOUND_TOP + 0.04, 0], { rot: [0, 0.4, 0.15], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.25, 0.03, 0.18), iron, [0, MOUND_TOP + 0.1, 0], { rot: [0, 0.4, 0.15], flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.08, 8, 6), kit.std('#f2cb62', { rough: 0.3, metal: 0.55 }), [0, MOUND_TOP + 0.12, 0], { scale: [1.3, 0.5, 1], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.24, 0.02, 0.15), wood, [0.14, MOUND_TOP + 0.13, 0.1], { rot: [0.2, 0.4, -0.9], flags: { crown: true } });
+  },
+
+  /*
+    The Kelp Forest's bump: a heap of grey rock covered in purple sea
+    urchins, kelp growing from the side, an orange starfish on the top
+    (a crown piece, within the middle).
+  */
+  urchinReef: (kit, look) => {
+    const rand = rng(251);
+    const rock = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#4a5a52', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(rock, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const spikes = domeSpots(252, 80, 0.12, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.02, 0.08 + r() * 0.05, 0.02),
+      color: r() > 0.5 ? '#6a4a8a' : '#4a3a62',
+    }));
+    kit.scatter(new THREE.ConeGeometry(1, 1, 4), kit.std('#ffffff', { rough: 0.5 }), spikes);
+    const bodies = domeSpots(253, 14, 0.2, 0.85).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.9 + r() * 0.5,
+      color: '#4a3a62',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.06, 8, 6), kit.std('#ffffff', { rough: 0.5 }), bodies);
+    // The starfish on the summit.
+    const orange = kit.std('#e88a4a', { rough: 0.6 });
+    kit.mesh(new THREE.SphereGeometry(0.05, 8, 5), orange, [0, MOUND_TOP + 0.02, 0], { scale: [1, 0.5, 1], flags: { crown: true } });
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      kit.mesh(new THREE.ConeGeometry(0.035, 0.16, 5), orange, [Math.cos(a) * 0.09, MOUND_TOP + 0.02, Math.sin(a) * 0.09], { rot: [0, -a, -Math.PI / 2], scale: [1, 1, 0.5], flags: { crown: true } });
+    }
+  },
+
+  /*
+    The Clock Tower's bump: a low heap of loose brass cogs and gears,
+    laid on one another in a mound (a crown piece, within the middle),
+    with a small bell on the top.
+  */
+  cogHeap: (kit, look) => {
+    const rand = rng(271);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#3a2a18', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: 0.3 }), [0, C, 0]);
+    const cogs = domeSpots(272, 46, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.1 + r() * 0.08, 0.025, 0.1 + r() * 0.08),
+      color: r() > 0.6 ? '#9aa3a8' : r() > 0.4 ? '#b87333' : '#c8a45a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 9), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), cogs);
+    const teeth = domeSpots(273, 60, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05, 0.03, 0.05),
+      color: '#e6d6a8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.4, metal: 0.4 }), teeth);
+    const brass = kit.std('#d8b060', { rough: 0.35, metal: 0.5 });
+    kit.mesh(new THREE.SphereGeometry(0.08, 10, 6), brass, [0, MOUND_TOP + 0.02, 0], { scale: [1, 0.85, 1], flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.02, 12), brass, [0, MOUND_TOP - 0.01, 0], { flags: { crown: true } });
+  },
+
+  /*
+    Crayon Valley's bump: a heap of pencil shavings, thin curls of
+    yellow, pink and blue piled in a mound, with a pink rubber on the
+    top (a crown piece, within the middle).
+  */
+  shavingHeap: (kit, look) => {
+    const rand = rng(291);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#e8b83a', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const curls = domeSpots(292, 70, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.14 + r() * 0.08, 0.01, 0.05 + r() * 0.03),
+      color: r() > 0.66 ? '#f0a0b4' : r() > 0.4 ? '#8ab8f0' : '#f6dc6a',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.7 }), curls);
+    const rolls = domeSpots(293, 18, 0.15, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 1,
+      color: r() > 0.5 ? '#e8c48a' : '#f0a0b4',
+    }));
+    kit.scatter(new THREE.TorusGeometry(0.045, 0.012, 5, 10), kit.std('#ffffff', { rough: 0.7 }), rolls);
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.08, 0.12), kit.std('#f0a0b4', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.084, 0.04), kit.std('#4a8ad8', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
+  },
+
+  /*
+    The Pumpkin Patch's bump: a heap of little pumpkins and gourds,
+    orange, cream and green, piled in a mound, with a curl of stem on
+    the top (a crown piece, within the middle).
+  */
+  gourdHeap: (kit, look) => {
+    const rand = rng(311);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a4a12', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const gourds = domeSpots(312, 36, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.9 + r() * 0.5, 0.7 + r() * 0.3, 0.9 + r() * 0.5),
+      color: r() > 0.7 ? '#f0e0b8' : r() > 0.5 ? '#9ac060' : r() > 0.25 ? '#e8872a' : '#c8661e',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.09, 9, 6), kit.std('#ffffff', { rough: 0.6 }), gourds);
+    const stems = domeSpots(313, 16, 0.2, 0.9).map(({ p, n, rand: r }) => ({ position: p, up: n, spin: r() * 6, scale: 1, color: '#5a7a3a' }));
+    kit.scatter(new THREE.CylinderGeometry(0.014, 0.02, 0.07, 5), kit.std('#ffffff', { rough: 0.8 }), stems);
+    const stemMat = kit.std('#5a7a3a', { rough: 0.8 });
+    kit.mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 6), stemMat, [0, MOUND_TOP + 0.04, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.03, 6, 5), stemMat, [0.05, MOUND_TOP + 0.1, 0], { flags: { crown: true } });
+  },
+
+  /*
+    The Haunted Manor's bump: a heap of wrapped sweets in purple,
+    orange and green, with a lollipop stuck in the top (a crown piece,
+    within the middle).
+  */
+  treatHeap: (kit, look) => {
+    const rand = rng(331);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#2e2442', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const sweets = domeSpots(332, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(1.2 + r() * 0.5, 0.8, 0.8),
+      color: r() > 0.66 ? '#e8872a' : r() > 0.33 ? '#8ae04a' : '#c07aff',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.06, 8, 6), kit.std('#ffffff', { rough: 0.4 }), sweets);
+    const twists = domeSpots(333, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05, 0.012, 0.05),
+      color: '#f4ecd8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.5 }), twists);
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), kit.std('#f4ecd8', { rough: 0.6 }), [0, MOUND_TOP + 0.05, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), kit.std('#ff6aa8', { rough: 0.3 }), [0, MOUND_TOP + 0.14, 0], { rot: [Math.PI / 2, 0, 0], flags: { crown: true } });
+  },
+
+  /*
+    The Gold Mine's bump: a heap of broken rock studded with gold
+    nuggets, one big nugget on the top (a crown piece, within the
+    middle).
+  */
+  oreHeap: (kit, look) => {
+    const rand = rng(351);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#3a2e24', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.14),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const rocks = domeSpots(352, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.7, 0.6 + r() * 0.5, 0.8 + r() * 0.7),
+      color: r() > 0.5 ? '#7a6858' : '#4a3c30',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.07, 0), kit.std('#ffffff', { rough: 0.9, flat: true }), rocks);
+    const gold = domeSpots(353, 22, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.5, 0.6, 0.8 + r() * 0.5),
+      color: r() > 0.5 ? '#e0b030' : '#f6d870',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.3, metal: 0.5, flat: true }), gold);
+    kit.mesh(new THREE.DodecahedronGeometry(0.1, 0), kit.std('#f0c040', { rough: 0.25, metal: 0.6, flat: true }), [0, MOUND_TOP + 0.04, 0], { scale: [1.2, 0.8, 1], flags: { crown: true } });
+  },
+
+  /*
+    Frontier Town's bump: a heap of tumbleweeds, tangled round balls of
+    dry straw piled in a mound, one big one on the top (a crown piece,
+    within the middle).
+  */
+  tumbleHeap: (kit, look) => {
+    const rand = rng(371);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a6a3e', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const balls = domeSpots(372, 30, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.7,
+      color: r() > 0.5 ? '#c8a868' : '#a88848',
+    }));
+    kit.scatter(new THREE.IcosahedronGeometry(0.09, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), balls);
+    const twigs = domeSpots(373, 60, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.18 + r() * 0.1, 0.012, 0.012),
+      color: '#d8c080',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), twigs);
+    kit.mesh(new THREE.IcosahedronGeometry(0.13, 0), kit.std('#c8a868', { rough: 0.95, flat: true }), [0, MOUND_TOP + 0.04, 0], { flags: { crown: true } });
+  },
+
+  /*
+    The Fireside Lodge's bump: a heap of cushions and folded blankets in
+    red, cream and mustard, a knitted hat with a pompom on the top (a
+    crown piece, within the middle).
+  */
+  blanketHeap: (kit, look) => {
+    const rand = rng(381);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) => {
+      const band = Math.floor((c.y + C) * 9 + c.x * 1.5) % 3;
+      const cols = [look.color, '#e8dcc8', '#d8a860'];
+      return mixed(cols[(band + 3) % 3], '#5a2a20', Math.max(0, 0.4 - (c.y + C) * 1.0) + rand() * 0.08);
+    });
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const cushions = domeSpots(382, 20, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(1.0 + r() * 0.6, 0.55, 0.9 + r() * 0.5),
+      color: ['#5a7a8a', '#d8a860', '#e8dcc8', '#b04a3a'][Math.floor(r() * 4)],
+    }));
+    kit.scatter(new THREE.BoxGeometry(0.16, 0.06, 0.12), kit.std('#ffffff', { rough: 1, flat: true }), cushions);
+    kit.mesh(new THREE.ConeGeometry(0.1, 0.16, 8), kit.std('#5a7a8a', { rough: 1 }), [0, MOUND_TOP + 0.08, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std('#fff4e4', { rough: 1 }), [0, MOUND_TOP + 0.18, 0]);
+  },
+
+  /*
+    The Ski Slope's bump: a smooth snow mogul, shaded blue low down,
+    with a few ski-track grooves over it and a little red flag on the
+    top (a crown piece, within the middle).
+  */
+  mogulBump: (kit, look) => {
+    const rand = rng(401);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#b8d0ec', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.05),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const clumps = domeSpots(402, 24, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.7, 0.5 + r() * 0.3, 0.8 + r() * 0.7),
+      color: r() > 0.5 ? '#ffffff' : '#dbe8f6',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.06, 0), kit.std('#ffffff', { rough: 0.8, flat: true }), clumps);
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 5), kit.std('#8a8a92', { rough: 0.5 }), [0, MOUND_TOP + 0.1, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.1, 0.06, 0.01), kit.std('#d84a3a', { rough: 0.8 }), [0.05, MOUND_TOP + 0.17, 0]);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3100,6 +3400,16 @@ export function isWaterPit(kind: PitKind): boolean {
 }
 
 const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook) => { a: string; b: string; c: string } }>> = {
+  brokenDeck: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  kelpWhirl: { mode: 'whirlpool', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  gearShaft: { mode: 'well', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  paintSpill: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  mushPit: { mode: 'mud', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  slimePit: { mode: 'tar', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  mineShaft: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  sinkhole: { mode: 'quicksand', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  cocoaPool: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  iceCrevasse: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5442,6 +5752,195 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+
+  /*
+    The Sunken Galleon's hole in the deck: the dark of the hold seen
+    through it (a shader), splintered planks standing round the edge,
+    crusts of barnacle on them, and a coil of rope left beside it.
+  */
+  brokenDeck: (kit, look) => {
+    const wood = look.border?.color ?? '#5a4a38';
+    const boards = ringSpots(242, 24, [0.04, 0.2]).map(({ p, rand: r }) => ({
+      position: p.setY(0.03),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.28 + r() * 0.18, 0.05, 0.07 + r() * 0.04),
+      color: r() > 0.5 ? wood : '#7a6850',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9, flat: true }), boards);
+    lumps(kit, 243, ['#cfd2c4', '#b8bcae', '#9fa596'], 2, [0.05, 0.08], 0.06);
+    const rope = kit.std('#b89a62', { rough: 0.9 });
+    kit.mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 14), rope, [H + 0.3, 0.05, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.TorusGeometry(0.07, 0.03, 6, 12), rope, [H + 0.3, 0.09, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
+  },
+
+  /*
+    The Kelp Forest's whirlpool: a swirl in the sand (a shader), kelp
+    roots lying out from it, a ring of rounded pebbles and a few shells,
+    and a loose blade of kelp being drawn in at one edge.
+  */
+  kelpWhirl: (kit, look) => {
+    lumps(kit, 261, [look.border?.color ?? '#8a8470', '#a39d88', '#6f6a5a'], 3, [0.07, 0.12], 0.07);
+    const roots = ringSpots(262, 14, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.04),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.24 + r() * 0.12, 0.035, 0.05),
+      color: r() > 0.5 ? '#4f8f3a' : '#3a6f2a',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.8, flat: true }), roots);
+    const shells = ringSpots(263, 5, [0.35, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: 0.8 + r() * 0.4, color: '#efe2cc' }));
+    kit.scatter(new THREE.ConeGeometry(0.05, 0.07, 6), kit.std('#ffffff', { rough: 0.6 }), shells);
+    kit.mesh(new THREE.BoxGeometry(0.34, 0.012, 0.07), kit.std('#5a8f3a', { rough: 0.7 }), [H + 0.18, 0.045, H - 0.2], { rot: [0, 0.8, 0] });
+  },
+
+  /*
+    The Clock Tower's gear shaft: a deep square well, a ring of brass
+    cogs lying round its lip and a few loose gear teeth, with a dark
+    mouth (a shader) showing a glint of turning brass far down.
+  */
+  gearShaft: (kit, look) => {
+    lumps(kit, 281, [look.border?.color ?? '#c8a45a', '#9a7a3a', '#6a4a2a'], 3, [0.07, 0.12], 0.07);
+    const cogs = ringSpots(282, 8, [0.06, 0.34]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.08 + r() * 0.05, 0.03, 0.08 + r() * 0.05),
+      color: r() > 0.5 ? '#c8a45a' : '#9aa3a8',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 9), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), cogs);
+    const teeth = ringSpots(283, 10, [0.3, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.025), spin: r() * 6, scale: 0.7 + r() * 0.5, color: '#b87333' }));
+    kit.scatter(new THREE.BoxGeometry(0.06, 0.03, 0.04), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), teeth);
+  },
+
+  /*
+    Crayon Valley's paint spill: a glossy pool of purple paint (a
+    shader), splashes of it thrown round the edge in other colours, a
+    few crayon stubs and a paintbrush lying beside it.
+  */
+  paintSpill: (kit, look) => {
+    lumps(kit, 301, ['#8a3fb8', '#e87aaa', '#4a8ad8'], 3, [0.05, 0.1], 0.03);
+    const dabs = ringSpots(302, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.02),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.07 + r() * 0.07, 0.015, 0.05 + r() * 0.05),
+      color: r() > 0.66 ? '#e87aaa' : r() > 0.33 ? '#4a8ad8' : '#f2d64a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 10), kit.std('#ffffff', { rough: 0.3 }), dabs);
+    const stubs = ringSpots(303, 4, [0.35, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.04), spin: r() * 6, scale: 0.9 + r() * 0.3, color: ['#e0524a', '#58b858', '#f0a030', '#9a62c8'][Math.floor(r() * 4)] }));
+    kit.scatter(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), kit.std('#ffffff', { rough: 0.6 }), stubs);
+    kit.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), kit.std('#c89a5a', { rough: 0.7 }), [H + 0.45, 0.04, H + 0.1], { rot: [0, 0.8, Math.PI / 2] });
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std('#8a3fb8', { rough: 0.4 }), [H + 0.62, 0.04, H - 0.05], { scale: [1.4, 0.7, 0.9] });
+  },
+
+  /*
+    The Pumpkin Patch's pit: a swirl of orange pumpkin mush in the soil
+    (a shader), a ring of seeds and rinds lying round it, and a stem
+    sticking up at one edge.
+  */
+  mushPit: (kit, look) => {
+    lumps(kit, 321, [look.border?.color ?? '#6a4326', '#8a5a34', '#5a3a1e'], 3, [0.07, 0.12], 0.07);
+    const seeds = ringSpots(322, 14, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.03),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05 + r() * 0.03, 0.012, 0.025),
+      color: '#f0e0b8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), seeds);
+    const rinds = ringSpots(323, 6, [0.32, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(0.14 + r() * 0.06, 0.03, 0.06), color: r() > 0.5 ? '#e8872a' : '#c8661e' }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), rinds);
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 6), kit.std('#5a7a3a', { rough: 0.8 }), [H + 0.15, 0.06, H - 0.3]);
+  },
+
+  /*
+    The Haunted Manor's slime pit: a swirl of glowing green slime in the
+    floor (a shader), a ring of grey stones round it, bubbles of slime
+    on the stones and a few bones of sugar (white candy sticks) lying
+    about.
+  */
+  slimePit: (kit, look) => {
+    lumps(kit, 341, [look.border?.color ?? '#6a5a82', '#8a7aa2', '#4a3a62'], 3, [0.07, 0.12], 0.07);
+    const bubbles = ringSpots(342, 10, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.04),
+      spin: r() * 6,
+      scale: 0.7 + r() * 0.8,
+      color: r() > 0.5 ? '#8aff6a' : '#5ad04a',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.04, 8, 6), kit.std('#ffffff', { rough: 0.2 }), bubbles);
+    const sticks = ringSpots(343, 5, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(0.2 + r() * 0.08, 0.025, 0.035), color: '#f4ecd8' }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), sticks);
+  },
+
+  /*
+    The Gold Mine's shaft: a square drop (a shader), a frame of timber
+    planks round the lip, a few loose stones and a coil of rope lying
+    beside it.
+  */
+  mineShaft: (kit, look) => {
+    lumps(kit, 361, [look.border?.color ?? '#7a5a36', '#5a4026', '#4a3c30'], 3, [0.07, 0.12], 0.07);
+    const planks = ringSpots(362, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.22 + r() * 0.08, 0.03, 0.06),
+      color: r() > 0.5 ? '#7a5a36' : '#5a4026',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), planks);
+    const stones = ringSpots(363, 6, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.04), spin: r() * 6, scale: 0.8 + r() * 0.6, color: '#6a5848' }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.9, flat: true }), stones);
+    kit.mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), kit.std('#c9b078', { rough: 0.9 }), [H + 0.3, 0.03, H - 0.25], { rot: [Math.PI / 2, 0, 0] });
+  },
+
+  /*
+    Frontier Town's sinkhole: a round dark hole in the dust (a shader),
+    cracks running out from its edge, loose stones, and a tuft of dry
+    grass on the lip.
+  */
+  sinkhole: (kit, look) => {
+    lumps(kit, 381, [look.border?.color ?? '#a07848', '#c8a868', '#8a6a3e'], 3, [0.06, 0.11], 0.06);
+    const cracks = ringSpots(382, 9, [0.05, 0.32]).map(({ p, rand: r }) => ({
+      position: p.setY(0.025),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.2 + r() * 0.12, 0.01, 0.018),
+      color: '#5a3a1e',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.95 }), cracks);
+    const stones = ringSpots(383, 8, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.035), spin: r() * 6, scale: 0.7 + r() * 0.7, color: '#a08c6c' }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.04, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), stones);
+    for (let k = 0; k < 6; k++) kit.mesh(new THREE.BoxGeometry(0.012, 0.1, 0.012), kit.std('#c8b060', { rough: 0.9 }), [H + 0.2 + k * 0.012, 0.05, H - 0.3 + k * 0.01], { rot: [0.2 * (k - 3), 0, 0.2 * (k - 2)] });
+  },
+
+  /*
+    The Fireside Lodge's cocoa pool: hot chocolate (a shader) in a ring
+    of hearth stones, marshmallows bobbing round the rim and a few
+    cinnamon sticks lying beside it.
+  */
+  cocoaPool: (kit, look) => {
+    lumps(kit, 391, [look.border?.color ?? '#8a8078', '#6a625a', '#a09890'], 3, [0.07, 0.12], 0.07);
+    const mallows = ringSpots(392, 10, [0.05, 0.28]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: 0.9 + r() * 0.3,
+      color: r() > 0.3 ? '#fff4e4' : '#f4c8d0',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), kit.std('#ffffff', { rough: 1 }), mallows);
+    const sticks = ringSpots(393, 3, [0.34, 0.5]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(1, 1, 1), color: '#8a4a2a' }));
+    kit.scatter(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5), kit.std('#ffffff', { rough: 0.9 }), sticks);
+  },
+
+  /*
+    The Ski Slope's crevasse: a deep blue crack (a shader) with a lip
+    of lumpy snow and ice, icicles pointing out of the edge and a few
+    little flags stuck in the snow to warn people off.
+  */
+  iceCrevasse: (kit, look) => {
+    lumps(kit, 411, ['#f4f8ff', '#dbe8f6', look.border?.color ?? '#b8d4ee'], 3, [0.07, 0.12], 0.07);
+    const icicles = ringSpots(412, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.05),
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.6,
+      color: r() > 0.5 ? '#cfeaff' : '#a8d4f4',
+    }));
+    kit.scatter(new THREE.ConeGeometry(0.025, 0.12, 5), kit.std('#ffffff', { rough: 0.2, flat: true }), icicles);
+    const flags = ringSpots(413, 3, [0.36, 0.52]).map(({ p, rand: r }) => ({ position: p.setY(0.08), spin: r() * 6, scale: 1, color: '#f07a2a' }));
+    kit.scatter(new THREE.BoxGeometry(0.01, 0.16, 0.01), kit.std('#ffffff', { rough: 0.7 }), flags);
   },
 };
 

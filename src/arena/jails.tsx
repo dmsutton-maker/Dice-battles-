@@ -4125,6 +4125,471 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+
+  /*
+    The Sunken Galleon, Season 9 of the pass, Reef & Deep: the ship's
+    brig. A back wall of barnacled planks with a round porthole lit from
+    outside, iron bars down both sides and across the top of the sides,
+    and a lantern hanging at the front corner, swinging in a bubble of
+    light.
+  */
+  brigCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      plank: { color: '#5b4a38', rough: 0.9 },
+      dark: { color: '#3c3026', rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.5 },
+      crust: { color: '#cfd2c4', rough: 0.95 },
+      weed: { color: '#3f8a5e', rough: 0.8 },
+      glass: { color: '#bfeee8', unlit: true },
+      lamp: { color: '#ffd987', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall of planks, a course of crust along the foot.
+      k.box('plank', [4.9, 1.1, 0.2], [0, 0.55, -0.78]);
+      for (const y of [0.22, 0.5, 0.78]) k.box('dark', [4.9, 0.03, 0.22], [0, y, -0.78]);
+      for (const x of span(-2.2, 2.2, 7)) k.ball('crust', 0.07, [x, 0.06, -0.66], [1.2, 0.6, 0.7], 6);
+      for (const x of span(-2.1, 2.1, 5)) k.ball('crust', 0.05, [x, 1.02, -0.67], [1, 0.7, 0.7], 6);
+      // A round porthole, brass ring and lit glass.
+      k.cyl('iron', 0.27, 0.27, 0.06, 14, [0, 0.62, -0.66], [PI / 2, 0, 0]);
+      k.cyl('glass', 0.2, 0.2, 0.07, 14, [0, 0.62, -0.65], [PI / 2, 0, 0]);
+      // Weed hanging from the top of the wall.
+      for (const x of span(-2.0, 2.0, 4)) k.cone('weed', 0.06, 0.34, 5, [x + 0.12, 0.92, -0.66], [PI, 0, 0.1]);
+      // Iron bars down both sides, and a rail along their tops.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // The lantern at the front corner, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('lamp', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Kelp Forest, Season 9 of the pass, Reef & Deep: a fisher's net
+    pen. Two tall driftwood posts at the back corners, a net hung across
+    the back and down both sides, round glass floats along the top rope
+    and a lantern fish hanging at the front corner, swinging.
+  */
+  netPen: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wood: { color: p.bars, rough: 0.9 },
+      rope: { color: '#c9b078', rough: 0.9 },
+      float: { color: '#8fe0d0', unlit: true },
+      weed: { color: '#4f8f3a', rough: 0.85 },
+      fish: { color: '#ffb25a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // Driftwood posts, the back pair taller.
+      for (const s of [-1, 1]) {
+        k.cyl('wood', 0.07, 0.09, 1.35, 7, [s * 2.3, 0.675, -0.78]);
+        k.cyl('wood', 0.06, 0.08, 1.0, 7, [s * 2.3, 0.5, 0.4]);
+      }
+      // The net across the back: ropes up and across.
+      for (const x of span(-2.15, 2.15, 14)) k.cyl('rope', 0.012, 0.012, 1.1, 4, [x, 0.55, -0.78]);
+      for (const y of [0.25, 0.5, 0.75, 1.0]) k.cyl('rope', 0.012, 0.012, 4.6, 4, [0, y, -0.78], [0, 0, PI / 2]);
+      // Down both sides.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.7, 0.3, 4)) k.cyl('rope', 0.012, 0.012, 0.9, 4, [s * 2.3, 0.5, z]);
+        for (const y of [0.3, 0.6, 0.9]) k.cyl('rope', 0.012, 0.012, 1.1, 4, [s * 2.3, y, -0.2], [PI / 2, 0, 0]);
+      }
+      // Glass floats along the top rope.
+      for (const x of span(-2.0, 2.0, 7)) k.ball('float', 0.09, [x, 1.15, -0.78], [1, 1, 1], 8);
+      k.cyl('rope', 0.02, 0.02, 4.6, 4, [0, 1.12, -0.78], [0, 0, PI / 2]);
+      // Weed caught in the net.
+      for (const x of span(-1.6, 1.6, 3)) k.cone('weed', 0.07, 0.4, 5, [x + 0.15, 0.3, -0.7], [PI, 0, 0.1]);
+      // The lantern fish at the front corner.
+      k.cyl('rope', 0.008, 0.008, 0.2, 4, [2.3, 1.05, 0.4]);
+      k.in('fish', [2.3, 0.9, 0.4]);
+      k.ball('fish', 0.09, [0, 0, 0], [1.5, 1, 0.8], 8);
+      k.cone('fish', 0.06, 0.1, 4, [-0.15, 0, 0], [0, 0, PI / 2], [1, 1, 0.3]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.fish;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.1);
+    },
+  },
+
+  /*
+    The Clock Tower, Season 10 of the pass, Tick & Doodle: a brass cage.
+    Brass bars across the back and down both sides, a round clock face
+    on the back wall, and a pendulum swinging at the front corner.
+  */
+  clockCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      brass: { color: p.bars, rough: 0.4, metal: 0.6 },
+      oak: { color: '#6a4a2a', rough: 0.85 },
+      face: { color: '#efe6cf', rough: 0.7 },
+      ink: { color: '#3a2a1c', rough: 0.8 },
+      bob: { color: '#d8b060', rough: 0.35, metal: 0.6 },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall of oak with the clock face on it.
+      k.box('oak', [4.9, 1.1, 0.2], [0, 0.55, -0.78]);
+      k.cyl('brass', 0.42, 0.42, 0.06, 20, [0, 0.62, -0.66], [PI / 2, 0, 0]);
+      k.cyl('face', 0.36, 0.36, 0.07, 20, [0, 0.62, -0.65], [PI / 2, 0, 0]);
+      for (let h = 0; h < 12; h++) {
+        const a = (h / 12) * PI * 2;
+        k.box('ink', [0.03, 0.06, 0.02], [Math.sin(a) * 0.3, 0.62 + Math.cos(a) * 0.3, -0.6], [0, 0, -a]);
+      }
+      k.box('ink', [0.03, 0.22, 0.02], [0.08, 0.7, -0.59], [0, 0, -0.6]);
+      k.box('ink', [0.03, 0.28, 0.02], [-0.05, 0.74, -0.58], [0, 0, 0.3]);
+      // Brass bars across the front of the back wall and down both sides.
+      for (const x of span(-2.2, 2.2, 12)) k.cyl('brass', 0.02, 0.02, 1.0, 6, [x, 0.5, -0.5]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('brass', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('brass', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('brass', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      k.box('brass', [4.6, 0.06, 0.07], [0, 1.0, -0.5]);
+      // The pendulum at the front corner, swinging.
+      k.cyl('brass', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('pend', [-2.3, 1.0, 0.35]);
+      k.cyl('brass', 0.012, 0.012, 0.4, 5, [0, -0.2, 0]);
+      k.cyl('bob', 0.09, 0.09, 0.03, 12, [0, -0.42, 0], [PI / 2, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.pend;
+      if (l) l.rotation.z = 0.35 * Math.sin(t * 2.2);
+    },
+  },
+
+  /*
+    Crayon Valley, Season 10 of the pass, Tick & Doodle: a pencil
+    fence. Tall coloured pencils stand side by side across the back and
+    down both sides, points up, and a paper star on a string swings at
+    the front corner.
+  */
+  pencilCup: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      y: { color: '#f2d64a', rough: 0.7 },
+      r: { color: '#e0524a', rough: 0.7 },
+      b: { color: '#4a8ad8', rough: 0.7 },
+      g: { color: '#58b858', rough: 0.7 },
+      wood: { color: '#e8c48a', rough: 0.8 },
+      lead: { color: '#3a3a44', rough: 0.7 },
+      star: { color: '#ffe066', unlit: true },
+      string: { color: '#c8c0a8', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      const kinds = ['y', 'r', 'b', 'g'];
+      // The back row of pencils, each with a sharpened tip.
+      span(-2.2, 2.2, 15).forEach((x, i) => {
+        const m = kinds[i % 4];
+        k.cyl(m, 0.1, 0.1, 1.0, 6, [x, 0.5, -0.78]);
+        k.cone('wood', 0.1, 0.18, 6, [x, 1.09, -0.78]);
+        k.cone('lead', 0.03, 0.06, 6, [x, 1.21, -0.78]);
+      });
+      // Down both sides, a shorter row.
+      for (const s of [-1, 1]) {
+        span(-0.6, 0.3, 4).forEach((z, i) => {
+          const m = kinds[(i + (s > 0 ? 2 : 0)) % 4];
+          k.cyl(m, 0.08, 0.08, 0.9, 6, [s * 2.3, 0.45, z]);
+          k.cone('wood', 0.08, 0.14, 6, [s * 2.3, 0.97, z]);
+        });
+      }
+      // A paper star on a string at the front corner, swinging.
+      k.cyl('string', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('star', [-2.3, 1.0, 0.35]);
+      k.cone('star', 0.12, 0.2, 5, [0, -0.1, 0], [PI, 0, 0]);
+      k.cone('star', 0.12, 0.2, 5, [0, -0.1, 0], [0, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.star;
+      if (l) l.rotation.z = 0.14 * Math.sin(t * 1.3);
+    },
+  },
+
+  /*
+    The Pumpkin Patch, Season 11 of the pass, Harvest & Haunt: a corn
+    crib. Wooden slats across the back and down both sides, ears of corn
+    hung in rows behind them, and a lit jack-o'-lantern swinging at the
+    front corner.
+  */
+  cornCrib: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      slat: { color: '#9a6a3a', rough: 0.9 },
+      dark: { color: '#5a3a1e', rough: 0.9 },
+      corn: { color: '#e0bc4a', rough: 0.7 },
+      husk: { color: '#8aa04a', rough: 0.8 },
+      face: { color: '#ffb84a', unlit: true },
+      pump: { color: '#e8872a', rough: 0.7 },
+      stem: { color: '#5a7a3a', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall: boards with gaps, and ears of corn behind.
+      for (const x of span(-2.15, 2.15, 6)) k.box('corn', [0.1, 0.3, 0.1], [x + 0.18, 0.5, -0.82]);
+      for (const x of span(-2.15, 2.15, 6)) k.cone('husk', 0.06, 0.12, 6, [x + 0.18, 0.34, -0.82], [PI, 0, 0]);
+      for (const y of [0.15, 0.4, 0.65, 0.9]) k.box('slat', [4.9, 0.1, 0.12], [0, y, -0.7]);
+      for (const x of span(-2.3, 2.3, 5)) k.box('dark', [0.1, 1.1, 0.14], [x, 0.55, -0.7]);
+      // Slats down both sides.
+      for (const s of [-1, 1]) {
+        for (const y of [0.18, 0.45, 0.72, 0.98]) k.box('slat', [0.1, 0.09, 1.0], [s * 2.3, y, -0.15]);
+        for (const z of span(-0.6, 0.3, 3)) k.box('dark', [0.1, 1.1, 0.1], [s * 2.3, 0.55, z]);
+      }
+      // The jack-o'-lantern at the front corner, swinging.
+      k.cyl('stem', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('jack', [-2.3, 1.0, 0.35]);
+      k.ball('pump', 0.15, [0, -0.12, 0], [1, 0.85, 1], 10);
+      k.cyl('stem', 0.025, 0.03, 0.06, 5, [0, 0.0, 0]);
+      k.ball('face', 0.03, [-0.05, -0.1, 0.13], [1, 1, 0.5], 6);
+      k.ball('face', 0.03, [0.05, -0.1, 0.13], [1, 1, 0.5], 6);
+      k.box('face', [0.1, 0.025, 0.02], [0, -0.17, 0.14]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.jack;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Haunted Manor, Season 11 of the pass, Harvest & Haunt: a
+    wrought-iron gate. Spiked bars across the back and down both sides,
+    a rail along the top, a little bat sitting on the middle of the
+    rail, and a candle lantern swinging at the front corner.
+  */
+  manorGate: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.4 },
+      stone: { color: '#6a5a82', rough: 0.9 },
+      bat: { color: '#8a5ac0', rough: 0.7 },
+      eye: { color: '#ffe066', unlit: true },
+      glass: { color: '#ffcf70', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // A low stone wall behind, and iron bars standing on it.
+      k.box('stone', [4.9, 0.4, 0.2], [0, 0.2, -0.78]);
+      for (const x of span(-2.2, 2.2, 13)) {
+        k.cyl('iron', 0.025, 0.025, 0.9, 6, [x, 0.85, -0.78]);
+        k.cone('iron', 0.04, 0.12, 4, [x, 1.36, -0.78]);
+      }
+      k.box('iron', [4.7, 0.06, 0.07], [0, 1.0, -0.78]);
+      k.box('iron', [4.7, 0.05, 0.07], [0, 0.5, -0.78]);
+      // Down both sides.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // A little bat on the top rail.
+      k.ball('bat', 0.09, [0, 1.12, -0.78], [1, 0.9, 1], 8);
+      k.ball('bat', 0.16, [0.17, 1.14, -0.78], [1, 0.15, 0.6], 8);
+      k.ball('bat', 0.16, [-0.17, 1.14, -0.78], [1, 0.15, 0.6], 8);
+      k.ball('eye', 0.02, [0.03, 1.15, -0.7], [1, 1, 1], 5);
+      k.ball('eye', 0.02, [-0.03, 1.15, -0.7], [1, 1, 1], 5);
+      // The lantern at the front corner, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Gold Mine, Season 12 of the pass, Frontier & Fortune: a timber
+    stockade. Upright logs side by side across the back with a cross
+    beam, a shorter run down each side, a pickaxe leaning on the front
+    corner post and a lantern swinging beside it.
+  */
+  mineCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      log: { color: '#7a5a36', rough: 0.95 },
+      logDeep: { color: '#5a4026', rough: 0.95 },
+      rock: { color: '#4a3c30', rough: 0.95 },
+      iron: { color: '#6a6a74', rough: 0.5, metal: 0.4 },
+      glass: { color: '#ffd070', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      k.box('rock', [4.9, 1.1, 0.2], [0, 0.55, -0.9]);
+      span(-2.2, 2.2, 13).forEach((x, i) => {
+        const h = 1.0 + (i % 3) * 0.08;
+        k.cyl(i % 2 ? 'log' : 'logDeep', 0.1, 0.11, h, 7, [x, h / 2, -0.76]);
+      });
+      k.box('logDeep', [4.8, 0.09, 0.1], [0, 0.55, -0.66]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('log', 0.09, 0.1, 0.9, 7, [s * 2.3, 0.45, z]);
+        k.box('logDeep', [0.09, 0.09, 1.0], [s * 2.3, 0.55, -0.15]);
+      }
+      // A pickaxe leaning on the front post.
+      k.cyl('log', 0.018, 0.018, 0.7, 5, [2.3, 0.4, 0.5], [0, 0, 0.25]);
+      k.box('iron', [0.3, 0.04, 0.04], [2.37, 0.76, 0.5], [0, 0, 0.25]);
+      // The lantern, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    Frontier Town, Season 12 of the pass, Frontier & Fortune: a
+    sheriff's jail. Iron bars across the back and down both sides, a
+    plank wall behind with a silver star on it, and a lantern swinging
+    at the front corner.
+  */
+  sheriffCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      plank: { color: '#a07848', rough: 0.9 },
+      dark: { color: '#6a4a2a', rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.5 },
+      star: { color: '#d8dce0', rough: 0.3, metal: 0.7 },
+      glass: { color: '#ffd070', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      k.box('plank', [4.9, 1.1, 0.2], [0, 0.55, -0.82]);
+      for (const y of [0.2, 0.45, 0.7, 0.95]) k.box('dark', [4.9, 0.03, 0.22], [0, y, -0.82]);
+      // The silver star on the wall: a disc and five points.
+      k.cyl('star', 0.12, 0.12, 0.04, 14, [0, 0.62, -0.7], [PI / 2, 0, 0]);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2;
+        k.cone('star', 0.07, 0.2, 4, [Math.sin(a) * 0.17, 0.62 + Math.cos(a) * 0.17, -0.7], [0, 0, -a]);
+      }
+      // Iron bars across the front of the wall and down both sides.
+      for (const x of span(-2.2, 2.2, 13)) k.cyl('iron', 0.022, 0.022, 1.0, 6, [x, 0.5, -0.55]);
+      k.box('iron', [4.6, 0.06, 0.07], [0, 1.0, -0.55]);
+      k.box('iron', [4.6, 0.05, 0.07], [0, 0.12, -0.55]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // The lantern, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Fireside Lodge, Season 13 of the pass, Fireside & Flurry: a gate
+    of turned wooden spindles. A log wall behind, a row of spindles
+    side by side across the back with a top rail, a shorter run down
+    each side, and a woolly stocking swinging at the front corner.
+  */
+  spindleGate: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wood: { color: '#d8b27a', rough: 0.8 },
+      woodDeep: { color: '#8a5a34', rough: 0.9 },
+      log: { color: '#6a4326', rough: 0.95 },
+      wool: { color: '#b04a3a', rough: 1 },
+      cream: { color: '#e8dcc8', rough: 1 },
+    }),
+    build(k) {
+      platform(k);
+      k.box('log', [4.9, 1.1, 0.2], [0, 0.55, -0.9]);
+      span(-2.2, 2.2, 14).forEach((x, i) => {
+        k.cyl(i % 2 ? 'wood' : 'woodDeep', 0.06, 0.06, 0.95, 8, [x, 0.5, -0.76]);
+        k.ball('wood', 0.07, [x, 1.0, -0.76]);
+      });
+      k.box('woodDeep', [4.8, 0.09, 0.1], [0, 1.04, -0.66]);
+      k.box('woodDeep', [4.8, 0.09, 0.1], [0, 0.12, -0.66]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('wood', 0.055, 0.055, 0.85, 8, [s * 2.3, 0.45, z]);
+        k.box('woodDeep', [0.09, 0.09, 1.0], [s * 2.3, 0.95, -0.15]);
+      }
+      // A woolly stocking, swinging at the front corner.
+      k.cyl('wood', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('stocking', [-2.3, 1.0, 0.35]);
+      k.box('wool', [0.1, 0.18, 0.07], [0, -0.1, 0]);
+      k.box('wool', [0.17, 0.07, 0.07], [0.04, -0.2, 0]);
+      k.box('cream', [0.11, 0.04, 0.08], [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.stocking;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Ski Slope, Season 13 of the pass, Fireside & Flurry: a cage
+    made of skis. Upright skis in bright colours side by side across the
+    back, a rail along the top, a shorter run down each side and a
+    pennant fluttering at the front corner.
+  */
+  skiRackCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      skiA: { color: '#3a8ad8', rough: 0.45 },
+      skiB: { color: '#d84a3a', rough: 0.45 },
+      skiC: { color: '#f0a030', rough: 0.45 },
+      rail: { color: '#8a8a92', rough: 0.4, metal: 0.4 },
+      snow: { color: '#f4f8ff', rough: 0.8 },
+      flag: { color: '#d84a3a', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      k.box('snow', [4.9, 1.0, 0.2], [0, 0.5, -0.9]);
+      span(-2.2, 2.2, 14).forEach((x, i) => {
+        const m = ['skiA', 'skiB', 'skiC'][i % 3];
+        k.box(m, [0.1, 1.05 + (i % 2) * 0.05, 0.03], [x, 0.55, -0.76]);
+      });
+      k.box('rail', [4.8, 0.07, 0.07], [0, 1.1, -0.7]);
+      k.box('rail', [4.8, 0.07, 0.07], [0, 0.2, -0.7]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.box(['skiA', 'skiB'][z > -0.2 ? 0 : 1], [0.03, 0.85, 0.1], [s * 2.3, 0.45, z]);
+        k.box('rail', [0.07, 0.07, 1.0], [s * 2.3, 0.95, -0.15]);
+      }
+      // A pennant on a pole, fluttering at the front corner.
+      k.cyl('rail', 0.012, 0.012, 0.5, 5, [2.3, 1.2, 0.45]);
+      k.in('pennant', [2.3, 1.38, 0.45]);
+      k.box('flag', [0.2, 0.1, 0.01], [0.1, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.pennant;
+      if (l) l.rotation.y = 0.35 * Math.sin(t * 2.4);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

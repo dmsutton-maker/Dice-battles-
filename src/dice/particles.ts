@@ -72,6 +72,41 @@ export const Kind = {
   // warm white heart that sits on it.
   BulbGlow: 75,
   BulbHeart: 76,
+  // Reef & Deep (Aug 2027): the Coral dice's rising bubble and the sand
+  // they kick up; the Jellyfish dice's drifting glow and the pulse of
+  // light a landing sends out.
+  Bubble: 80,
+  Sand: 81,
+  Plankton: 82,
+  JellyPulse: 83,
+  // Tick & Doodle (Sep 2027): the Clockwork dice's brass spark and the ring a landing ticks out;
+  // the Chalk dice's drifting dust and the ring of it a landing throws.
+  CogSpark: 84,
+  TickRing: 85,
+  // (the Chalk dice, continued)
+  ChalkDust: 86,
+  ChalkRing: 87,
+  // Harvest & Haunt (Oct 2027): the Scarecrow dice's loose straw and the ring of it a landing throws;
+  // the Ghost dice's drifting wisp and the glow a landing gives off.
+  Straw: 88,
+  StrawRing: 89,
+  // (the Ghost dice, continued)
+  Wisp: 90,
+  GhostGlow: 91,
+  // Frontier & Fortune (Nov 2027): the Nugget dice's gold glint and the ring of mine dust a landing throws;
+  // the Sheriff dice's trail dust and the ring of it a landing makes.
+  GoldGlint: 92,
+  MineDust: 93,
+  // (the Sheriff dice, continued)
+  TrailDust: 94,
+  DustPuff: 95,
+  // Fireside & Flurry (Dec 2027): the Knit dice's drifting fluff and the ring of it a landing puffs out;
+  // the Snowman dice's falling snow and the ring of frost a landing makes.
+  Fluff: 96,
+  WoolRing: 97,
+  // (the Snowman dice, continued)
+  SnowPuff: 98,
+  FrostRing: 99,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -335,7 +370,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.SnowPuff || k === Kind.Fluff || k === Kind.TrailDust || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -569,6 +604,106 @@ export class ParticlePool {
         // floor.
         r = 1; g = 0.97; b = 0.88;
         a = Math.min(1, t / 0.04) * Math.pow(1 - t, 0.6) * (0.72 + 0.28 * Math.sin(time * 17 + this.seed[i] * 5));
+        glow = 0.3;
+      } else if (k === Kind.Bubble) {
+        // A bubble off the coral: pale aqua, thin, in and out as it rises.
+        r = 0.78; g = 0.96; b = 1;
+        a = Math.sin(Math.PI * t) * 0.6;
+        glow = 0.25;
+      } else if (k === Kind.Sand) {
+        // Sand kicked up from the sea floor: warm, covering, hardly shining.
+        r = 0.93; g = 0.82; b = 0.66;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.4) * 0.8;
+        glow = 0;
+      } else if (k === Kind.Plankton) {
+        // A mote of living light: cool aqua turning to blue, pulsing, mostly light.
+        r = lerp(0.5, 0.35, t); g = lerp(0.95, 0.8, t); b = 1;
+        a = Math.pow(Math.sin(Math.PI * t), 0.7) * (0.7 + 0.3 * Math.sin(time * 9 + this.seed[i] * 4));
+        glow = 0.9;
+      } else if (k === Kind.JellyPulse) {
+        // The ring of light a landing sends out: soft, wide, gone fast.
+        r = 0.6; g = 0.92; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.8;
+      } else if (k === Kind.CogSpark) {
+        // A tiny brass spark off a turning cog: gold, quick, fading as it falls.
+        r = 1; g = lerp(0.82, 0.6, t); b = lerp(0.4, 0.2, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.2) * 0.9;
+        glow = 0.5;
+      } else if (k === Kind.TickRing) {
+        // The ring a landing ticks out: warm brass, thin, gone fast.
+        r = 1; g = 0.8; b = 0.45;
+        a = Math.pow(1 - t, 1.8) * 0.5;
+        glow = 0.6;
+      } else if (k === Kind.ChalkDust) {
+        // A puff of chalk dust: white, soft, covering, drifting down.
+        r = 0.95; g = 0.95; b = 0.9;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.2) * 0.7;
+        glow = 0;
+      } else if (k === Kind.ChalkRing) {
+        // A ring of chalk dust thrown out by a landing: pale, wide, gone fast.
+        r = 0.95; g = 0.94; b = 0.88;
+        a = Math.pow(1 - t, 1.6) * 0.45;
+        glow = 0.1;
+      } else if (k === Kind.Straw) {
+        // A wisp of straw: gold, thin, turning as it drifts down.
+        r = 0.93; g = lerp(0.8, 0.7, t); b = lerp(0.42, 0.3, t);
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 0.9) * 0.9;
+        glow = 0;
+      } else if (k === Kind.StrawRing) {
+        // A ring of straw dust thrown out by a landing: warm, wide, gone fast.
+        r = 0.95; g = 0.8; b = 0.45;
+        a = Math.pow(1 - t, 1.6) * 0.45;
+        glow = 0.1;
+      } else if (k === Kind.Wisp) {
+        // A friendly wisp: pale blue-white, glowing, rising slowly.
+        r = lerp(0.85, 0.6, t); g = lerp(0.92, 0.72, t); b = 1;
+        a = Math.pow(Math.sin(Math.PI * t), 0.8) * (0.75 + 0.25 * Math.sin(time * 8 + this.seed[i] * 3));
+        glow = 0.85;
+      } else if (k === Kind.GhostGlow) {
+        // The soft glow a landing gives off: wide, pale, gone fast.
+        r = 0.72; g = 0.8; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.8;
+      } else if (k === Kind.GoldGlint) {
+        // A glint of gold: a bright spark, quick, twinkling as it falls.
+        r = 1; g = lerp(0.9, 0.7, t); b = lerp(0.5, 0.2, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.1) * (0.7 + 0.3 * Math.sin(time * 21 + this.seed[i] * 5));
+        glow = 0.7;
+      } else if (k === Kind.MineDust) {
+        // A ring of mine dust thrown out by a landing: brown, wide, gone fast.
+        r = 0.78; g = 0.62; b = 0.42;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0;
+      } else if (k === Kind.TrailDust) {
+        // A puff of trail dust: tan, soft, covering, drifting down.
+        r = 0.84; g = 0.7; b = 0.5;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.2) * 0.75;
+        glow = 0;
+      } else if (k === Kind.DustPuff) {
+        // A ring of dust kicked up by a landing: wide, warm, gone fast.
+        r = 0.88; g = 0.74; b = 0.52;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.05;
+      } else if (k === Kind.Fluff) {
+        // A bit of wool fluff: soft, cream, floating down.
+        r = 0.97; g = 0.93; b = 0.84;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.1) * 0.8;
+        glow = 0;
+      } else if (k === Kind.WoolRing) {
+        // A ring of fluff puffed out by a landing: wide, soft, gone fast.
+        r = 0.97; g = 0.92; b = 0.82;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.05;
+      } else if (k === Kind.SnowPuff) {
+        // A flake of soft snow: white, light, drifting down.
+        r = 0.96; g = 0.98; b = 1;
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.0) * 0.85;
+        glow = 0.15;
+      } else if (k === Kind.FrostRing) {
+        // A ring of frost thrown out by a landing: pale blue-white, wide, gone fast.
+        r = 0.82; g = 0.92; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
         glow = 0.3;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;

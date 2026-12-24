@@ -1,5 +1,72 @@
 # Changelog
 
+## v1.213.0 — 2026-12-24 · requested by David
+
+David: "for any new dice you create if there is a way to add moving graphics of any kind like you did for the fire or the fish." The ten dice of Seasons 9 to 13 now also move on the dice itself. JS only. No news post.
+
+### Added
+- **Shimmer on the ten season dice** (`src/dice/shimmer.ts`): the accent colour of each (coral polyps, jellyfish bells, brass, gold, snow and so on) is lit by a slow wave or soft twinkle that runs on the board's clock. Slow, never a strobe, never strong enough to hide a colour. Not seen on a phone.
+
+## v1.212.0 — 2026-12-24 · requested by David
+
+Season 13, Fireside & Flurry (December 2027), built from the same ask
+as v1.208.0. JS only. No news post.
+
+### Added
+- **Season 13, Fireside & Flurry (December 2027)**: the Fireside Lodge
+  and Ski Slope battlefields, the Knit dice (gold row, level 12) and the
+  Snowman dice (free row, level 20). Pass only, hidden until December.
+
+## v1.211.0 — 2026-12-24 · requested by David
+
+Season 12, Frontier & Fortune (November 2027), built from the same ask
+as v1.208.0. JS only. No news post.
+
+### Added
+- **Season 12, Frontier & Fortune (November 2027)**: the Gold Mine and
+  Frontier Town battlefields, the Nugget dice (gold row, level 12) and
+  the Sheriff dice (free row, level 20). Pass only, hidden until
+  November.
+
+## v1.210.0 — 2026-12-24 · requested by David
+
+Season 11, Harvest & Haunt (October 2027), built from the same ask as
+v1.208.0. JS only. No news post.
+
+### Added
+- **Season 11, Harvest & Haunt (October 2027)**: the Pumpkin Patch and
+  the Haunted Manor (the friendly kind: candles, bats and smiling
+  ghosts) battlefields, the Scarecrow dice (gold row, level 12) and the
+  Ghost dice (free row, level 20). Pass only, hidden until October.
+
+## v1.209.0 — 2026-12-24 · requested by David
+
+Season 10, Tick & Doodle (September 2027), built from the same ask as
+v1.208.0. JS only. No news post.
+
+### Added
+- **Season 10, Tick & Doodle (September 2027)**: the Clock Tower and
+  Crayon Valley battlefields, the Clockwork dice (gold row, level 12)
+  and the Chalk dice (free row, level 20). The Crayon dice were already
+  in the shop, so the free dice are a chalk blackboard instead. Pass
+  only, hidden until September.
+
+## v1.208.0 — 2026-12-24 · requested by David
+
+David: "Think of ideas for seasons for the rest of 2027 and then build
+the dice and arenas for them." This version builds August 2027, Season 9,
+Reef & Deep. The rest of 2027 follows in later versions. JS only. No
+news post.
+
+### Added
+- **Season 9, Reef & Deep (August 2027)**: the Sunken Galleon and the
+  Kelp Forest battlefields, the Coral dice (gold row, level 12) and the
+  Jellyfish dice (free row, level 20). All four are on the pass only and
+  show nowhere before August.
+- `src/arena/seasonKit.tsx`: a shared kit for season boards (wall spots,
+  fused parts, and `Drifters`, instanced fish, bubbles and leaves that
+  ride the scenery clock) so each new battlefield is mostly data.
+
 ## v1.207.0 — 2026-12-17 · requested by David
 
 Treasure Map dice repainted: David, "I don't like the treasure map dice",

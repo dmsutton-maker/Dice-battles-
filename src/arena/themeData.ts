@@ -103,6 +103,16 @@ export type PropKind =
   | 'rinkBench' | 'aidRack' | 'rinkLockers' | 'rinkBanner' // ice rink (coin shop, 14 Dec 2026)
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
+  | 'wreckAnchor' | 'wreckCannon' | 'wreckBarrel' | 'mastStump' | 'wreckChest' // sunken galleon (Reef & Deep, 24 Dec 2026)
+  | 'kelpStalk' | 'seaUrchin' | 'anemoneClump' | 'starfishRock' | 'clamShell' // kelp forest (Reef & Deep, 24 Dec 2026)
+  | 'bigCog' | 'coilSpring' | 'pendulum' | 'smallBell' | 'gearStack' // clock tower (Tick & Doodle, 24 Dec 2026)
+  | 'bigCrayon' | 'paintPot' | 'scribbleTree' | 'paperHouse' | 'paperStar' // crayon valley (Tick & Doodle, 24 Dec 2026)
+  | 'bigPumpkin' | 'cornStalk' | 'fieldBale' | 'fieldScarecrow' | 'squashVine' // pumpkin patch (Harvest & Haunt, 24 Dec 2026)
+  | 'candelabra' | 'bookStack' | 'manorCauldron' | 'jackLantern' | 'batFigure' // haunted manor (Harvest & Haunt, 24 Dec 2026)
+  | 'mineCart' | 'oreBucket' | 'pickAxe' | 'minerLamp' | 'amberCluster' // gold mine (Frontier & Fortune, 24 Dec 2026)
+  | 'saguaro' | 'woodBarrel' | 'hitchPost' | 'wagonWheel' | 'waterTrough' // frontier town (Frontier & Fortune, 24 Dec 2026)
+  | 'cosyArmchair' | 'firewoodRack' | 'cocoaMug' | 'lodgeLamp' | 'woolBlanket' // fireside lodge (Fireside & Flurry, 24 Dec 2026)
+  | 'skiPair' | 'snowPine' | 'slopeFlag' | 'sledProp' | 'snowDrift' // ski slope (Fireside & Flurry, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -194,6 +204,16 @@ export type ArenaStructure =
   | 'dasherBoard' // ice rink: rink boards of gray cream panels with a rose rail along the top of the inside edge and a gold kick plate at the foot, a ledge of slats along the top with what skaters leave on it, and a string of colored lamps on short posts along the outside
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
+  | 'barnacleHull' // sunken galleon: the hull timbers of a wreck, each plank crusted with barnacles, seaweed streaming from the top, a belaying pin and a coil of rope here and there; a ship's wheel on one far corner and a spilled treasure chest on the other
+  | 'kelpRocks' // kelp forest: a low rock wall with blades of kelp streaming from it and strings of gold air bladders, a giant clam on one far corner and a cairn of starfish on the other
+  | 'gearWall' // clock tower: oak walls banded in brass with a cog set into them here and there, a big cog on one far corner and a brass bell on the other
+  | 'paperFence' // crayon valley: a fence of crayons standing on a strip of paper, an open box of crayons on one far corner and a pot of paint on the other
+  | 'railFence' // pumpkin patch: a split-rail fence with a small pumpkin or an ear of corn here and there, a giant pumpkin on one far corner and a barrow of pumpkins on the other
+  | 'manorStone' // haunted manor: purple stone walls with a candle on them here and there, a bubbling cauldron on one far corner and a stack of books with a candle on the other
+  | 'mineBeams' // gold mine: low rock walls braced with timber posts and beams, a nugget of gold in the rock here and there, a cart of gold on one far corner and a heap of ore buckets on the other
+  | 'hitchRail' // frontier town: a hitching rail of weathered boards with a post here and there, a water trough and a cactus on one far corner and a barrel and wagon wheel on the other
+  | 'logWall' // fireside lodge: a low wall of stacked logs with a string of little lights, a stone fireplace on one far corner and an armchair with a blanket on the other
+  | 'slopeFence' // ski slope: a safety fence of orange netting on poles with a bright flag now and then, a snowy pine on one far corner and a red sled on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -275,6 +295,16 @@ export type ThemedArenaId =
   | 'icerink'
   | 'swimmingpool'
   | 'constructionsite'
+  | 'galleon'
+  | 'kelpforest'
+  | 'clocktower'
+  | 'crayonvalley'
+  | 'pumpkinpatch'
+  | 'hauntedmanor'
+  | 'goldmine'
+  | 'frontiertown'
+  | 'firesidelodge'
+  | 'skislope'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3127,6 +3157,468 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6e6f4' },
     },
   },
+  galleon: {
+    /*
+      The Sunken Galleon, Season 9 of the pass, Reef & Deep (August 2027;
+      built 24 Dec 2026). The main deck of a wrecked galleon on the
+      seabed: weathered planks, green with algae, light rippling over
+      them from far above. Hull timbers crusted with barnacles round the
+      tray, weed streaming from the top, a ship's wheel on one far
+      corner and a spilled treasure chest on the other. A brig for the
+      jail, a hole in the deck for the pit and a heap of gold for the
+      bump. Everything outside is open sea floor: ripples of sand, a
+      cannon, an anchor, a barrel and a stump of mast against the
+      wall, and two schools of fish going round (galleonLife.tsx).
+      The retreat has a lifebuoy and a conch on its posts.
+
+      Everything that stands in the strips stands against the hull, at
+      x ±3.0 to ±3.1; the fish use the water between and beyond.
+    */
+    structure: 'barnacleHull',
+    meadow: '#4d8f94', hill: '#3b7a82', mountain: '#d2c28e', cloud: null,
+    floor: { a: '#8c7a5e', b: '#6a5b45' },
+    wall: { color: '#4a3b2e', cap: '#6b5a44' },
+    tower: { body: '#5a4632', roof: '#cfd2c4' },
+    jail: { platform: '#4a3c30', bars: '#3a3a3c' },
+    retreat: { padA: '#dccfb2', padB: '#c9ba96', post: '#4a3b2e', canopy: '#7fc2b8', pool: '#2f8f9a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'wreckCannon', x: -3.05, z: -4.5, scale: 0.9 },
+      { kind: 'wreckBarrel', x: -3.05, z: -2.0, scale: 0.85 },
+      { kind: 'wreckChest', x: -3.05, z: 0.5, scale: 0.8 },
+      { kind: 'wreckAnchor', x: -3.05, z: 2.9, scale: 0.95 },
+      { kind: 'wreckBarrel', x: 3.05, z: -4.4, scale: 0.8 },
+      { kind: 'wreckAnchor', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'wreckCannon', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'wreckChest', x: 3.05, z: 2.8, scale: 0.75 },
+      { kind: 'mastStump', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'wreckBarrel', x: -0.2, z: -9.0, scale: 0.8 },
+      { kind: 'wreckAnchor', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'mastStump', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'wreckCannon', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'treasurePile', color: '#d9b04a', roughness: 0.45, metalness: 0.3 },
+      { kind: 'brokenDeck', depths: '#020e14', surface: '#04202c', surfaceOpacity: 0.98, surfaceRoughness: 0.2,
+        edge: '#2f7f8c', border: { kind: 'stone', color: '#5a4a38' } },
+      'broken deck', 'treasure pile', 'Splash! A dice fell through the broken deck!',
+    ),
+    // Sea light: a cool green-blue from above, a paler shaft for the key.
+    lighting: night('#7fc8d4', '#1f4f5a', '#e2f8f2'),
+  },
+  kelpforest: {
+    /*
+      The Kelp Forest, Season 9 of the pass, Reef & Deep (August 2027;
+      built 24 Dec 2026). A sandy clearing among the kelp: rippled
+      sand with pebbles and starfish, a low rock wall round it with
+      kelp streaming from it, gold air bladders strung along the
+      blades, a giant clam on one far corner and a cairn of starfish
+      on the other. A fisher's net pen for the jail, a whirlpool in
+      the sand for the pit and a reef of purple urchins for the bump.
+      Silver fish go round outside the rocks and loose kelp turns in
+      the far band (kelpforestLife.tsx).
+
+      Everything that stands in the strips stands against the rocks, at
+      x ±3.0 to ±3.1; the fish use the water between and beyond.
+    */
+    structure: 'kelpRocks',
+    meadow: '#3f8a6a', hill: '#2f7658', mountain: '#7ab88a', cloud: null,
+    floor: { a: '#c0b184', b: '#9d8f66' },
+    wall: { color: '#4f5c44', cap: '#6f7f52' },
+    tower: { body: '#5a6a58', roof: '#d8a8b4' },
+    jail: { platform: '#5a4a38', bars: '#8a6a44' },
+    retreat: { padA: '#e0d6b4', padB: '#cfc39a', post: '#5a4a38', canopy: '#7fb88a', pool: '#2f8f8a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'kelpStalk', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'seaUrchin', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'starfishRock', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'anemoneClump', x: -3.05, z: 2.9, scale: 0.85 },
+      { kind: 'clamShell', x: 3.05, z: -4.4, scale: 0.8 },
+      { kind: 'kelpStalk', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'anemoneClump', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'starfishRock', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'kelpStalk', x: -2.4, z: -8.8, scale: 1.1 },
+      { kind: 'seaUrchin', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'anemoneClump', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'kelpStalk', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'clamShell', x: 3.95, z: -9.15, scale: 0.85 },
+    ],
+    look: look(
+      { kind: 'urchinReef', color: '#6f7f78', roughness: 0.95, metalness: 0 },
+      { kind: 'kelpWhirl', depths: '#0a3a40', surface: '#3f9aa0', surfaceOpacity: 0.95, surfaceRoughness: 0.2,
+        edge: '#d8f4ee', border: { kind: 'stone', color: '#8a8470' } },
+      'whirlpool', 'spiny reef', 'Whoosh! A dice was swept into the whirlpool!',
+    ),
+    // Green water light from above, a warm bounce off the sand.
+    lighting: night('#8fd8c0', '#3a6a50', '#effae6'),
+  },
+  clocktower: {
+    /*
+      The Clock Tower, Season 10 of the pass, Tick & Doodle (September
+      2027; built 24 Dec 2026). The room behind a great clock face: an
+      oak floor of long boards with brass rivets, oak walls banded in
+      brass with a cog set into them here and there, a big cog on one
+      far corner and a bell on the other. A brass cage for the jail, a
+      gear shaft for the pit and a heap of loose cogs for the bump.
+      Cogs, sparks, dust and pigeons go round outside (clocktowerLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'gearWall',
+    meadow: '#8a7a5a', hill: '#6f5f44', mountain: '#b8a47a', cloud: null,
+    floor: { a: '#9a7650', b: '#6a4a2e' },
+    wall: { color: '#4a3220', cap: '#c8a45a' },
+    tower: { body: '#6a4a2a', roof: '#c8a45a' },
+    jail: { platform: '#4a3220', bars: '#c8a45a' },
+    retreat: { padA: '#d8c9a0', padB: '#c6b688', post: '#4a3220', canopy: '#c8a45a', pool: '#6a8fa0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigCog', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'coilSpring', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'pendulum', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'smallBell', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'gearStack', x: 3.05, z: -4.4, scale: 0.9 },
+      { kind: 'bigCog', x: 3.05, z: -2.1, scale: 0.8 },
+      { kind: 'smallBell', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'coilSpring', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'gearStack', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'pendulum', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'bigCog', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'smallBell', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'gearStack', x: 3.95, z: -9.15, scale: 0.85 },
+    ],
+    look: look(
+      { kind: 'cogHeap', color: '#8a6a3a', roughness: 0.55, metalness: 0.3 },
+      { kind: 'gearShaft', depths: '#0a0806', surface: '#2a1f14', surfaceOpacity: 0.95, surfaceRoughness: 0.4,
+        edge: '#e6d6a8', border: { kind: 'stone', color: '#c8a45a' } },
+      'gear shaft', 'cog heap', 'Clang! A dice fell down the gear shaft!',
+    ),
+    // Warm lamp light from above, brass bouncing off the oak.
+    lighting: night('#ffd98a', '#7a5a34', '#fff1d0'),
+  },
+  crayonvalley: {
+    /*
+      Crayon Valley, Season 10 of the pass, Tick & Doodle (September
+      2027; built 24 Dec 2026). A valley drawn on paper: a cream page
+      with pale crayon hatching and little drawn flowers, a fence of
+      crayons standing round it, an open box of crayons on one far
+      corner and a pot of paint on the other. A fence of tall coloured
+      pencils for the jail, a spill of purple paint for the pit and a
+      heap of pencil shavings for the bump. Paper birds, butterflies,
+      leaves and sparkles go round outside (crayonvalleyLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'paperFence',
+    meadow: '#8ad060', hill: '#6ab850', mountain: '#ffc0d0', cloud: null,
+    floor: { a: '#f6efd8', b: '#d9cba4' },
+    wall: { color: '#d9cba4', cap: '#f4ecd6' },
+    tower: { body: '#e87aaa', roof: '#e0524a' },
+    jail: { platform: '#d9cba4', bars: '#f2d64a' },
+    retreat: { padA: '#fff4c8', padB: '#ffe9a0', post: '#8a5a34', canopy: '#e87aaa', pool: '#6ab8e8' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigCrayon', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'paintPot', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'scribbleTree', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'paperHouse', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'paperStar', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'scribbleTree', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'bigCrayon', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'paperHouse', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'paintPot', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'paperStar', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'scribbleTree', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'paperHouse', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'bigCrayon', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'shavingHeap', color: '#f2d64a', roughness: 0.8, metalness: 0 },
+      { kind: 'paintSpill', depths: '#3a1458', surface: '#8a3fb8', surfaceOpacity: 0.97, surfaceRoughness: 0.15,
+        edge: '#e8c8ff', border: { kind: 'stone', color: '#d9cba4' } },
+      'paint spill', 'shaving heap', 'Splat! A dice slipped into the paint!',
+    ),
+    lighting: DAY,
+  },
+  pumpkinpatch: {
+    /*
+      The Pumpkin Patch, Season 11 of the pass, Harvest & Haunt (October
+      2027; built 24 Dec 2026). A field on an autumn afternoon: dark
+      tilled soil in rows with fallen leaves and little pumpkins on it,
+      a split-rail fence round the tray with a pumpkin or an ear of corn
+      on it here and there, a giant pumpkin on one far corner and a
+      barrow of pumpkins on the other. A corn crib for the jail, a pit
+      of pumpkin mush and a heap of little gourds for the bump. Leaves,
+      crows, fireflies and moths go round outside (pumpkinpatchLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'railFence',
+    meadow: '#c8a850', hill: '#a8883a', mountain: '#e8a060', cloud: null,
+    floor: { a: '#7a5636', b: '#4e3420' },
+    wall: { color: '#8a5a34', cap: '#a8743e' },
+    tower: { body: '#a8743e', roof: '#e8872a' },
+    jail: { platform: '#6a4a2a', bars: '#c8a050' },
+    retreat: { padA: '#e8d0a0', padB: '#d8be88', post: '#6a4326', canopy: '#e8872a', pool: '#6a98b0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigPumpkin', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'cornStalk', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'fieldBale', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'fieldScarecrow', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'squashVine', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'bigPumpkin', x: 3.05, z: -2.1, scale: 0.8 },
+      { kind: 'cornStalk', x: 3.05, z: 0.3, scale: 1.0 },
+      { kind: 'fieldBale', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'fieldScarecrow', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'bigPumpkin', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'cornStalk', x: 2.3, z: -8.85, scale: 1.1 },
+      { kind: 'squashVine', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'fieldBale', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'gourdHeap', color: '#c8661e', roughness: 0.8, metalness: 0 },
+      { kind: 'mushPit', depths: '#5a2a0a', surface: '#d8741e', surfaceOpacity: 0.97, surfaceRoughness: 0.5,
+        edge: '#f6c05a', border: { kind: 'stone', color: '#6a4326' } },
+      'pumpkin mush', 'gourd heap', 'Squish! A dice fell into the pumpkin mush!',
+    ),
+    // Low gold sun, long warm light.
+    lighting: night('#ffc878', '#6a4a2a', '#fff0d0'),
+  },
+  hauntedmanor: {
+    /*
+      The Haunted Manor, Season 11 of the pass, Harvest & Haunt (October
+      2027; built 24 Dec 2026), the friendly kind. A hall by candlelight:
+      a floor of dark and plum marble squares, purple stone walls with a
+      candle on them here and there, a bubbling cauldron on one far
+      corner and a stack of books with a candle on the other. An
+      iron gate with a little bat on it for the jail, a pit of glowing
+      green slime and a heap of wrapped sweets for the bump. Ghosts,
+      bats, wisps and moths go round outside (hauntedmanorLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'manorStone',
+    meadow: '#5a4a82', hill: '#463868', mountain: '#8a6ac0', cloud: null,
+    floor: { a: '#5a4670', b: '#2e2442' },
+    wall: { color: '#6a5a82', cap: '#8a7aa2' },
+    tower: { body: '#6a5a82', roof: '#3a2a52' },
+    jail: { platform: '#3a2e52', bars: '#5a5470' },
+    retreat: { padA: '#a898c8', padB: '#8f7fb4', post: '#3a3446', canopy: '#8a5ac0', pool: '#4aa86a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'candelabra', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'bookStack', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'manorCauldron', x: -3.05, z: 0.5, scale: 0.8 },
+      { kind: 'jackLantern', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'batFigure', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'candelabra', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'jackLantern', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'bookStack', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'manorCauldron', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'batFigure', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'candelabra', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'jackLantern', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'bookStack', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'treatHeap', color: '#6a4a8a', roughness: 0.7, metalness: 0 },
+      { kind: 'slimePit', depths: '#0a3a14', surface: '#5ad04a', surfaceOpacity: 0.97, surfaceRoughness: 0.2,
+        edge: '#d8ffb0', border: { kind: 'stone', color: '#6a5a82' } },
+      'slime pit', 'treat heap', 'Splosh! A dice fell into the green slime!',
+    ),
+    // Violet moonlight, warm candles.
+    lighting: night('#a88ae0', '#3a2a58', '#fff0d8'),
+  },
+  goldmine: {
+    /*
+      The Gold Mine, Season 12 of the pass, Frontier & Fortune (November
+      2027; built 24 Dec 2026). A tunnel lit by lanterns: a packed-earth
+      floor with a pair of rails and sleepers down it, flecks of gold in
+      the dirt, rock walls braced with timber and a nugget in the rock
+      here and there, a cart of gold on one far corner and a heap of ore
+      buckets on the other. A timber stockade for the jail, a shaft for
+      the pit and a heap of broken rock and nuggets for the bump. Bats,
+      gold glints, dust and amber sparks go round outside
+      (goldmineLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'mineBeams',
+    meadow: '#7a6650', hill: '#5a4a3a', mountain: '#9a8466', cloud: null,
+    floor: { a: '#a88458', b: '#6a5038' },
+    wall: { color: '#6a5848', cap: '#7a5a36' },
+    tower: { body: '#6a5848', roof: '#7a5a36' },
+    jail: { platform: '#54402e', bars: '#7a5a36' },
+    retreat: { padA: '#c8b088', padB: '#b89c70', post: '#5a4026', canopy: '#7a5a36', pool: '#e0b030' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'mineCart', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'oreBucket', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'pickAxe', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'minerLamp', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'amberCluster', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'oreBucket', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'minerLamp', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'pickAxe', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'mineCart', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'amberCluster', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'oreBucket', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'minerLamp', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'mineCart', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'oreHeap', color: '#6a5848', roughness: 0.9, metalness: 0 },
+      { kind: 'mineShaft', depths: '#050403', surface: '#1a1410', surfaceOpacity: 0.97, surfaceRoughness: 0.5,
+        edge: '#e0b030', border: { kind: 'stone', color: '#7a5a36' } },
+      'mine shaft', 'rock heap', 'Clunk! A dice fell down the mine shaft!',
+    ),
+    // Lantern light: warm gold from above, rock-brown bounce.
+    lighting: night('#ffd890', '#a08060', '#fff0c8'),
+  },
+  frontiertown: {
+    /*
+      Frontier Town, Season 12 of the pass, Frontier & Fortune
+      (November 2027; built 24 Dec 2026). The main street of a dusty
+      little town in the sun: a floor of packed dust with two wagon ruts
+      down it and hoof prints, a hitching rail of weathered boards round
+      it, a water trough and a cactus on one far corner and a barrel and
+      a wagon wheel on the other. A sheriff's jail of iron bars with a
+      silver star for the jail, a sinkhole for the pit and a heap of
+      tumbleweeds for the bump. Tumbleweeds, hawks, dust and embers go
+      round outside (frontiertownLife.tsx).
+
+      Everything that stands in the strips stands against the rail, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'hitchRail',
+    meadow: '#e8c888', hill: '#d0a468', mountain: '#d89868', cloud: null,
+    floor: { a: '#dcc08a', b: '#b8925a' },
+    wall: { color: '#a07848', cap: '#c09860' },
+    tower: { body: '#a07848', roof: '#7a5a34' },
+    jail: { platform: '#8a6a44', bars: '#4a4a52' },
+    retreat: { padA: '#f0dcae', padB: '#e0c890', post: '#7a5a34', canopy: '#c44a3a', pool: '#6ab0d0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'saguaro', x: -3.05, z: -4.5, scale: 1.1 },
+      { kind: 'woodBarrel', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'hitchPost', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'wagonWheel', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'waterTrough', x: 3.05, z: -4.4, scale: 0.9 },
+      { kind: 'saguaro', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'woodBarrel', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'hitchPost', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'wagonWheel', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'saguaro', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'woodBarrel', x: 2.3, z: -8.85, scale: 0.95 },
+      { kind: 'waterTrough', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'saguaro', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'tumbleHeap', color: '#c8a868', roughness: 0.95, metalness: 0 },
+      { kind: 'sinkhole', depths: '#2a1a0a', surface: '#8a6a3e', surfaceOpacity: 0.97, surfaceRoughness: 0.9,
+        edge: '#f0d8a0', border: { kind: 'stone', color: '#a07848' } },
+      'sinkhole', 'tumbleweed heap', 'Whoomp! A dice fell down the sinkhole!',
+    ),
+    lighting: DAY,
+  },
+  firesidelodge: {
+    /*
+      The Fireside Lodge, Season 13 of the pass, Fireside & Flurry
+      (December 2027; built 24 Dec 2026). A log cabin on a snowy night:
+      a plank floor with a woven rug down the middle, a wall of stacked
+      logs with a string of lights, a stone fireplace on one far corner
+      and an armchair with a blanket on the other. A gate of spindles
+      for the jail, a pool of hot cocoa for the pit and a heap of
+      blankets and cushions for the bump. Snowflakes, embers, robins
+      and warm dust go round outside (firesidelodgeLife.tsx).
+
+      Everything that stands in the strips stands against the wall, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'logWall',
+    meadow: '#5a3a2a', hill: '#4a2e22', mountain: '#6a4a38', cloud: null,
+    floor: { a: '#b8845a', b: '#8a5a38' },
+    wall: { color: '#8a5a34', cap: '#a87a4a' },
+    tower: { body: '#8a5a34', roof: '#b04a3a' },
+    jail: { platform: '#8a5a38', bars: '#d8b27a' },
+    retreat: { padA: '#e8dcc8', padB: '#d8c8a8', post: '#6a4326', canopy: '#b04a3a', pool: '#6a3a22' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'firewoodRack', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'cocoaMug', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'cosyArmchair', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'lodgeLamp', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'woolBlanket', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'cocoaMug', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lodgeLamp', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'firewoodRack', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'cosyArmchair', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'lodgeLamp', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'woolBlanket', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'firewoodRack', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'cosyArmchair', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'blanketHeap', color: '#b04a3a', roughness: 0.95, metalness: 0 },
+      { kind: 'cocoaPool', depths: '#2a140a', surface: '#6a3a22', surfaceOpacity: 0.97, surfaceRoughness: 0.35,
+        edge: '#fff4e4', border: { kind: 'stone', color: '#8a8078' } },
+      'cocoa pool', 'blanket heap', 'Glug! A dice fell in the hot cocoa!',
+    ),
+    // Firelight: warm orange from the hearth, soft cream bounce.
+    lighting: night('#ffb070', '#8a6048', '#ffe0b0'),
+  },
+  skislope: {
+    /*
+      The Ski Slope, Season 13 of the pass, Fireside & Flurry (December
+      2027; built 24 Dec 2026). A bright day on the mountain: a snowy
+      floor with ski tracks down it, a safety fence of orange netting
+      on poles with a flag now and then, a snowy pine on one far corner
+      and a red sled on the other. A cage of upright skis for the jail,
+      a crevasse for the pit and a snow mogul for the bump. Snowflakes,
+      snow birds, sparkles and powder go round outside
+      (skislopeLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'slopeFence',
+    meadow: '#eef4fb', hill: '#d4e2f2', mountain: '#9ab4d4', cloud: null,
+    floor: { a: '#e4f0fc', b: '#8fb4de' },
+    wall: { color: '#f07a2a', cap: '#d8d8e0' },
+    tower: { body: '#f07a2a', roof: '#3a8ad8' },
+    jail: { platform: '#c8d8ec', bars: '#3a8ad8' },
+    retreat: { padA: '#e8f0fa', padB: '#d4e2f2', post: '#6a6a74', canopy: '#3a8ad8', pool: '#7ac0e8' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'snowPine', x: -3.05, z: -4.5, scale: 1.1 },
+      { kind: 'skiPair', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'slopeFlag', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'snowDrift', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'sledProp', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'skiPair', x: 3.05, z: -2.1, scale: 0.95 },
+      { kind: 'slopeFlag', x: 3.05, z: 0.3, scale: 1.0 },
+      { kind: 'snowPine', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'snowDrift', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'snowPine', x: -0.2, z: -9.0, scale: 1.1 },
+      { kind: 'skiPair', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'snowPine', x: -3.95, z: -9.15, scale: 1.1 },
+      { kind: 'sledProp', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'mogulBump', color: '#f4f8ff', roughness: 0.7, metalness: 0 },
+      { kind: 'iceCrevasse', depths: '#0a1a3a', surface: '#2a5a9a', surfaceOpacity: 0.97, surfaceRoughness: 0.2,
+        edge: '#cfeaff', border: { kind: 'stone', color: '#b8d4ee' } },
+      'crevasse', 'snow mogul', 'Whoosh! A dice slid down the crevasse!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -3257,4 +3749,24 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4850 },
   // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
   constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
+  // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
+  galleon: { name: 'Sunken Galleon', short: 'Galleon', skyColor: '#1f6f86', pass: true },
+  // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
+  kelpforest: { name: 'Kelp Forest', short: 'Kelp', skyColor: '#2a8a7a', pass: true },
+  // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
+  clocktower: { name: 'Clock Tower', short: 'Clock', skyColor: '#d8c28a', pass: true },
+  // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
+  crayonvalley: { name: 'Crayon Valley', short: 'Crayon', skyColor: '#bfe6ff', pass: true },
+  // Season 11 of the pass, Harvest & Haunt (October 2027; built 24 Dec 2026): won on the pass only.
+  pumpkinpatch: { name: 'Pumpkin Patch', short: 'Pumpkins', skyColor: '#f2b66a', pass: true },
+  // Season 11 of the pass, Harvest & Haunt (October 2027; built 24 Dec 2026): won on the pass only.
+  hauntedmanor: { name: 'Haunted Manor', short: 'Manor', skyColor: '#4a3a72', pass: true },
+  // Season 12 of the pass, Frontier & Fortune (November 2027; built 24 Dec 2026): won on the pass only.
+  goldmine: { name: 'Gold Mine', short: 'Mine', skyColor: '#4a3a2c', pass: true },
+  // Season 12 of the pass, Frontier & Fortune (November 2027; built 24 Dec 2026): won on the pass only.
+  frontiertown: { name: 'Frontier Town', short: 'Frontier', skyColor: '#8ad0f0', pass: true },
+  // Season 13 of the pass, Fireside & Flurry (December 2027; built 24 Dec 2026): won on the pass only.
+  firesidelodge: { name: 'Fireside Lodge', short: 'Lodge', skyColor: '#3a2a2a', pass: true },
+  // Season 13 of the pass, Fireside & Flurry (December 2027; built 24 Dec 2026): won on the pass only.
+  skislope: { name: 'Ski Slope', short: 'Slope', skyColor: '#a8d8f8', pass: true },
 };

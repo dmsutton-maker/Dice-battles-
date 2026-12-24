@@ -1181,6 +1181,88 @@ export const TUNING = {
     farewell: 6,
   },
   /**
+   * The Coral dice (diceCoral.ts), August 2027, the season "Reef & Deep":
+   * bubbles streaming off a tumbling die, and a puff of sand with a ring
+   * of rising bubbles where one lands. Looks only.
+   */
+  coral: {
+    particles: 420,
+    /** Bubbles a second shed by a tumbling die. */
+    shedRate: 34,
+    /** Grains in the puff of sand where a die lands. */
+    sandCount: 16,
+    /** Bubbles in the ring that rises where a die lands. */
+    ringBubbles: 9,
+  },
+  /**
+   * The Jellyfish dice (diceJellyfish.ts), August 2027, the season "Reef &
+   * Deep": motes of living light drifting off a tumbling die, a pulse of
+   * light and a few rising motes where one lands. Looks only.
+   */
+  jellyfish: {
+    particles: 420,
+    /** Motes a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Motes that rise where a die lands. */
+    moteCount: 12,
+  },
+  clockwork: {
+    particles: 420,
+    /** Brass sparks a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Sparks that fly where a die lands. */
+    moteCount: 12,
+  },
+  chalk: {
+    particles: 420,
+    /** Puffs of chalk dust a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Puffs of dust that rise where a die lands. */
+    moteCount: 14,
+  },
+  scarecrow: {
+    particles: 420,
+    /** Wisps of straw a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that fly up where a die lands. */
+    moteCount: 14,
+  },
+  ghost: {
+    particles: 420,
+    /** Wisps of light a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that rise where a die lands. */
+    moteCount: 14,
+  },
+  nugget: {
+    particles: 420,
+    /** Glints of gold a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Glints that fly up where a die lands. */
+    moteCount: 14,
+  },
+  sheriff: {
+    particles: 420,
+    /** Puffs of trail dust a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Puffs that rise where a die lands. */
+    moteCount: 14,
+  },
+  knit: {
+    particles: 420,
+    /** Wisps of fluff a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that puff up where a die lands. */
+    moteCount: 14,
+  },
+  snowman: {
+    particles: 420,
+    /** Flakes of snow a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Flakes that puff up where a die lands. */
+    moteCount: 14,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

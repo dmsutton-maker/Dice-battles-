@@ -91,6 +91,26 @@ export type MoundKind =
   | 'swimRing'
   // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
   | 'sandHeap'
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon's heap of gold coins and gems spilling from a tipped chest.
+  | 'treasurePile'
+  // Reef & Deep (24 Dec 2026): the Kelp Forest's heap of grey rock covered in purple sea urchins, a starfish on top.
+  | 'urchinReef'
+  // Tick & Doodle (24 Dec 2026): the Clock Tower's heap of loose brass cogs and gears piled in a mound.
+  | 'cogHeap'
+  // Tick & Doodle (24 Dec 2026): Crayon Valley's heap of pencil shavings, curls of yellow, pink and blue with a rubber on the top.
+  | 'shavingHeap'
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's heap of little pumpkins and gourds in orange, cream and green.
+  | 'gourdHeap'
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor's heap of wrapped sweets in purple, orange and green, a lollipop on the top.
+  | 'treatHeap'
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine's heap of broken rock studded with gold nuggets, one big nugget on the top.
+  | 'oreHeap'
+  // Frontier & Fortune (24 Dec 2026): Frontier Town's heap of tumbleweeds, tangled round balls of dry straw piled in a mound.
+  | 'tumbleHeap'
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge's heap of cushions and folded blankets, a knitted hat with a pompom on the top.
+  | 'blanketHeap'
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope's snow mogul, a smooth white bump with ski tracks over it and a little flag on the top.
+  | 'mogulBump'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -156,6 +176,26 @@ export type PitKind =
   | 'hotTub'
   // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
   | 'shoredDig'
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon's hole in the deck, splintered planks round the edge, a coil of rope, and the dark of the hold below.
+  | 'brokenDeck'
+  // Reef & Deep (24 Dec 2026): the Kelp Forest's whirlpool, a swirl in the sand ringed with kelp roots and pebbles.
+  | 'kelpWhirl'
+  // Tick & Doodle (24 Dec 2026): the Clock Tower's gear shaft, a deep brass-ringed well with cogs turning in the dark.
+  | 'gearShaft'
+  // Tick & Doodle (24 Dec 2026): Crayon Valley's spill of purple paint, a glossy pool with splashes round it and a brush lying beside.
+  | 'paintSpill'
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's pit of orange pumpkin mush, a swirl ringed with seeds and rinds.
+  | 'mushPit'
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor's pit of glowing green slime, a swirl ringed with stones and bubbles.
+  | 'slimePit'
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine's shaft, a square dark drop edged with timber planks and a coil of rope.
+  | 'mineShaft'
+  // Frontier & Fortune (24 Dec 2026): Frontier Town's sinkhole, a round dark hole in the dust with cracks running out from its edge.
+  | 'sinkhole'
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge's pool of hot cocoa, with marshmallows floating round its rim.
+  | 'cocoaPool'
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope's crevasse, a deep blue crack in the snow with icicles round its lip.
+  | 'iceCrevasse'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

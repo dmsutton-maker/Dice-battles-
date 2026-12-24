@@ -6007,7 +6007,581 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   return c;
 }
 
+/**
+ * The Sunken Galleon's floor (Reef & Deep, built 24 Dec 2026): the main
+ * deck of a wreck, six planks across and running the length of the tray,
+ * each a different weathered tone with butt joints staggered from plank
+ * to plank, nail heads at the joints, green algae growing in patches,
+ * pale barnacle crusts, and a soft net of caustic light from the water
+ * above. Outside the tray: rippled sand with the odd shell.
+ */
+function wreckDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    // Ripples: whole numbers of waves across the 128 units, so the ground tiles.
+    const rip = Math.sin(((8 * x + 3 * y) / SIZE + drift * 2.2) * Math.PI * 2);
+    let c = mix(p.b, p.a, smoothstep(0.3, 0.75, drift));
+    c = mix(c, lift(p.a, 0.2), smoothstep(0.4, 1, rip) * 0.4);
+    c = mix(c, shade(p.b, 0.82), smoothstep(-0.4, -1, rip) * 0.4);
+    SIDE.h = 0.5 + rip * 0.05;
+    const cell = 16;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const h = hash(col + 5, row + 9);
+    if (h > 0.82) {
+      const cx = col * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 6;
+      const cy = row * cell + cell / 2 + (hash(col, row + 5) - 0.5) * 6;
+      const on = smoothstep(1.8, 0.9, Math.hypot(x - cx, (y - cy) * 1.3));
+      c = mix(c, p.accent, on * 0.8);
+    }
+    return c;
+  }
+  const px = x - RIM;
+  const planks = 6;
+  const pw = (TRAY_W - 2 * RIM) / planks;
+  const idx = Math.min(planks - 1, Math.max(0, Math.floor(px / pw)));
+  const across = px / pw - idx;
+  const seam = Math.min(across, 1 - across) * pw;
+  const len = 46;
+  const off = hash(idx * 3 + 1, 7) * len;
+  const jy = (((y + off) % len) + len) % len;
+  const joint = Math.min(jy, len - jy);
+  const tone = hash(idx * 5 + 3, Math.floor((y + off) / len) + 11);
+  let c: Rgb = mix(p.b, p.a, 0.2 + tone * 0.7);
+  const grain = noise(px * 1.4, y * 0.1, SIZE);
+  c = mix(c, shade(p.b, 0.8), smoothstep(0.45, 0.8, grain) * 0.4);
+  const gap = Math.min(smoothstep(0.9, 0.3, seam), 1) ;
+  const jgap = smoothstep(0.8, 0.2, joint) * smoothstep(pw * 0.5, pw * 0.3, Math.abs(across - 0.5) * pw);
+  c = mix(c, shade(p.b, 0.5), Math.max(gap, jgap));
+  // Nail heads either side of every joint.
+  for (const nx of [0.28, 0.72]) {
+    const nd = Math.hypot((across - nx) * pw, joint - 2.2);
+    c = mix(c, [58, 52, 48], smoothstep(0.9, 0.4, nd) * 0.85);
+  }
+  // Algae, in patches.
+  const alg = fbm(x * 0.33 + 9, y * 0.33 + 4, SIZE);
+  c = mix(c, [74, 128, 96], smoothstep(0.5, 0.76, alg) * 0.55);
+  // Barnacle crust: a few pale specks, in clumps.
+  const bk = hash(Math.floor(x * 1.1), Math.floor(y * 1.1));
+  if (bk > 0.988 && smoothstep(0.35, 0.7, noise(x * 0.2, y * 0.2, SIZE)) > 0.3) c = mix(c, [214, 218, 200], 0.9);
+  // Caustics: bright threads where two slow waves cross.
+  const w = Math.sin(x * 0.31 + 2.0 * Math.sin(y * 0.17)) * Math.sin(y * 0.27 + 2.2 * Math.sin(x * 0.13));
+  c = mix(c, [186, 232, 224], smoothstep(0.82, 1, Math.abs(w)) * 0.2);
+  // Damper and greener under the walls.
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [58, 104, 84], smoothstep(8, 0, edge) * 0.35);
+  SIDE.h = 0.5 - Math.max(gap, jgap) * 0.07 + (grain - 0.5) * 0.02;
+  return c;
+}
+
+/**
+ * The Kelp Forest's floor (Reef & Deep, built 24 Dec 2026): a clearing
+ * of rippled sand among the kelp, small pebbles scattered over it with a
+ * starfish or two, long soft bands of green-gold light slanting across
+ * it from the water above, and a stain of weed under the rocks. Outside
+ * the tray: green-blue sea floor with the soft shadow of kelp on it.
+ */
+function kelpBed(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.45, y * 0.45, SIZE);
+    const blot = fbm(x * 0.8 + 12, y * 0.8 + 3, SIZE);
+    let c = mix(p.b, p.a, smoothstep(0.3, 0.75, drift));
+    c = mix(c, shade(p.b, 0.7), smoothstep(0.55, 0.8, blot) * 0.55);
+    c = mix(c, lift(p.accent, 0.1), smoothstep(0.78, 0.95, drift) * 0.35);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.2;
+    return c;
+  }
+  const drift = fbm(x * 0.5, y * 0.5, SIZE);
+  // Ripples running across the tray, bent by the noise.
+  const rip = Math.sin((x * 0.42 + drift * 4.5 + y * 0.12) * 1.0);
+  let c: Rgb = mix(p.b, p.a, 0.55 + drift * 0.45);
+  c = mix(c, lift(p.a, 0.18), smoothstep(0.35, 1, rip) * 0.5);
+  c = mix(c, shade(p.b, 0.85), smoothstep(-0.35, -1, rip) * 0.45);
+  // Pebbles: a round, lit on the key's side, on a loose grid.
+  const cell = 9;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 11, row + 3);
+  if (hv > 0.55) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 7) - 0.5) * 4;
+    const cy = row * cell + cell / 2 + (hash(col + 5, row) - 0.5) * 4;
+    const r = 1.2 + hv * 1.6;
+    const dx = x - cx;
+    const dy = y - cy;
+    const d = Math.hypot(dx, dy * 1.2);
+    const lit = 0.5 + 0.5 * (-dx * LX - dy * LY) / Math.max(1e-3, r);
+    const stone = mix(shade(p.b, 0.7), lift(p.a, 0.15), Math.max(0, Math.min(1, lit)));
+    c = mix(c, stone, smoothstep(r, r - 0.5, d) * 0.9);
+    SIDE.h = Math.max(SIDE.h, 0.5 + smoothstep(r, 0, d) * 0.08);
+  }
+  // A few starfish: five soft points.
+  const sk = hash(Math.floor(x / 40) + 3, Math.floor(y / 40) + 8);
+  if (sk > 0.55) {
+    const sx = Math.floor(x / 40) * 40 + 20 + (sk - 0.5) * 20;
+    const sy = Math.floor(y / 40) * 40 + 20 + (hash(Math.floor(x / 40), Math.floor(y / 40) + 3) - 0.5) * 20;
+    const ang = Math.atan2(y - sy, x - sx) + sk * 6;
+    const arm = 1.6 + 2.6 * Math.pow(Math.abs(Math.cos(ang * 2.5)), 2.5);
+    c = mix(c, [226, 128, 76], smoothstep(arm, arm - 0.6, Math.hypot(x - sx, y - sy)) * 0.8);
+  }
+  // Slanting bands of light.
+  const band = Math.sin((x * 0.5 - y * 0.18) * 0.7 + drift * 2);
+  c = mix(c, [236, 240, 188], smoothstep(0.55, 1, band) * 0.18);
+  // Weed stain under the walls.
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [74, 120, 70], smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = Math.max(SIDE.h * 0 + 0.5 + rip * 0.03, SIDE.h);
+  return c;
+}
+
+/**
+ * The Clock Tower's floor (Tick & Doodle, built 24 Dec 2026): long oak
+ * boards laid the length of the tray with dark seams, a brass rivet at
+ * each end of every board, a worn shine along the middle, and a slow
+ * warm light across it. Outside the tray: slabs of dark stone in a grid
+ * that tiles across the 128 units, with a cog worn into some of them.
+ */
+function clockFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const cell = 32;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const hv = hash(col + 3, row + 7);
+    const grain = fbm(x * 0.5, y * 0.5, SIZE);
+    let c = mix(shade(p.b, 0.75), p.b, 0.3 + hv * 0.5);
+    c = mix(c, lift(p.b, 0.12), smoothstep(0.5, 0.8, grain) * 0.4);
+    const ex = Math.min(x - col * cell, (col + 1) * cell - x);
+    const ey = Math.min(y - row * cell, (row + 1) * cell - y);
+    const seam = smoothstep(1.4, 0.4, Math.min(ex, ey));
+    c = mix(c, shade(p.b, 0.4), seam * 0.8);
+    // A cog worn into a few slabs.
+    if (hv > 0.7) {
+      const cx = col * cell + cell / 2;
+      const cy = row * cell + cell / 2;
+      const dx = x - cx;
+      const dy = y - cy;
+      const r = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const rim = 9 + 1.6 * smoothstep(-0.2, 0.2, Math.cos(ang * 8));
+      c = mix(c, lift(p.accent, 0.0), smoothstep(rim, rim - 0.8, r) * smoothstep(5.5, 6.3, r) * 0.45);
+    }
+    SIDE.h = 0.5 - seam * 0.08;
+    return c;
+  }
+  const px = x - RIM;
+  const planks = 5;
+  const pw = (TRAY_W - 2 * RIM) / planks;
+  const idx = Math.min(planks - 1, Math.max(0, Math.floor(px / pw)));
+  const across = px / pw - idx;
+  const seam = Math.min(across, 1 - across) * pw;
+  const len = 64;
+  const off = hash(idx * 3 + 1, 5) * len;
+  const jy = (((y + off) % len) + len) % len;
+  const joint = Math.min(jy, len - jy);
+  const tone = hash(idx * 5 + 3, Math.floor((y + off) / len) + 11);
+  let c: Rgb = mix(p.b, p.a, 0.25 + tone * 0.65);
+  const grain = noise(px * 0.8, y * 0.07, SIZE);
+  c = mix(c, shade(p.b, 0.75), smoothstep(0.45, 0.8, grain) * 0.45);
+  // A worn shine down the middle of every board.
+  c = mix(c, lift(p.a, 0.18), smoothstep(0.45, 0.0, Math.abs(across - 0.5)) * 0.25);
+  const gap = smoothstep(1.0, 0.3, seam);
+  const jgap = smoothstep(0.9, 0.2, joint) * smoothstep(pw * 0.5, pw * 0.3, Math.abs(across - 0.5) * pw);
+  c = mix(c, shade(p.b, 0.4), Math.max(gap, jgap));
+  // Brass rivets at both sides of every joint.
+  for (const nx of [0.25, 0.75]) {
+    const nd = Math.hypot((across - nx) * pw, joint - 2.4);
+    c = mix(c, [214, 178, 96], smoothstep(1.1, 0.5, nd) * 0.9);
+  }
+  // Warm light sliding across, and a darker edge under the walls.
+  const lamp = Math.sin((x * 0.5 + y * 0.12) * 0.5);
+  c = mix(c, [255, 214, 140], smoothstep(0.6, 1, lamp) * 0.12);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = 0.5 - Math.max(gap, jgap) * 0.07 + (grain - 0.5) * 0.02;
+  return c;
+}
+
+/**
+ * Crayon Valley's floor (Tick & Doodle, built 24 Dec 2026): a sheet of
+ * cream drawing paper with the soft grain of paper, strokes of pale
+ * crayon hatched across it in patches (green, pink, blue), a little
+ * drawn flower here and there, and a faint fold down the middle.
+ * Outside the tray: a field of green crayon, dense diagonal strokes
+ * whose period is a whole number of repeats across the 128 units so the
+ * ground tiles, with flecks of yellow.
+ */
+function drawnPaper(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const hatch = Math.sin(((16 * (x + y)) / SIZE + drift * 0.6) * Math.PI * 2);
+    let c: Rgb = mix([108, 176, 84], [134, 204, 100], smoothstep(0.3, 0.75, drift));
+    c = mix(c, [74, 148, 72], smoothstep(0.3, 1, hatch) * 0.5);
+    c = mix(c, [168, 220, 120], smoothstep(-0.3, -1, hatch) * 0.35);
+    const fk = hash(Math.floor(x / 3), Math.floor(y / 3));
+    if (fk > 0.97) c = mix(c, [250, 222, 90], 0.85);
+    SIDE.h = 0.5 + hatch * 0.04;
+    return c;
+  }
+  const grain = noise(x * 1.2, y * 1.2, SIZE);
+  let c: Rgb = mix([226, 208, 160], [244, 232, 190], 0.4 + grain * 0.5);
+  // Patches of pale crayon hatching: green, pink, blue, by region.
+  const reg = fbm(x * 0.12 + 7, y * 0.12 + 13, SIZE);
+  const hat = Math.sin((x * 0.9 + y * 0.6) * 0.8);
+  const kind = hash(Math.floor(x / 48), Math.floor(y / 48) + 4);
+  const tint: Rgb = kind > 0.66 ? [150, 212, 130] : kind > 0.33 ? [240, 168, 196] : [150, 196, 236];
+  c = mix(c, tint, smoothstep(0.45, 0.62, reg) * smoothstep(0.0, 0.8, hat) * 0.85);
+  // A drawn flower: a ring of petals and a yellow middle, on a loose grid.
+  const cell = 44;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  if (hash(col + 9, row + 2) > 0.7) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 3) - 0.5) * 14;
+    const cy = row * cell + cell / 2 + (hash(col + 1, row) - 0.5) * 14;
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy);
+    const pet = 3.6 + 1.6 * Math.cos(Math.atan2(dy, dx) * 5);
+    c = mix(c, [232, 122, 170], smoothstep(pet, pet - 0.8, r) * 0.8);
+    c = mix(c, [250, 214, 80], smoothstep(2.0, 1.2, r));
+  }
+  // A faint fold down the middle, and a darker edge under the fence.
+  const fold = Math.abs(x - TRAY_W / 2);
+  c = mix(c, shade(p.b, 0.9), smoothstep(1.6, 0.2, fold) * 0.35);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.8), smoothstep(7, 0, edge) * 0.3);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03;
+  return c;
+}
+
+/**
+ * The Pumpkin Patch's floor (Harvest & Haunt, built 24 Dec 2026): dark
+ * tilled soil ploughed in rows the length of the tray, a ridge and a
+ * furrow every few units, crumbs of earth, fallen leaves in orange and
+ * red, and the odd small pumpkin. Outside the tray: dry gold grass with
+ * leaves lying in it.
+ */
+function furrowSoil(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const blade = Math.sin(((12 * x + 5 * y) / SIZE + drift * 1.2) * Math.PI * 2);
+    let c: Rgb = mix([170, 140, 70], [200, 170, 90], smoothstep(0.3, 0.75, drift));
+    c = mix(c, [140, 112, 54], smoothstep(0.3, 1, blade) * 0.4);
+    const cell = 16;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const h = hash(col + 3, row + 8);
+    if (h > 0.78) {
+      const cx = col * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 8;
+      const cy = row * cell + cell / 2 + (hash(col, row + 5) - 0.5) * 8;
+      const on = smoothstep(2.6, 1.4, Math.hypot(x - cx, (y - cy) * 1.5));
+      c = mix(c, h > 0.9 ? [200, 56, 30] : [232, 135, 42], on * 0.9);
+    }
+    SIDE.h = 0.5 + blade * 0.03;
+    return c;
+  }
+  const px = x - RIM;
+  // Rows: whole numbers of ridges across the tray.
+  const ridge = Math.sin((px / (TRAY_W - 2 * RIM)) * Math.PI * 2 * 7);
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.35 + 0.35 * ridge + grain * 0.35);
+  c = mix(c, lift(p.a, 0.12), smoothstep(0.5, 1, ridge) * 0.35);
+  c = mix(c, shade(p.b, 0.7), smoothstep(-0.4, -1, ridge) * 0.4);
+  // Crumbs of earth.
+  const ck = hash(Math.floor(x * 1.3), Math.floor(y * 1.3));
+  if (ck > 0.93) c = mix(c, shade(p.b, 0.6), 0.5);
+  // Fallen leaves: a small oval on a loose grid, orange, red or gold.
+  const cell = 26;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const lh = hash(col + 7, row + 1);
+  if (lh > 0.62) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 9) - 0.5) * 12;
+    const cy = row * cell + cell / 2 + (hash(col + 4, row) - 0.5) * 12;
+    const a = lh * 6.28;
+    const dx = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a);
+    const dy = -(x - cx) * Math.sin(a) + (y - cy) * Math.cos(a);
+    const on = smoothstep(1.0, 0.6, Math.hypot(dx / 3.6, dy / 1.9));
+    const leaf: Rgb = lh > 0.88 ? [196, 56, 30] : lh > 0.75 ? [232, 160, 42] : [232, 135, 42];
+    c = mix(c, leaf, on * 0.9);
+  }
+  // A few small pumpkins.
+  if (hash(Math.floor(x / 52) + 2, Math.floor(y / 52) + 6) > 0.8) {
+    const cx = Math.floor(x / 52) * 52 + 26;
+    const cy = Math.floor(y / 52) * 52 + 26;
+    const r = Math.hypot((x - cx) * 1.0, (y - cy) * 1.15);
+    c = mix(c, [232, 135, 42], smoothstep(4.6, 3.6, r));
+    c = mix(c, [90, 122, 58], smoothstep(1.2, 0.6, Math.hypot(x - cx, y - cy + 3.6)));
+  }
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.6), smoothstep(7, 0, edge) * 0.35);
+  SIDE.h = 0.5 + ridge * 0.05 + (grain - 0.5) * 0.02;
+  return c;
+}
+
+/**
+ * The Haunted Manor's floor (Harvest & Haunt, built 24 Dec 2026): big
+ * squares of dark and plum marble laid like a chessboard, a pale vein
+ * through the marble, a thin grout line, and a warm glow pooling
+ * under the candles. Outside the tray: dark purple flagstones with a
+ * little moss, and a faint star carved into some of them.
+ */
+function manorTiles(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const cell = 32;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const hv = hash(col + 5, row + 2);
+    const grain = fbm(x * 0.5, y * 0.5, SIZE);
+    let c = mix(shade(p.b, 0.9), p.a, 0.2 + hv * 0.35);
+    c = mix(c, [74, 110, 76], smoothstep(0.55, 0.8, grain) * 0.35);
+    const ex = Math.min(x - col * cell, (col + 1) * cell - x);
+    const ey = Math.min(y - row * cell, (row + 1) * cell - y);
+    const seam = smoothstep(1.4, 0.4, Math.min(ex, ey));
+    c = mix(c, shade(p.b, 0.5), seam * 0.8);
+    if (hv > 0.75) {
+      const dx = x - (col * cell + cell / 2);
+      const dy = y - (row * cell + cell / 2);
+      const ang = Math.atan2(dy, dx);
+      const rr = Math.hypot(dx, dy);
+      const star = 7 + 3 * Math.cos(ang * 5);
+      c = mix(c, lift(p.a, 0.2), smoothstep(0.8, 0.0, Math.abs(rr - star)) * 0.4);
+    }
+    SIDE.h = 0.5 - seam * 0.08;
+    return c;
+  }
+  const cell = 32;
+  const col = Math.floor((x - RIM) / cell);
+  const row = Math.floor((y - RIM) / cell);
+  const dark = (col + row) % 2 === 0;
+  const hv = hash(col + 9, row + 4);
+  const base: Rgb = dark ? shade(p.b, 0.9) : p.a;
+  let c: Rgb = mix(base, lift(base, 0.1), hv * 0.5);
+  // A pale vein through the marble.
+  const vein = Math.abs(Math.sin(((x + y * 0.7) * 0.11) + fbm(x * 0.2, y * 0.2, SIZE) * 5));
+  c = mix(c, dark ? lift(p.a, 0.1) : lift(p.a, 0.35), smoothstep(0.1, 0.0, vein) * 0.4);
+  const ex = Math.min((x - RIM) - col * cell, (col + 1) * cell - (x - RIM));
+  const ey = Math.min((y - RIM) - row * cell, (row + 1) * cell - (y - RIM));
+  const seam = smoothstep(1.2, 0.3, Math.min(ex, ey));
+  c = mix(c, [24, 18, 34], seam * 0.8);
+  // A warm pool of candle light that slides down the hall.
+  const glow = Math.sin((y * 0.05) + Math.sin(x * 0.07) * 1.2);
+  c = mix(c, [255, 214, 140], smoothstep(0.7, 1, glow) * 0.14);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [24, 18, 34], smoothstep(7, 0, edge) * 0.35);
+  SIDE.h = 0.5 - seam * 0.06;
+  return c;
+}
+
+/**
+ * The Gold Mine's floor (Frontier & Fortune, built 24 Dec 2026): packed
+ * earth with a pair of iron rails running the length of the tray on
+ * wooden sleepers, small flecks of gold in the dirt, pebbles, and a
+ * warm lantern glow sliding down it. Outside the tray: dark broken rock
+ * with cracks and a few gold flecks.
+ */
+function mineFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const crack = fbm(x * 0.2 + 5, y * 0.2 + 9, SIZE);
+    let c: Rgb = mix(shade(p.b, 0.85), p.b, smoothstep(0.3, 0.75, drift));
+    c = mix(c, shade(p.b, 0.5), smoothstep(0.08, 0.0, Math.abs(crack - 0.5)) * 0.8);
+    c = mix(c, lift(p.a, 0.0), smoothstep(0.7, 0.9, drift) * 0.25);
+    if (hash(Math.floor(x * 1.1), Math.floor(y * 1.1)) > 0.998) c = mix(c, [240, 200, 70], 0.9);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.12;
+    return c;
+  }
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.3 + grain * 0.55);
+  // Pebbles on a loose grid.
+  const cell = 11;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 4, row + 6);
+  if (hv > 0.6) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 2) - 0.5) * 5;
+    const cy = row * cell + cell / 2 + (hash(col + 3, row) - 0.5) * 5;
+    const r = 1.1 + hv * 1.4;
+    const d = Math.hypot(x - cx, (y - cy) * 1.2);
+    c = mix(c, shade(p.b, 0.6), smoothstep(r, r - 0.5, d) * 0.7);
+  }
+  // Two rails with sleepers across them, down the length of the tray.
+  const rails = [TRAY_W * 0.34, TRAY_W * 0.66];
+  const nearRail = Math.min(Math.abs(x - rails[0]), Math.abs(x - rails[1]));
+  const between = x > rails[0] - 9 && x < rails[1] + 9;
+  const slp = ((y % 14) + 14) % 14;
+  if (between) c = mix(c, [104, 74, 44], smoothstep(2.6, 1.6, Math.abs(slp - 7)) * 0.9);
+  c = mix(c, [90, 92, 102], smoothstep(1.7, 0.9, nearRail) * 0.95);
+  c = mix(c, [150, 152, 164], smoothstep(0.7, 0.2, nearRail) * 0.7);
+  // Gold flecks.
+  if (hash(Math.floor(x * 1.3), Math.floor(y * 1.3)) > 0.997) c = mix(c, [240, 200, 70], 0.9);
+  // A warm lantern glow sliding down the tunnel, and a darker edge under the walls.
+  const glow = Math.sin((y * 0.06) + Math.sin(x * 0.05) * 1.1);
+  c = mix(c, [255, 214, 140], smoothstep(0.65, 1, glow) * 0.15);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03 - smoothstep(1.7, 0.9, nearRail) * -0.04;
+  return c;
+}
+
+/**
+ * Frontier Town's floor (Frontier & Fortune, built 24 Dec 2026): a
+ * street of packed pale dust with two wagon ruts down it, hoof prints
+ * in the dust, scatterings of pebbles and tufts of dry grass. Outside
+ * the tray: drifts of sand with ripples whose period is a whole number
+ * of repeats across the 128 units, so the ground tiles.
+ */
+function townStreet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const rip = Math.sin(((10 * x + 4 * y) / SIZE + drift * 1.6) * Math.PI * 2);
+    let c: Rgb = mix(p.b, p.a, smoothstep(0.25, 0.75, drift));
+    c = mix(c, lift(p.a, 0.12), smoothstep(0.4, 1, rip) * 0.35);
+    c = mix(c, shade(p.b, 0.85), smoothstep(-0.4, -1, rip) * 0.35);
+    SIDE.h = 0.5 + rip * 0.05;
+    return c;
+  }
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.5 + grain * 0.45);
+  // Two wagon ruts down the length of the street.
+  const ruts = [TRAY_W * 0.32, TRAY_W * 0.68];
+  const nearRut = Math.min(Math.abs(x - ruts[0]), Math.abs(x - ruts[1]));
+  const wob = Math.sin(y * 0.06) * 1.2;
+  const rut = smoothstep(4.0, 1.5, Math.abs(nearRut + wob));
+  c = mix(c, shade(p.b, 0.78), rut * 0.55);
+  // Hoof prints: a pair of small crescents on a loose grid.
+  const cell = 30;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 6, row + 3);
+  if (hv > 0.72) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 1) - 0.5) * 8;
+    const cy = row * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 8;
+    for (const dx of [-3.2, 3.2]) {
+      const d = Math.hypot(x - (cx + dx), (y - cy) * 0.8);
+      const ring = smoothstep(0.8, 0.2, Math.abs(d - 2.3)) * (y - cy < 1.2 ? 1 : 0);
+      c = mix(c, shade(p.b, 0.6), ring * 0.7);
+    }
+  }
+  // Pebbles.
+  const pk = hash(Math.floor(x * 1.2), Math.floor(y * 1.2));
+  if (pk > 0.975) c = mix(c, shade(p.b, 0.55), 0.8);
+  // Tufts of dry grass: a few short strokes together.
+  const tk = hash(Math.floor(x / 36) + 1, Math.floor(y / 36) + 9);
+  if (tk > 0.8) {
+    const tx = Math.floor(x / 36) * 36 + 18;
+    const ty = Math.floor(y / 36) * 36 + 18;
+    const a = Math.atan2(y - ty, x - tx);
+    const r = Math.hypot(x - tx, y - ty);
+    c = mix(c, [190, 170, 90], smoothstep(0.25, 0.05, Math.abs(Math.sin(a * 5))) * smoothstep(4.5, 1.0, r) * 0.9);
+  }
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.7), smoothstep(7, 0, edge) * 0.3);
+  SIDE.h = 0.5 - rut * 0.05 + (grain - 0.5) * 0.02;
+  return c;
+}
+
+/**
+ * The Fireside Lodge's floor (Fireside & Flurry, built 24 Dec 2026):
+ * wide wooden planks with nail heads and grain, and a woven rug down
+ * the middle of the tray with a cream fringe at each end and stripes
+ * across it. Outside the tray: darker boards, with a soft glow from
+ * the fire sliding over them.
+ */
+function lodgeFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const plank = 16;
+  const row = Math.floor(y / plank);
+  const within = y - row * plank;
+  const tone = hash(row + 3, 5);
+  const grain = fbm(x * 0.125 + row * 7, y * 1.125, SIZE);
+  let c: Rgb = mix(shade(p.b, 0.82 + tone * 0.2), shade(p.a, 0.85 + tone * 0.15), 0.35 + grain * 0.5);
+  c = mix(c, shade(p.b, 0.45), smoothstep(1.0, 0.0, within) * 0.8);
+  // Nail heads near the ends of each plank.
+  const nx = ((x + hash(row, 9) * 40) % 64 + 64) % 64;
+  if (Math.abs(nx - 4) < 1.2 && Math.abs(within - 3) < 1.2) c = mix(c, [60, 44, 34], 0.8);
+  if (!tray) {
+    c = shade(c, 0.78);
+    const glow = Math.sin(x * 0.0491 + Math.sin(y * 0.0491) * 1.3);
+    c = mix(c, [255, 176, 96], smoothstep(0.6, 1, glow) * 0.12);
+    SIDE.h = 0.5 + (grain - 0.5) * 0.05;
+    return c;
+  }
+  // The rug, down the middle of the tray.
+  const l = TRAY_W * 0.22;
+  const r = TRAY_W * 0.78;
+  if (x > l - 6 && x < r + 6) {
+    const edge = Math.min(x - l, r - x);
+    const band = Math.floor((y + 6) / 12) % 4;
+    const cols: Rgb[] = [[176, 66, 52], [232, 220, 200], [60, 90, 110], [214, 164, 76]];
+    let rc: Rgb = cols[band];
+    const weave = (Math.floor(x / 2) + Math.floor(y / 2)) % 2;
+    rc = shade(rc, 0.92 + weave * 0.1 + (fbm(x * 0.8, y * 0.8, SIZE) - 0.5) * 0.15);
+    // A border stripe inside the rug's edge.
+    if (edge > 4 && edge < 7) rc = [232, 220, 200];
+    if (edge >= 0) c = rc;
+    else if (edge > -5) c = mix(c, [232, 220, 200], 0.85 * smoothstep(-5, -1, edge) * (((Math.floor(y) % 3) === 0) ? 1 : 0.3));
+  }
+  const rim = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, rim) * 0.35);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03;
+  return c;
+}
+
+/**
+ * The Ski Slope's floor (Fireside & Flurry, built 24 Dec 2026): fresh
+ * snow, pale blue in the hollows, with two pairs of ski tracks curving
+ * down the length of the tray, sparkles where the sun catches it and a
+ * little blue shade under the fence. Outside the tray: deeper drifts
+ * whose ripples go a whole number of times round the 128 units, so the
+ * ground tiles.
+ */
+function slopeSnow(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const drift = fbm(x * 0.5, y * 0.5, SIZE);
+  if (!tray) {
+    let c: Rgb = mix(p.b, p.a, 0.35 + drift * 0.6);
+    c = mix(c, shade(p.b, 0.9), smoothstep(0.4, 0.0, Math.abs(Math.sin(y * 0.0491 * 2 + Math.sin(x * 0.0491) * 2)) - 0.0) * 0.12);
+    if (hash(Math.floor(x * 1.1), Math.floor(y * 1.1)) > 0.99) c = mix(c, [255, 255, 255], 0.9);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.1;
+    return c;
+  }
+  let c: Rgb = mix(p.b, p.a, 0.55 + drift * 0.45);
+  // Two pairs of ski tracks curving down the tray.
+  const mid = TRAY_W * 0.5;
+  const sway = Math.sin(y * 0.045) * TRAY_W * 0.1;
+  for (const off of [-0.22, 0.22]) {
+    const cx = mid + off * TRAY_W + sway * (off > 0 ? 1 : -1);
+    for (const gap of [-3, 3]) {
+      const d = Math.abs(x - (cx + gap));
+      c = mix(c, shade(p.b, 0.82), smoothstep(1.3, 0.5, d) * 0.85);
+    }
+  }
+  // A few sparkles where the sun catches the snow.
+  if (hash(Math.floor(x * 1.3), Math.floor(y * 1.3)) > 0.988) c = mix(c, [255, 255, 255], 0.95);
+  const rim = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [150, 180, 220], smoothstep(8, 0, rim) * 0.3);
+  SIDE.h = 0.5 + (drift - 0.5) * 0.03;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope.
+  slopeFence: slopeSnow,
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge.
+  logWall: lodgeFloor,
+  // Frontier & Fortune (24 Dec 2026): Frontier Town.
+  hitchRail: townStreet,
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine.
+  mineBeams: mineFloor,
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor.
+  manorStone: manorTiles,
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch.
+  railFence: furrowSoil,
+  // Tick & Doodle (24 Dec 2026): Crayon Valley.
+  paperFence: drawnPaper,
+  // Tick & Doodle (24 Dec 2026): the Clock Tower.
+  gearWall: clockFloor,
+  // Reef & Deep (24 Dec 2026): the Kelp Forest.
+  kelpRocks: kelpBed,
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon.
+  barnacleHull: wreckDeck,
   // Coin shop (14 Dec 2026): the Construction Site.
   blockFormwork: siteSlab,
   // Coin shop (14 Dec 2026): the Swimming Pool.
@@ -7246,6 +7820,16 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  slopeFence: { bump: true, glow: false },
+  logWall: { bump: true, glow: false },
+  hitchRail: { bump: true, glow: false },
+  mineBeams: { bump: true, glow: false },
+  manorStone: { bump: true, glow: false },
+  railFence: { bump: true, glow: false },
+  paperFence: { bump: true, glow: false },
+  gearWall: { bump: true, glow: false },
+  kelpRocks: { bump: true, glow: false },
+  barnacleHull: { bump: true, glow: false },
 };
 
 /** A picture as a texture, filtered the way every surface here is. */
