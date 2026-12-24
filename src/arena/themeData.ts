@@ -106,6 +106,7 @@ export type PropKind =
   | 'wreckAnchor' | 'wreckCannon' | 'wreckBarrel' | 'mastStump' | 'wreckChest' // sunken galleon (Reef & Deep, 24 Dec 2026)
   | 'kelpStalk' | 'seaUrchin' | 'anemoneClump' | 'starfishRock' | 'clamShell' // kelp forest (Reef & Deep, 24 Dec 2026)
   | 'bigCog' | 'coilSpring' | 'pendulum' | 'smallBell' | 'gearStack' // clock tower (Tick & Doodle, 24 Dec 2026)
+  | 'bigCrayon' | 'paintPot' | 'scribbleTree' | 'paperHouse' | 'paperStar' // crayon valley (Tick & Doodle, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -200,6 +201,7 @@ export type ArenaStructure =
   | 'barnacleHull' // sunken galleon: the hull timbers of a wreck, each plank crusted with barnacles, seaweed streaming from the top, a belaying pin and a coil of rope here and there; a ship's wheel on one far corner and a spilled treasure chest on the other
   | 'kelpRocks' // kelp forest: a low rock wall with blades of kelp streaming from it and strings of gold air bladders, a giant clam on one far corner and a cairn of starfish on the other
   | 'gearWall' // clock tower: oak walls banded in brass with a cog set into them here and there, a big cog on one far corner and a brass bell on the other
+  | 'paperFence' // crayon valley: a fence of crayons standing on a strip of paper, an open box of crayons on one far corner and a pot of paint on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -284,6 +286,7 @@ export type ThemedArenaId =
   | 'galleon'
   | 'kelpforest'
   | 'clocktower'
+  | 'crayonvalley'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3277,6 +3280,51 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // Warm lamp light from above, brass bouncing off the oak.
     lighting: night('#ffd98a', '#7a5a34', '#fff1d0'),
   },
+  crayonvalley: {
+    /*
+      Crayon Valley, Season 10 of the pass, Tick & Doodle (September
+      2027; built 24 Dec 2026). A valley drawn on paper: a cream page
+      with pale crayon hatching and little drawn flowers, a fence of
+      crayons standing round it, an open box of crayons on one far
+      corner and a pot of paint on the other. A fence of tall coloured
+      pencils for the jail, a spill of purple paint for the pit and a
+      heap of pencil shavings for the bump. Paper birds, butterflies,
+      leaves and sparkles go round outside (crayonvalleyLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'paperFence',
+    meadow: '#8ad060', hill: '#6ab850', mountain: '#ffc0d0', cloud: null,
+    floor: { a: '#f6efd8', b: '#d9cba4' },
+    wall: { color: '#d9cba4', cap: '#f4ecd6' },
+    tower: { body: '#e87aaa', roof: '#e0524a' },
+    jail: { platform: '#d9cba4', bars: '#f2d64a' },
+    retreat: { padA: '#fff4c8', padB: '#ffe9a0', post: '#8a5a34', canopy: '#e87aaa', pool: '#6ab8e8' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigCrayon', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'paintPot', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'scribbleTree', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'paperHouse', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'paperStar', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'scribbleTree', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'bigCrayon', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'paperHouse', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'paintPot', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'paperStar', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'scribbleTree', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'paperHouse', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'bigCrayon', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'shavingHeap', color: '#f2d64a', roughness: 0.8, metalness: 0 },
+      { kind: 'paintSpill', depths: '#3a1458', surface: '#8a3fb8', surfaceOpacity: 0.97, surfaceRoughness: 0.15,
+        edge: '#e8c8ff', border: { kind: 'stone', color: '#d9cba4' } },
+      'paint spill', 'shaving heap', 'Splat! A dice slipped into the paint!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -3413,4 +3461,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   kelpforest: { name: 'Kelp Forest', short: 'Kelp', skyColor: '#2a8a7a', pass: true },
   // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
   clocktower: { name: 'Clock Tower', short: 'Clock', skyColor: '#d8c28a', pass: true },
+  // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
+  crayonvalley: { name: 'Crayon Valley', short: 'Crayon', skyColor: '#bfe6ff', pass: true },
 };

@@ -281,6 +281,24 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'kelpforest' }, track: 'gold' },
     ],
   },
+  /*
+    Season 10, Tick & Doodle: September 2027. Built 24 Dec 2026: the
+    Clock Tower, the Clockwork dice, the Chalk dice on the free row and
+    Crayon Valley. (The Crayon dice were already in the shop, so the
+    free dice are chalk on a blackboard.)
+  */
+  {
+    number: 10,
+    id: 'season-10',
+    name: 'Tick & Doodle',
+    month: '2027-09',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'clocktower' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'clockwork' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'chalk' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'crayonvalley' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**

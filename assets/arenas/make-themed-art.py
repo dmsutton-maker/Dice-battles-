@@ -62,6 +62,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'galleon',
        'kelpforest',
        'clocktower',
+       'crayonvalley',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2303,6 +2304,35 @@ def g_clocktower(d, c):
     cog(270, 305, 50, (184, 115, 51), 12)
 
 
+def g_crayonvalley(d, c):
+    # Crayon Valley: a drawn hill with a house and a tree, a big sun and
+    # a row of crayons standing in front, on cream paper.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(244, 236, 214))
+    d.ellipse([-80, 190, 280, 470], fill=(122, 190, 90))
+    d.ellipse([140, 230, 460, 480], fill=(96, 170, 80))
+    for k in range(40):
+        x = 20 + k * 8
+        d.line([(x, 300 + (k % 5) * 6), (x + 14, 262 + (k % 5) * 6)], fill=(70, 150, 70), width=3)
+    sx, sy = 280, 70
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([(sx + math.cos(a) * 48, sy + math.sin(a) * 48), (sx + math.cos(a) * 72, sy + math.sin(a) * 72)], fill=(242, 190, 60), width=7)
+    d.ellipse([sx - 40, sy - 40, sx + 40, sy + 40], fill=(250, 214, 80))
+    d.rectangle([90, 170, 170, 240], fill=(232, 122, 170))
+    d.polygon([(80, 172), (130, 120), (180, 172)], fill=(224, 82, 74))
+    d.rectangle([118, 202, 142, 240], fill=(138, 90, 52))
+    d.rectangle([240, 190, 252, 250], fill=(138, 90, 52))
+    for ox, oy in ((228, 170), (262, 168), (246, 146)):
+        d.ellipse([ox - 24, oy - 24, ox + 24, oy + 24], fill=(70, 160, 80))
+    cols = [(224, 82, 74), (240, 160, 48), (242, 214, 74), (88, 184, 88), (74, 138, 216), (154, 98, 200)]
+    for k, col in enumerate(cols):
+        x = 40 + k * 52
+        d.rectangle([x, 300, x + 26, 350], fill=col)
+        d.polygon([(x, 300), (x + 26, 300), (x + 13, 276)], fill=col)
+        d.rectangle([x, 318, x + 26, 328], fill=(244, 236, 214))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2335,6 +2365,7 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'crayonvalley': g_crayonvalley,
     'clocktower': g_clocktower,
     'kelpforest': g_kelpforest,
     'galleon': g_galleon,

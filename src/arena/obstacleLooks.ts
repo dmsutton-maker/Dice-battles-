@@ -97,6 +97,8 @@ export type MoundKind =
   | 'urchinReef'
   // Tick & Doodle (24 Dec 2026): the Clock Tower's heap of loose brass cogs and gears piled in a mound.
   | 'cogHeap'
+  // Tick & Doodle (24 Dec 2026): Crayon Valley's heap of pencil shavings, curls of yellow, pink and blue with a rubber on the top.
+  | 'shavingHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -168,6 +170,8 @@ export type PitKind =
   | 'kelpWhirl'
   // Tick & Doodle (24 Dec 2026): the Clock Tower's gear shaft, a deep brass-ringed well with cogs turning in the dark.
   | 'gearShaft'
+  // Tick & Doodle (24 Dec 2026): Crayon Valley's spill of purple paint, a glossy pool with splashes round it and a brush lying beside.
+  | 'paintSpill'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

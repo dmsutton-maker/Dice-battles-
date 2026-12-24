@@ -6200,7 +6200,61 @@ function clockFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * Crayon Valley's floor (Tick & Doodle, built 24 Dec 2026): a sheet of
+ * cream drawing paper with the soft grain of paper, strokes of pale
+ * crayon hatched across it in patches (green, pink, blue), a little
+ * drawn flower here and there, and a faint fold down the middle.
+ * Outside the tray: a field of green crayon, dense diagonal strokes
+ * whose period is a whole number of repeats across the 128 units so the
+ * ground tiles, with flecks of yellow.
+ */
+function drawnPaper(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const hatch = Math.sin(((16 * (x + y)) / SIZE + drift * 0.6) * Math.PI * 2);
+    let c: Rgb = mix([108, 176, 84], [134, 204, 100], smoothstep(0.3, 0.75, drift));
+    c = mix(c, [74, 148, 72], smoothstep(0.3, 1, hatch) * 0.5);
+    c = mix(c, [168, 220, 120], smoothstep(-0.3, -1, hatch) * 0.35);
+    const fk = hash(Math.floor(x / 3), Math.floor(y / 3));
+    if (fk > 0.97) c = mix(c, [250, 222, 90], 0.85);
+    SIDE.h = 0.5 + hatch * 0.04;
+    return c;
+  }
+  const grain = noise(x * 1.2, y * 1.2, SIZE);
+  let c: Rgb = mix([226, 208, 160], [244, 232, 190], 0.4 + grain * 0.5);
+  // Patches of pale crayon hatching: green, pink, blue, by region.
+  const reg = fbm(x * 0.12 + 7, y * 0.12 + 13, SIZE);
+  const hat = Math.sin((x * 0.9 + y * 0.6) * 0.8);
+  const kind = hash(Math.floor(x / 48), Math.floor(y / 48) + 4);
+  const tint: Rgb = kind > 0.66 ? [150, 212, 130] : kind > 0.33 ? [240, 168, 196] : [150, 196, 236];
+  c = mix(c, tint, smoothstep(0.45, 0.62, reg) * smoothstep(0.0, 0.8, hat) * 0.85);
+  // A drawn flower: a ring of petals and a yellow middle, on a loose grid.
+  const cell = 44;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  if (hash(col + 9, row + 2) > 0.7) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 3) - 0.5) * 14;
+    const cy = row * cell + cell / 2 + (hash(col + 1, row) - 0.5) * 14;
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy);
+    const pet = 3.6 + 1.6 * Math.cos(Math.atan2(dy, dx) * 5);
+    c = mix(c, [232, 122, 170], smoothstep(pet, pet - 0.8, r) * 0.8);
+    c = mix(c, [250, 214, 80], smoothstep(2.0, 1.2, r));
+  }
+  // A faint fold down the middle, and a darker edge under the fence.
+  const fold = Math.abs(x - TRAY_W / 2);
+  c = mix(c, shade(p.b, 0.9), smoothstep(1.6, 0.2, fold) * 0.35);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.8), smoothstep(7, 0, edge) * 0.3);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Tick & Doodle (24 Dec 2026): Crayon Valley.
+  paperFence: drawnPaper,
   // Tick & Doodle (24 Dec 2026): the Clock Tower.
   gearWall: clockFloor,
   // Reef & Deep (24 Dec 2026): the Kelp Forest.
@@ -7445,6 +7499,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  paperFence: { bump: true, glow: false },
   gearWall: { bump: true, glow: false },
   kelpRocks: { bump: true, glow: false },
   barnacleHull: { bump: true, glow: false },

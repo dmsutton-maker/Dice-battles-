@@ -55,6 +55,7 @@ async function main(): Promise<void> {
   await import('./bakery.test');
   await import('./bowlingalley.test');
   await import('./constructionsite.test');
+  await import('./crayonvalley.test');
   await import('./clocktower.test');
   await import('./kelpforest.test');
   await import('./galleon.test');

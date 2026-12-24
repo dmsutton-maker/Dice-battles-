@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.209.0 — 2026-12-24 · requested by David
+
+Season 10, Tick & Doodle (September 2027), built from the same ask as
+v1.208.0. JS only. No news post.
+
+### Added
+- **Season 10, Tick & Doodle (September 2027)**: the Clock Tower and
+  Crayon Valley battlefields, the Clockwork dice (gold row, level 12)
+  and the Chalk dice (free row, level 20). The Crayon dice were already
+  in the shop, so the free dice are a chalk blackboard instead. Pass
+  only, hidden until September.
+
 ## v1.208.0 — 2026-12-24 · requested by David
 
 David: "Think of ideas for seasons for the rest of 2027 and then build

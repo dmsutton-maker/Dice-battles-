@@ -3067,6 +3067,37 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(new THREE.SphereGeometry(0.08, 10, 6), brass, [0, MOUND_TOP + 0.02, 0], { scale: [1, 0.85, 1], flags: { crown: true } });
     kit.mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.02, 12), brass, [0, MOUND_TOP - 0.01, 0], { flags: { crown: true } });
   },
+
+  /*
+    Crayon Valley's bump: a heap of pencil shavings, thin curls of
+    yellow, pink and blue piled in a mound, with a pink rubber on the
+    top (a crown piece, within the middle).
+  */
+  shavingHeap: (kit, look) => {
+    const rand = rng(291);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#e8b83a', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const curls = domeSpots(292, 70, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.14 + r() * 0.08, 0.01, 0.05 + r() * 0.03),
+      color: r() > 0.66 ? '#f0a0b4' : r() > 0.4 ? '#8ab8f0' : '#f6dc6a',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.7 }), curls);
+    const rolls = domeSpots(293, 18, 0.15, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 1,
+      color: r() > 0.5 ? '#e8c48a' : '#f0a0b4',
+    }));
+    kit.scatter(new THREE.TorusGeometry(0.045, 0.012, 5, 10), kit.std('#ffffff', { rough: 0.7 }), rolls);
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.08, 0.12), kit.std('#f0a0b4', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.2, 0.084, 0.04), kit.std('#4a8ad8', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3207,6 +3238,7 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   brokenDeck: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   kelpWhirl: { mode: 'whirlpool', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   gearShaft: { mode: 'well', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  paintSpill: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5606,6 +5638,26 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 9), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), cogs);
     const teeth = ringSpots(283, 10, [0.3, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.025), spin: r() * 6, scale: 0.7 + r() * 0.5, color: '#b87333' }));
     kit.scatter(new THREE.BoxGeometry(0.06, 0.03, 0.04), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), teeth);
+  },
+
+  /*
+    Crayon Valley's paint spill: a glossy pool of purple paint (a
+    shader), splashes of it thrown round the edge in other colours, a
+    few crayon stubs and a paintbrush lying beside it.
+  */
+  paintSpill: (kit, look) => {
+    lumps(kit, 301, ['#8a3fb8', '#e87aaa', '#4a8ad8'], 3, [0.05, 0.1], 0.03);
+    const dabs = ringSpots(302, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.02),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.07 + r() * 0.07, 0.015, 0.05 + r() * 0.05),
+      color: r() > 0.66 ? '#e87aaa' : r() > 0.33 ? '#4a8ad8' : '#f2d64a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 10), kit.std('#ffffff', { rough: 0.3 }), dabs);
+    const stubs = ringSpots(303, 4, [0.35, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.04), spin: r() * 6, scale: 0.9 + r() * 0.3, color: ['#e0524a', '#58b858', '#f0a030', '#9a62c8'][Math.floor(r() * 4)] }));
+    kit.scatter(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), kit.std('#ffffff', { rough: 0.6 }), stubs);
+    kit.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), kit.std('#c89a5a', { rough: 0.7 }), [H + 0.45, 0.04, H + 0.1], { rot: [0, 0.8, Math.PI / 2] });
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std('#8a3fb8', { rough: 0.4 }), [H + 0.62, 0.04, H - 0.05], { scale: [1.4, 0.7, 0.9] });
   },
 };
 

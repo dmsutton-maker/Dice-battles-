@@ -4270,6 +4270,55 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.35 * Math.sin(t * 2.2);
     },
   },
+
+  /*
+    Crayon Valley, Season 10 of the pass, Tick & Doodle: a pencil
+    fence. Tall coloured pencils stand side by side across the back and
+    down both sides, points up, and a paper star on a string swings at
+    the front corner.
+  */
+  pencilCup: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      y: { color: '#f2d64a', rough: 0.7 },
+      r: { color: '#e0524a', rough: 0.7 },
+      b: { color: '#4a8ad8', rough: 0.7 },
+      g: { color: '#58b858', rough: 0.7 },
+      wood: { color: '#e8c48a', rough: 0.8 },
+      lead: { color: '#3a3a44', rough: 0.7 },
+      star: { color: '#ffe066', unlit: true },
+      string: { color: '#c8c0a8', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      const kinds = ['y', 'r', 'b', 'g'];
+      // The back row of pencils, each with a sharpened tip.
+      span(-2.2, 2.2, 15).forEach((x, i) => {
+        const m = kinds[i % 4];
+        k.cyl(m, 0.1, 0.1, 1.0, 6, [x, 0.5, -0.78]);
+        k.cone('wood', 0.1, 0.18, 6, [x, 1.09, -0.78]);
+        k.cone('lead', 0.03, 0.06, 6, [x, 1.21, -0.78]);
+      });
+      // Down both sides, a shorter row.
+      for (const s of [-1, 1]) {
+        span(-0.6, 0.3, 4).forEach((z, i) => {
+          const m = kinds[(i + (s > 0 ? 2 : 0)) % 4];
+          k.cyl(m, 0.08, 0.08, 0.9, 6, [s * 2.3, 0.45, z]);
+          k.cone('wood', 0.08, 0.14, 6, [s * 2.3, 0.97, z]);
+        });
+      }
+      // A paper star on a string at the front corner, swinging.
+      k.cyl('string', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('star', [-2.3, 1.0, 0.35]);
+      k.cone('star', 0.12, 0.2, 5, [0, -0.1, 0], [PI, 0, 0]);
+      k.cone('star', 0.12, 0.2, 5, [0, -0.1, 0], [0, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.star;
+      if (l) l.rotation.z = 0.14 * Math.sin(t * 1.3);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

@@ -46,6 +46,7 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { BigCrayon, PaintPot, ScribbleTree, PaperHouse, PaperStar, CrayonShelter } from './crayonvalleyBoard';
 import { BigCog, CoilSpring, Pendulum, SmallBell, GearStack, ClockShelter } from './clocktowerBoard';
 import { KelpStalk, SeaUrchin, AnemoneClump, StarfishRock, ClamShell, KelpShelter } from './kelpforestBoard';
 import { WreckAnchor, WreckCannon, WreckBarrel, MastStump, WreckChest, WreckShelter } from './galleonBoard';
@@ -1080,6 +1081,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'bigCrayon': return <BigCrayon seed={p.x * 13 + p.z * 7} />;
+      case 'paintPot': return <PaintPot seed={p.x * 13 + p.z * 7} />;
+      case 'scribbleTree': return <ScribbleTree seed={p.x * 13 + p.z * 7} />;
+      case 'paperHouse': return <PaperHouse seed={p.x * 13 + p.z * 7} />;
+      case 'paperStar': return <PaperStar seed={p.x * 13 + p.z * 7} />;
       case 'bigCog': return <BigCog seed={p.x * 13 + p.z * 7} />;
       case 'coilSpring': return <CoilSpring seed={p.x * 13 + p.z * 7} />;
       case 'pendulum': return <Pendulum seed={p.x * 13 + p.z * 7} />;
@@ -1564,6 +1570,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'gearWall':
       // The Clock Tower: a cog on one post and a clock face on the other, both seen from above.
       return <ClockShelter theme={theme} />;
+    case 'paperFence':
+      // Crayon Valley: a pencil on one post and a rubber on the other, both seen from above.
+      return <CrayonShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1846,6 +1855,7 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'barnacleHull':
     case 'kelpRocks':
     case 'gearWall':
+    case 'paperFence':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1922,6 +1932,7 @@ function ThemedCorners({
       case 'barnacleHull':
       case 'kelpRocks':
       case 'gearWall':
+      case 'paperFence':
       default:
         return <StoreCorner theme={theme} />;
     }

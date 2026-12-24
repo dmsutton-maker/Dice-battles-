@@ -1435,6 +1435,7 @@ suite('arenas · the floor is not cut in half', () => {
       barnacleHull: [1737034163, 3756207373],
       kelpRocks: [2997414069, 591750225],
       gearWall: [2624053977, 987656161],
+      paperFence: [4118309625, 3314294184],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];
