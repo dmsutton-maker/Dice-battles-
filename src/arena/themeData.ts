@@ -103,6 +103,7 @@ export type PropKind =
   | 'rinkBench' | 'aidRack' | 'rinkLockers' | 'rinkBanner' // ice rink (coin shop, 14 Dec 2026)
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
+  | 'goldBars' | 'coinBags' | 'gemCase' | 'bankTrolley' // treasure vault (event battlefield, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -194,6 +195,7 @@ export type ArenaStructure =
   | 'dasherBoard' // ice rink: rink boards of gray cream panels with a rose rail along the top of the inside edge and a gold kick plate at the foot, a ledge of slats along the top with what skaters leave on it, and a string of colored lamps on short posts along the outside
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
+  | 'safeDeposit' // treasure vault (event battlefield): riveted steel plate under a brass edge, rows of little brass safe-deposit doors let into the top of the wall, a gold bar stack on one far corner and a jewel stand on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -275,6 +277,7 @@ export type ThemedArenaId =
   | 'icerink'
   | 'swimmingpool'
   | 'constructionsite'
+  | 'treasurevault'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3127,6 +3130,65 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6e6f4' },
     },
   },
+  treasurevault: {
+    /*
+      The Treasure Vault, an EVENT battlefield (built 24 Dec 2026): a
+      cup prize, never sold, never on the ladder. The inside of a bank
+      vault seen from above, and the board is its polished floor: slate
+      blue steel plate, brass inlay running round the edge and a ring of
+      brass studs, a brass roundel let into the middle. The walls are
+      riveted steel plate with rows of little brass safe-deposit doors in
+      their tops. A stack of gold bars stands on one far corner and a
+      crown on a velvet cushion on the other. The jail is the vault door
+      itself, a round steel door standing open with its wheel and bolts,
+      gold bars stacked at each side. The bump is a heap of gold coins
+      and the pit is the bank chute, a steel hatch in the floor.
+
+      Outside the walls is the strong room, big steel tiles laid in a
+      grid. Pallets of bars, sacks of coins, a jewel case and a bank
+      trolley stand about, and a bullion cart goes round the outside
+      (treasurevaultLife.tsx). It is a VAULT: steel, brass and velvet,
+      no chest, no map, nothing buried. No lettering or numbers.
+    */
+    structure: 'safeDeposit',
+    meadow: '#4a5666', hill: '#3b4757', mountain: '#b08f40', cloud: null,
+    floor: { a: '#4d5b70', b: '#33405a' },
+    wall: { color: '#7c8794', cap: '#c9a24e' },
+    tower: { body: '#7c8794', roof: '#d4a843' },
+    jail: { platform: '#566170', bars: '#c9a24e' },
+    retreat: { padA: '#e6dcc4', padB: '#d6c9a8', post: '#8f6f2a', canopy: '#c9a24e', pool: '#6b7683' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a pallet of bars, sacks of coins, the jewel case, the trolley.
+      { kind: 'goldBars', x: -3.05, z: -4.6, scale: 0.85 },
+      { kind: 'coinBags', x: -3.05, z: -2.1, scale: 0.85 },
+      { kind: 'gemCase', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'bankTrolley', x: -3.05, z: 2.8, scale: 0.8 },
+      // The right: the same, in another order.
+      { kind: 'bankTrolley', x: 3.05, z: -4.6, scale: 0.8 },
+      { kind: 'gemCase', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'goldBars', x: 3.05, z: 0.4, scale: 0.85 },
+      { kind: 'coinBags', x: 3.05, z: 2.8, scale: 0.85 },
+      // Beyond the vault door: more of the same in the far band and the corners.
+      { kind: 'coinBags', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'goldBars', x: -1.95, z: -8.9, scale: 0.9 },
+      { kind: 'gemCase', x: 0.05, z: -9.0, scale: 0.9 },
+      { kind: 'goldBars', x: 2.0, z: -8.9, scale: 0.9 },
+      { kind: 'coinBags', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'coinHeap', color: '#c79a3a', roughness: 0.55, metalness: 0.2 },
+      { kind: 'bankChute', depths: '#10151c', surface: '#2a3340', surfaceOpacity: 1, surfaceRoughness: 0.4,
+        edge: '#c9a24e', border: { kind: 'stone', color: '#8f6f2a' } },
+      'chute', 'coin heap', 'Clunk! A dice fell down the chute!',
+    ),
+    // Bright strip lights: a warm key, a cool steel fill.
+    lighting: {
+      hemisphere: { sky: '#e8eef7', ground: '#6a6258', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff0d0' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#c9d6ea' },
+    },
+  },
 };
 
 /**
@@ -3264,4 +3326,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4850 },
   // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
   constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
+
+  // EVENT battlefields (24 Dec 2026): cup prizes only, handed out by an event, never sold or earned on a ladder.
+  // A bank vault, seen from above, the board its polished floor.
+  treasurevault: { name: 'Treasure Vault', short: 'Vault', skyColor: '#2c3a52', prize: true },
 };

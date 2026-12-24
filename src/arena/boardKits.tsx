@@ -30,6 +30,7 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { TreasurevaultLife } from './treasurevaultLife';
 import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
 import { IcerinkLife } from './icerinkLife';
@@ -1646,6 +1647,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {/* Coin shop (14 Dec 2026): the Ice Rink's four skaters going round the public loop at one pace, one with a long scarf, a child pushing a skating aid, one turning a slow spin, one with hands behind; the strings of lamps twinkling; steam off the hot-chocolate urn. */}
       {theme.structure === 'dasherBoard' && <IcerinkLife />}
       {theme.structure === 'lacquerRail' && <LotusLife />}
+      {/* Event battlefield (24 Dec 2026): the Treasure Vault's bullion cart going round the strong room, and the glints over the gold bars and the crown. */}
+      {theme.structure === 'safeDeposit' && <TreasurevaultLife />}
     </group>
   );
 }

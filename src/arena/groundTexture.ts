@@ -6007,7 +6007,84 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   return c;
 }
 
+/**
+ * The Treasure Vault (event battlefield, 24 Dec 2026): the floor of a bank
+ * vault. The board is slate-blue steel plate in three columns of six
+ * plates, a seam and a rivet at the corners of each, a fine brushed grain
+ * along it, a brass inlay running round the edge and a brass roundel in
+ * the middle. The ground outside is the strong room's big steel tiles.
+ */
+function vaultFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Steel tiles 32 units square, four each way across the tile that repeats, a seam between them and a rivet at each corner.
+    const CELL = 32;
+    const tx = Math.floor(x / CELL);
+    const ty = Math.floor(y / CELL);
+    const fx = x - tx * CELL;
+    const fy = y - ty * CELL;
+    const plate = hash(((tx % 4) + 4) % 4, ((ty % 4) + 4) % 4);
+    const grain = noise(x * 0.35 + 5, y * 3.2 + 1, SIZE * 3.2);
+    let c = mix(p.a, p.b, 0.25 + plate * 0.35 + grain * 0.14);
+    const edge = Math.min(fx, CELL - fx, fy, CELL - fy);
+    c = mix(c, shade(p.b, 0.55), smoothstep(1.1, 0.35, edge) * 0.85);
+    const rivet = Math.hypot(Math.min(fx, CELL - fx) - 3, Math.min(fy, CELL - fy) - 3);
+    c = mix(c, lift(p.a, 0.35), smoothstep(1.3, 0.7, rivet) * 0.7);
+    SIDE.h = 0.5 - smoothstep(1.1, 0.35, edge) * 0.04 + smoothstep(1.3, 0.7, rivet) * 0.03;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  // The plates: three across, six down.
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const plate = hash(pu * 5 + 1, pv * 3 + 7);
+  // Brushed along x: long fine streaks.
+  const streak = noise(x * 0.12 + 3, y * 4.6 + 9, 4096);
+  const cloud = fbm(x * 0.7 + 3, y * 0.7 + 11, 4096);
+  let c = mix(p.a, p.b, 0.12 + plate * 0.3 + cloud * 0.2 + streak * 0.12);
+  let h = 0.5 + (streak - 0.5) * 0.01;
+  // The seam between plates: dark, with a lit lip on the side the light comes from.
+  const seam = smoothstep(1.0, 0.25, Math.min(a, b));
+  c = mix(c, shade(p.b, 0.5), seam * 0.8);
+  const lip = smoothstep(1.7, 1.0, Math.min(a, b)) * (1 - seam);
+  c = mix(c, lift(p.a, 0.22), lip * 0.35 * (0.5 + 0.5 * (fu < 0.5 ? LIGHT_X * -1 : LIGHT_X)));
+  h -= seam * 0.035;
+  // The rivets: four to a plate, each lit on the light's side.
+  const rd = Math.hypot(a - 3, b - 3);
+  const rv = smoothstep(1.35, 0.85, rd);
+  c = mix(c, lift(p.a, 0.4), rv * 0.75);
+  c = mix(c, shade(p.b, 0.6), smoothstep(1.9, 1.2, Math.hypot(a - 2.5, b - 3.5)) * (1 - rv) * 0.25);
+  h += rv * 0.04;
+  // The brass: an inlay round the edge of the board, a ring in the middle with a smaller one inside it.
+  const inset = -inner;
+  const band = smoothstep(1.0, 0.5, Math.abs(inset - 5.5));
+  const r = Math.hypot(dx, dy);
+  const ringA = smoothstep(1.0, 0.45, Math.abs(r - 24));
+  const ringB = smoothstep(0.9, 0.4, Math.abs(r - 9));
+  const brass = Math.max(band, ringA, ringB);
+  c = mix(c, mix(p.accent, [235, 205, 130], 0.18 + streak * 0.2), brass * 0.62);
+  h += brass * 0.02;
+  // The edge of the board: a dark line against the wall.
+  c = mix(c, shade(p.b, 0.45), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Event battlefield (24 Dec 2026): the Treasure Vault.
+  safeDeposit: vaultFloor,
   // Coin shop (14 Dec 2026): the Construction Site.
   blockFormwork: siteSlab,
   // Coin shop (14 Dec 2026): the Swimming Pool.
@@ -7185,6 +7262,8 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Event battlefield (24 Dec 2026): the Treasure Vault's seams dip and its rivets and brass stand a hair proud; nothing glows.
+  safeDeposit: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Construction Site's slab is troweled smooth, the steel mesh lies a hand lower where the pour stops, and the datum nail stands a hair proud; nothing glows.
   blockFormwork: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Swimming Pool's mosaic tiles stand a hair proud of their joints, and so do the pavers outside; nothing glows.

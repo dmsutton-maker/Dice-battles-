@@ -59,6 +59,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'icerink',
        'swimmingpool',
        'constructionsite',
+       'treasurevault',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2215,6 +2216,61 @@ def g_constructionsite(d, c):
     d.polygon([(16, 316), (40, 316), (37, 300), (19, 300)], fill=cream)
 
 
+def g_treasurevault(d, c):
+    # The Treasure Vault, an event battlefield: one big round steel vault
+    # door with its brass ring, bolts and wheel, a stack of gold bars in
+    # front of it and a cut ruby and a crown's points beside.
+    steel = (124, 135, 148)
+    steel_deep = (86, 97, 112)
+    steel_pale = (176, 186, 198)
+    brass = (201, 162, 78)
+    brass_deep = (143, 111, 42)
+    gold = (212, 168, 67)
+    gold_deep = (169, 128, 40)
+    ink = (35, 39, 45)
+    velvet = (122, 38, 56)
+    ruby = (168, 40, 60)
+    # The wall behind: steel plate with a brass band along its top.
+    d.rectangle([0, 60, 348, 214], fill=steel_deep)
+    d.rectangle([0, 60, 348, 76], fill=brass_deep)
+    d.rectangle([0, 206, 348, 218], fill=brass_deep)
+    for x in range(14, 348, 44):
+        d.ellipse([x - 4, 90, x + 4, 98], fill=steel_pale)
+        d.ellipse([x - 4, 186, x + 4, 194], fill=steel_pale)
+    # The door: the brass ring, the dark gap, the steel disc, twelve bolts, the wheel.
+    cx, cy = 174, 138
+    d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=brass_deep)
+    d.ellipse([cx - 84, cy - 84, cx + 84, cy + 84], fill=brass)
+    d.ellipse([cx - 76, cy - 76, cx + 76, cy + 76], fill=ink)
+    d.ellipse([cx - 70, cy - 70, cx + 70, cy + 70], fill=steel)
+    d.ellipse([cx - 56, cy - 56, cx + 56, cy + 56], outline=steel_deep, width=5)
+    import math
+    for i in range(12):
+        a = i * math.pi / 6
+        bx, by = cx + 62 * math.cos(a), cy + 62 * math.sin(a)
+        d.ellipse([bx - 5, by - 5, bx + 5, by + 5], fill=brass)
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        d.line([(cx, cy), (cx + 36 * math.cos(a), cy + 36 * math.sin(a))], fill=brass, width=7)
+        kx, ky = cx + 36 * math.cos(a), cy + 36 * math.sin(a)
+        d.ellipse([kx - 8, ky - 8, kx + 8, ky + 8], fill=brass_deep)
+    d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=brass)
+    d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=brass_deep)
+    # A stack of gold bars in front: four, three, two, one.
+    base_y = 312
+    for row in range(4):
+        n = 4 - row
+        for i in range(n):
+            x0 = 60 + (row * 20) + i * 40
+            y0 = base_y - row * 22
+            d.polygon([(x0, y0), (x0 + 38, y0), (x0 + 32, y0 - 20), (x0 + 6, y0 - 20)], fill=gold if (i + row) % 2 else gold_deep)
+            d.polygon([(x0 + 6, y0 - 20), (x0 + 32, y0 - 20), (x0 + 30, y0 - 16), (x0 + 8, y0 - 16)], fill=(244, 214, 128))
+    # A cut ruby on a velvet cushion to the right.
+    d.rounded_rectangle([236, 286, 318, 316], radius=8, fill=velvet)
+    d.polygon([(277, 250), (298, 270), (277, 292), (256, 270)], fill=ruby)
+    d.polygon([(277, 250), (298, 270), (277, 270)], fill=(214, 84, 100))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2247,6 +2303,7 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'treasurevault': g_treasurevault,
 }
 
 for tid in IDS:

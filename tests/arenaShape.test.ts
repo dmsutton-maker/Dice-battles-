@@ -1412,6 +1412,8 @@ suite('arenas · the floor is not cut in half', () => {
       // Construction Site (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a deep graphite green slab with the sweeps of a trowel in it, the plan of a house chalked on it in fine blue line, steel mesh showing in three places along the edges and an ochre surveyor's mark at the middle; outside, compacted earth with tread prints and small stones.
       // (Re-pinned the same day by the review, after it was looked at again at 1x and 2x: the three squares of steel mesh are now thin rust bars over dark gray grit; they were broad bars over warm brown, and read as terracotta tiles.)
       blockFormwork: [2494664531, 3877859999],
+      // Treasure Vault (event battlefield), pinned 24 Dec 2026 after it was looked at in the arena preview: slate blue steel plate in three columns of six plates, rivets and seams, a brass inlay round the edge and a brass roundel in the middle; outside, big steel tiles with a rivet at each corner.
+      safeDeposit: [3347798521, 2274039279],
       // Swimming Pool (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a mosaic of small cobalt and navy tiles, forty across, a band of paler blue with a stepped wave round the edge and a sun of ochre and dull coral in a medallion in the middle; outside, square pavers of warm stone with a terracotta diamond where four meet.
       // Re-pinned by its review the same day: the wave band a step less pale and the field a step more even; the paving a deeper, warmer sandstone.
       poolCoping: [2671126498, 3839972329],

@@ -91,6 +91,8 @@ export type MoundKind =
   | 'swimRing'
   // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
   | 'sandHeap'
+  // Event battlefield (24 Dec 2026): the Treasure Vault's heap of gold coins, a small hill of them spilled from a bag, bars and a ruby on top.
+  | 'coinHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -156,6 +158,8 @@ export type PitKind =
   | 'hotTub'
   // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
   | 'shoredDig'
+  // Event battlefield (24 Dec 2026): the Treasure Vault's bank chute, a square steel hatch set in the floor with brass hinges, a dark drop under it.
+  | 'bankChute'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

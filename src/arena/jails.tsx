@@ -4125,6 +4125,78 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+  // The Treasure Vault's jail (event battlefield, 24 Dec 2026): the vault door itself, a round steel door in a steel wall, its brass ring, bolts and wheel, gold bars stacked at each end.
+  vaultDoor: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.5, metal: 0.3 },
+      wall: { color: '#7c8794', rough: 0.4, metal: 0.5 },
+      door: { color: '#99a4b0', rough: 0.3, metal: 0.6 },
+      dark: { color: '#23272d', rough: 0.7 },
+      brass: { color: p.bars, rough: 0.35, metal: 0.55 },
+      brassDeep: { color: '#8f6f2a', rough: 0.4, metal: 0.5 },
+      gold: { color: '#d4a843', rough: 0.3, metal: 0.6 },
+      goldDeep: { color: '#b88f30', rough: 0.3, metal: 0.6 },
+      velvet: { color: '#7a2638', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      const WALL_Z = -0.72;
+      const DOOR_Z = WALL_Z + 0.16;
+      const CY = 0.58;
+      // The wall: steel plate, a brass band along its top and its foot, rivets between.
+      k.box('wall', [4.7, 1.0, 0.2], [0, 0.5, WALL_Z]);
+      k.box('brassDeep', [4.74, 0.06, 0.24], [0, 0.97, WALL_Z]);
+      k.box('brassDeep', [4.74, 0.06, 0.24], [0, 0.03, WALL_Z]);
+      for (let i = 0; i < 14; i++) {
+        const x = -2.15 + (i / 13) * 4.3;
+        if (Math.abs(x) < 0.85) continue;
+        k.cyl('door', 0.025, 0.025, 0.02, 6, [x, 0.84, WALL_Z + 0.105], [PI / 2, 0, 0]);
+        k.cyl('door', 0.025, 0.025, 0.02, 6, [x, 0.16, WALL_Z + 0.105], [PI / 2, 0, 0]);
+      }
+      // The frame the door is set in: a thick brass ring and a dark gap round the door.
+      k.put('brass', new THREE.TorusGeometry(0.66, 0.055, 8, 28), [0, CY, WALL_Z + 0.11], [0, 0, 0]);
+      k.cyl('dark', 0.62, 0.62, 0.06, 26, [0, CY, WALL_Z + 0.105], [PI / 2, 0, 0]);
+      // The door: a thick steel disc with a rim, bolts round it, a time lock and the wheel.
+      k.cyl('door', 0.57, 0.57, 0.14, 26, [0, CY, DOOR_Z - 0.02], [PI / 2, 0, 0]);
+      k.put('brassDeep', new THREE.TorusGeometry(0.54, 0.025, 6, 26), [0, CY, DOOR_Z + 0.055], [0, 0, 0]);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * PI * 2;
+        k.cyl('brass', 0.032, 0.032, 0.05, 8, [Math.cos(a) * 0.46, CY + Math.sin(a) * 0.46, DOOR_Z + 0.06], [PI / 2, 0, 0]);
+      }
+      k.cyl('dark', 0.13, 0.13, 0.03, 16, [0.27, CY + 0.2, DOOR_Z + 0.07], [PI / 2, 0, 0]);
+      k.cyl('brass', 0.1, 0.1, 0.03, 16, [0.27, CY + 0.2, DOOR_Z + 0.09], [PI / 2, 0, 0]);
+      k.cyl('dark', 0.012, 0.012, 0.03, 6, [0.27, CY + 0.2, DOOR_Z + 0.115], [PI / 2, 0, 0]);
+      // The hinge on the left: two brass knuckles on the wall.
+      for (const y of [CY - 0.28, CY + 0.28]) k.cyl('brassDeep', 0.06, 0.06, 0.2, 10, [-0.66, y, WALL_Z + 0.11], [0, 0, 0]);
+      // The wheel, which turns: a hub, four spokes and a rim, each spoke with a brass knob.
+      k.in('wheel', [-0.1, CY - 0.08, DOOR_Z + 0.1]);
+      k.cyl('brass', 0.075, 0.085, 0.07, 12, [0, 0, 0], [PI / 2, 0, 0]);
+      k.put('brass', new THREE.TorusGeometry(0.26, 0.024, 6, 20), [0, 0, 0.0], [0, 0, 0]);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * PI * 2 + PI / 4;
+        k.box('brass', [0.03, 0.5, 0.03], [0, 0, 0], [0, 0, a]);
+        k.put('brassDeep', new THREE.SphereGeometry(0.04, 8, 6), [Math.cos(a) * 0.26 * 1.0, Math.sin(a) * 0.26, 0.0]);
+      }
+      k.in('base');
+      // At each end, a stack of gold bars and a velvet tray with a gem on it, both clear of the prisoners.
+      for (const s of [-1, 1]) {
+        for (let layer = 0; layer < 3; layer++) {
+          for (let i = 0; i < 3 - layer; i++) {
+            const mat = (layer + i) % 2 ? 'gold' : 'goldDeep';
+            k.box(mat, [0.2, 0.065, 0.1], [s * (2.2 + (i - (2 - layer) / 2) * 0.22), 0.0325 + layer * 0.066, -0.55]);
+            k.box(mat, [0.2, 0.065, 0.1], [s * (2.2 + (i - (2 - layer) / 2) * 0.22), 0.0325 + layer * 0.066, -0.42]);
+          }
+        }
+        k.cyl('brassDeep', 0.05, 0.05, 0.9, 8, [s * 2.4, 0.45, 0.1]);
+        k.box('velvet', [0.34, 0.03, 0.26], [s * 2.35, 0.215, -0.5]);
+        k.put(s > 0 ? 'brass' : 'gold', new THREE.OctahedronGeometry(0.06, 0), [s * 2.35, 0.27, -0.5], [0, 0.5, 0], [1, 0.8, 1]);
+      }
+    },
+    tick(t, live) {
+      const w = live.layers.wheel;
+      if (w) w.rotation.z = 0.5 * Math.sin(t * 0.35);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

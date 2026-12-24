@@ -2963,6 +2963,45 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+  // The Treasure Vault's heap of gold coins (event battlefield, 24 Dec 2026): gold coins spilled from a bag into a heap, a few bars lying in it, a ruby on top.
+  coinHeap: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const s = Math.sin(c.x * 83.1 + c.z * 51.7) * 43758.5453;
+      const k = s - Math.floor(s);
+      const r = Math.hypot(c.x, c.z);
+      let gold = mixed(look.color, '#8f6f2a', 0.12 + k * 0.5);
+      // Lit on the side the lamp is, dim at the foot where it meets the floor.
+      const lit = (c.x * 0.5 - c.z * 0.5) / (r + 0.2);
+      gold = gold.lerp(col('#f2d27a'), Math.max(0, lit) * 0.3);
+      return gold.lerp(col('#3a2c12'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.55);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    // The coins: little discs lying every way on the heap, each its own shade.
+    const rand = rng(2412);
+    const coins = domeSpots(2412, 90, 0.08, 0.78).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n.clone().add(new THREE.Vector3((r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9)).normalize(),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.062 + r() * 0.012, 0.014, 0.062 + r() * 0.012),
+      color: mixed('#d4a843', '#a98028', r() * 0.7),
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.45, metal: 0.25 }), coins);
+    // Three bars lying in the heap, half sunk in it.
+    const bars = domeSpots(777, 3, 0.35, 0.6).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.2, 0.05, 0.1),
+      color: mixed('#d4a843', '#b88f30', r() * 0.5),
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.45, metal: 0.3 }), bars);
+    // On the very top: a cut ruby, a coin standing on its edge against it.
+    const ruby = kit.std('#a8283c', { rough: 0.2, metal: 0.2, flat: true });
+    kit.mesh(new THREE.OctahedronGeometry(0.1, 0), ruby, [0.02, MOUND_TOP + 0.06, 0.0], { scale: [1, 0.8, 1], flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 14), kit.std('#d4a843', { rough: 0.3, metal: 0.55 }), [-0.12, MOUND_TOP + 0.05, 0.04], { rot: [1.2, 0.3, 0], flags: { crown: true } });
+    void rand;
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3144,6 +3183,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   iceCut: { mode: 'iceCut', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Construction Site's dig: the puddle at the bottom, the earth it is dug in, the timber it is shored with.
   shoredDig: { mode: 'dig', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Treasure Vault's bank chute (event battlefield): the steel of the hatch, the dark of the drop, the brass of its lip.
+  bankChute: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#566170', c: '#6f5420' }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -5442,6 +5483,48 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+  // The Treasure Vault's bank chute (event battlefield, 24 Dec 2026): a square steel hatch frame in the floor with a brass lip, riveted, brass hinges on the far side and a bar handle on the near one, coins spilled round it.
+  bankChute: (kit, look) => {
+    const brass = kit.std(look.edge, { rough: 0.35, metal: 0.55 });
+    const steel = kit.std('#7c8794', { rough: 0.4, metal: 0.5 });
+    frame(kit, 0.075, 0.05, brass);
+    // A plate of steel round the brass, a hand wide, a rivet at every corner and one between.
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.075 + 0.1), MOAT.size + 0.35, 0.2],
+      [0, H + 0.075 + 0.1, MOAT.size + 0.35, 0.2],
+      [-(H + 0.075 + 0.1), 0, 0.2, MOAT.size + 0.15],
+      [H + 0.075 + 0.1, 0, 0.2, MOAT.size + 0.15],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.03, d), steel, [x, 0.015, z]);
+    const rivets: Item[] = [];
+    for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) {
+      rivets.push({ position: new THREE.Vector3(sx * (H + 0.02), 0.04, sz * (H + 0.175)), scale: new THREE.Vector3(0.022, 0.012, 0.022) });
+      rivets.push({ position: new THREE.Vector3(sz * (H + 0.175), 0.04, sx * (H + 0.02)), scale: new THREE.Vector3(0.022, 0.012, 0.022) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#c8d0d8', { rough: 0.35, metal: 0.5 }), rivets);
+    // The hinges on the far side: two brass straps and a pin each.
+    for (const x of [-0.55, 0.55]) {
+      kit.mesh(new THREE.BoxGeometry(0.3, 0.03, 0.16), brass, [x, 0.045, -(H + 0.175)]);
+      kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), kit.std('#8f6f2a', { rough: 0.4, metal: 0.5 }), [x, 0.07, -(H + 0.075)], { rot: [0, 0, Math.PI / 2] });
+    }
+    // The handle on the near side: a bar on two posts, lying across.
+    kit.mesh(new THREE.BoxGeometry(0.5, 0.02, 0.05), brass, [0, 0.085, H + 0.175]);
+    for (const x of [-0.2, 0.2]) kit.mesh(new THREE.BoxGeometry(0.04, 0.05, 0.04), brass, [x, 0.055, H + 0.175]);
+    // Coins that missed the chute, lying about it.
+    const rand = rng(2413);
+    const coins: Item[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.42 + rand() * 0.2;
+      coins.push({
+        position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.008 + (i % 3) * 0.0, Math.sin(a) * out * 0.95),
+        spin: rand() * 6,
+        scale: new THREE.Vector3(0.05, 0.012, 0.05),
+        color: mixed('#d4a843', '#a98028', rand() * 0.6),
+      });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.3, metal: 0.55 }), coins);
   },
 };
 

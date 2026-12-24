@@ -95,4 +95,6 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   icerink: require('../../assets/arenas/icerink.png'),
   aquarium: require('../../assets/arenas/aquarium.png'),
   hedgemaze: require('../../assets/arenas/hedgemaze.png'),
+  // Event battlefields (24 Dec 2026).
+  treasurevault: require('../../assets/arenas/treasurevault.png'),
 };
