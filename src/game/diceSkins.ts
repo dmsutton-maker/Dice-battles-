@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -810,6 +810,36 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'chalk',
     pass: true,
     effect: 'chalk',
+  },
+  /*
+    THE SCARECROW DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Harvest & Haunt", October 2027. Burlap sacking with
+    patches sewn on in brown, teal and berry (paintScarecrow.ts). Wisps
+    of straw drift off it as it rolls and a ring of straw dust is
+    thrown out where it lands (diceScarecrow.ts).
+  */
+  {
+    id: 'scarecrow',
+    name: 'Scarecrow',
+    body: '#c4a064',
+    pattern: 'scarecrow',
+    pass: true,
+    effect: 'scarecrow',
+  },
+  /*
+    THE GHOST DICE (built 24 Dec 2026): the Free die at level 20 of the
+    season "Harvest & Haunt", October 2027. A night sky of blue-purple
+    with small smiling white ghosts glowing on it (paintGhost.ts).
+    Wisps of light drift off it as it rolls and a soft glow spreads
+    where it lands (diceGhost.ts).
+  */
+  {
+    id: 'ghost',
+    name: 'Ghost',
+    body: '#2b2d4e',
+    pattern: 'ghost',
+    pass: true,
+    effect: 'ghost',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its

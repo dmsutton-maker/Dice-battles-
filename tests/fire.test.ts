@@ -82,6 +82,8 @@ suite('fire dice · the skin', () => {
       'kite:kite',
       'circus:circus',
       'carousel:carousel',
+      'ghost:ghost',
+      'scarecrow:scarecrow',
       'chalk:chalk',
       'clockwork:clockwork',
       'jellyfish:jellyfish',
@@ -256,6 +258,8 @@ suite('fire dice · it never hides the roll', () => {
       './dicePenguin',
       './diceIceCream',
       './diceFireworks',
+      './diceGhost',
+      './diceScarecrow',
       './diceChalk',
       './diceClockwork',
       './diceJellyfish',
@@ -264,7 +268,7 @@ suite('fire dice · it never hides the roll', () => {
       './fireworksGlow',
       './diceRocket',
     ]);
-    for (const file of ['diceFire', 'diceChalk', 'diceClockwork', 'diceJellyfish', 'diceCoral', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceGhost', 'diceScarecrow', 'diceChalk', 'diceClockwork', 'diceJellyfish', 'diceCoral', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

@@ -102,6 +102,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Brass dice covered in turning cogs, throwing sparks.'
                       : effect === 'chalk'
                         ? 'Blackboard dice covered in chalk drawings, shedding chalk dust.'
+                      : effect === 'scarecrow'
+                        ? 'Sacking dice with sewn-on patches, shedding wisps of straw.'
+                      : effect === 'ghost'
+                        ? 'Night-sky dice with friendly smiling ghosts, trailing wisps of light.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

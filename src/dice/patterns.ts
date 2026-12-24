@@ -10,6 +10,8 @@ import { makeDragonPainter } from './paintDragon';
 import { makeKnightPainter } from './paintKnight';
 import { makeKitePainter } from './paintKite';
 import { makeCircusPainter } from './paintCircus';
+import { makeGhostPainter } from './paintGhost';
+import { makeScarecrowPainter } from './paintScarecrow';
 import { makeChalkPainter } from './paintChalk';
 import { makeClockworkPainter } from './paintClockwork';
 import { makeJellyfishPainter } from './paintJellyfish';
@@ -147,6 +149,8 @@ export type PatternId =
   | 'jellyfish'
   | 'clockwork'
   | 'chalk'
+  | 'scarecrow'
+  | 'ghost'
   | 'ladybug'
   | 'dalmatian'
   | 'panda'
@@ -1021,6 +1025,8 @@ export type ColorPatternId =
   | 'jellyfish'
   | 'clockwork'
   | 'chalk'
+  | 'scarecrow'
+  | 'ghost'
   | 'ladybug'
   | 'dalmatian'
   | 'panda'
@@ -3566,6 +3572,8 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   circus: makeCircusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  ghost: makeGhostPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  scarecrow: makeScarecrowPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   chalk: makeChalkPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   clockwork: makeClockworkPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   jellyfish: makeJellyfishPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),

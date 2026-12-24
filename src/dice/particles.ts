@@ -86,6 +86,13 @@ export const Kind = {
   // (the Chalk dice, continued)
   ChalkDust: 86,
   ChalkRing: 87,
+  // Harvest & Haunt (Oct 2027): the Scarecrow dice's loose straw and the ring of it a landing throws;
+  // the Ghost dice's drifting wisp and the glow a landing gives off.
+  Straw: 88,
+  StrawRing: 89,
+  // (the Ghost dice, continued)
+  Wisp: 90,
+  GhostGlow: 91,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -349,7 +356,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.ChalkDust ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -624,6 +631,26 @@ export class ParticlePool {
         r = 0.95; g = 0.94; b = 0.88;
         a = Math.pow(1 - t, 1.6) * 0.45;
         glow = 0.1;
+      } else if (k === Kind.Straw) {
+        // A wisp of straw: gold, thin, turning as it drifts down.
+        r = 0.93; g = lerp(0.8, 0.7, t); b = lerp(0.42, 0.3, t);
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 0.9) * 0.9;
+        glow = 0;
+      } else if (k === Kind.StrawRing) {
+        // A ring of straw dust thrown out by a landing: warm, wide, gone fast.
+        r = 0.95; g = 0.8; b = 0.45;
+        a = Math.pow(1 - t, 1.6) * 0.45;
+        glow = 0.1;
+      } else if (k === Kind.Wisp) {
+        // A friendly wisp: pale blue-white, glowing, rising slowly.
+        r = lerp(0.85, 0.6, t); g = lerp(0.92, 0.72, t); b = 1;
+        a = Math.pow(Math.sin(Math.PI * t), 0.8) * (0.75 + 0.25 * Math.sin(time * 8 + this.seed[i] * 3));
+        glow = 0.85;
+      } else if (k === Kind.GhostGlow) {
+        // The soft glow a landing gives off: wide, pale, gone fast.
+        r = 0.72; g = 0.8; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.8;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

@@ -9,6 +9,8 @@ import { paintDragonCard } from './paintDragon';
 import { paintKnightCard } from './paintKnight';
 import { paintKiteCard } from './paintKite';
 import { paintCircusCard } from './paintCircus';
+import { paintGhostCard } from './paintGhost';
+import { paintScarecrowCard } from './paintScarecrow';
 import { paintChalkCard } from './paintChalk';
 import { paintClockworkCard } from './paintClockwork';
 import { paintJellyfishCard } from './paintJellyfish';
@@ -242,6 +244,8 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'dragon') paintDragonCard(rgb);
         if (skin.effect === 'kite') paintKiteCard(rgb);
         if (skin.effect === 'circus') paintCircusCard(rgb);
+        if (skin.effect === 'ghost') paintGhostCard(rgb);
+        if (skin.effect === 'scarecrow') paintScarecrowCard(rgb);
         if (skin.effect === 'chalk') paintChalkCard(rgb);
         if (skin.effect === 'clockwork') paintClockworkCard(rgb);
         if (skin.effect === 'jellyfish') paintJellyfishCard(rgb);

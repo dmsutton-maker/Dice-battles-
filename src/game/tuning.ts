@@ -1220,6 +1220,20 @@ export const TUNING = {
     /** Puffs of dust that rise where a die lands. */
     moteCount: 14,
   },
+  scarecrow: {
+    particles: 420,
+    /** Wisps of straw a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that fly up where a die lands. */
+    moteCount: 14,
+  },
+  ghost: {
+    particles: 420,
+    /** Wisps of light a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that rise where a die lands. */
+    moteCount: 14,
+  },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
