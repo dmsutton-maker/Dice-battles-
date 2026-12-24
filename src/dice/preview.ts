@@ -9,6 +9,8 @@ import { paintDragonCard } from './paintDragon';
 import { paintKnightCard } from './paintKnight';
 import { paintKiteCard } from './paintKite';
 import { paintCircusCard } from './paintCircus';
+import { paintJellyfishCard } from './paintJellyfish';
+import { paintCoralCard } from './paintCoral';
 import { paintCarouselCard } from './paintCarousel';
 
 /**
@@ -238,6 +240,8 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'dragon') paintDragonCard(rgb);
         if (skin.effect === 'kite') paintKiteCard(rgb);
         if (skin.effect === 'circus') paintCircusCard(rgb);
+        if (skin.effect === 'jellyfish') paintJellyfishCard(rgb);
+        if (skin.effect === 'coral') paintCoralCard(rgb);
         if (skin.effect === 'carousel') paintCarouselCard(rgb);
       }
       cache.set(skin.id, encodePng(rgb, size, size));

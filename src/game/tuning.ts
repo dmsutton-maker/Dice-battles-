@@ -1181,6 +1181,32 @@ export const TUNING = {
     farewell: 6,
   },
   /**
+   * The Coral dice (diceCoral.ts), August 2027, the season "Reef & Deep":
+   * bubbles streaming off a tumbling die, and a puff of sand with a ring
+   * of rising bubbles where one lands. Looks only.
+   */
+  coral: {
+    particles: 420,
+    /** Bubbles a second shed by a tumbling die. */
+    shedRate: 34,
+    /** Grains in the puff of sand where a die lands. */
+    sandCount: 16,
+    /** Bubbles in the ring that rises where a die lands. */
+    ringBubbles: 9,
+  },
+  /**
+   * The Jellyfish dice (diceJellyfish.ts), August 2027, the season "Reef &
+   * Deep": motes of living light drifting off a tumbling die, a pulse of
+   * light and a few rising motes where one lands. Looks only.
+   */
+  jellyfish: {
+    particles: 420,
+    /** Motes a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Motes that rise where a die lands. */
+    moteCount: 12,
+  },
+  /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".
    * A die that comes to rest with its centre inside the ring is wild.

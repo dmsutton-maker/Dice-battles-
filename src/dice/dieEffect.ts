@@ -17,6 +17,8 @@ import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
 import { DiceKite } from './diceKite';
 import { DiceCircus } from './diceCircus';
+import { DiceJellyfish } from './diceJellyfish';
+import { DiceCoral } from './diceCoral';
 import { DiceCarousel } from './diceCarousel';
 import { DicePenguin } from './dicePenguin';
 import { DiceIceCream } from './diceIceCream';
@@ -87,6 +89,8 @@ export type DieEffectId =
   | 'dragon'
   | 'kite'
   | 'circus'
+  | 'jellyfish'
+  | 'coral'
   | 'carousel'
   | 'penguin'
   | 'icecream'
@@ -127,6 +131,8 @@ export function createDieEffect(
   // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
   if (id === 'kite') return new DiceKite(dice, moat);
   if (id === 'circus') return new DiceCircus(dice);
+  if (id === 'jellyfish') return new DiceJellyfish(dice);
+  if (id === 'coral') return new DiceCoral(dice);
   if (id === 'carousel') return new DiceCarousel(dice);
   // The Penguin, a coin-shop dice (14 Dec 2026): a light frost.
   if (id === 'penguin') return new DicePenguin(dice);

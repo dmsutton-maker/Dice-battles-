@@ -72,6 +72,13 @@ export const Kind = {
   // warm white heart that sits on it.
   BulbGlow: 75,
   BulbHeart: 76,
+  // Reef & Deep (Aug 2027): the Coral dice's rising bubble and the sand
+  // they kick up; the Jellyfish dice's drifting glow and the pulse of
+  // light a landing sends out.
+  Bubble: 80,
+  Sand: 81,
+  Plankton: 82,
+  JellyPulse: 83,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -335,7 +342,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -570,6 +577,26 @@ export class ParticlePool {
         r = 1; g = 0.97; b = 0.88;
         a = Math.min(1, t / 0.04) * Math.pow(1 - t, 0.6) * (0.72 + 0.28 * Math.sin(time * 17 + this.seed[i] * 5));
         glow = 0.3;
+      } else if (k === Kind.Bubble) {
+        // A bubble off the coral: pale aqua, thin, in and out as it rises.
+        r = 0.78; g = 0.96; b = 1;
+        a = Math.sin(Math.PI * t) * 0.6;
+        glow = 0.25;
+      } else if (k === Kind.Sand) {
+        // Sand kicked up from the sea floor: warm, covering, hardly shining.
+        r = 0.93; g = 0.82; b = 0.66;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.4) * 0.8;
+        glow = 0;
+      } else if (k === Kind.Plankton) {
+        // A mote of living light: cool aqua turning to blue, pulsing, mostly light.
+        r = lerp(0.5, 0.35, t); g = lerp(0.95, 0.8, t); b = 1;
+        a = Math.pow(Math.sin(Math.PI * t), 0.7) * (0.7 + 0.3 * Math.sin(time * 9 + this.seed[i] * 4));
+        glow = 0.9;
+      } else if (k === Kind.JellyPulse) {
+        // The ring of light a landing sends out: soft, wide, gone fast.
+        r = 0.6; g = 0.92; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.8;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

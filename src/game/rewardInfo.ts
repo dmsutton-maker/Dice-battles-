@@ -94,6 +94,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Circus tent dice that trail confetti, and pop where they land.'
                       : effect === 'carousel'
                         ? 'Carousel dice with lights that chase as they roll.'
+                      : effect === 'coral'
+                        ? 'Coral reef dice that trail bubbles, and kick up sand where they land.'
+                      : effect === 'jellyfish'
+                        ? 'Deep-water dice with glowing jellyfish, trailing motes of light.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

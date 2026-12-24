@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -747,6 +747,39 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'carousel',
     pass: true,
     effect: 'carousel',
+  },
+  /*
+    THE CORAL DICE (built 24 Dec 2026): the Gold die at level 12 of the
+    season "Reef & Deep", August 2027. Warm sand with pink brain coral
+    wandering over every edge and sea-green polyps in the clear patches
+    (paintCoral.ts). Bubbles stream off it as it rolls, and it kicks up
+    a puff of sand and a ring of rising bubbles where it lands
+    (diceCoral.ts). Sandy shell 65 ΔLab or more from the nearest face
+    (Green); every painted colour is over 12 from all six.
+  */
+  {
+    id: 'coral',
+    name: 'Coral',
+    body: '#f2dcc8',
+    pattern: 'coral',
+    pass: true,
+    effect: 'coral',
+  },
+  /*
+    THE JELLYFISH DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Reef & Deep", August 2027. Deep blue water with soft
+    shafts of light and plankton, and glowing moon jellies with four
+    trailing arms (paintJellyfish.ts). Motes of light drift off it as it
+    rolls, and a pulse of light spreads where it lands (diceJellyfish.ts).
+    Deep-water shell 80 ΔLab or more from the nearest face (Purple).
+  */
+  {
+    id: 'jellyfish',
+    name: 'Jellyfish',
+    body: '#12263d',
+    pattern: 'jellyfish',
+    pass: true,
+    effect: 'jellyfish',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its

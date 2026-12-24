@@ -86,6 +86,8 @@ export const DIE_BLURBS: Record<string, string> = {
   kite: 'Kite panels with fluttering ribbons.',
   circus: 'Circus stripes and a confetti pop.',
   carousel: 'Carousel lights that chase as it rolls.',
+  jellyfish: 'Glowing jellies drifting in deep water.',
+  coral: 'A reef of pink coral, and bubbles that rise.',
   ladybug: 'Ladybugs on a dewy leaf. Good luck!',
   dalmatian: 'A white coat with a hundred and one spots.',
   panda: 'Black and white, with bamboo for lunch.',

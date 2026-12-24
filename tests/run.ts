@@ -64,6 +64,8 @@ async function main(): Promise<void> {
   await import('./hedgemaze.test');
   await import('./diceCircus.test');
   await import('./diceCarousel.test');
+  await import('./diceJellyfish.test');
+  await import('./diceCoral.test');
   await import('./bigTopBoardwalk.test');
   await import('./shopDiceA.test');
   await import('./shopDiceB.test');
