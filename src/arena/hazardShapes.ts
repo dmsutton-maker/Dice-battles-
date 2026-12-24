@@ -2963,6 +2963,22 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+  // The Disco Hall's subwoofer (event battlefield, 24 Dec 2026): a dark dome ringed like a speaker cone, a silver ring at its foot, a small mirror ball on top.
+  subwoofer: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const r = Math.hypot(c.x, c.z);
+      const ring = Math.abs(Math.sin(r * 22));
+      let col1 = mixed(look.color, '#4a3f78', 0.2 + ring * 0.35);
+      col1 = col1.lerp(col('#a8a0d8'), Math.max(0, (c.x * 0.5 - c.z * 0.5) / (r + 0.2)) * 0.2);
+      return col1.lerp(col('#0e0a1a'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.5);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const top = C + 0.0;
+    kit.mesh(new THREE.TorusGeometry(0.62, 0.022, 6, 28), kit.std('#cfd4e4', { rough: 0.3, metal: 0.6 }), [0, 0.03, 0], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.07, 10, 8), kit.std('#cfd4e8', { rough: 0.2, metal: 0.6 }), [0, top + 0.09, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 5), kit.std('#cfd4e4', { rough: 0.3, metal: 0.6 }), [0, top + 0.03, 0], { flags: { crown: true } });
+  },
   // The Pillow Fort's pouf (event battlefield, 24 Dec 2026): a squat quilted dome with a tufted button on top and stitched ribs running down it, a pencil with a paper flag stuck in the top.
   pouf: (kit, look) => {
     const geo = domeGeometry(40, 14, 0, 0.985);
@@ -3213,6 +3229,7 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   // The Construction Site's dig: the puddle at the bottom, the earth it is dug in, the timber it is shored with.
   shoredDig: { mode: 'dig', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Treasure Vault's bank chute (event battlefield): the steel of the hatch, the dark of the drop, the brass of its lip.
+  fogVent: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#2a2250', c: '#1d6a88' }) },
   sofaGap: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#4a3a52', c: '#7a5a60' }) },
   bankChute: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#566170', c: '#6f5420' }) },
 };
@@ -5513,6 +5530,35 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+  // The Disco Hall's fog vent (event battlefield, 24 Dec 2026): a square grate in the dance floor with a lit cyan frame, hazard stripes round it and a few floor lights.
+  fogVent: (kit, look) => {
+    const lit = kit.std(look.edge, { rough: 0.35, metal: 0.3 });
+    const dark = kit.std('#2c2546', { rough: 0.6, metal: 0.2 });
+    frame(kit, 0.07, 0.04, lit);
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.07 + 0.09), MOAT.size + 0.3, 0.18],
+      [0, H + 0.07 + 0.09, MOAT.size + 0.3, 0.18],
+      [-(H + 0.07 + 0.09), 0, 0.18, MOAT.size + 0.12],
+      [H + 0.07 + 0.09, 0, 0.18, MOAT.size + 0.12],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.025, d), dark, [x, 0.0125, z]);
+    // Hazard stripes along the far and near plates: short slanted yellow bars.
+    const bars: Item[] = [];
+    for (let i = -4; i <= 4; i++) {
+      for (const sz of [-1, 1]) bars.push({ position: new THREE.Vector3(i * 0.17, 0.03, sz * (H + 0.16)), spin: 0.7, scale: new THREE.Vector3(0.07, 0.01, 0.15), color: col('#ffd23c') });
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), bars);
+    // Floor lights spilled round it, in the four colors.
+    const rand = rng(2415);
+    const spots: Item[] = [];
+    const palette = ['#ff4fb0', '#34d3ff', '#ffd23c', '#7dff7a'];
+    for (let i = 0; i < 8; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.45 + rand() * 0.2;
+      spots.push({ position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.008, Math.sin(a) * out * 0.95), spin: rand() * 6, scale: new THREE.Vector3(0.05, 0.012, 0.05), color: col(palette[i % 4]) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 10), kit.std('#ffffff', { rough: 0.4 }), spots);
   },
   // The Pillow Fort's sofa gap (event battlefield, 24 Dec 2026): the dark crack down the back of the sofa between two cushions, piped in fabric, a lost striped sock on its lip and a coin or two.
   sofaGap: (kit, look) => {

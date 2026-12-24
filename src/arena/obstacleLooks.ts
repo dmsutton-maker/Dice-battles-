@@ -95,6 +95,8 @@ export type MoundKind =
   | 'coinHeap'
   // Event battlefield (24 Dec 2026): the Pillow Fort's pouf, a fat round quilted cushion tufted with a button, a pencil with a paper flag stuck in it.
   | 'pouf'
+  // Event battlefield (24 Dec 2026): the Disco Hall's subwoofer, a dark dome with rings of cone and a tiny mirror ball on top.
+  | 'subwoofer'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -164,6 +166,8 @@ export type PitKind =
   | 'bankChute'
   // Event battlefield (24 Dec 2026): the Pillow Fort's sofa gap, the dark crack down between two cushions, a lost sock and a coin on the lip of it.
   | 'sofaGap'
+  // Event battlefield (24 Dec 2026): the Disco Hall's fog vent, a square grate in the floor with a lit frame.
+  | 'fogVent'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

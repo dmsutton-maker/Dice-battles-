@@ -71,6 +71,7 @@ export type JailKind =
   | 'cabanaRow'     // swimming pool: a row of changing cabanas, striped canvas in coral and cream under peaked roofs with a scalloped edge, a towel line strung between two posts and swaying, a lifebuoy hung on each end
   | 'siteOffice'    // construction site: the site office, a portable cabin seen from the front and above, its ribbed roof with a hatch, two hard hats and a breathing lamp on it, a window with a blind, a door and a row of hats on pegs, a steel stair at one end and a rack of plans at the other
   | 'vaultDoor'     // treasure vault: the round steel vault door standing open at the back, its wheel, bolts and brass hinge, gold bars stacked at each side
+  | 'djBooth'       // disco hall: a DJ booth behind the pen, two turntables on a dark counter, a mixer between them, a speaker at each end and a rod of colored lights above
   | 'blanketTent'   // pillow fort: a blanket tent of patchwork squares draped over a rod behind the pen, a garland of paper flags, a pile of cushions at each end
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
@@ -133,4 +134,5 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   constructionsite: 'siteOffice',
   treasurevault: 'vaultDoor',
   pillowfort: 'blanketTent',
+  discohall: 'djBooth',
 };

@@ -48,6 +48,7 @@ import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } 
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
 import { BankTrolley, CoinBags, GemCase, GoldBars, VaultShelter } from './treasurevaultBoard';
 import { BeanBag, BookStack, FortShelter, PillowStack, ThrowBasket } from './pillowfortBoard';
+import { AmpRack, DiscoStand, HallShelter, LightStand, SpeakerBox } from './discohallBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
@@ -1091,6 +1092,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pillowStack': return <PillowStack seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'bookStack': return <BookStack seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'throwBasket': return <ThrowBasket seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      // The Disco Hall (event battlefield, 24 Dec 2026).
+      case 'speakerBox': return <SpeakerBox seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'lightStand': return <LightStand seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'ampRack': return <AmpRack seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'discoStand': return <DiscoStand />;
       // The Swimming Pool (coin shop, 14 Dec 2026).
       case 'sunLounger': return <SunLounger color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'poolParasol': return <PoolParasol color={p.color} seed={p.x * 13 + p.z * 7} />;
@@ -1555,6 +1561,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'cushionWall':
       // The Pillow Fort: a mug of cocoa on one post and a flashlight on the other, both seen from above.
       return <FortShelter theme={theme} />;
+    case 'danceFloor':
+      // The Disco Hall: a record on one post and a microphone on the other, both seen from above.
+      return <HallShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1838,6 +1847,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'safeDeposit':
     // Event battlefield (24 Dec 2026): the Pillow Fort.
     case 'cushionWall':
+    // Event battlefield (24 Dec 2026): the Disco Hall.
+    case 'danceFloor':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1913,6 +1924,7 @@ function ThemedCorners({
       case 'blockFormwork':
       case 'safeDeposit':
       case 'cushionWall':
+      case 'danceFloor':
       default:
         return <StoreCorner theme={theme} />;
     }

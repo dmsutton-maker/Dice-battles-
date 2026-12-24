@@ -98,4 +98,5 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   // Event battlefields (24 Dec 2026).
   treasurevault: require('../../assets/arenas/treasurevault.png'),
   pillowfort: require('../../assets/arenas/pillowfort.png'),
+  discohall: require('../../assets/arenas/discohall.png'),
 };

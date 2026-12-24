@@ -105,6 +105,7 @@ export type PropKind =
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
   | 'goldBars' | 'coinBags' | 'gemCase' | 'bankTrolley' // treasure vault (event battlefield, 24 Dec 2026)
   | 'beanBag' | 'pillowStack' | 'bookStack' | 'throwBasket' // pillow fort (event battlefield, 24 Dec 2026)
+  | 'speakerBox' | 'lightStand' | 'ampRack' | 'discoStand' // disco hall (event battlefield, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -197,6 +198,7 @@ export type ArenaStructure =
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   | 'safeDeposit' // treasure vault (event battlefield): riveted steel plate under a brass edge, rows of little brass safe-deposit doors let into the top of the wall, a gold bar stack on one far corner and a jewel stand on the other
+  | 'danceFloor' // disco hall (event battlefield): panels of colored light along the walls in a dark frame; a tower of two speakers on one far corner and a mirror ball on a stand on the other
   | 'cushionWall' // pillow fort (event battlefield): a wall of squashed sofa cushions in soft colors, each tied with a button, a throw blanket along the outside; a teddy bear on one far corner and a stack of pillows with a paper flag on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
@@ -281,6 +283,7 @@ export type ThemedArenaId =
   | 'constructionsite'
   | 'treasurevault'
   | 'pillowfort'
+  | 'discohall'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3251,6 +3254,61 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#e2d4f0' },
     },
   },
+  discohall: {
+    /*
+      The Disco Hall, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. A dance hall at night seen from above, and the
+      board is its dance floor, a grid of deep violet and blue squares each
+      with a bright line of light round it in pink, cyan, yellow or green.
+      The walls are panels of colored light in a dark frame. A tower of two
+      speakers stands on one far corner and a mirror ball on a stand on the
+      other. The jail is the DJ booth: a dark counter behind the pen with a
+      turntable at each side of a mixer, a speaker at each end and a rod of
+      lights above. The bump is a subwoofer, a dark dome ringed like a
+      speaker cone, and the pit is a fog vent, a grate in the floor with a
+      lit frame.
+
+      Outside the walls is the dark carpet of the hall with a scatter of
+      confetti dots. A speaker, a light on a stand, an amp rack and a small
+      mirror ball stand about, bars of an equaliser pulse along the near
+      edge and lights chase round the floor (discohallLife.tsx). No
+      lettering or numbers.
+    */
+    structure: 'danceFloor',
+    meadow: '#2b2342', hill: '#3a2d5c', mountain: '#4e3f7c', cloud: null,
+    floor: { a: '#5a3a8e', b: '#2a6a9a' },
+    wall: { color: '#2c2546', cap: '#3a3358' },
+    tower: { body: '#2c2546', roof: '#34d3ff' },
+    jail: { platform: '#3a3358', bars: '#cfd4e4' },
+    retreat: { padA: '#3a3358', padB: '#2c2546', post: '#cfd4e4', canopy: '#a46bff', pool: '#34d3ff' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'speakerBox', x: -3.05, z: -4.6, scale: 0.9 },
+      { kind: 'lightStand', x: -3.05, z: -2.1, scale: 0.95 },
+      { kind: 'ampRack', x: -3.05, z: 0.4, scale: 0.9 },
+      { kind: 'speakerBox', x: -3.05, z: 2.8, scale: 0.8 },
+      { kind: 'discoStand', x: 3.05, z: -4.6, scale: 0.9 },
+      { kind: 'ampRack', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lightStand', x: 3.05, z: 0.4, scale: 0.95 },
+      { kind: 'speakerBox', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'lightStand', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'speakerBox', x: -1.95, z: -8.9, scale: 0.95 },
+      { kind: 'discoStand', x: 0.05, z: -9.0, scale: 1.0 },
+      { kind: 'ampRack', x: 2.0, z: -8.9, scale: 0.95 },
+      { kind: 'speakerBox', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'subwoofer', color: '#2c2546', roughness: 0.6, metalness: 0.2 },
+      { kind: 'fogVent', depths: '#0b0816', surface: '#1b1530', surfaceOpacity: 1, surfaceRoughness: 0.5,
+        edge: '#34d3ff', border: { kind: 'stone', color: '#3a3358' } },
+      'fog vent', 'speaker', 'Whoosh! A dice fell down the fog vent!',
+    ),
+    lighting: {
+      hemisphere: { sky: '#c9b8ff', ground: '#3b2d5e', intensity: 1.05 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff0ff' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#9fd8ff' },
+    },
+  },
 };
 
 /**
@@ -3394,4 +3452,5 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   treasurevault: { name: 'Treasure Vault', short: 'Vault', skyColor: '#2c3a52', prize: true },
   // A blanket fort in the living room, the board its patchwork quilt.
   pillowfort: { name: 'Pillow Fort', short: 'Fort', skyColor: '#d9c4d6', prize: true },
+  discohall: { name: 'Disco Hall', short: 'Disco', skyColor: '#1c1433', prize: true },
 };

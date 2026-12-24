@@ -61,6 +61,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'constructionsite',
        'treasurevault',
        'pillowfort',
+       'discohall',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2339,6 +2340,53 @@ def g_pillowfort(d, c):
         d.ellipse([bx - 6, by, bx + 6, by + 12], fill=[(255, 210, 122), (255, 157, 176), (159, 214, 255), (184, 240, 168)][k % 4])
 
 
+def g_discohall(d, c):
+    # The Disco Hall, an event battlefield: a big mirror ball hanging over a
+    # lit dance floor, a speaker each side and beams of colored light.
+    import math
+    night = (58, 42, 104)
+    d.rectangle([0, 0, 348, 348], fill=night)
+    cols = [(255, 79, 176), (52, 211, 255), (255, 210, 60), (125, 255, 122), (164, 107, 255)]
+    # Beams from the ball down to the floor.
+    cx, cy = 174, 96
+    for i, col in enumerate(cols):
+        a = math.pi / 2 + (i - 2) * 0.42
+        tx, ty = cx + math.cos(a) * 300, cy + math.sin(a) * 300
+        w = 26
+        nx, ny = -math.sin(a) * w, math.cos(a) * w
+        beam = tuple(int(night[k] * 0.3 + col[k] * 0.7) for k in range(3))
+        d.polygon([(cx, cy), (tx + nx, ty + ny), (tx - nx, ty - ny)], fill=beam)
+    # The dance floor: a grid of lit squares in perspective.
+    top, bot = 214, 340
+    for r in range(4):
+        y0 = top + (bot - top) * r / 4
+        y1 = top + (bot - top) * (r + 1) / 4
+        w0 = 70 + (174 - 70) * r / 4
+        w1 = 70 + (174 - 70) * (r + 1) / 4
+        for i in range(6):
+            xa0, xa1 = 174 - w0 + 2 * w0 * i / 6, 174 - w0 + 2 * w0 * (i + 1) / 6
+            xb0, xb1 = 174 - w1 + 2 * w1 * i / 6, 174 - w1 + 2 * w1 * (i + 1) / 6
+            base = (90, 58, 142) if (i + r) % 2 else (42, 106, 154)
+            d.polygon([(xa0 + 1, y0 + 1), (xa1 - 1, y0 + 1), (xb1 - 1, y1 - 1), (xb0 + 1, y1 - 1)], fill=base, outline=cols[(i * 2 + r) % 5])
+    # The ball: a silver sphere in facets, its cord up to the top.
+    d.line([(cx, 0), (cx, cy - 56)], fill=(207, 212, 228), width=4)
+    d.ellipse([cx - 58, cy - 58, cx + 58, cy + 58], fill=(223, 227, 240), outline=(120, 126, 150), width=3)
+    for k in range(-3, 4):
+        d.arc([cx - 58, cy - 58 + k * 8, cx + 58, cy + 58 - k * 8], 0, 360, fill=(160, 166, 196), width=1)
+        xx = cx + k * 16
+        d.line([(xx, cy - 54 * math.sqrt(max(0, 1 - (k * 16 / 58) ** 2))), (xx, cy + 54 * math.sqrt(max(0, 1 - (k * 16 / 58) ** 2)))], fill=(160, 166, 196), width=1)
+    for i, col in enumerate(cols):
+        a = i * 1.3 + 0.5
+        d.rectangle([cx + math.cos(a) * 34 - 6, cy + math.sin(a) * 30 - 6, cx + math.cos(a) * 34 + 6, cy + math.sin(a) * 30 + 6], fill=col)
+    d.ellipse([cx - 30, cy - 40, cx - 6, cy - 20], fill=(250, 252, 255))
+    # A speaker each side.
+    for sx in (14, 284):
+        d.rounded_rectangle([sx, 150, sx + 50, 290], radius=6, fill=(20, 16, 31), outline=(207, 212, 228), width=2)
+        d.ellipse([sx + 8, 200, sx + 42, 234], fill=(58, 51, 88), outline=(207, 212, 228), width=3)
+        d.ellipse([sx + 19, 211, sx + 31, 223], fill=(20, 16, 31))
+        d.ellipse([sx + 16, 166, sx + 34, 184], fill=(58, 51, 88), outline=(207, 212, 228), width=2)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2373,6 +2421,7 @@ GLYPHS = {
     'constructionsite': g_constructionsite,
     'treasurevault': g_treasurevault,
     'pillowfort': g_pillowfort,
+    'discohall': g_discohall,
 }
 
 for tid in IDS:

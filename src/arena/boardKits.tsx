@@ -32,6 +32,7 @@ import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
 import { TreasurevaultLife } from './treasurevaultLife';
 import { PillowfortLife } from './pillowfortLife';
+import { DiscohallLife } from './discohallLife';
 import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
 import { IcerinkLife } from './icerinkLife';
@@ -1652,6 +1653,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'safeDeposit' && <TreasurevaultLife />}
       {/* Event battlefield (24 Dec 2026): the Pillow Fort's cat asleep on a cushion, breathing, its tail flicking, and the string of fairy lights round the outside. */}
       {theme.structure === 'cushionWall' && <PillowfortLife />}
+      {/* Event battlefield (24 Dec 2026): the Disco Hall's equaliser bars pulsing along the near edge and the lights chasing round the outside. */}
+      {theme.structure === 'danceFloor' && <DiscohallLife />}
     </group>
   );
 }

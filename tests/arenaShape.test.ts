@@ -1415,6 +1415,7 @@ suite('arenas · the floor is not cut in half', () => {
       // Treasure Vault (event battlefield), pinned 24 Dec 2026 after it was looked at in the arena preview: slate blue steel plate in three columns of six plates, rivets and seams, a brass inlay round the edge and a brass roundel in the middle; outside, big steel tiles with a rivet at each corner.
       safeDeposit: [3347798521, 2274039279],
       cushionWall: [673196122, 362060799],
+      danceFloor: [2908527629, 3110716349],
       // Swimming Pool (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: a mosaic of small cobalt and navy tiles, forty across, a band of paler blue with a stepped wave round the edge and a sun of ochre and dull coral in a medallion in the middle; outside, square pavers of warm stone with a terracotta diamond where four meet.
       // Re-pinned by its review the same day: the wave band a step less pale and the field a step more even; the paving a deeper, warmer sandstone.
       poolCoping: [2671126498, 3839972329],

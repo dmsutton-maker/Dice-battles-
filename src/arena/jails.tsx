@@ -4125,6 +4125,60 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+  // The Disco Hall's jail (event battlefield, 24 Dec 2026): the DJ booth. A dark counter along the back of the pen with a turntable at each side of a mixer, a speaker at each end and a rod of colored lights above.
+  djBooth: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.6, metal: 0.2 },
+      counter: { color: '#2c2546', rough: 0.5, metal: 0.2 },
+      dark: { color: '#14101f', rough: 0.6 },
+      silver: { color: p.bars, rough: 0.3, metal: 0.6 },
+      pink: { color: '#ff4fb0', rough: 0.4 },
+      cyan: { color: '#34d3ff', rough: 0.4 },
+    }),
+    build(k) {
+      platform(k);
+      const Z = -0.72;
+      // The counter, a light strip along its foot and its top edge.
+      k.box('counter', [4.7, 0.62, 0.34], [0, 0.31, Z]);
+      k.box('pink', [4.7, 0.03, 0.02], [0, 0.04, Z + 0.175]);
+      k.box('cyan', [4.7, 0.03, 0.02], [0, 0.63, Z + 0.175]);
+      // The mixer in the middle: a slanted dark panel with a row of faders and three knobs.
+      k.box('dark', [0.78, 0.07, 0.3], [0, 0.655, Z], [-0.18, 0, 0]);
+      for (let i = 0; i < 5; i++) k.box(i % 2 ? 'cyan' : 'pink', [0.03, 0.02, 0.07], [-0.28 + i * 0.14, 0.7, Z + 0.04]);
+      // A turntable each side: a dark deck, a spinning record with a bright label and an arm.
+      for (const s of [-1, 1]) {
+        k.box('dark', [0.78, 0.06, 0.32], [s * 1.2, 0.65, Z]);
+        k.in('rec' + (s < 0 ? 'L' : 'R'), [s * 1.2, 0.7, Z]);
+        k.cyl('dark', 0.145, 0.145, 0.02, 20, [0, 0, 0]);
+        k.cyl(s < 0 ? 'pink' : 'cyan', 0.05, 0.05, 0.024, 12, [0, 0.003, 0]);
+        k.box('silver', [0.07, 0.012, 0.012], [0.06, 0.012, 0.0]);
+        k.in('base');
+        k.cyl('silver', 0.012, 0.012, 0.14, 5, [s * 1.2 + 0.28, 0.73, Z - 0.1], [0, 0, 1.3]);
+      }
+      // At each end a speaker, clear of the prisoners.
+      for (const s of [-1, 1]) {
+        k.box('counter', [0.5, 0.82, 0.38], [s * 2.35, 0.41, Z + 0.1]);
+        k.cyl('dark', 0.15, 0.15, 0.03, 16, [s * 2.35, 0.3, Z + 0.3], [PI / 2, 0, 0]);
+        k.cyl('silver', 0.17, 0.17, 0.02, 16, [s * 2.35, 0.3, Z + 0.29], [PI / 2, 0, 0]);
+        k.cyl('dark', 0.07, 0.07, 0.03, 12, [s * 2.35, 0.64, Z + 0.3], [PI / 2, 0, 0]);
+        k.box(s < 0 ? 'pink' : 'cyan', [0.46, 0.025, 0.02], [s * 2.35, 0.82, Z + 0.3]);
+      }
+      // The rod of lights above: a silver bar on two posts, five colored cans on it.
+      k.cyl('silver', 0.02, 0.02, 4.4, 8, [0, 1.05, Z - 0.1], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.cyl('silver', 0.025, 0.025, 1.05, 8, [s * 2.2, 0.525, Z - 0.1]);
+      const cans = ['pink', 'cyan', 'pink', 'cyan', 'pink'] as const;
+      cans.forEach((c, i) => {
+        k.cyl('dark', 0.06, 0.08, 0.12, 10, [-1.6 + i * 0.8, 0.98, Z - 0.1], [0.3, 0, 0]);
+        k.cyl(c, 0.07, 0.07, 0.02, 10, [-1.6 + i * 0.8, 0.95, Z - 0.05], [0.3, 0, 0]);
+      });
+    },
+    tick(t, live) {
+      for (const [name, s] of [['recL', 1], ['recR', -1]] as const) {
+        const g = live.layers[name];
+        if (g) g.rotation.y = s * t * 2.4;
+      }
+    },
+  },
   // The Pillow Fort's jail (event battlefield, 24 Dec 2026): a blanket tent. A patchwork quilt hung from a brass rod over the back of the pen, a garland of paper flags across the front of it, a pile of cushions at each end.
   blanketTent: {
     looks: (p) => ({

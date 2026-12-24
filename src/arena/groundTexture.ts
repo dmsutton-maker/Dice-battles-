@@ -6160,7 +6160,79 @@ function quiltFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * The Disco Hall (event battlefield, 24 Dec 2026): the floor is a dance
+ * floor. The board is a grid of squares, three across and six down,
+ * alternating between the two floor colors, each with a bright line of
+ * light set in round it in one of four colors and a lighter patch in its
+ * middle, a dark gap between squares. The ground outside is the hall's dark
+ * carpet with a scatter of confetti.
+ */
+function danceFloorPaint(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const GLOW: Rgb[] = [[255, 79, 176], [52, 211, 255], [255, 210, 60], [125, 255, 122]];
+  if (!tray) {
+    const grain = noise(x * 1.7 + 3, y * 1.7 + 8, SIZE * 2);
+    let c = mix(shade(p.a, 0.5), shade(p.b, 0.55), 0.2 + grain * 0.5);
+    // Confetti: tiny bright dots, each in one of the four colors.
+    const CELL = 11;
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    if (hash(((cx % 7) + 7) % 7, ((cy % 7) + 7) % 7) > 0.8) {
+      const ox = hash(cx % 5 + 3, cy % 5 + 1) * (CELL - 3) + 1.5;
+      const oy = hash(cx % 5 + 9, cy % 5 + 4) * (CELL - 3) + 1.5;
+      const d = Math.hypot(x - cx * CELL - ox, y - cy * CELL - oy);
+      const colr = GLOW[Math.floor(hash(((cx % 4) + 4) % 4, ((cy % 4) + 4) % 4) * 4) % 4];
+      c = mix(c, colr, smoothstep(1.4, 0.6, d) * 0.7);
+    }
+    SIDE.h = 0.5;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const tile = hash(pu * 3 + 4, pv * 7 + 1);
+  const cloud = fbm(x * 0.4 + 2, y * 0.4 + 9, 4096);
+  // Alternate the two colors like a checker, and let each square carry its own tone.
+  const check = (pu + pv) % 2;
+  let c = mix(check ? p.a : p.b, check ? p.b : p.a, 0.12 + tile * 0.22 + cloud * 0.12);
+  // A lighter patch in the middle of each square, as a lit one glows.
+  const mid = smoothstep(Math.min(PW, PH) * 0.5, 0, Math.min(a, b) * 0 + Math.hypot((fu - 0.5) * PW, (fv - 0.5) * PH));
+  c = mix(c, lift(c, 0.22), mid * 0.4);
+  let h = 0.5;
+  // The gap between squares, dark.
+  const seam = smoothstep(1.2, 0.3, Math.min(a, b));
+  c = mix(c, shade(p.b, 0.35), seam * 0.9);
+  h -= seam * 0.03;
+  // The line of light: a ring a little in from the edge of the square, in one of four colors.
+  const glow = GLOW[Math.floor(hash(pu * 5 + 2, pv * 11 + 5) * 4) % 4];
+  const ringD = Math.abs(Math.min(a, b) - 3.4);
+  const ring = smoothstep(1.0, 0.35, ringD);
+  const halo = smoothstep(2.6, 0.5, ringD) * (1 - ring);
+  c = mix(c, mix(c, glow, 0.5), halo * 0.35);
+  c = mix(c, mix(glow, [255, 255, 255], 0.25), ring * 0.85);
+  h += ring * 0.02;
+  // The edge of the board: a dark line against the wall.
+  c = mix(c, shade(p.b, 0.35), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Event battlefield (24 Dec 2026): the Disco Hall.
+  danceFloor: danceFloorPaint,
   // Event battlefield (24 Dec 2026): the Pillow Fort.
   cushionWall: quiltFloor,
   // Event battlefield (24 Dec 2026): the Treasure Vault.
@@ -7345,6 +7417,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   // Event battlefield (24 Dec 2026): the Treasure Vault's seams dip and its rivets and brass stand a hair proud; nothing glows.
   safeDeposit: { bump: true, glow: false },
   cushionWall: { bump: true, glow: false },
+  danceFloor: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Construction Site's slab is troweled smooth, the steel mesh lies a hand lower where the pour stops, and the datum nail stands a hair proud; nothing glows.
   blockFormwork: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Swimming Pool's mosaic tiles stand a hair proud of their joints, and so do the pavers outside; nothing glows.
