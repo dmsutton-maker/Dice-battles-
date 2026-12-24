@@ -104,6 +104,7 @@ export type PropKind =
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
   | 'goldBars' | 'coinBags' | 'gemCase' | 'bankTrolley' // treasure vault (event battlefield, 24 Dec 2026)
+  | 'beanBag' | 'pillowStack' | 'bookStack' | 'throwBasket' // pillow fort (event battlefield, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -196,6 +197,7 @@ export type ArenaStructure =
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   | 'safeDeposit' // treasure vault (event battlefield): riveted steel plate under a brass edge, rows of little brass safe-deposit doors let into the top of the wall, a gold bar stack on one far corner and a jewel stand on the other
+  | 'cushionWall' // pillow fort (event battlefield): a wall of squashed sofa cushions in soft colors, each tied with a button, a throw blanket along the outside; a teddy bear on one far corner and a stack of pillows with a paper flag on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -278,6 +280,7 @@ export type ThemedArenaId =
   | 'swimmingpool'
   | 'constructionsite'
   | 'treasurevault'
+  | 'pillowfort'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3189,6 +3192,65 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#c9d6ea' },
     },
   },
+  pillowfort: {
+    /*
+      The Pillow Fort, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. A blanket fort in the living room seen from
+      above, and the board is its floor, a patchwork quilt of soft
+      squares with a stitch along every seam and a binding round the
+      edge. The walls are sofa cushions in muted colors, each tied with a
+      button. A teddy bear sits on one far corner and a stack of pillows
+      with a paper flag stands on the other. The jail is a blanket tent
+      of patchwork squares draped behind the pen, a garland of paper
+      flags across it and a heap of cushions at each end. The bump is a
+      pouf with a pencil and a paper flag stuck in it and the pit is the
+      gap down the back of the sofa, a lost sock lying on its lip.
+
+      Outside the walls is the living room floor, wide boards of warm
+      wood. A bean bag, a stack of pillows, a pile of books and a basket
+      of blankets stand about, a cat sleeps on a cushion in front of the
+      fort and a string of fairy lights goes round the floor
+      (pillowfortLife.tsx). Soft, round, low. No lettering or numbers.
+    */
+    structure: 'cushionWall',
+    meadow: '#c9a47e', hill: '#a98660', mountain: '#e0c398', cloud: null,
+    floor: { a: '#9d7fae', b: '#6a8aa6' },
+    wall: { color: '#c9b6a0', cap: '#e0b48c' },
+    tower: { body: '#7f9db5', roof: '#d99aa8' },
+    jail: { platform: '#8f7a68', bars: '#b9a2d0' },
+    retreat: { padA: '#efe4d0', padB: '#e2d4bc', post: '#8f7a68', canopy: '#e0b48c', pool: '#9db89a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a bean bag, books, a basket of blankets, pillows.
+      { kind: 'beanBag', x: -3.05, z: -4.6, scale: 0.85 },
+      { kind: 'bookStack', x: -3.05, z: -2.1, scale: 0.9 },
+      { kind: 'throwBasket', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'pillowStack', x: -3.05, z: 2.8, scale: 0.8 },
+      // The right: the same, in another order.
+      { kind: 'pillowStack', x: 3.05, z: -4.6, scale: 0.8 },
+      { kind: 'throwBasket', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'bookStack', x: 3.05, z: 0.4, scale: 0.9 },
+      { kind: 'beanBag', x: 3.05, z: 2.8, scale: 0.85 },
+      // Beyond the tent: more in the far band and the corners.
+      { kind: 'throwBasket', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'beanBag', x: -1.95, z: -8.9, scale: 0.9 },
+      { kind: 'pillowStack', x: 0.05, z: -9.0, scale: 0.9 },
+      { kind: 'bookStack', x: 2.0, z: -8.9, scale: 0.95 },
+      { kind: 'beanBag', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'pouf', color: '#d99aa8', roughness: 0.95, metalness: 0 },
+      { kind: 'sofaGap', depths: '#2a2030', surface: '#3a2d40', surfaceOpacity: 1, surfaceRoughness: 0.6,
+        edge: '#9d6f88', border: { kind: 'stone', color: '#7b5b70' } },
+      'sofa gap', 'pouf', 'Plop! A dice fell in the sofa gap!',
+    ),
+    // Late afternoon through the window: a warm key, a soft lilac shade.
+    lighting: {
+      hemisphere: { sky: '#fff1e0', ground: '#8a7568', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.35, color: '#ffe9cc' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#e2d4f0' },
+    },
+  },
 };
 
 /**
@@ -3330,4 +3392,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // EVENT battlefields (24 Dec 2026): cup prizes only, handed out by an event, never sold or earned on a ladder.
   // A bank vault, seen from above, the board its polished floor.
   treasurevault: { name: 'Treasure Vault', short: 'Vault', skyColor: '#2c3a52', prize: true },
+  // A blanket fort in the living room, the board its patchwork quilt.
+  pillowfort: { name: 'Pillow Fort', short: 'Fort', skyColor: '#d9c4d6', prize: true },
 };

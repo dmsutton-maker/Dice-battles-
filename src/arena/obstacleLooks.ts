@@ -93,6 +93,8 @@ export type MoundKind =
   | 'sandHeap'
   // Event battlefield (24 Dec 2026): the Treasure Vault's heap of gold coins, a small hill of them spilled from a bag, bars and a ruby on top.
   | 'coinHeap'
+  // Event battlefield (24 Dec 2026): the Pillow Fort's pouf, a fat round quilted cushion tufted with a button, a pencil with a paper flag stuck in it.
+  | 'pouf'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -160,6 +162,8 @@ export type PitKind =
   | 'shoredDig'
   // Event battlefield (24 Dec 2026): the Treasure Vault's bank chute, a square steel hatch set in the floor with brass hinges, a dark drop under it.
   | 'bankChute'
+  // Event battlefield (24 Dec 2026): the Pillow Fort's sofa gap, the dark crack down between two cushions, a lost sock and a coin on the lip of it.
+  | 'sofaGap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

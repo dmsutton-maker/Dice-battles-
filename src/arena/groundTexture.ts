@@ -6082,7 +6082,87 @@ function vaultFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * The Pillow Fort (event battlefield, 24 Dec 2026): the floor is a
+ * patchwork quilt. The board is a grid of soft squares, three across and
+ * six down, each its own tone between the two floor colors, a dashed
+ * stitch along every seam, a tuft where the corners meet and a binding
+ * round the edge in the cap color. The ground outside is the living room
+ * floor, wide boards of warm wood with a seam and a grain.
+ */
+function quiltFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Boards 16 units wide running along y, each its own shade, a seam between them and a knot or two.
+    const W = 16;
+    const bx = Math.floor(x / W);
+    const fx = x - bx * W;
+    const board = hash(((bx % 6) + 6) % 6, 3);
+    const grain = noise(x * 0.5 + 7, y * 0.06 + 2, SIZE * 2);
+    let c = mix(p.a, p.b, 0.2 + board * 0.5 + grain * 0.2);
+    const seam = smoothstep(0.9, 0.3, Math.min(fx, W - fx));
+    c = mix(c, shade(p.b, 0.6), seam * 0.8);
+    // A butt joint across the board, somewhere on each.
+    const jy = hash(((bx % 6) + 6) % 6, 9) * 64;
+    const dj = Math.abs(((y + jy) % 64) - 32);
+    c = mix(c, shade(p.b, 0.62), smoothstep(0.8, 0.3, dj) * 0.6);
+    SIDE.h = 0.5 - seam * 0.03;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const patch = hash(pu * 7 + 2, pv * 5 + 3);
+  // Every square its own tone, a little darker in the middle where the stuffing sags.
+  const cloud = fbm(x * 0.5 + 5, y * 0.5 + 13, 4096);
+  const weave = noise(x * 2.4, y * 2.4, 4096);
+  let c = mix(p.a, p.b, 0.08 + patch * 0.7 + cloud * 0.12);
+  c = mix(c, shade(c, 0.9), weave * 0.1);
+  let h = 0.5 + (weave - 0.5) * 0.012;
+  // Alternate squares carry a small diamond of the other color.
+  if ((pu + pv) % 2 === 0) {
+    const du = (fu - 0.5) * PW;
+    const dv = (fv - 0.5) * PH;
+    const dia = smoothstep(0.8, 0.2, Math.abs(du) + Math.abs(dv) - PW * 0.26);
+    c = mix(c, mix(p.b, p.a, 0.2 + patch * 0.3), dia * 0.5);
+  }
+  // The seam: a puckered dip with a dashed stitch down it.
+  const seam = smoothstep(1.4, 0.4, Math.min(a, b));
+  c = mix(c, shade(c, 0.78), seam * 0.6);
+  h -= seam * 0.03;
+  const along = a < b ? y : x;
+  const dash = ((Math.floor(along / 2.4) % 2) + 2) % 2 === 0 ? 1 : 0;
+  const stitch = smoothstep(0.55, 0.2, Math.abs(Math.min(a, b) - 1.4)) * dash;
+  c = mix(c, lift(p.accent, 0.1), stitch * 0.7);
+  // A tuft at each corner where four squares meet.
+  const tuft = smoothstep(2.3, 1.0, Math.hypot(a, b));
+  c = mix(c, shade(p.accent, 0.8), tuft * 0.45);
+  h += tuft * 0.025;
+  // The binding round the edge.
+  const inset = -inner;
+  const band = smoothstep(0.5, 0.0, inset - 3.8) * smoothstep(0.0, 0.8, inset);
+  c = mix(c, mix(p.accent, [255, 235, 200], 0.1 + weave * 0.15), band * 0.9);
+  h += band * 0.015;
+  c = mix(c, shade(p.b, 0.5), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Event battlefield (24 Dec 2026): the Pillow Fort.
+  cushionWall: quiltFloor,
   // Event battlefield (24 Dec 2026): the Treasure Vault.
   safeDeposit: vaultFloor,
   // Coin shop (14 Dec 2026): the Construction Site.
@@ -7264,6 +7344,7 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
   // Event battlefield (24 Dec 2026): the Treasure Vault's seams dip and its rivets and brass stand a hair proud; nothing glows.
   safeDeposit: { bump: true, glow: false },
+  cushionWall: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Construction Site's slab is troweled smooth, the steel mesh lies a hand lower where the pour stops, and the datum nail stands a hair proud; nothing glows.
   blockFormwork: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Swimming Pool's mosaic tiles stand a hair proud of their joints, and so do the pavers outside; nothing glows.

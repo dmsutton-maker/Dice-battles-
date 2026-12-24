@@ -31,6 +31,7 @@ import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
 import { TreasurevaultLife } from './treasurevaultLife';
+import { PillowfortLife } from './pillowfortLife';
 import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
 import { IcerinkLife } from './icerinkLife';
@@ -1649,6 +1650,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'lacquerRail' && <LotusLife />}
       {/* Event battlefield (24 Dec 2026): the Treasure Vault's bullion cart going round the strong room, and the glints over the gold bars and the crown. */}
       {theme.structure === 'safeDeposit' && <TreasurevaultLife />}
+      {/* Event battlefield (24 Dec 2026): the Pillow Fort's cat asleep on a cushion, breathing, its tail flicking, and the string of fairy lights round the outside. */}
+      {theme.structure === 'cushionWall' && <PillowfortLife />}
     </group>
   );
 }

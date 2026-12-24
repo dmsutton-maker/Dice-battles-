@@ -60,6 +60,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'swimmingpool',
        'constructionsite',
        'treasurevault',
+       'pillowfort',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2271,6 +2272,73 @@ def g_treasurevault(d, c):
     d.polygon([(277, 250), (298, 270), (277, 270)], fill=(214, 84, 100))
 
 
+def g_pillowfort(d, c):
+    # The Pillow Fort, an event battlefield: a patchwork blanket tent, a
+    # pile of cushions each side, a teddy in front and a string of fairy
+    # lights across the top.
+    import math
+    wall = (226, 206, 178)
+    floor = (190, 150, 108)
+    rose = (217, 154, 168)
+    sage = (157, 184, 154)
+    denim = (127, 157, 181)
+    cream = (239, 228, 208)
+    mustard = (212, 178, 90)
+    lilac = (185, 162, 208)
+    brown = (168, 118, 74)
+    brown_deep = (124, 82, 51)
+    ink = (60, 46, 54)
+    d.rectangle([0, 0, 348, 348], fill=wall)
+    d.rectangle([0, 236, 348, 348], fill=floor)
+    for x in range(0, 348, 58):
+        d.line([(x, 236), (x - 10, 348)], fill=(160, 120, 84), width=3)
+    # The tent: a triangle of patchwork squares.
+    apex = (174, 54)
+    left, right = (34, 250), (314, 250)
+    d.polygon([apex, left, right], fill=cream)
+    cols = [rose, sage, denim, cream, mustard, lilac]
+    rows = 6
+    for r in range(rows):
+        y0 = 54 + r * (196 / rows)
+        y1 = y0 + (196 / rows)
+        w0 = (y0 - 54) / 196 * 140
+        w1 = (y1 - 54) / 196 * 140
+        n = r + 1
+        for i in range(n):
+            xa0 = 174 - w0 + (2 * w0) * i / n if n > 0 else 174
+            xa1 = 174 - w0 + (2 * w0) * (i + 1) / n
+            xb0 = 174 - w1 + (2 * w1) * i / n
+            xb1 = 174 - w1 + (2 * w1) * (i + 1) / n
+            d.polygon([(xa0, y0), (xa1, y0), (xb1, y1), (xb0, y1)], fill=cols[(i * 2 + r) % 6], outline=ink)
+    # The door of the tent: a dark triangle with a flap tied back.
+    d.polygon([(174, 150), (132, 250), (216, 250)], fill=(92, 64, 78))
+    d.polygon([(174, 150), (132, 250), (150, 250)], fill=rose)
+    # The pole top and a paper flag.
+    d.line([(174, 54), (174, 22)], fill=brown_deep, width=4)
+    d.polygon([(174, 22), (206, 32), (174, 44)], fill=mustard)
+    # Cushions each side.
+    d.rounded_rectangle([6, 236, 66, 274], radius=14, fill=sage, outline=ink)
+    d.rounded_rectangle([14, 204, 70, 240], radius=14, fill=rose, outline=ink)
+    d.rounded_rectangle([284, 232, 344, 272], radius=14, fill=denim, outline=ink)
+    d.rounded_rectangle([280, 198, 336, 236], radius=14, fill=lilac, outline=ink)
+    # A teddy in front.
+    d.ellipse([140, 270, 208, 336], fill=brown, outline=ink)
+    d.ellipse([148, 238, 200, 288], fill=brown, outline=ink)
+    d.ellipse([144, 232, 162, 250], fill=brown, outline=ink)
+    d.ellipse([186, 232, 204, 250], fill=brown, outline=ink)
+    d.ellipse([160, 262, 188, 282], fill=(230, 207, 168))
+    d.ellipse([169, 264, 179, 272], fill=ink)
+    d.ellipse([158, 252, 166, 260], fill=ink)
+    d.ellipse([182, 252, 190, 260], fill=ink)
+    # Fairy lights: a string looping across the top.
+    pts = []
+    for i in range(0, 349, 6):
+        pts.append((i, 14 + 14 * math.sin(i / 348 * math.pi * 4)))
+    d.line(pts, fill=ink, width=2)
+    for k, (bx, by) in enumerate(pts[::6]):
+        d.ellipse([bx - 6, by, bx + 6, by + 12], fill=[(255, 210, 122), (255, 157, 176), (159, 214, 255), (184, 240, 168)][k % 4])
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2304,6 +2372,7 @@ GLYPHS = {
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
     'treasurevault': g_treasurevault,
+    'pillowfort': g_pillowfort,
 }
 
 for tid in IDS:

@@ -4125,6 +4125,55 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+  // The Pillow Fort's jail (event battlefield, 24 Dec 2026): a blanket tent. A patchwork quilt hung from a brass rod over the back of the pen, a garland of paper flags across the front of it, a pile of cushions at each end.
+  blanketTent: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      rose: { color: '#d99aa8', rough: 0.95 },
+      sage: { color: '#9db89a', rough: 0.95 },
+      denim: { color: '#7f9db5', rough: 0.95 },
+      cream: { color: '#efe4d0', rough: 0.95 },
+      mustard: { color: '#d4b25a', rough: 0.95 },
+      lilac: { color: '#b9a2d0', rough: 0.95 },
+      brass: { color: p.bars, rough: 0.4, metal: 0.5 },
+      thread: { color: '#5a4a58', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      const quilt = ['rose', 'sage', 'denim', 'cream', 'mustard', 'lilac'] as const;
+      const SLOPE = -0.567;
+      // The quilt: two rows of six patches, leaning from the rod at the back down toward the pen.
+      for (let row = 0; row < 2; row++) {
+        for (let i = 0; i < 8; i++) {
+          const x = -2.1 + (i + 0.5) * (4.2 / 8);
+          const f = 0.2 + row * 0.3;
+          k.box(quilt[(i * 2 + row * 3) % quilt.length], [4.2 / 8 - 0.01, 0.31, 0.04], [x, 0.98 - f * 1.0 - 0.0, -0.8 + f * 0.72], [SLOPE, 0, 0]);
+        }
+      }
+      // The rod across the top and its two posts, clear of the prisoners.
+      k.cyl('brass', 0.025, 0.025, 4.7, 8, [0, 1.07, -0.85], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) {
+        k.cyl('brass', 0.03, 0.03, 1.07, 8, [s * 2.35, 0.535, -0.85]);
+        k.put('brass', new THREE.SphereGeometry(0.05, 8, 6), [s * 2.35, 1.1, -0.85]);
+      }
+      // A string of paper flags hung along the foot of the quilt.
+      for (let i = 0; i < 9; i++) {
+        const x = -2.0 + i * 0.5;
+        const sag = Math.sin((i / 8) * PI) * 0.04;
+        k.box(quilt[(i + 2) % quilt.length], [0.2, 0.18, 0.015], [x, 0.43 - sag, -0.4], [0.2, 0, i % 2 ? 0.15 : -0.15]);
+      }
+      k.box('thread', [4.5, 0.012, 0.012], [0, 0.545, -0.42], [0, 0, 0]);
+      // At each end, a pile of three cushions, one on top of another and each a little turned.
+      for (const s of [-1, 1]) {
+        const mats = s < 0 ? ['rose', 'cream', 'sage'] : ['denim', 'mustard', 'lilac'];
+        mats.forEach((m, i) => {
+          k.box(m, [0.5 - i * 0.06, 0.13, 0.4 - i * 0.04], [s * 2.35 + (i % 2 ? 0.03 : -0.03), 0.065 + i * 0.13, -0.5], [0, s * (0.15 + i * 0.25), 0]);
+          k.put('thread', new THREE.SphereGeometry(0.02, 6, 5), [s * 2.35 + (i % 2 ? 0.03 : -0.03), 0.135 + i * 0.13, -0.5]);
+        });
+      }
+    },
+    tick() {},
+  },
   // The Treasure Vault's jail (event battlefield, 24 Dec 2026): the vault door itself, a round steel door in a steel wall, its brass ring, bolts and wheel, gold bars stacked at each end.
   vaultDoor: {
     looks: (p) => ({

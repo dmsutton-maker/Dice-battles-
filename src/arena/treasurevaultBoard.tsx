@@ -1,9 +1,11 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React from 'react';
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { ball, box, cone, cyl, fuse, hoop, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import type { ArenaTheme } from './themeData';
+import { CX, CZ, disc, Fused, halfD, halfW, innerWidth, jit, lid, on, OUT_Z, PI, RUNS, tone, useLeft, WH, wallThickness, yawOf } from './eventKit';
+export { Fused, jit, tone };
 
 /*
   The Treasure Vault's own pieces (an EVENT battlefield, built 24 Dec
@@ -27,15 +29,6 @@ import type { ArenaTheme } from './themeData';
   well clear of the dice's Yellow face, and the gems are muted.
 */
 
-const { innerWidth, innerDepth, wallHeight, wallThickness } = TUNING.tray;
-const halfW = innerWidth / 2;
-const halfD = innerDepth / 2;
-const CX = halfW + wallThickness / 2;
-const CZ = halfD + wallThickness / 2;
-const OUT_Z = halfD + wallThickness;
-const WH = wallHeight;
-const PI = Math.PI;
-
 export const STEEL = '#7c8794';
 export const STEEL_DEEP = '#566170';
 export const STEEL_PALE = '#a9b3be';
@@ -51,50 +44,6 @@ export const RUBY = '#a8283c';
 export const BURLAP = '#b59a6a';
 export const DARK = '#23272d';
 
-/** A number from 0 to 1 that is always the same for the same n and k. */
-export function jit(n: number, k = 0): number {
-  const s = Math.sin(n * 78.233 + k * 37.719 + 5.3391) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-const tmp = new THREE.Color();
-/** A color a shade lighter or darker, by a hash. */
-export function tone(hex: string, seed: number, spread = 0.07): string {
-  tmp.set(hex).multiplyScalar(1 + (jit(seed, 3) - 0.5) * 2 * spread);
-  return `#${tmp.getHexString()}`;
-}
-
-export function Fused({ geo, rough = 0.5, metal = 0.35 }: { geo: THREE.BufferGeometry; rough?: number; metal?: number }) {
-  return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial vertexColors roughness={rough} metalness={metal} side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
-/** Which side of the board a piece has been put on, read from the group it is mounted in. */
-function useLeft(): [React.RefObject<THREE.Group | null>, boolean | null] {
-  const ref = useRef<THREE.Group | null>(null);
-  const [left, setLeft] = useState<boolean | null>(null);
-  useLayoutEffect(() => {
-    const parent = ref.current?.parent;
-    setLeft(parent ? parent.position.x < 0 : false);
-  }, []);
-  return [ref, left];
-}
-
-/** A flat face lying face up, `w` along x and `d` along z. */
-function lid(w: number, d: number): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(w, d);
-  g.rotateX(-PI / 2);
-  return g;
-}
-/** A flat disc lying face up. */
-function disc(r: number, c: string, p: V3, n = 12): Part {
-  const g = new THREE.CircleGeometry(r, n);
-  g.rotateX(-PI / 2);
-  return { g, p, c };
-}
 /** A cut gem: a squashed octahedron. */
 function gem(r: number, c: string, p: V3, yaw = 0): Part {
   return { g: new THREE.OctahedronGeometry(r, 0), p, r: [0, yaw, 0], s: [1, 0.7, 1], c, flat: true };
@@ -143,28 +92,6 @@ function palletParts(w: number, d: number): Part[] {
 }
 
 /* ── the walls ────────────────────────────────────────────────────── */
-
-interface Run {
-  id: number;
-  ax: number;
-  az: number;
-  tx: number;
-  tz: number;
-  nx: number;
-  nz: number;
-  len: number;
-  long: boolean;
-}
-
-const RUNS: Run[] = [
-  { id: 0, ax: -CX, az: -OUT_Z, tx: 0, tz: 1, nx: -1, nz: 0, len: OUT_Z * 2, long: true },
-  { id: 1, ax: CX, az: -OUT_Z, tx: 0, tz: 1, nx: 1, nz: 0, len: OUT_Z * 2, long: true },
-  { id: 2, ax: -halfW, az: -CZ, tx: 1, tz: 0, nx: 0, nz: -1, len: innerWidth, long: false },
-  { id: 3, ax: -halfW, az: CZ, tx: 1, tz: 0, nx: 0, nz: 1, len: innerWidth, long: false },
-];
-
-const on = (run: Run, s: number, o: number, y: number): V3 => [run.ax + run.tx * s + run.nx * o, y, run.az + run.tz * s + run.nz * o];
-const yawOf = (run: Run) => Math.atan2(-run.tz, run.tx);
 
 /** The doors let into the top of a wall: two rows, each a brass frame round a door of its own shade. */
 export function wallParts(): Part[] {

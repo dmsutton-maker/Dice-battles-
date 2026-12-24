@@ -47,6 +47,7 @@ import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, Flou
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
 import { BankTrolley, CoinBags, GemCase, GoldBars, VaultShelter } from './treasurevaultBoard';
+import { BeanBag, BookStack, FortShelter, PillowStack, ThrowBasket } from './pillowfortBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
@@ -1085,6 +1086,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'coinBags': return <CoinBags seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'gemCase': return <GemCase seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'bankTrolley': return <BankTrolley seed={p.x > 0 ? 1 : 0} />;
+      // The Pillow Fort (event battlefield, 24 Dec 2026).
+      case 'beanBag': return <BeanBag seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'pillowStack': return <PillowStack seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'bookStack': return <BookStack seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'throwBasket': return <ThrowBasket seed={Math.floor(p.x * 13 + p.z * 7)} />;
       // The Swimming Pool (coin shop, 14 Dec 2026).
       case 'sunLounger': return <SunLounger color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'poolParasol': return <PoolParasol color={p.color} seed={p.x * 13 + p.z * 7} />;
@@ -1546,6 +1552,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'safeDeposit':
       // The Treasure Vault: a stack of gold coins on one post and a brass key on the other, both seen from above.
       return <VaultShelter theme={theme} />;
+    case 'cushionWall':
+      // The Pillow Fort: a mug of cocoa on one post and a flashlight on the other, both seen from above.
+      return <FortShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1827,6 +1836,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'blockFormwork':
     // Event battlefield (24 Dec 2026): the Treasure Vault.
     case 'safeDeposit':
+    // Event battlefield (24 Dec 2026): the Pillow Fort.
+    case 'cushionWall':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1901,6 +1912,7 @@ function ThemedCorners({
       case 'dasherBoard':
       case 'blockFormwork':
       case 'safeDeposit':
+      case 'cushionWall':
       default:
         return <StoreCorner theme={theme} />;
     }
