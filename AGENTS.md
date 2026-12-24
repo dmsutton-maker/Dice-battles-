@@ -214,8 +214,10 @@ for fire and ice to start on January first."
 - **The calendar, all built as of 14 Dec 2026 (v1.196.0):** Season 1
   Sugar & Snow (Oct–Dec 2026), 2 Fire & Ice (Jan 2027), 3 Rumble & Rain
   (Feb), 4 Shield & Scale (Mar), 5 Wind & Wings (Apr), 6 Bamboo & Blossom
-  (May), 7 Sun & Moon (Jun), 8 Big Top & Boardwalk (Jul). August 2027 is
-  the first month with nothing built. A season's
+  (May), 7 Sun & Moon (Jun), 8 Big Top & Boardwalk (Jul), then built on 24 Dec 2026 (v1.208.0 to
+  v1.212.0): 9 Reef & Deep (Aug), 10 Tick & Doodle (Sep), 11 Harvest &
+  Haunt (Oct), 12 Frontier & Fortune (Nov), 13 Fireside & Flurry (Dec).
+  January 2028 is the first month with nothing built. A season's
   number counts the months since the one before it, so a month with
   nothing built (a stand-in, the previous season's items under the
   month's number) and a built season never disagree about the numbering.

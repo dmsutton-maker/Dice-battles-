@@ -393,8 +393,10 @@ David, 13 Dec: "Build the seasons in the order that they are in", and
 Update group `3eaf836e-36bb-4e52-90e8-f312e1f57f6f`. Shield & Scale
 (March), Wind & Wings (April), Bamboo & Blossom (May), Big Top &
 Boardwalk (July, Season 8, after June's Sun & Moon). All twenty planned
-items are now in the game; August 2027 is the first month with nothing
-built. Suite 2261 passed, both exports clean. NOTHING has been seen on a
+items are now in the game. (24 Dec 2026, v1.208.0 to v1.212.0: Seasons 9
+to 13 are built too, August to December 2027, ten dice and ten arenas,
+on branch claude/project-thread-1p7dpb, draft PR 35; January 2028 is now
+the first month with nothing built.) Suite 2261 passed, both exports clean. NOTHING has been seen on a
 phone: the Dragon dice's view-angle shimmer, pit shader modes 16 to 18,
 the Lotus Pond and Seaside Fair water sheets and the carousel bulb chase
 have only run in the browser preview, so look at them in TestFlight well
