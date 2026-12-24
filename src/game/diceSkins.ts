@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -780,6 +780,36 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'jellyfish',
     pass: true,
     effect: 'jellyfish',
+  },
+  /*
+    THE CLOCKWORK DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Tick & Doodle", September 2027. A plate of dark brass
+    with toothed brass and steel cogs on it (paintClockwork.ts). Brass
+    sparks flick off it as it rolls and a ring ticks out where it lands
+    (diceClockwork.ts).
+  */
+  {
+    id: 'clockwork',
+    name: 'Clockwork',
+    body: '#6b5232',
+    pattern: 'clockwork',
+    pass: true,
+    effect: 'clockwork',
+  },
+  /*
+    THE CHALK DICE (built 24 Dec 2026): the Free die at level 20 of the
+    season "Tick & Doodle", September 2027. A green blackboard with a
+    sun, a house and a flower drawn in chalk (paintChalk.ts). Puffs of
+    chalk dust drift off it as it rolls and a ring of dust is thrown
+    out where it lands (diceChalk.ts).
+  */
+  {
+    id: 'chalk',
+    name: 'Chalk',
+    body: '#2f4a3c',
+    pattern: 'chalk',
+    pass: true,
+    effect: 'chalk',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its

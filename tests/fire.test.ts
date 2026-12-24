@@ -82,6 +82,8 @@ suite('fire dice · the skin', () => {
       'kite:kite',
       'circus:circus',
       'carousel:carousel',
+      'chalk:chalk',
+      'clockwork:clockwork',
       'jellyfish:jellyfish',
       'coral:coral',
       // The Penguin, a coin-shop dice (14 Dec 2026): the first on the coin shelf that does anything.
@@ -254,13 +256,15 @@ suite('fire dice · it never hides the roll', () => {
       './dicePenguin',
       './diceIceCream',
       './diceFireworks',
+      './diceChalk',
+      './diceClockwork',
       './diceJellyfish',
       './diceCoral',
       // The Fireworks' painted bursts, brightened on the shell (15 Dec 2026).
       './fireworksGlow',
       './diceRocket',
     ]);
-    for (const file of ['diceFire', 'diceJellyfish', 'diceCoral', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceChalk', 'diceClockwork', 'diceJellyfish', 'diceCoral', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

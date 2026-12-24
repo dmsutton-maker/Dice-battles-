@@ -17,6 +17,8 @@ import { DiceDragon } from './diceDragon';
 import { DiceKnight } from './diceKnight';
 import { DiceKite } from './diceKite';
 import { DiceCircus } from './diceCircus';
+import { DiceChalk } from './diceChalk';
+import { DiceClockwork } from './diceClockwork';
 import { DiceJellyfish } from './diceJellyfish';
 import { DiceCoral } from './diceCoral';
 import { DiceCarousel } from './diceCarousel';
@@ -89,6 +91,8 @@ export type DieEffectId =
   | 'dragon'
   | 'kite'
   | 'circus'
+  | 'chalk'
+  | 'clockwork'
   | 'jellyfish'
   | 'coral'
   | 'carousel'
@@ -131,6 +135,8 @@ export function createDieEffect(
   // Wind & Wings (13 Dec 2026): three ribbon tails, and a gust on the floor where it lands.
   if (id === 'kite') return new DiceKite(dice, moat);
   if (id === 'circus') return new DiceCircus(dice);
+  if (id === 'chalk') return new DiceChalk(dice);
+  if (id === 'clockwork') return new DiceClockwork(dice);
   if (id === 'jellyfish') return new DiceJellyfish(dice);
   if (id === 'coral') return new DiceCoral(dice);
   if (id === 'carousel') return new DiceCarousel(dice);

@@ -98,6 +98,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Coral reef dice that trail bubbles, and kick up sand where they land.'
                       : effect === 'jellyfish'
                         ? 'Deep-water dice with glowing jellyfish, trailing motes of light.'
+                      : effect === 'clockwork'
+                        ? 'Brass dice covered in turning cogs, throwing sparks.'
+                      : effect === 'chalk'
+                        ? 'Blackboard dice covered in chalk drawings, shedding chalk dust.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

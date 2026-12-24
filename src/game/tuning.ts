@@ -1206,6 +1206,20 @@ export const TUNING = {
     /** Motes that rise where a die lands. */
     moteCount: 12,
   },
+  clockwork: {
+    particles: 420,
+    /** Brass sparks a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Sparks that fly where a die lands. */
+    moteCount: 12,
+  },
+  chalk: {
+    particles: 420,
+    /** Puffs of chalk dust a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Puffs of dust that rise where a die lands. */
+    moteCount: 14,
+  },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".

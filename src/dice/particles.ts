@@ -79,6 +79,13 @@ export const Kind = {
   Sand: 81,
   Plankton: 82,
   JellyPulse: 83,
+  // Tick & Doodle (Sep 2027): the Clockwork dice's brass spark and the ring a landing ticks out;
+  // the Chalk dice's drifting dust and the ring of it a landing throws.
+  CogSpark: 84,
+  TickRing: 85,
+  // (the Chalk dice, continued)
+  ChalkDust: 86,
+  ChalkRing: 87,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -342,7 +349,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.ChalkDust ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -597,6 +604,26 @@ export class ParticlePool {
         r = 0.6; g = 0.92; b = 1;
         a = Math.pow(1 - t, 1.6) * 0.5;
         glow = 0.8;
+      } else if (k === Kind.CogSpark) {
+        // A tiny brass spark off a turning cog: gold, quick, fading as it falls.
+        r = 1; g = lerp(0.82, 0.6, t); b = lerp(0.4, 0.2, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.2) * 0.9;
+        glow = 0.5;
+      } else if (k === Kind.TickRing) {
+        // The ring a landing ticks out: warm brass, thin, gone fast.
+        r = 1; g = 0.8; b = 0.45;
+        a = Math.pow(1 - t, 1.8) * 0.5;
+        glow = 0.6;
+      } else if (k === Kind.ChalkDust) {
+        // A puff of chalk dust: white, soft, covering, drifting down.
+        r = 0.95; g = 0.95; b = 0.9;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.2) * 0.7;
+        glow = 0;
+      } else if (k === Kind.ChalkRing) {
+        // A ring of chalk dust thrown out by a landing: pale, wide, gone fast.
+        r = 0.95; g = 0.94; b = 0.88;
+        a = Math.pow(1 - t, 1.6) * 0.45;
+        glow = 0.1;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;
