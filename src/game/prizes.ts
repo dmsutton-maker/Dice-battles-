@@ -94,7 +94,7 @@ export function resolveItem(
     id,
     name: ARENAS[id].name,
     walletKey: arenaKey(id),
-    coins: meta?.price ?? (meta?.pass ? SEASON_ITEM_WORTH : 0),
+    coins: meta?.price ?? (meta?.pass || meta?.prize ? SEASON_ITEM_WORTH : 0),
   };
 }
 

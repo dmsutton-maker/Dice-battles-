@@ -15,3 +15,17 @@ suite('event items · gems kept for events', () => {
     }
   });
 });
+
+import { THEMED_ARENA_META } from '../src/arena/themeData';
+import { PRIZE_ARENAS } from '../src/game/loadout';
+
+suite('event items · event battlefields are cup prizes only', () => {
+  test('every battlefield flagged prize is in PRIZE_ARENAS and has no other route', () => {
+    const flagged = Object.entries(THEMED_ARENA_META).filter(([, m]) => m.prize);
+    for (const [id, m] of flagged) {
+      assert(PRIZE_ARENAS.includes(id as never), `${id} is not in PRIZE_ARENAS`);
+      assert(m.price === undefined && !m.pass && !m.paid && m.tier === undefined, `${id} has another route`);
+    }
+    assert(PRIZE_ARENAS.length === flagged.length, 'PRIZE_ARENAS disagrees with the flags');
+  });
+});

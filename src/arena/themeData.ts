@@ -3158,6 +3158,13 @@ export interface ThemedArenaMeta {
   /** Won on the season pass, and available no other way (seasonPass.ts). */
   pass?: true;
   /**
+   * An EVENT battlefield (24 Dec 2026): won as a cup prize and available no
+   * other way, like the Amethyst dice. Not on the shelf, in a box, on the
+   * ladder or the pass; nobody has one until a board cup offers it
+   * (`item_kind = 'arena'`, `item_id` its id).
+   */
+  prize?: true;
+  /**
    * Bought with real money and available no other way (products.ts).
    * Owned through the purchase record, so Restore brings it back.
    */

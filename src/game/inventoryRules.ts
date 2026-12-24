@@ -1,4 +1,5 @@
 import { ARENAS, ArenaId } from '../arena/arenas';
+import { THEMED_ARENA_META, ThemedArenaId } from '../arena/themeData';
 import { DiceSkin } from './diceSkins';
 import { monthStamp } from './easternTime';
 import { holidayHidden, holidayHiddenId, holidayHow } from './holidays';
@@ -305,7 +306,9 @@ export function itemIndex(
           ? passLine('arena', id, now)
           : PRODUCTS.some((p) => (p.grants ?? []).includes(id))
             ? paidSkinWhere(id)
-            : COIN_ITEM_HOW;
+            : THEMED_ARENA_META[id as ThemedArenaId]?.prize
+              ? 'Cup prize'
+              : COIN_ITEM_HOW;
     arenas.push({ kind: 'arena', id, name: ARENAS[id].name, rarity: arenaRarity(id), owned, how });
   }
   dice.sort(byRarityThenName);
