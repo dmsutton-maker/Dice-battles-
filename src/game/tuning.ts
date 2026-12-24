@@ -1248,6 +1248,20 @@ export const TUNING = {
     /** Puffs that rise where a die lands. */
     moteCount: 14,
   },
+  knit: {
+    particles: 420,
+    /** Wisps of fluff a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Wisps that puff up where a die lands. */
+    moteCount: 14,
+  },
+  snowman: {
+    particles: 420,
+    /** Flakes of snow a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Flakes that puff up where a die lands. */
+    moteCount: 14,
+  },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".

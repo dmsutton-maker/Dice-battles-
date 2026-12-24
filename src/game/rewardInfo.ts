@@ -110,6 +110,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Rocky dice veined with gold nuggets, throwing glints of gold.'
                       : effect === 'sheriff'
                         ? 'Leather dice with silver sheriff stars and horseshoes, raising trail dust.'
+                      : effect === 'knit'
+                        ? 'Cosy knitted dice with snowflake and fir tree patterns, shedding fluff.'
+                      : effect === 'snowman'
+                        ? 'Winter-dusk dice with cheerful snowmen, shedding soft snow.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

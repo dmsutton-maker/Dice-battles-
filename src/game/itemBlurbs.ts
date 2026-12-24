@@ -86,6 +86,8 @@ export const DIE_BLURBS: Record<string, string> = {
   kite: 'Kite panels with fluttering ribbons.',
   circus: 'Circus stripes and a confetti pop.',
   carousel: 'Carousel lights that chase as it rolls.',
+  snowman: 'Cheerful snowmen under falling snow.',
+  knit: 'Cosy knitted wool, shedding soft fluff.',
   sheriff: 'Leather with silver stars, raising dust.',
   nugget: 'Gold nuggets in rock, with glints.',
   ghost: 'Friendly ghosts and drifting wisps of light.',

@@ -10,6 +10,8 @@ import { makeDragonPainter } from './paintDragon';
 import { makeKnightPainter } from './paintKnight';
 import { makeKitePainter } from './paintKite';
 import { makeCircusPainter } from './paintCircus';
+import { makeSnowmanPainter } from './paintSnowman';
+import { makeKnitPainter } from './paintKnit';
 import { makeSheriffPainter } from './paintSheriff';
 import { makeNuggetPainter } from './paintNugget';
 import { makeGhostPainter } from './paintGhost';
@@ -155,6 +157,8 @@ export type PatternId =
   | 'ghost'
   | 'nugget'
   | 'sheriff'
+  | 'knit'
+  | 'snowman'
   | 'ladybug'
   | 'dalmatian'
   | 'panda'
@@ -1033,6 +1037,8 @@ export type ColorPatternId =
   | 'ghost'
   | 'nugget'
   | 'sheriff'
+  | 'knit'
+  | 'snowman'
   | 'ladybug'
   | 'dalmatian'
   | 'panda'
@@ -3578,6 +3584,8 @@ const COLOR_PAINTERS: Record<ColorPatternId, ColorPainter> = {
   knight: makeKnightPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   kite: makeKitePainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   circus: makeCircusPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  snowman: makeSnowmanPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
+  knit: makeKnitPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   sheriff: makeSheriffPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   nugget: makeNuggetPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),
   ghost: makeGhostPainter({ sheetToCube, cubeFace, FACE_FRAMES, cubeNoise, StickerSheet, scatterStickers, STICKER_FRACTION }),

@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost' | 'nugget' | 'sheriff';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost' | 'nugget' | 'sheriff' | 'knit' | 'snowman';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -870,6 +870,37 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'sheriff',
     pass: true,
     effect: 'sheriff',
+  },
+  /*
+    THE KNIT DICE (built 24 Dec 2026): the Gold die at level 12 of the
+    season "Fireside & Flurry", December 2027. Cream wool in rows of
+    little V stitches with a snowflake, a fir tree and a heart worked in
+    navy, sage and mustard (paintKnit.ts). Wisps of fluff float off it
+    as it rolls and a ring of fluff puffs out where it lands
+    (diceKnit.ts).
+  */
+  {
+    id: 'knit',
+    name: 'Knit',
+    body: '#e8dcc8',
+    pattern: 'knit',
+    pass: true,
+    effect: 'knit',
+  },
+  /*
+    THE SNOWMAN DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Fireside & Flurry", December 2027. A deep blue winter
+    dusk with falling snow and small snowmen in scarves and hats
+    (paintSnowman.ts). Soft snow drifts off it as it rolls and a ring of
+    frost is thrown out where it lands (diceSnowman.ts).
+  */
+  {
+    id: 'snowman',
+    name: 'Snowman',
+    body: '#2a3a6a',
+    pattern: 'snowman',
+    pass: true,
+    effect: 'snowman',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its

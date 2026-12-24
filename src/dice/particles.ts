@@ -100,6 +100,13 @@ export const Kind = {
   // (the Sheriff dice, continued)
   TrailDust: 94,
   DustPuff: 95,
+  // Fireside & Flurry (Dec 2027): the Knit dice's drifting fluff and the ring of it a landing puffs out;
+  // the Snowman dice's falling snow and the ring of frost a landing makes.
+  Fluff: 96,
+  WoolRing: 97,
+  // (the Snowman dice, continued)
+  SnowPuff: 98,
+  FrostRing: 99,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -363,7 +370,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.TrailDust || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.SnowPuff || k === Kind.Fluff || k === Kind.TrailDust || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -678,6 +685,26 @@ export class ParticlePool {
         r = 0.88; g = 0.74; b = 0.52;
         a = Math.pow(1 - t, 1.6) * 0.5;
         glow = 0.05;
+      } else if (k === Kind.Fluff) {
+        // A bit of wool fluff: soft, cream, floating down.
+        r = 0.97; g = 0.93; b = 0.84;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.1) * 0.8;
+        glow = 0;
+      } else if (k === Kind.WoolRing) {
+        // A ring of fluff puffed out by a landing: wide, soft, gone fast.
+        r = 0.97; g = 0.92; b = 0.82;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.05;
+      } else if (k === Kind.SnowPuff) {
+        // A flake of soft snow: white, light, drifting down.
+        r = 0.96; g = 0.98; b = 1;
+        a = Math.min(1, t / 0.06) * Math.pow(1 - t, 1.0) * 0.85;
+        glow = 0.15;
+      } else if (k === Kind.FrostRing) {
+        // A ring of frost thrown out by a landing: pale blue-white, wide, gone fast.
+        r = 0.82; g = 0.92; b = 1;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.3;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;
