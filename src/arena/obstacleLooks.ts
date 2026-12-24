@@ -91,6 +91,14 @@ export type MoundKind =
   | 'swimRing'
   // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
   | 'sandHeap'
+  // Event battlefield (24 Dec 2026): the Treasure Vault's heap of gold coins, a small hill of them spilled from a bag, bars and a ruby on top.
+  | 'coinHeap'
+  // Event battlefield (24 Dec 2026): the Pillow Fort's pouf, a fat round quilted cushion tufted with a button, a pencil with a paper flag stuck in it.
+  | 'pouf'
+  // Event battlefield (24 Dec 2026): the Disco Hall's subwoofer, a dark dome with rings of cone and a tiny mirror ball on top.
+  | 'subwoofer'
+  // Event battlefield (24 Dec 2026): the Observatory's model planet, a banded ball with a ring round it and a small gold star on top.
+  | 'planetModel'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -156,6 +164,14 @@ export type PitKind =
   | 'hotTub'
   // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
   | 'shoredDig'
+  // Event battlefield (24 Dec 2026): the Treasure Vault's bank chute, a square steel hatch set in the floor with brass hinges, a dark drop under it.
+  | 'bankChute'
+  // Event battlefield (24 Dec 2026): the Pillow Fort's sofa gap, the dark crack down between two cushions, a lost sock and a coin on the lip of it.
+  | 'sofaGap'
+  // Event battlefield (24 Dec 2026): the Disco Hall's fog vent, a square grate in the floor with a lit frame.
+  | 'fogVent'
+  // Event battlefield (24 Dec 2026): the Observatory's star well, a square brass-framed shaft in the floor, deep blue, with stars in it.
+  | 'starWell'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

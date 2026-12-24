@@ -59,6 +59,10 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'icerink',
        'swimmingpool',
        'constructionsite',
+       'treasurevault',
+       'pillowfort',
+       'discohall',
+       'observatory',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2215,6 +2219,226 @@ def g_constructionsite(d, c):
     d.polygon([(16, 316), (40, 316), (37, 300), (19, 300)], fill=cream)
 
 
+def g_treasurevault(d, c):
+    # The Treasure Vault, an event battlefield: one big round steel vault
+    # door with its brass ring, bolts and wheel, a stack of gold bars in
+    # front of it and a cut ruby and a crown's points beside.
+    steel = (124, 135, 148)
+    steel_deep = (86, 97, 112)
+    steel_pale = (176, 186, 198)
+    brass = (201, 162, 78)
+    brass_deep = (143, 111, 42)
+    gold = (212, 168, 67)
+    gold_deep = (169, 128, 40)
+    ink = (35, 39, 45)
+    velvet = (122, 38, 56)
+    ruby = (168, 40, 60)
+    # The wall behind: steel plate with a brass band along its top.
+    d.rectangle([0, 60, 348, 214], fill=steel_deep)
+    d.rectangle([0, 60, 348, 76], fill=brass_deep)
+    d.rectangle([0, 206, 348, 218], fill=brass_deep)
+    for x in range(14, 348, 44):
+        d.ellipse([x - 4, 90, x + 4, 98], fill=steel_pale)
+        d.ellipse([x - 4, 186, x + 4, 194], fill=steel_pale)
+    # The door: the brass ring, the dark gap, the steel disc, twelve bolts, the wheel.
+    cx, cy = 174, 138
+    d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=brass_deep)
+    d.ellipse([cx - 84, cy - 84, cx + 84, cy + 84], fill=brass)
+    d.ellipse([cx - 76, cy - 76, cx + 76, cy + 76], fill=ink)
+    d.ellipse([cx - 70, cy - 70, cx + 70, cy + 70], fill=steel)
+    d.ellipse([cx - 56, cy - 56, cx + 56, cy + 56], outline=steel_deep, width=5)
+    import math
+    for i in range(12):
+        a = i * math.pi / 6
+        bx, by = cx + 62 * math.cos(a), cy + 62 * math.sin(a)
+        d.ellipse([bx - 5, by - 5, bx + 5, by + 5], fill=brass)
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        d.line([(cx, cy), (cx + 36 * math.cos(a), cy + 36 * math.sin(a))], fill=brass, width=7)
+        kx, ky = cx + 36 * math.cos(a), cy + 36 * math.sin(a)
+        d.ellipse([kx - 8, ky - 8, kx + 8, ky + 8], fill=brass_deep)
+    d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=brass)
+    d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=brass_deep)
+    # A stack of gold bars in front: four, three, two, one.
+    base_y = 312
+    for row in range(4):
+        n = 4 - row
+        for i in range(n):
+            x0 = 60 + (row * 20) + i * 40
+            y0 = base_y - row * 22
+            d.polygon([(x0, y0), (x0 + 38, y0), (x0 + 32, y0 - 20), (x0 + 6, y0 - 20)], fill=gold if (i + row) % 2 else gold_deep)
+            d.polygon([(x0 + 6, y0 - 20), (x0 + 32, y0 - 20), (x0 + 30, y0 - 16), (x0 + 8, y0 - 16)], fill=(244, 214, 128))
+    # A cut ruby on a velvet cushion to the right.
+    d.rounded_rectangle([236, 286, 318, 316], radius=8, fill=velvet)
+    d.polygon([(277, 250), (298, 270), (277, 292), (256, 270)], fill=ruby)
+    d.polygon([(277, 250), (298, 270), (277, 270)], fill=(214, 84, 100))
+
+
+def g_pillowfort(d, c):
+    # The Pillow Fort, an event battlefield: a patchwork blanket tent, a
+    # pile of cushions each side, a teddy in front and a string of fairy
+    # lights across the top.
+    import math
+    wall = (226, 206, 178)
+    floor = (190, 150, 108)
+    rose = (217, 154, 168)
+    sage = (157, 184, 154)
+    denim = (127, 157, 181)
+    cream = (239, 228, 208)
+    mustard = (212, 178, 90)
+    lilac = (185, 162, 208)
+    brown = (168, 118, 74)
+    brown_deep = (124, 82, 51)
+    ink = (60, 46, 54)
+    d.rectangle([0, 0, 348, 348], fill=wall)
+    d.rectangle([0, 236, 348, 348], fill=floor)
+    for x in range(0, 348, 58):
+        d.line([(x, 236), (x - 10, 348)], fill=(160, 120, 84), width=3)
+    # The tent: a triangle of patchwork squares.
+    apex = (174, 54)
+    left, right = (34, 250), (314, 250)
+    d.polygon([apex, left, right], fill=cream)
+    cols = [rose, sage, denim, cream, mustard, lilac]
+    rows = 6
+    for r in range(rows):
+        y0 = 54 + r * (196 / rows)
+        y1 = y0 + (196 / rows)
+        w0 = (y0 - 54) / 196 * 140
+        w1 = (y1 - 54) / 196 * 140
+        n = r + 1
+        for i in range(n):
+            xa0 = 174 - w0 + (2 * w0) * i / n if n > 0 else 174
+            xa1 = 174 - w0 + (2 * w0) * (i + 1) / n
+            xb0 = 174 - w1 + (2 * w1) * i / n
+            xb1 = 174 - w1 + (2 * w1) * (i + 1) / n
+            d.polygon([(xa0, y0), (xa1, y0), (xb1, y1), (xb0, y1)], fill=cols[(i * 2 + r) % 6], outline=ink)
+    # The door of the tent: a dark triangle with a flap tied back.
+    d.polygon([(174, 150), (132, 250), (216, 250)], fill=(92, 64, 78))
+    d.polygon([(174, 150), (132, 250), (150, 250)], fill=rose)
+    # The pole top and a paper flag.
+    d.line([(174, 54), (174, 22)], fill=brown_deep, width=4)
+    d.polygon([(174, 22), (206, 32), (174, 44)], fill=mustard)
+    # Cushions each side.
+    d.rounded_rectangle([6, 236, 66, 274], radius=14, fill=sage, outline=ink)
+    d.rounded_rectangle([14, 204, 70, 240], radius=14, fill=rose, outline=ink)
+    d.rounded_rectangle([284, 232, 344, 272], radius=14, fill=denim, outline=ink)
+    d.rounded_rectangle([280, 198, 336, 236], radius=14, fill=lilac, outline=ink)
+    # A teddy in front.
+    d.ellipse([140, 270, 208, 336], fill=brown, outline=ink)
+    d.ellipse([148, 238, 200, 288], fill=brown, outline=ink)
+    d.ellipse([144, 232, 162, 250], fill=brown, outline=ink)
+    d.ellipse([186, 232, 204, 250], fill=brown, outline=ink)
+    d.ellipse([160, 262, 188, 282], fill=(230, 207, 168))
+    d.ellipse([169, 264, 179, 272], fill=ink)
+    d.ellipse([158, 252, 166, 260], fill=ink)
+    d.ellipse([182, 252, 190, 260], fill=ink)
+    # Fairy lights: a string looping across the top.
+    pts = []
+    for i in range(0, 349, 6):
+        pts.append((i, 14 + 14 * math.sin(i / 348 * math.pi * 4)))
+    d.line(pts, fill=ink, width=2)
+    for k, (bx, by) in enumerate(pts[::6]):
+        d.ellipse([bx - 6, by, bx + 6, by + 12], fill=[(255, 210, 122), (255, 157, 176), (159, 214, 255), (184, 240, 168)][k % 4])
+
+
+def g_discohall(d, c):
+    # The Disco Hall, an event battlefield: a big mirror ball hanging over a
+    # lit dance floor, a speaker each side and beams of colored light.
+    import math
+    night = (58, 42, 104)
+    d.rectangle([0, 0, 348, 348], fill=night)
+    cols = [(255, 79, 176), (52, 211, 255), (255, 210, 60), (125, 255, 122), (164, 107, 255)]
+    # Beams from the ball down to the floor.
+    cx, cy = 174, 96
+    for i, col in enumerate(cols):
+        a = math.pi / 2 + (i - 2) * 0.42
+        tx, ty = cx + math.cos(a) * 300, cy + math.sin(a) * 300
+        w = 26
+        nx, ny = -math.sin(a) * w, math.cos(a) * w
+        beam = tuple(int(night[k] * 0.3 + col[k] * 0.7) for k in range(3))
+        d.polygon([(cx, cy), (tx + nx, ty + ny), (tx - nx, ty - ny)], fill=beam)
+    # The dance floor: a grid of lit squares in perspective.
+    top, bot = 214, 340
+    for r in range(4):
+        y0 = top + (bot - top) * r / 4
+        y1 = top + (bot - top) * (r + 1) / 4
+        w0 = 70 + (174 - 70) * r / 4
+        w1 = 70 + (174 - 70) * (r + 1) / 4
+        for i in range(6):
+            xa0, xa1 = 174 - w0 + 2 * w0 * i / 6, 174 - w0 + 2 * w0 * (i + 1) / 6
+            xb0, xb1 = 174 - w1 + 2 * w1 * i / 6, 174 - w1 + 2 * w1 * (i + 1) / 6
+            base = (90, 58, 142) if (i + r) % 2 else (42, 106, 154)
+            d.polygon([(xa0 + 1, y0 + 1), (xa1 - 1, y0 + 1), (xb1 - 1, y1 - 1), (xb0 + 1, y1 - 1)], fill=base, outline=cols[(i * 2 + r) % 5])
+    # The ball: a silver sphere in facets, its cord up to the top.
+    d.line([(cx, 0), (cx, cy - 56)], fill=(207, 212, 228), width=4)
+    d.ellipse([cx - 58, cy - 58, cx + 58, cy + 58], fill=(223, 227, 240), outline=(120, 126, 150), width=3)
+    for k in range(-3, 4):
+        d.arc([cx - 58, cy - 58 + k * 8, cx + 58, cy + 58 - k * 8], 0, 360, fill=(160, 166, 196), width=1)
+        xx = cx + k * 16
+        d.line([(xx, cy - 54 * math.sqrt(max(0, 1 - (k * 16 / 58) ** 2))), (xx, cy + 54 * math.sqrt(max(0, 1 - (k * 16 / 58) ** 2)))], fill=(160, 166, 196), width=1)
+    for i, col in enumerate(cols):
+        a = i * 1.3 + 0.5
+        d.rectangle([cx + math.cos(a) * 34 - 6, cy + math.sin(a) * 30 - 6, cx + math.cos(a) * 34 + 6, cy + math.sin(a) * 30 + 6], fill=col)
+    d.ellipse([cx - 30, cy - 40, cx - 6, cy - 20], fill=(250, 252, 255))
+    # A speaker each side.
+    for sx in (14, 284):
+        d.rounded_rectangle([sx, 150, sx + 50, 290], radius=6, fill=(20, 16, 31), outline=(207, 212, 228), width=2)
+        d.ellipse([sx + 8, 200, sx + 42, 234], fill=(58, 51, 88), outline=(207, 212, 228), width=3)
+        d.ellipse([sx + 19, 211, sx + 31, 223], fill=(20, 16, 31))
+        d.ellipse([sx + 16, 166, sx + 34, 184], fill=(58, 51, 88), outline=(207, 212, 228), width=2)
+
+
+def g_observatory(d, c):
+    # The Observatory, an event battlefield: a brass telescope pointing up
+    # through the slit of a dome, a night sky of stars, a globe and a ring
+    # of brass on the floor.
+    import math
+    navy = (24, 34, 68)
+    wall = (46, 62, 112)
+    sky = (14, 22, 58)
+    brass = (217, 176, 96)
+    brass_deep = (156, 122, 52)
+    star = (255, 240, 184)
+    d.rectangle([0, 0, 348, 348], fill=wall)
+    # The slit: an arch of deep blue sky with stars in it.
+    d.pieslice([54, 14, 294, 254], 180, 360, fill=sky)
+    d.rectangle([54, 134, 294, 262], fill=sky)
+    d.arc([54, 14, 294, 254], 180, 360, fill=brass, width=10)
+    d.line([(54, 134), (54, 262)], fill=brass, width=10)
+    d.line([(294, 134), (294, 262)], fill=brass, width=10)
+    import random
+    rnd = random.Random(7)
+    for _ in range(46):
+        x, y = rnd.randint(70, 280), rnd.randint(40, 250)
+        if (x - 174) ** 2 + (y - 134) ** 2 > 120 ** 2 and y < 134:
+            continue
+        r = rnd.choice([2, 2, 3, 4])
+        d.ellipse([x - r, y - r, x + r, y + r], fill=star)
+    # A crescent moon in the slit.
+    d.ellipse([196, 50, 246, 100], fill=(240, 228, 180))
+    d.ellipse([210, 44, 258, 94], fill=sky)
+    # The telescope: a tube in three brass sections tilted up to the right, on a mount.
+    d.polygon([(110, 300), (150, 300), (140, 240), (120, 240)], fill=brass_deep)
+    d.ellipse([112, 222, 148, 258], fill=brass)
+    ang = -0.9
+    def pt(s, w):
+        return (130 + math.cos(ang) * s - math.sin(ang) * w, 236 + math.sin(ang) * s + math.cos(ang) * w)
+    for s0, s1, w, col in [(-30, 40, 22, brass), (40, 110, 27, brass_deep), (110, 190, 32, brass)]:
+        d.polygon([pt(s0, -w), pt(s1, -w - 4), pt(s1, w + 4), pt(s0, w)], fill=col, outline=(80, 60, 24))
+    lx, ly = pt(190, 0)
+    d.ellipse([lx - 34, ly - 34, lx + 34, ly + 34], fill=brass_deep)
+    d.ellipse([lx - 26, ly - 26, lx + 26, ly + 26], fill=(159, 192, 240))
+    # A globe at the right.
+    d.rectangle([258, 302, 322, 314], fill=(122, 84, 52))
+    d.rectangle([286, 262, 294, 304], fill=brass_deep)
+    d.ellipse([250, 190, 330, 270], fill=(29, 44, 99), outline=brass, width=4)
+    d.arc([240, 190, 340, 270], 270, 90, fill=brass, width=3)
+    for x, y in [(272, 212), (300, 224), (284, 246), (310, 206)]:
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=star)
+    # The floor: a brass ring and a line.
+    d.ellipse([-40, 292, 388, 372], outline=brass, width=5)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2247,6 +2471,10 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'treasurevault': g_treasurevault,
+    'pillowfort': g_pillowfort,
+    'discohall': g_discohall,
+    'observatory': g_observatory,
 }
 
 for tid in IDS:

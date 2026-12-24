@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'emerald' | 'obsidian' | 'tigereye' | 'labradorite' | 'turquoise' | 'garnet';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -852,6 +852,22 @@ export const DICE_SKINS: DiceSkin[] = [
     ink: '#f4ecff',
     prize: true,
   },
+  /*
+    EVENT GEMS (24 Dec 2026). David: "build a bunch of dice and arenas
+    that we can use for other events, not for the shop or ladder." Six
+    polished stones on the Amethyst's own finish (`sheen`, one painter, only
+    the two colours differ), each `prize: true`: not on the shelf, not in a
+    box or Today's Six, not on the ladder or the pass. The only way in is an
+    event that offers one as a prize (a board cup with `item_kind = 'dice'`
+    and the id). Until one does, nobody has it. Every shell keeps clear of
+    the six face colours; tests/eventItems.test.ts measures it.
+  */
+  { id: 'emerald', name: 'Emerald', body: '#0b5a46', pattern: 'emerald', ink: '#d8fff0', prize: true, effect: 'emerald' },
+  { id: 'obsidian', name: 'Obsidian', body: '#17141f', pattern: 'obsidian', ink: '#cfc8ff', prize: true, effect: 'obsidian' },
+  { id: 'tigereye', name: "Tiger's Eye", body: '#8a5a1c', pattern: 'tigereye', ink: '#ffe9bf', prize: true, effect: 'tigereye' },
+  { id: 'labradorite', name: 'Labradorite', body: '#3b5266', pattern: 'labradorite', ink: '#bfeaff', prize: true, effect: 'labradorite' },
+  { id: 'turquoise', name: 'Turquoise', body: '#1e9c9a', pattern: 'turquoise', ink: '#e0fffc', prize: true, effect: 'turquoise' },
+  { id: 'garnet', name: 'Garnet', body: '#6a1428', pattern: 'garnet', ink: '#ffd9df', prize: true, effect: 'garnet' },
   /*
     THE SUPPORTER DIE. Only in the Starter pack, which David moved onto
     the real-money shelf on 18 Oct 2026. Deep sea teal with a gold

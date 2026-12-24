@@ -6007,7 +6007,309 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   return c;
 }
 
+/**
+ * The Treasure Vault (event battlefield, 24 Dec 2026): the floor of a bank
+ * vault. The board is slate-blue steel plate in three columns of six
+ * plates, a seam and a rivet at the corners of each, a fine brushed grain
+ * along it, a brass inlay running round the edge and a brass roundel in
+ * the middle. The ground outside is the strong room's big steel tiles.
+ */
+function vaultFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Steel tiles 32 units square, four each way across the tile that repeats, a seam between them and a rivet at each corner.
+    const CELL = 32;
+    const tx = Math.floor(x / CELL);
+    const ty = Math.floor(y / CELL);
+    const fx = x - tx * CELL;
+    const fy = y - ty * CELL;
+    const plate = hash(((tx % 4) + 4) % 4, ((ty % 4) + 4) % 4);
+    const grain = noise(x * 0.35 + 5, y * 3.2 + 1, SIZE * 3.2);
+    let c = mix(p.a, p.b, 0.25 + plate * 0.35 + grain * 0.14);
+    const edge = Math.min(fx, CELL - fx, fy, CELL - fy);
+    c = mix(c, shade(p.b, 0.55), smoothstep(1.1, 0.35, edge) * 0.85);
+    const rivet = Math.hypot(Math.min(fx, CELL - fx) - 3, Math.min(fy, CELL - fy) - 3);
+    c = mix(c, lift(p.a, 0.35), smoothstep(1.3, 0.7, rivet) * 0.7);
+    SIDE.h = 0.5 - smoothstep(1.1, 0.35, edge) * 0.04 + smoothstep(1.3, 0.7, rivet) * 0.03;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  // The plates: three across, six down.
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const plate = hash(pu * 5 + 1, pv * 3 + 7);
+  // Brushed along x: long fine streaks.
+  const streak = noise(x * 0.12 + 3, y * 4.6 + 9, 4096);
+  const cloud = fbm(x * 0.7 + 3, y * 0.7 + 11, 4096);
+  let c = mix(p.a, p.b, 0.12 + plate * 0.3 + cloud * 0.2 + streak * 0.12);
+  let h = 0.5 + (streak - 0.5) * 0.01;
+  // The seam between plates: dark, with a lit lip on the side the light comes from.
+  const seam = smoothstep(1.0, 0.25, Math.min(a, b));
+  c = mix(c, shade(p.b, 0.5), seam * 0.8);
+  const lip = smoothstep(1.7, 1.0, Math.min(a, b)) * (1 - seam);
+  c = mix(c, lift(p.a, 0.22), lip * 0.35 * (0.5 + 0.5 * (fu < 0.5 ? LIGHT_X * -1 : LIGHT_X)));
+  h -= seam * 0.035;
+  // The rivets: four to a plate, each lit on the light's side.
+  const rd = Math.hypot(a - 3, b - 3);
+  const rv = smoothstep(1.35, 0.85, rd);
+  c = mix(c, lift(p.a, 0.4), rv * 0.75);
+  c = mix(c, shade(p.b, 0.6), smoothstep(1.9, 1.2, Math.hypot(a - 2.5, b - 3.5)) * (1 - rv) * 0.25);
+  h += rv * 0.04;
+  // The brass: an inlay round the edge of the board, a ring in the middle with a smaller one inside it.
+  const inset = -inner;
+  const band = smoothstep(1.0, 0.5, Math.abs(inset - 5.5));
+  const r = Math.hypot(dx, dy);
+  const ringA = smoothstep(1.0, 0.45, Math.abs(r - 24));
+  const ringB = smoothstep(0.9, 0.4, Math.abs(r - 9));
+  const brass = Math.max(band, ringA, ringB);
+  c = mix(c, mix(p.accent, [235, 205, 130], 0.18 + streak * 0.2), brass * 0.62);
+  h += brass * 0.02;
+  // The edge of the board: a dark line against the wall.
+  c = mix(c, shade(p.b, 0.45), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Pillow Fort (event battlefield, 24 Dec 2026): the floor is a
+ * patchwork quilt. The board is a grid of soft squares, three across and
+ * six down, each its own tone between the two floor colors, a dashed
+ * stitch along every seam, a tuft where the corners meet and a binding
+ * round the edge in the cap color. The ground outside is the living room
+ * floor, wide boards of warm wood with a seam and a grain.
+ */
+function quiltFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    // Boards 16 units wide running along y, each its own shade, a seam between them and a knot or two.
+    const W = 16;
+    const bx = Math.floor(x / W);
+    const fx = x - bx * W;
+    const board = hash(((bx % 6) + 6) % 6, 3);
+    const grain = noise(x * 0.5 + 7, y * 0.06 + 2, SIZE * 2);
+    let c = mix(p.a, p.b, 0.2 + board * 0.5 + grain * 0.2);
+    const seam = smoothstep(0.9, 0.3, Math.min(fx, W - fx));
+    c = mix(c, shade(p.b, 0.6), seam * 0.8);
+    // A butt joint across the board, somewhere on each.
+    const jy = hash(((bx % 6) + 6) % 6, 9) * 64;
+    const dj = Math.abs(((y + jy) % 64) - 32);
+    c = mix(c, shade(p.b, 0.62), smoothstep(0.8, 0.3, dj) * 0.6);
+    SIDE.h = 0.5 - seam * 0.03;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const patch = hash(pu * 7 + 2, pv * 5 + 3);
+  // Every square its own tone, a little darker in the middle where the stuffing sags.
+  const cloud = fbm(x * 0.5 + 5, y * 0.5 + 13, 4096);
+  const weave = noise(x * 2.4, y * 2.4, 4096);
+  let c = mix(p.a, p.b, 0.08 + patch * 0.7 + cloud * 0.12);
+  c = mix(c, shade(c, 0.9), weave * 0.1);
+  let h = 0.5 + (weave - 0.5) * 0.012;
+  // Alternate squares carry a small diamond of the other color.
+  if ((pu + pv) % 2 === 0) {
+    const du = (fu - 0.5) * PW;
+    const dv = (fv - 0.5) * PH;
+    const dia = smoothstep(0.8, 0.2, Math.abs(du) + Math.abs(dv) - PW * 0.26);
+    c = mix(c, mix(p.b, p.a, 0.2 + patch * 0.3), dia * 0.5);
+  }
+  // The seam: a puckered dip with a dashed stitch down it.
+  const seam = smoothstep(1.4, 0.4, Math.min(a, b));
+  c = mix(c, shade(c, 0.78), seam * 0.6);
+  h -= seam * 0.03;
+  const along = a < b ? y : x;
+  const dash = ((Math.floor(along / 2.4) % 2) + 2) % 2 === 0 ? 1 : 0;
+  const stitch = smoothstep(0.55, 0.2, Math.abs(Math.min(a, b) - 1.4)) * dash;
+  c = mix(c, lift(p.accent, 0.1), stitch * 0.7);
+  // A tuft at each corner where four squares meet.
+  const tuft = smoothstep(2.3, 1.0, Math.hypot(a, b));
+  c = mix(c, shade(p.accent, 0.8), tuft * 0.45);
+  h += tuft * 0.025;
+  // The binding round the edge.
+  const inset = -inner;
+  const band = smoothstep(0.5, 0.0, inset - 3.8) * smoothstep(0.0, 0.8, inset);
+  c = mix(c, mix(p.accent, [255, 235, 200], 0.1 + weave * 0.15), band * 0.9);
+  h += band * 0.015;
+  c = mix(c, shade(p.b, 0.5), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Disco Hall (event battlefield, 24 Dec 2026): the floor is a dance
+ * floor. The board is a grid of squares, three across and six down,
+ * alternating between the two floor colors, each with a bright line of
+ * light set in round it in one of four colors and a lighter patch in its
+ * middle, a dark gap between squares. The ground outside is the hall's dark
+ * carpet with a scatter of confetti.
+ */
+function danceFloorPaint(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const GLOW: Rgb[] = [[255, 79, 176], [52, 211, 255], [255, 210, 60], [125, 255, 122]];
+  if (!tray) {
+    const grain = noise(x * 1.7 + 3, y * 1.7 + 8, SIZE * 2);
+    let c = mix(shade(p.a, 0.5), shade(p.b, 0.55), 0.2 + grain * 0.5);
+    // Confetti: tiny bright dots, each in one of the four colors.
+    const CELL = 11;
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    if (hash(((cx % 7) + 7) % 7, ((cy % 7) + 7) % 7) > 0.8) {
+      const ox = hash(cx % 5 + 3, cy % 5 + 1) * (CELL - 3) + 1.5;
+      const oy = hash(cx % 5 + 9, cy % 5 + 4) * (CELL - 3) + 1.5;
+      const d = Math.hypot(x - cx * CELL - ox, y - cy * CELL - oy);
+      const colr = GLOW[Math.floor(hash(((cx % 4) + 4) % 4, ((cy % 4) + 4) % 4) * 4) % 4];
+      c = mix(c, colr, smoothstep(1.4, 0.6, d) * 0.7);
+    }
+    SIDE.h = 0.5;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  const PW = (HX * 2) / 3;
+  const PH = (HY * 2) / 6;
+  const u = (dx + HX) / PW;
+  const v = (dy + HY) / PH;
+  const pu = Math.min(2, Math.max(0, Math.floor(u)));
+  const pv = Math.min(5, Math.max(0, Math.floor(v)));
+  const fu = u - Math.floor(u);
+  const fv = v - Math.floor(v);
+  const a = Math.min(fu * PW, (1 - fu) * PW);
+  const b = Math.min(fv * PH, (1 - fv) * PH);
+  const tile = hash(pu * 3 + 4, pv * 7 + 1);
+  const cloud = fbm(x * 0.4 + 2, y * 0.4 + 9, 4096);
+  // Alternate the two colors like a checker, and let each square carry its own tone.
+  const check = (pu + pv) % 2;
+  let c = mix(check ? p.a : p.b, check ? p.b : p.a, 0.12 + tile * 0.22 + cloud * 0.12);
+  // A lighter patch in the middle of each square, as a lit one glows.
+  const mid = smoothstep(Math.min(PW, PH) * 0.5, 0, Math.min(a, b) * 0 + Math.hypot((fu - 0.5) * PW, (fv - 0.5) * PH));
+  c = mix(c, lift(c, 0.22), mid * 0.4);
+  let h = 0.5;
+  // The gap between squares, dark.
+  const seam = smoothstep(1.2, 0.3, Math.min(a, b));
+  c = mix(c, shade(p.b, 0.35), seam * 0.9);
+  h -= seam * 0.03;
+  // The line of light: a ring a little in from the edge of the square, in one of four colors.
+  const glow = GLOW[Math.floor(hash(pu * 5 + 2, pv * 11 + 5) * 4) % 4];
+  const ringD = Math.abs(Math.min(a, b) - 3.4);
+  const ring = smoothstep(1.0, 0.35, ringD);
+  const halo = smoothstep(2.6, 0.5, ringD) * (1 - ring);
+  c = mix(c, mix(c, glow, 0.5), halo * 0.35);
+  c = mix(c, mix(glow, [255, 255, 255], 0.25), ring * 0.85);
+  h += ring * 0.02;
+  // The edge of the board: a dark line against the wall.
+  c = mix(c, shade(p.b, 0.35), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
+/**
+ * The Observatory (event battlefield, 24 Dec 2026): the floor of the dome.
+ * The board is dark blue planks running down its length, each its own
+ * tone, with a brass compass inlaid in the middle: two rings, eight spokes
+ * and a gold star where each spoke meets the outer ring, and a band of
+ * brass round the edge. The ground outside is slate with stars in it.
+ */
+function starFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const grain = noise(x * 0.9 + 4, y * 0.9 + 6, SIZE * 2);
+    const flag = hash(Math.floor(x / 24) % 5 + 5, Math.floor(y / 24) % 5 + 2);
+    let c = mix(shade(p.a, 0.62), shade(p.b, 0.7), 0.2 + flag * 0.4 + grain * 0.25);
+    // A seam between slabs.
+    const sx = Math.min(x % 24, 24 - (x % 24));
+    const sy = Math.min(y % 24, 24 - (y % 24));
+    c = mix(c, shade(p.b, 0.45), smoothstep(0.9, 0.3, Math.min(sx, sy)) * 0.7);
+    // Stars: a few pale points in the slate.
+    const CELL = 13;
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    if (hash(((cx % 9) + 9) % 9 + 1, ((cy % 9) + 9) % 9 + 3) > 0.84) {
+      const ox = hash(cx % 6 + 2, cy % 6 + 5) * (CELL - 3) + 1.5;
+      const oy = hash(cx % 6 + 7, cy % 6 + 1) * (CELL - 3) + 1.5;
+      const d = Math.hypot(x - cx * CELL - ox, y - cy * CELL - oy);
+      c = mix(c, [255, 240, 184], smoothstep(1.3, 0.5, d) * 0.8);
+    }
+    SIDE.h = 0.5;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  // The planks: eight across, each with a tone and a long grain.
+  const PW = (HX * 2) / 8;
+  const u = (dx + HX) / PW;
+  const pu = Math.min(7, Math.max(0, Math.floor(u)));
+  const fu = u - Math.floor(u);
+  const plank = hash(pu * 3 + 5, 11);
+  const grain = noise(x * 0.25 + 1, y * 3.4 + 4, 4096);
+  const cloud = fbm(x * 0.5 + 8, y * 0.5 + 2, 4096);
+  let c = mix(p.a, p.b, 0.1 + plank * 0.6 + cloud * 0.12 + grain * 0.12);
+  let h = 0.5 + (grain - 0.5) * 0.01;
+  // The seam between planks and a butt joint somewhere along each.
+  const edge = Math.min(fu * PW, (1 - fu) * PW);
+  const seam = smoothstep(0.9, 0.2, edge);
+  c = mix(c, shade(p.b, 0.4), seam * 0.8);
+  h -= seam * 0.03;
+  const jy = hash(pu + 3, 17) * 60;
+  c = mix(c, shade(p.b, 0.55), smoothstep(0.7, 0.2, Math.abs(((y + jy) % 60) - 30)) * 0.4);
+  // The brass: a band in from the edge, the compass in the middle.
+  const inset = -inner;
+  const band = smoothstep(1.0, 0.5, Math.abs(inset - 5.5));
+  const r = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+  const ringA = smoothstep(1.0, 0.45, Math.abs(r - 27));
+  const ringB = smoothstep(0.9, 0.4, Math.abs(r - 12));
+  const sp = Math.abs(Math.sin(ang * 4));
+  const spoke = smoothstep(0.045, 0.012, sp) * smoothstep(27.5, 26.5, r) * smoothstep(8.5, 9.5, r);
+  // A star where each of the eight spokes meets the outer ring: a bright dot.
+  const starAt = Math.abs(Math.sin(ang * 4 + 0)) < 0.09 ? smoothstep(2.4, 0.8, Math.abs(r - 27)) : 0;
+  const brass = Math.max(band, ringA, ringB, spoke * 0.85, starAt);
+  c = mix(c, mix(p.accent, [240, 215, 150], 0.15 + grain * 0.2), brass * 0.7);
+  h += brass * 0.02;
+  c = mix(c, shade(p.b, 0.4), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Event battlefield (24 Dec 2026): the Observatory.
+  starDeck: starFloor,
+  // Event battlefield (24 Dec 2026): the Disco Hall.
+  danceFloor: danceFloorPaint,
+  // Event battlefield (24 Dec 2026): the Pillow Fort.
+  cushionWall: quiltFloor,
+  // Event battlefield (24 Dec 2026): the Treasure Vault.
+  safeDeposit: vaultFloor,
   // Coin shop (14 Dec 2026): the Construction Site.
   blockFormwork: siteSlab,
   // Coin shop (14 Dec 2026): the Swimming Pool.
@@ -7185,6 +7487,11 @@ const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
  * other painter is drawn exactly as it was, at exactly its old cost.
  */
 const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> = {
+  // Event battlefield (24 Dec 2026): the Treasure Vault's seams dip and its rivets and brass stand a hair proud; nothing glows.
+  safeDeposit: { bump: true, glow: false },
+  cushionWall: { bump: true, glow: false },
+  danceFloor: { bump: true, glow: false },
+  starDeck: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Construction Site's slab is troweled smooth, the steel mesh lies a hand lower where the pour stops, and the datum nail stands a hair proud; nothing glows.
   blockFormwork: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Swimming Pool's mosaic tiles stand a hair proud of their joints, and so do the pavers outside; nothing glows.

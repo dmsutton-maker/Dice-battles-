@@ -4125,6 +4125,227 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+  // The Observatory's jail (event battlefield, 24 Dec 2026): the slit of the dome behind the pen, a brass arch over a deep blue sky of stars that turn slowly, a telescope at one end and a globe at the other.
+  domeSlit: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.6, metal: 0.2 },
+      wall: { color: '#27325c', rough: 0.5, metal: 0.2 },
+      sky: { color: '#0c1230', rough: 0.9 },
+      star: { color: '#fff0b8', rough: 0.4 },
+      brass: { color: p.bars, rough: 0.35, metal: 0.55 },
+      globe: { color: '#1d2c63', rough: 0.4, metal: 0.3 },
+      wood: { color: '#7a5434', rough: 0.7 },
+    }),
+    build(k) {
+      platform(k);
+      const Z = -0.72;
+      // The wall, a rail of brass along its top and its foot.
+      k.box('wall', [4.7, 1.0, 0.2], [0, 0.5, Z]);
+      k.box('brass', [4.74, 0.05, 0.24], [0, 0.975, Z]);
+      k.box('brass', [4.74, 0.05, 0.24], [0, 0.025, Z]);
+      // The slit: a deep blue arch, its rim a brass half-ring, ribs running down from it.
+      k.cyl('sky', 0.74, 0.74, 0.04, 28, [0, 0.45, Z + 0.105], [PI / 2, 0, 0]);
+      k.box('sky', [1.48, 0.42, 0.04], [0, 0.24, Z + 0.105]);
+      k.put('brass', new THREE.TorusGeometry(0.76, 0.045, 7, 24, PI), [0, 0.45, Z + 0.115], [0, 0, 0]);
+      for (const x of [-0.76, 0.76]) k.box('brass', [0.09, 0.45, 0.07], [x, 0.225, Z + 0.115]);
+      for (const x of [-1.5, -1.1, 1.1, 1.5]) k.box('brass', [0.04, 0.9, 0.05], [x, 0.5, Z + 0.115]);
+      // The stars in the slit, which turn slowly about its middle.
+      k.in('stars', [0, 0.45, Z + 0.135]);
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4;
+        const r = 0.12 + ((i * 5) % 11) * 0.055;
+        k.put('star', new THREE.OctahedronGeometry(0.032 + (i % 3) * 0.008, 0), [Math.cos(a) * r, Math.sin(a) * r * 0.9, 0], [0, 0, a], [1, 1, 0.4]);
+      }
+      k.in('base');
+      // A telescope at the right end, tipped up on its post, and a globe at the left, both clear of the prisoners.
+      k.cyl('wood', 0.04, 0.05, 0.5, 8, [2.35, 0.25, -0.5]);
+      k.cyl('brass', 0.075, 0.09, 0.62, 10, [2.45, 0.75, -0.5], [0, 0, 0.35]);
+      k.cyl('brass', 0.095, 0.095, 0.03, 12, [2.55, 1.03, -0.5], [0, 0, 0.35]);
+      k.cyl('wood', 0.17, 0.2, 0.05, 14, [-2.35, 0.025, -0.5]);
+      k.cyl('brass', 0.02, 0.025, 0.28, 6, [-2.35, 0.19, -0.5]);
+      k.put('globe', new THREE.SphereGeometry(0.22, 14, 10), [-2.35, 0.5, -0.5]);
+      k.put('brass', new THREE.TorusGeometry(0.26, 0.014, 5, 22), [-2.35, 0.5, -0.5], [0, PI / 2, 0]);
+    },
+    tick(t, live) {
+      const s = live.layers.stars;
+      if (s) s.rotation.z = t * 0.12;
+    },
+  },
+  // The Disco Hall's jail (event battlefield, 24 Dec 2026): the DJ booth. A dark counter along the back of the pen with a turntable at each side of a mixer, a speaker at each end and a rod of colored lights above.
+  djBooth: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.6, metal: 0.2 },
+      counter: { color: '#2c2546', rough: 0.5, metal: 0.2 },
+      dark: { color: '#14101f', rough: 0.6 },
+      silver: { color: p.bars, rough: 0.3, metal: 0.6 },
+      pink: { color: '#ff4fb0', rough: 0.4 },
+      cyan: { color: '#34d3ff', rough: 0.4 },
+    }),
+    build(k) {
+      platform(k);
+      const Z = -0.72;
+      // The counter, a light strip along its foot and its top edge.
+      k.box('counter', [4.7, 0.62, 0.34], [0, 0.31, Z]);
+      k.box('pink', [4.7, 0.03, 0.02], [0, 0.04, Z + 0.175]);
+      k.box('cyan', [4.7, 0.03, 0.02], [0, 0.63, Z + 0.175]);
+      // The mixer in the middle: a slanted dark panel with a row of faders and three knobs.
+      k.box('dark', [0.78, 0.07, 0.3], [0, 0.655, Z], [-0.18, 0, 0]);
+      for (let i = 0; i < 5; i++) k.box(i % 2 ? 'cyan' : 'pink', [0.03, 0.02, 0.07], [-0.28 + i * 0.14, 0.7, Z + 0.04]);
+      // A turntable each side: a dark deck, a spinning record with a bright label and an arm.
+      for (const s of [-1, 1]) {
+        k.box('dark', [0.78, 0.06, 0.32], [s * 1.2, 0.65, Z]);
+        k.in('rec' + (s < 0 ? 'L' : 'R'), [s * 1.2, 0.7, Z]);
+        k.cyl('dark', 0.145, 0.145, 0.02, 20, [0, 0, 0]);
+        k.cyl(s < 0 ? 'pink' : 'cyan', 0.05, 0.05, 0.024, 12, [0, 0.003, 0]);
+        k.box('silver', [0.07, 0.012, 0.012], [0.06, 0.012, 0.0]);
+        k.in('base');
+        k.cyl('silver', 0.012, 0.012, 0.14, 5, [s * 1.2 + 0.28, 0.73, Z - 0.1], [0, 0, 1.3]);
+      }
+      // At each end a speaker, clear of the prisoners.
+      for (const s of [-1, 1]) {
+        k.box('counter', [0.5, 0.82, 0.38], [s * 2.35, 0.41, Z + 0.1]);
+        k.cyl('dark', 0.15, 0.15, 0.03, 16, [s * 2.35, 0.3, Z + 0.3], [PI / 2, 0, 0]);
+        k.cyl('silver', 0.17, 0.17, 0.02, 16, [s * 2.35, 0.3, Z + 0.29], [PI / 2, 0, 0]);
+        k.cyl('dark', 0.07, 0.07, 0.03, 12, [s * 2.35, 0.64, Z + 0.3], [PI / 2, 0, 0]);
+        k.box(s < 0 ? 'pink' : 'cyan', [0.46, 0.025, 0.02], [s * 2.35, 0.82, Z + 0.3]);
+      }
+      // The rod of lights above: a silver bar on two posts, five colored cans on it.
+      k.cyl('silver', 0.02, 0.02, 4.4, 8, [0, 1.05, Z - 0.1], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.cyl('silver', 0.025, 0.025, 1.05, 8, [s * 2.2, 0.525, Z - 0.1]);
+      const cans = ['pink', 'cyan', 'pink', 'cyan', 'pink'] as const;
+      cans.forEach((c, i) => {
+        k.cyl('dark', 0.06, 0.08, 0.12, 10, [-1.6 + i * 0.8, 0.98, Z - 0.1], [0.3, 0, 0]);
+        k.cyl(c, 0.07, 0.07, 0.02, 10, [-1.6 + i * 0.8, 0.95, Z - 0.05], [0.3, 0, 0]);
+      });
+    },
+    tick(t, live) {
+      for (const [name, s] of [['recL', 1], ['recR', -1]] as const) {
+        const g = live.layers[name];
+        if (g) g.rotation.y = s * t * 2.4;
+      }
+    },
+  },
+  // The Pillow Fort's jail (event battlefield, 24 Dec 2026): a blanket tent. A patchwork quilt hung from a brass rod over the back of the pen, a garland of paper flags across the front of it, a pile of cushions at each end.
+  blanketTent: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      rose: { color: '#d99aa8', rough: 0.95 },
+      sage: { color: '#9db89a', rough: 0.95 },
+      denim: { color: '#7f9db5', rough: 0.95 },
+      cream: { color: '#efe4d0', rough: 0.95 },
+      mustard: { color: '#d4b25a', rough: 0.95 },
+      lilac: { color: '#b9a2d0', rough: 0.95 },
+      brass: { color: p.bars, rough: 0.4, metal: 0.5 },
+      thread: { color: '#5a4a58', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      const quilt = ['rose', 'sage', 'denim', 'cream', 'mustard', 'lilac'] as const;
+      const SLOPE = -0.567;
+      // The quilt: two rows of six patches, leaning from the rod at the back down toward the pen.
+      for (let row = 0; row < 2; row++) {
+        for (let i = 0; i < 8; i++) {
+          const x = -2.1 + (i + 0.5) * (4.2 / 8);
+          const f = 0.2 + row * 0.3;
+          k.box(quilt[(i * 2 + row * 3) % quilt.length], [4.2 / 8 - 0.01, 0.31, 0.04], [x, 0.98 - f * 1.0 - 0.0, -0.8 + f * 0.72], [SLOPE, 0, 0]);
+        }
+      }
+      // The rod across the top and its two posts, clear of the prisoners.
+      k.cyl('brass', 0.025, 0.025, 4.7, 8, [0, 1.07, -0.85], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) {
+        k.cyl('brass', 0.03, 0.03, 1.07, 8, [s * 2.35, 0.535, -0.85]);
+        k.put('brass', new THREE.SphereGeometry(0.05, 8, 6), [s * 2.35, 1.1, -0.85]);
+      }
+      // A string of paper flags hung along the foot of the quilt.
+      for (let i = 0; i < 9; i++) {
+        const x = -2.0 + i * 0.5;
+        const sag = Math.sin((i / 8) * PI) * 0.04;
+        k.box(quilt[(i + 2) % quilt.length], [0.2, 0.18, 0.015], [x, 0.43 - sag, -0.4], [0.2, 0, i % 2 ? 0.15 : -0.15]);
+      }
+      k.box('thread', [4.5, 0.012, 0.012], [0, 0.545, -0.42], [0, 0, 0]);
+      // At each end, a pile of three cushions, one on top of another and each a little turned.
+      for (const s of [-1, 1]) {
+        const mats = s < 0 ? ['rose', 'cream', 'sage'] : ['denim', 'mustard', 'lilac'];
+        mats.forEach((m, i) => {
+          k.box(m, [0.5 - i * 0.06, 0.13, 0.4 - i * 0.04], [s * 2.35 + (i % 2 ? 0.03 : -0.03), 0.065 + i * 0.13, -0.5], [0, s * (0.15 + i * 0.25), 0]);
+          k.put('thread', new THREE.SphereGeometry(0.02, 6, 5), [s * 2.35 + (i % 2 ? 0.03 : -0.03), 0.135 + i * 0.13, -0.5]);
+        });
+      }
+    },
+    tick() {},
+  },
+  // The Treasure Vault's jail (event battlefield, 24 Dec 2026): the vault door itself, a round steel door in a steel wall, its brass ring, bolts and wheel, gold bars stacked at each end.
+  vaultDoor: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.5, metal: 0.3 },
+      wall: { color: '#7c8794', rough: 0.4, metal: 0.5 },
+      door: { color: '#99a4b0', rough: 0.3, metal: 0.6 },
+      dark: { color: '#23272d', rough: 0.7 },
+      brass: { color: p.bars, rough: 0.35, metal: 0.55 },
+      brassDeep: { color: '#8f6f2a', rough: 0.4, metal: 0.5 },
+      gold: { color: '#d4a843', rough: 0.3, metal: 0.6 },
+      goldDeep: { color: '#b88f30', rough: 0.3, metal: 0.6 },
+      velvet: { color: '#7a2638', rough: 0.9 },
+    }),
+    build(k) {
+      platform(k);
+      const WALL_Z = -0.72;
+      const DOOR_Z = WALL_Z + 0.16;
+      const CY = 0.58;
+      // The wall: steel plate, a brass band along its top and its foot, rivets between.
+      k.box('wall', [4.7, 1.0, 0.2], [0, 0.5, WALL_Z]);
+      k.box('brassDeep', [4.74, 0.06, 0.24], [0, 0.97, WALL_Z]);
+      k.box('brassDeep', [4.74, 0.06, 0.24], [0, 0.03, WALL_Z]);
+      for (let i = 0; i < 14; i++) {
+        const x = -2.15 + (i / 13) * 4.3;
+        if (Math.abs(x) < 0.85) continue;
+        k.cyl('door', 0.025, 0.025, 0.02, 6, [x, 0.84, WALL_Z + 0.105], [PI / 2, 0, 0]);
+        k.cyl('door', 0.025, 0.025, 0.02, 6, [x, 0.16, WALL_Z + 0.105], [PI / 2, 0, 0]);
+      }
+      // The frame the door is set in: a thick brass ring and a dark gap round the door.
+      k.put('brass', new THREE.TorusGeometry(0.66, 0.055, 8, 28), [0, CY, WALL_Z + 0.11], [0, 0, 0]);
+      k.cyl('dark', 0.62, 0.62, 0.06, 26, [0, CY, WALL_Z + 0.105], [PI / 2, 0, 0]);
+      // The door: a thick steel disc with a rim, bolts round it, a time lock and the wheel.
+      k.cyl('door', 0.57, 0.57, 0.14, 26, [0, CY, DOOR_Z - 0.02], [PI / 2, 0, 0]);
+      k.put('brassDeep', new THREE.TorusGeometry(0.54, 0.025, 6, 26), [0, CY, DOOR_Z + 0.055], [0, 0, 0]);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * PI * 2;
+        k.cyl('brass', 0.032, 0.032, 0.05, 8, [Math.cos(a) * 0.46, CY + Math.sin(a) * 0.46, DOOR_Z + 0.06], [PI / 2, 0, 0]);
+      }
+      k.cyl('dark', 0.13, 0.13, 0.03, 16, [0.27, CY + 0.2, DOOR_Z + 0.07], [PI / 2, 0, 0]);
+      k.cyl('brass', 0.1, 0.1, 0.03, 16, [0.27, CY + 0.2, DOOR_Z + 0.09], [PI / 2, 0, 0]);
+      k.cyl('dark', 0.012, 0.012, 0.03, 6, [0.27, CY + 0.2, DOOR_Z + 0.115], [PI / 2, 0, 0]);
+      // The hinge on the left: two brass knuckles on the wall.
+      for (const y of [CY - 0.28, CY + 0.28]) k.cyl('brassDeep', 0.06, 0.06, 0.2, 10, [-0.66, y, WALL_Z + 0.11], [0, 0, 0]);
+      // The wheel, which turns: a hub, four spokes and a rim, each spoke with a brass knob.
+      k.in('wheel', [-0.1, CY - 0.08, DOOR_Z + 0.1]);
+      k.cyl('brass', 0.075, 0.085, 0.07, 12, [0, 0, 0], [PI / 2, 0, 0]);
+      k.put('brass', new THREE.TorusGeometry(0.26, 0.024, 6, 20), [0, 0, 0.0], [0, 0, 0]);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * PI * 2 + PI / 4;
+        k.box('brass', [0.03, 0.5, 0.03], [0, 0, 0], [0, 0, a]);
+        k.put('brassDeep', new THREE.SphereGeometry(0.04, 8, 6), [Math.cos(a) * 0.26 * 1.0, Math.sin(a) * 0.26, 0.0]);
+      }
+      k.in('base');
+      // At each end, a stack of gold bars and a velvet tray with a gem on it, both clear of the prisoners.
+      for (const s of [-1, 1]) {
+        for (let layer = 0; layer < 3; layer++) {
+          for (let i = 0; i < 3 - layer; i++) {
+            const mat = (layer + i) % 2 ? 'gold' : 'goldDeep';
+            k.box(mat, [0.2, 0.065, 0.1], [s * (2.2 + (i - (2 - layer) / 2) * 0.22), 0.0325 + layer * 0.066, -0.55]);
+            k.box(mat, [0.2, 0.065, 0.1], [s * (2.2 + (i - (2 - layer) / 2) * 0.22), 0.0325 + layer * 0.066, -0.42]);
+          }
+        }
+        k.cyl('brassDeep', 0.05, 0.05, 0.9, 8, [s * 2.4, 0.45, 0.1]);
+        k.box('velvet', [0.34, 0.03, 0.26], [s * 2.35, 0.215, -0.5]);
+        k.put(s > 0 ? 'brass' : 'gold', new THREE.OctahedronGeometry(0.06, 0), [s * 2.35, 0.27, -0.5], [0, 0.5, 0], [1, 0.8, 1]);
+      }
+    },
+    tick(t, live) {
+      const w = live.layers.wheel;
+      if (w) w.rotation.z = 0.5 * Math.sin(t * 0.35);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

@@ -22,6 +22,7 @@ import { DicePenguin } from './dicePenguin';
 import { DiceIceCream } from './diceIceCream';
 import { DiceFireworks } from './diceFireworks';
 import { DiceRocket } from './diceRocket';
+import { DiceGem } from './diceGem';
 
 /**
  * A dice skin that DOES something, rather than only looking like
@@ -92,6 +93,8 @@ export type DieEffectId =
   | 'icecream'
   | 'fireworks'
   | 'rocket'
+  // Event gems (24 Dec 2026): one glitter effect, six stones.
+  | 'emerald' | 'obsidian' | 'tigereye' | 'labradorite' | 'turquoise' | 'garnet'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -128,6 +131,8 @@ export function createDieEffect(
   if (id === 'kite') return new DiceKite(dice, moat);
   if (id === 'circus') return new DiceCircus(dice);
   if (id === 'carousel') return new DiceCarousel(dice);
+  // Event gems (24 Dec 2026): glints in each stone's own light.
+  if (id === 'emerald' || id === 'obsidian' || id === 'tigereye' || id === 'labradorite' || id === 'turquoise' || id === 'garnet') return new DiceGem(dice, id);
   // The Penguin, a coin-shop dice (14 Dec 2026): a light frost.
   if (id === 'penguin') return new DicePenguin(dice);
   // The Ice Cream, a coin-shop dice (14 Dec 2026): sprinkles.

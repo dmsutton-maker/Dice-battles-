@@ -119,6 +119,7 @@ function rateArena(id: ArenaId): Rarity {
   const meta = THEMED_ARENA_META[id as ThemedArenaId];
   if (meta?.pass) return passRarity('arena', id);
   if (meta?.paid) return 'epic';
+  if (meta?.prize) return 'legendary';
   return below(TIERS.find((t) => t.id === ARENA_UNLOCKS[id])?.at ?? 0, TROPHY_STEPS);
 }
 
@@ -157,6 +158,7 @@ function arenaRoute(id: ArenaId): ItemRoute {
   const meta = THEMED_ARENA_META[id as ThemedArenaId];
   if (meta?.pass) return 'pass';
   if (meta?.paid) return 'money';
+  if (meta?.prize) return 'cup';
   return 'trophies';
 }
 

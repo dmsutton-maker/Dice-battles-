@@ -86,6 +86,14 @@ export const PAID_ARENAS: ArenaId[] = (Object.keys(THEMED_ARENA_META) as ThemedA
 );
 
 /**
+ * Event battlefields (24 Dec 2026): cup prizes and nothing else. Owned
+ * through the wallet like a bought one, so a board cup can hand one over.
+ */
+export const PRIZE_ARENAS: ArenaId[] = (Object.keys(THEMED_ARENA_META) as ThemedArenaId[]).filter(
+  (id) => THEMED_ARENA_META[id].prize,
+);
+
+/**
  * Where the two season-pass battlefields used to sit on the trophy
  * ladder, before 30 Sep 2026. Read once, by keepPassArenas, and never
  * again: see Progress.passArenasKept.
@@ -198,7 +206,7 @@ export const ARENA_ORDER: ArenaId[] = (() => {
     .filter((id) => ARENA_PRICES[id] !== undefined)
     .sort((a, b) => ARENA_PRICES[a]! - ARENA_PRICES[b]!);
   // The season's battlefields, then the money-only ones, like the dice.
-  return [...ladder, ...store, ...PASS_ARENAS, ...PAID_ARENAS];
+  return [...ladder, ...store, ...PASS_ARENAS, ...PAID_ARENAS, ...PRIZE_ARENAS];
 })();
 
 /** The battlefields on the Store shelf, cheapest first. */

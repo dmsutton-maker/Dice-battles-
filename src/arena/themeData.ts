@@ -103,6 +103,10 @@ export type PropKind =
   | 'rinkBench' | 'aidRack' | 'rinkLockers' | 'rinkBanner' // ice rink (coin shop, 14 Dec 2026)
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
+  | 'goldBars' | 'coinBags' | 'gemCase' | 'bankTrolley' // treasure vault (event battlefield, 24 Dec 2026)
+  | 'beanBag' | 'pillowStack' | 'bookStack' | 'throwBasket' // pillow fort (event battlefield, 24 Dec 2026)
+  | 'speakerBox' | 'lightStand' | 'ampRack' | 'discoStand' // disco hall (event battlefield, 24 Dec 2026)
+  | 'telescopeStand' | 'globeStand' | 'lensCase' | 'stepLadder' // observatory (event battlefield, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -194,6 +198,10 @@ export type ArenaStructure =
   | 'dasherBoard' // ice rink: rink boards of gray cream panels with a rose rail along the top of the inside edge and a gold kick plate at the foot, a ledge of slats along the top with what skaters leave on it, and a string of colored lamps on short posts along the outside
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
+  | 'safeDeposit' // treasure vault (event battlefield): riveted steel plate under a brass edge, rows of little brass safe-deposit doors let into the top of the wall, a gold bar stack on one far corner and a jewel stand on the other
+  | 'starDeck' // observatory (event battlefield): dark blue panels with a brass rail and a round window every so often; a brass telescope on one far corner and an armillary sphere on the other
+  | 'danceFloor' // disco hall (event battlefield): panels of colored light along the walls in a dark frame; a tower of two speakers on one far corner and a mirror ball on a stand on the other
+  | 'cushionWall' // pillow fort (event battlefield): a wall of squashed sofa cushions in soft colors, each tied with a button, a throw blanket along the outside; a teddy bear on one far corner and a stack of pillows with a paper flag on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -275,6 +283,10 @@ export type ThemedArenaId =
   | 'icerink'
   | 'swimmingpool'
   | 'constructionsite'
+  | 'treasurevault'
+  | 'pillowfort'
+  | 'discohall'
+  | 'observatory'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3127,6 +3139,234 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6e6f4' },
     },
   },
+  treasurevault: {
+    /*
+      The Treasure Vault, an EVENT battlefield (built 24 Dec 2026): a
+      cup prize, never sold, never on the ladder. The inside of a bank
+      vault seen from above, and the board is its polished floor: slate
+      blue steel plate, brass inlay running round the edge and a ring of
+      brass studs, a brass roundel let into the middle. The walls are
+      riveted steel plate with rows of little brass safe-deposit doors in
+      their tops. A stack of gold bars stands on one far corner and a
+      crown on a velvet cushion on the other. The jail is the vault door
+      itself, a round steel door standing open with its wheel and bolts,
+      gold bars stacked at each side. The bump is a heap of gold coins
+      and the pit is the bank chute, a steel hatch in the floor.
+
+      Outside the walls is the strong room, big steel tiles laid in a
+      grid. Pallets of bars, sacks of coins, a jewel case and a bank
+      trolley stand about, and a bullion cart goes round the outside
+      (treasurevaultLife.tsx). It is a VAULT: steel, brass and velvet,
+      no chest, no map, nothing buried. No lettering or numbers.
+    */
+    structure: 'safeDeposit',
+    meadow: '#4a5666', hill: '#3b4757', mountain: '#b08f40', cloud: null,
+    floor: { a: '#4d5b70', b: '#33405a' },
+    wall: { color: '#7c8794', cap: '#c9a24e' },
+    tower: { body: '#7c8794', roof: '#d4a843' },
+    jail: { platform: '#566170', bars: '#c9a24e' },
+    retreat: { padA: '#e6dcc4', padB: '#d6c9a8', post: '#8f6f2a', canopy: '#c9a24e', pool: '#6b7683' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a pallet of bars, sacks of coins, the jewel case, the trolley.
+      { kind: 'goldBars', x: -3.05, z: -4.6, scale: 0.85 },
+      { kind: 'coinBags', x: -3.05, z: -2.1, scale: 0.85 },
+      { kind: 'gemCase', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'bankTrolley', x: -3.05, z: 2.8, scale: 0.8 },
+      // The right: the same, in another order.
+      { kind: 'bankTrolley', x: 3.05, z: -4.6, scale: 0.8 },
+      { kind: 'gemCase', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'goldBars', x: 3.05, z: 0.4, scale: 0.85 },
+      { kind: 'coinBags', x: 3.05, z: 2.8, scale: 0.85 },
+      // Beyond the vault door: more of the same in the far band and the corners.
+      { kind: 'coinBags', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'goldBars', x: -1.95, z: -8.9, scale: 0.9 },
+      { kind: 'gemCase', x: 0.05, z: -9.0, scale: 0.9 },
+      { kind: 'goldBars', x: 2.0, z: -8.9, scale: 0.9 },
+      { kind: 'coinBags', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'coinHeap', color: '#c79a3a', roughness: 0.55, metalness: 0.2 },
+      { kind: 'bankChute', depths: '#10151c', surface: '#2a3340', surfaceOpacity: 1, surfaceRoughness: 0.4,
+        edge: '#c9a24e', border: { kind: 'stone', color: '#8f6f2a' } },
+      'chute', 'coin heap', 'Clunk! A dice fell down the chute!',
+    ),
+    // Bright strip lights: a warm key, a cool steel fill.
+    lighting: {
+      hemisphere: { sky: '#e8eef7', ground: '#6a6258', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff0d0' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#c9d6ea' },
+    },
+  },
+  pillowfort: {
+    /*
+      The Pillow Fort, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. A blanket fort in the living room seen from
+      above, and the board is its floor, a patchwork quilt of soft
+      squares with a stitch along every seam and a binding round the
+      edge. The walls are sofa cushions in muted colors, each tied with a
+      button. A teddy bear sits on one far corner and a stack of pillows
+      with a paper flag stands on the other. The jail is a blanket tent
+      of patchwork squares draped behind the pen, a garland of paper
+      flags across it and a heap of cushions at each end. The bump is a
+      pouf with a pencil and a paper flag stuck in it and the pit is the
+      gap down the back of the sofa, a lost sock lying on its lip.
+
+      Outside the walls is the living room floor, wide boards of warm
+      wood. A bean bag, a stack of pillows, a pile of books and a basket
+      of blankets stand about, a cat sleeps on a cushion in front of the
+      fort and a string of fairy lights goes round the floor
+      (pillowfortLife.tsx). Soft, round, low. No lettering or numbers.
+    */
+    structure: 'cushionWall',
+    meadow: '#c9a47e', hill: '#a98660', mountain: '#e0c398', cloud: null,
+    floor: { a: '#9d7fae', b: '#6a8aa6' },
+    wall: { color: '#c9b6a0', cap: '#e0b48c' },
+    tower: { body: '#7f9db5', roof: '#d99aa8' },
+    jail: { platform: '#8f7a68', bars: '#b9a2d0' },
+    retreat: { padA: '#efe4d0', padB: '#e2d4bc', post: '#8f7a68', canopy: '#e0b48c', pool: '#9db89a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      // The left: a bean bag, books, a basket of blankets, pillows.
+      { kind: 'beanBag', x: -3.05, z: -4.6, scale: 0.85 },
+      { kind: 'bookStack', x: -3.05, z: -2.1, scale: 0.9 },
+      { kind: 'throwBasket', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'pillowStack', x: -3.05, z: 2.8, scale: 0.8 },
+      // The right: the same, in another order.
+      { kind: 'pillowStack', x: 3.05, z: -4.6, scale: 0.8 },
+      { kind: 'throwBasket', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'bookStack', x: 3.05, z: 0.4, scale: 0.9 },
+      { kind: 'beanBag', x: 3.05, z: 2.8, scale: 0.85 },
+      // Beyond the tent: more in the far band and the corners.
+      { kind: 'throwBasket', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'beanBag', x: -1.95, z: -8.9, scale: 0.9 },
+      { kind: 'pillowStack', x: 0.05, z: -9.0, scale: 0.9 },
+      { kind: 'bookStack', x: 2.0, z: -8.9, scale: 0.95 },
+      { kind: 'beanBag', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'pouf', color: '#d99aa8', roughness: 0.95, metalness: 0 },
+      { kind: 'sofaGap', depths: '#2a2030', surface: '#3a2d40', surfaceOpacity: 1, surfaceRoughness: 0.6,
+        edge: '#9d6f88', border: { kind: 'stone', color: '#7b5b70' } },
+      'sofa gap', 'pouf', 'Plop! A dice fell in the sofa gap!',
+    ),
+    // Late afternoon through the window: a warm key, a soft lilac shade.
+    lighting: {
+      hemisphere: { sky: '#fff1e0', ground: '#8a7568', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.35, color: '#ffe9cc' },
+      fill: { position: [-6, 8, -4], intensity: 0.7, color: '#e2d4f0' },
+    },
+  },
+  discohall: {
+    /*
+      The Disco Hall, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. A dance hall at night seen from above, and the
+      board is its dance floor, a grid of deep violet and blue squares each
+      with a bright line of light round it in pink, cyan, yellow or green.
+      The walls are panels of colored light in a dark frame. A tower of two
+      speakers stands on one far corner and a mirror ball on a stand on the
+      other. The jail is the DJ booth: a dark counter behind the pen with a
+      turntable at each side of a mixer, a speaker at each end and a rod of
+      lights above. The bump is a subwoofer, a dark dome ringed like a
+      speaker cone, and the pit is a fog vent, a grate in the floor with a
+      lit frame.
+
+      Outside the walls is the dark carpet of the hall with a scatter of
+      confetti dots. A speaker, a light on a stand, an amp rack and a small
+      mirror ball stand about, bars of an equaliser pulse along the near
+      edge and lights chase round the floor (discohallLife.tsx). No
+      lettering or numbers.
+    */
+    structure: 'danceFloor',
+    meadow: '#2b2342', hill: '#3a2d5c', mountain: '#4e3f7c', cloud: null,
+    floor: { a: '#5a3a8e', b: '#2a6a9a' },
+    wall: { color: '#2c2546', cap: '#3a3358' },
+    tower: { body: '#2c2546', roof: '#34d3ff' },
+    jail: { platform: '#3a3358', bars: '#cfd4e4' },
+    retreat: { padA: '#3a3358', padB: '#2c2546', post: '#cfd4e4', canopy: '#a46bff', pool: '#34d3ff' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'speakerBox', x: -3.05, z: -4.6, scale: 0.9 },
+      { kind: 'lightStand', x: -3.05, z: -2.1, scale: 0.95 },
+      { kind: 'ampRack', x: -3.05, z: 0.4, scale: 0.9 },
+      { kind: 'speakerBox', x: -3.05, z: 2.8, scale: 0.8 },
+      { kind: 'discoStand', x: 3.05, z: -4.6, scale: 0.9 },
+      { kind: 'ampRack', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lightStand', x: 3.05, z: 0.4, scale: 0.95 },
+      { kind: 'speakerBox', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'lightStand', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'speakerBox', x: -1.95, z: -8.9, scale: 0.95 },
+      { kind: 'discoStand', x: 0.05, z: -9.0, scale: 1.0 },
+      { kind: 'ampRack', x: 2.0, z: -8.9, scale: 0.95 },
+      { kind: 'speakerBox', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'subwoofer', color: '#2c2546', roughness: 0.6, metalness: 0.2 },
+      { kind: 'fogVent', depths: '#0b0816', surface: '#1b1530', surfaceOpacity: 1, surfaceRoughness: 0.5,
+        edge: '#34d3ff', border: { kind: 'stone', color: '#3a3358' } },
+      'fog vent', 'speaker', 'Whoosh! A dice fell down the fog vent!',
+    ),
+    lighting: {
+      hemisphere: { sky: '#c9b8ff', ground: '#3b2d5e', intensity: 1.05 },
+      key: { position: [4, 12, 6], intensity: 2.4, color: '#fff0ff' },
+      fill: { position: [-6, 8, -4], intensity: 0.8, color: '#9fd8ff' },
+    },
+  },
+  observatory: {
+    /*
+      The Observatory, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. The inside of a stargazers' dome at night seen
+      from above, and the board is its floor: dark blue boards in long
+      planks with a brass compass inlaid in the middle, rings and spokes
+      and a star where they cross, a band of brass round the edge. The
+      walls are dark blue panels with a brass rail and a round window
+      every so often. A brass telescope stands on one far corner and an
+      armillary sphere on the other. The jail is the dome's slit behind
+      the pen: a brass arch over a deep blue sky of turning stars, a
+      telescope at one end and a globe at the other. The bump is a model
+      planet with a ring round it and the pit is the star well, a
+      brass-framed shaft in the floor.
+
+      Outside the walls is the slate floor of the dome with the stars
+      showing in it. A small telescope, a globe of the night sky, a case
+      of lenses and a library ladder stand about, and shooting stars
+      cross the far side (observatoryLife.tsx). No lettering or numbers.
+    */
+    structure: 'starDeck',
+    meadow: '#1c2550', hill: '#28356a', mountain: '#3b4a88', cloud: null,
+    floor: { a: '#3a559a', b: '#233872' },
+    wall: { color: '#27325c', cap: '#d9b060' },
+    tower: { body: '#27325c', roof: '#d9b060' },
+    jail: { platform: '#3a4470', bars: '#d9b060' },
+    retreat: { padA: '#33407a', padB: '#27325c', post: '#d9b060', canopy: '#d9b060', pool: '#9fc0f0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'telescopeStand', x: -3.05, z: -4.6, scale: 0.9 },
+      { kind: 'globeStand', x: -3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lensCase', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'stepLadder', x: -3.05, z: 2.8, scale: 0.8 },
+      { kind: 'globeStand', x: 3.05, z: -4.6, scale: 0.9 },
+      { kind: 'stepLadder', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'telescopeStand', x: 3.05, z: 0.4, scale: 0.9 },
+      { kind: 'lensCase', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'lensCase', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'globeStand', x: -1.95, z: -8.9, scale: 0.95 },
+      { kind: 'telescopeStand', x: 0.05, z: -9.0, scale: 1.0 },
+      { kind: 'stepLadder', x: 2.0, z: -8.9, scale: 0.9 },
+      { kind: 'globeStand', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'planetModel', color: '#c9a070', roughness: 0.7, metalness: 0.1 },
+      { kind: 'starWell', depths: '#070b20', surface: '#10173a', surfaceOpacity: 1, surfaceRoughness: 0.5,
+        edge: '#d9b060', border: { kind: 'stone', color: '#3a4470' } },
+      'star well', 'planet', 'Whoosh! A dice fell in the star well!',
+    ),
+    lighting: {
+      hemisphere: { sky: '#bcd0ff', ground: '#2b3358', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.3, color: '#fff2dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#8fb0ff' },
+    },
+  },
 };
 
 /**
@@ -3157,6 +3397,13 @@ export interface ThemedArenaMeta {
   price?: number;
   /** Won on the season pass, and available no other way (seasonPass.ts). */
   pass?: true;
+  /**
+   * An EVENT battlefield (24 Dec 2026): won as a cup prize and available no
+   * other way, like the Amethyst dice. Not on the shelf, in a box, on the
+   * ladder or the pass; nobody has one until a board cup offers it
+   * (`item_kind = 'arena'`, `item_id` its id).
+   */
+  prize?: true;
   /**
    * Bought with real money and available no other way (products.ts).
    * Owned through the purchase record, so Restore brings it back.
@@ -3257,4 +3504,12 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4850 },
   // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
   constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
+
+  // EVENT battlefields (24 Dec 2026): cup prizes only, handed out by an event, never sold or earned on a ladder.
+  // A bank vault, seen from above, the board its polished floor.
+  treasurevault: { name: 'Treasure Vault', short: 'Vault', skyColor: '#2c3a52', prize: true },
+  // A blanket fort in the living room, the board its patchwork quilt.
+  pillowfort: { name: 'Pillow Fort', short: 'Fort', skyColor: '#d9c4d6', prize: true },
+  discohall: { name: 'Disco Hall', short: 'Disco', skyColor: '#1c1433', prize: true },
+  observatory: { name: 'Observatory', short: 'Stars', skyColor: '#0f1634', prize: true },
 };

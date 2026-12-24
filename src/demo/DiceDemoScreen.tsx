@@ -50,6 +50,7 @@ import {
   loadLoadout,
   ARENA_PRICES,
   PAID_ARENAS,
+  PRIZE_ARENAS,
   arenaKey,
   coinShopItemIds,
 } from '../game/loadout';
@@ -3652,6 +3653,7 @@ export function DiceDemoScreen() {
           passGold: pass?.track === 'gold',
           passCurrent: pass?.current,
           passSeason: pass ? `Season ${pass.season.number}` : undefined,
+          prize: PRIZE_ARENAS.includes(preview.id),
           paid: PAID_ARENAS.includes(preview.id),
           paidWhere: PAID_ARENAS.includes(preview.id) ? paidSkinWhere(preview.id) : undefined,
           // Coins are spent in the Store and nowhere else, exactly as for

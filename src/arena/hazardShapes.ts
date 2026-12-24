@@ -2963,6 +2963,108 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+  // The Observatory's model planet (event battlefield, 24 Dec 2026): a dome banded like a gas giant, a flat ring of pale dust round its foot and a small gold star on a stem on top.
+  planetModel: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const band = Math.sin((c.y + C) * 26 + Math.sin(c.x * 5 + c.z * 3) * 0.6);
+      let col1 = mixed(look.color, band > 0 ? '#e8d0a0' : '#9a6a44', 0.35 + Math.abs(band) * 0.3);
+      const r = Math.hypot(c.x, c.z);
+      col1 = col1.lerp(col('#fff4dc'), Math.max(0, (c.x * 0.5 - c.z * 0.5) / (r + 0.2)) * 0.18);
+      return col1.lerp(col('#2a1c10'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.45);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const top = C + 0.0;
+    // The ring: two thin flat bands of dust, a gap between.
+    kit.mesh(new THREE.RingGeometry(0.62, 0.72, 40, 1), kit.std('#d8c8a8', { rough: 0.8, side: THREE.DoubleSide }), [0, 0.012, 0], { rot: [-Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.RingGeometry(0.76, 0.84, 40, 1), kit.std('#b8a888', { rough: 0.8, side: THREE.DoubleSide }), [0, 0.012, 0], { rot: [-Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 5), kit.std('#d9b060', { rough: 0.35, metal: 0.5 }), [0, top + 0.05, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.OctahedronGeometry(0.06, 0), kit.std('#fff0b8', { rough: 0.3, metal: 0.4, flat: true }), [0, top + 0.14, 0], { flags: { crown: true } });
+  },
+  // The Disco Hall's subwoofer (event battlefield, 24 Dec 2026): a dark dome ringed like a speaker cone, a silver ring at its foot, a small mirror ball on top.
+  subwoofer: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const r = Math.hypot(c.x, c.z);
+      const ring = Math.abs(Math.sin(r * 22));
+      let col1 = mixed(look.color, '#4a3f78', 0.2 + ring * 0.35);
+      col1 = col1.lerp(col('#a8a0d8'), Math.max(0, (c.x * 0.5 - c.z * 0.5) / (r + 0.2)) * 0.2);
+      return col1.lerp(col('#0e0a1a'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.5);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const top = C + 0.0;
+    kit.mesh(new THREE.TorusGeometry(0.62, 0.022, 6, 28), kit.std('#cfd4e4', { rough: 0.3, metal: 0.6 }), [0, 0.03, 0], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.SphereGeometry(0.07, 10, 8), kit.std('#cfd4e8', { rough: 0.2, metal: 0.6 }), [0, top + 0.09, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 5), kit.std('#cfd4e4', { rough: 0.3, metal: 0.6 }), [0, top + 0.03, 0], { flags: { crown: true } });
+  },
+  // The Pillow Fort's pouf (event battlefield, 24 Dec 2026): a squat quilted dome with a tufted button on top and stitched ribs running down it, a pencil with a paper flag stuck in the top.
+  pouf: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const ang = Math.atan2(c.z, c.x);
+      const rib = Math.abs(Math.sin(ang * 4));
+      const r = Math.hypot(c.x, c.z);
+      let col1 = mixed(look.color, '#b97486', 0.1 + rib * 0.18);
+      col1 = col1.lerp(col('#fff0e0'), Math.max(0, (c.x * 0.5 - c.z * 0.5) / (r + 0.2)) * 0.18);
+      return col1.lerp(col('#4a2c3a'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.4 + (1 - rib) * 0.04);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const top = C + 0.0;
+    // The button: a small ball sunk in the top, a ring of fabric round it.
+    kit.mesh(new THREE.SphereGeometry(0.055, 10, 8), kit.std('#f0e2c8', { rough: 0.8 }), [0, top + 0.01, 0.0], { flags: { crown: true } });
+    // Stitched seams down the dome: little thread dashes in four lines.
+    const dashes: Item[] = [];
+    for (let k2 = 0; k2 < 4; k2++) {
+      const a = (k2 / 4) * Math.PI * 2 + Math.PI / 4;
+      for (let i = 1; i < 6; i++) {
+        const rr = 0.1 + i * 0.1;
+        dashes.push({ position: new THREE.Vector3(Math.cos(a) * rr, Math.max(0.02, C + 0.1 - rr * rr * 0.9), Math.sin(a) * rr), spin: -a, scale: new THREE.Vector3(0.05, 0.012, 0.012), color: col('#f0e2c8') });
+      }
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), dashes);
+    // A pencil stuck in the top with a paper flag.
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), kit.std('#e0b84a', { rough: 0.7 }), [0.2, top + 0.2, -0.05], { rot: [0.08, 0, -0.1], flags: { crown: true } });
+    kit.mesh(new THREE.PlaneGeometry(0.2, 0.14), kit.std('#d86a5a', { rough: 0.8, side: THREE.DoubleSide }), [0.31, top + 0.33, -0.04], { rot: [-0.75, -0.15, 0], flags: { crown: true } });
+  },
+  // The Treasure Vault's heap of gold coins (event battlefield, 24 Dec 2026): gold coins spilled from a bag into a heap, a few bars lying in it, a ruby on top.
+  coinHeap: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const s = Math.sin(c.x * 83.1 + c.z * 51.7) * 43758.5453;
+      const k = s - Math.floor(s);
+      const r = Math.hypot(c.x, c.z);
+      let gold = mixed(look.color, '#8f6f2a', 0.12 + k * 0.5);
+      // Lit on the side the lamp is, dim at the foot where it meets the floor.
+      const lit = (c.x * 0.5 - c.z * 0.5) / (r + 0.2);
+      gold = gold.lerp(col('#f2d27a'), Math.max(0, lit) * 0.3);
+      return gold.lerp(col('#3a2c12'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.55);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    // The coins: little discs lying every way on the heap, each its own shade.
+    const rand = rng(2412);
+    const coins = domeSpots(2412, 90, 0.08, 0.78).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n.clone().add(new THREE.Vector3((r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9)).normalize(),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.062 + r() * 0.012, 0.014, 0.062 + r() * 0.012),
+      color: mixed('#d4a843', '#a98028', r() * 0.7),
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.45, metal: 0.25 }), coins);
+    // Three bars lying in the heap, half sunk in it.
+    const bars = domeSpots(777, 3, 0.35, 0.6).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.2, 0.05, 0.1),
+      color: mixed('#d4a843', '#b88f30', r() * 0.5),
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.45, metal: 0.3 }), bars);
+    // On the very top: a cut ruby, a coin standing on its edge against it.
+    const ruby = kit.std('#a8283c', { rough: 0.2, metal: 0.2, flat: true });
+    kit.mesh(new THREE.OctahedronGeometry(0.1, 0), ruby, [0.02, MOUND_TOP + 0.06, 0.0], { scale: [1, 0.8, 1], flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 14), kit.std('#d4a843', { rough: 0.3, metal: 0.55 }), [-0.12, MOUND_TOP + 0.05, 0.04], { rot: [1.2, 0.3, 0], flags: { crown: true } });
+    void rand;
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3144,6 +3246,11 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   iceCut: { mode: 'iceCut', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Construction Site's dig: the puddle at the bottom, the earth it is dug in, the timber it is shored with.
   shoredDig: { mode: 'dig', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  // The Treasure Vault's bank chute (event battlefield): the steel of the hatch, the dark of the drop, the brass of its lip.
+  starWell: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#1f2d6a', c: '#5e4e22' }) },
+  fogVent: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#2a2250', c: '#1d6a88' }) },
+  sofaGap: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#4a3a52', c: '#7a5a60' }) },
+  bankChute: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#566170', c: '#6f5420' }) },
 };
 
 /** Four boxes round the opening, their inner faces flush with the hole. */
@@ -5442,6 +5549,125 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+  // The Observatory's star well (event battlefield, 24 Dec 2026): a square shaft in the floor with a brass frame, brass studs at the corners and stars lying about it.
+  starWell: (kit, look) => {
+    const brass = kit.std(look.edge, { rough: 0.35, metal: 0.5 });
+    const slate = kit.std('#3a4470', { rough: 0.6, metal: 0.2 });
+    frame(kit, 0.07, 0.05, brass);
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.07 + 0.09), MOAT.size + 0.3, 0.18],
+      [0, H + 0.07 + 0.09, MOAT.size + 0.3, 0.18],
+      [-(H + 0.07 + 0.09), 0, 0.18, MOAT.size + 0.12],
+      [H + 0.07 + 0.09, 0, 0.18, MOAT.size + 0.12],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.03, d), slate, [x, 0.015, z]);
+    const studs: Item[] = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) studs.push({ position: new THREE.Vector3(sx * (H + 0.16), 0.05, sz * (H + 0.16)), scale: new THREE.Vector3(0.05, 0.03, 0.05) });
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#d9b060', { rough: 0.3, metal: 0.55 }), studs);
+    const rand = rng(2416);
+    const stars: Item[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.42 + rand() * 0.2;
+      stars.push({ position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.012, Math.sin(a) * out * 0.95), spin: rand() * 6, scale: new THREE.Vector3(0.05, 0.012, 0.05), color: mixed('#fff0b8', '#d9b060', rand() * 0.5) });
+    }
+    kit.scatter(new THREE.OctahedronGeometry(1, 0), kit.std('#ffffff', { rough: 0.3, metal: 0.3, flat: true }), stars);
+  },
+  // The Disco Hall's fog vent (event battlefield, 24 Dec 2026): a square grate in the dance floor with a lit cyan frame, hazard stripes round it and a few floor lights.
+  fogVent: (kit, look) => {
+    const lit = kit.std(look.edge, { rough: 0.35, metal: 0.3 });
+    const dark = kit.std('#2c2546', { rough: 0.6, metal: 0.2 });
+    frame(kit, 0.07, 0.04, lit);
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.07 + 0.09), MOAT.size + 0.3, 0.18],
+      [0, H + 0.07 + 0.09, MOAT.size + 0.3, 0.18],
+      [-(H + 0.07 + 0.09), 0, 0.18, MOAT.size + 0.12],
+      [H + 0.07 + 0.09, 0, 0.18, MOAT.size + 0.12],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.025, d), dark, [x, 0.0125, z]);
+    // Hazard stripes along the far and near plates: short slanted yellow bars.
+    const bars: Item[] = [];
+    for (let i = -4; i <= 4; i++) {
+      for (const sz of [-1, 1]) bars.push({ position: new THREE.Vector3(i * 0.17, 0.03, sz * (H + 0.16)), spin: 0.7, scale: new THREE.Vector3(0.07, 0.01, 0.15), color: col('#ffd23c') });
+    }
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), bars);
+    // Floor lights spilled round it, in the four colors.
+    const rand = rng(2415);
+    const spots: Item[] = [];
+    const palette = ['#ff4fb0', '#34d3ff', '#ffd23c', '#7dff7a'];
+    for (let i = 0; i < 8; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.45 + rand() * 0.2;
+      spots.push({ position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.008, Math.sin(a) * out * 0.95), spin: rand() * 6, scale: new THREE.Vector3(0.05, 0.012, 0.05), color: col(palette[i % 4]) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 10), kit.std('#ffffff', { rough: 0.4 }), spots);
+  },
+  // The Pillow Fort's sofa gap (event battlefield, 24 Dec 2026): the dark crack down the back of the sofa between two cushions, piped in fabric, a lost striped sock on its lip and a coin or two.
+  sofaGap: (kit, look) => {
+    const piping = kit.std(look.edge, { rough: 0.95 });
+    frame(kit, 0.08, 0.05, piping);
+    const cushion = kit.std('#c9a0b0', { rough: 0.95 });
+    // Plump cushion edges bulging in on the far and near sides.
+    kit.mesh(new THREE.CapsuleGeometry(0.1, MOAT.size + 0.2, 6, 10), cushion, [0, 0.06, -(H + 0.16)], { rot: [0, 0, Math.PI / 2] });
+    kit.mesh(new THREE.CapsuleGeometry(0.1, MOAT.size + 0.2, 6, 10), cushion, [0, 0.06, H + 0.16], { rot: [0, 0, Math.PI / 2] });
+    // The sock: a striped tube lying over the near-right corner of the lip.
+    const stripes = ['#e8e0d0', '#d86a5a', '#e8e0d0', '#d86a5a'];
+    stripes.forEach((c2, i) => {
+      kit.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 10), kit.std(c2, { rough: 0.9 }), [H + 0.1 + i * 0.07, 0.07, H * 0.3], { rot: [0, 0, Math.PI / 2] });
+    });
+    kit.mesh(new THREE.SphereGeometry(0.075, 8, 8), kit.std('#d86a5a', { rough: 0.9 }), [H + 0.1 + 4 * 0.07, 0.07, H * 0.3]);
+    // Coins and crumbs that fell out of the cushions.
+    const rand = rng(2414);
+    const coins: Item[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.38 + rand() * 0.18;
+      coins.push({ position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.008, Math.sin(a) * out * 0.95), spin: rand() * 6, scale: new THREE.Vector3(0.045, 0.012, 0.045), color: mixed('#c8b070', '#a89050', rand()) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.4, metal: 0.4 }), coins);
+  },
+  // The Treasure Vault's bank chute (event battlefield, 24 Dec 2026): a square steel hatch frame in the floor with a brass lip, riveted, brass hinges on the far side and a bar handle on the near one, coins spilled round it.
+  bankChute: (kit, look) => {
+    const brass = kit.std(look.edge, { rough: 0.35, metal: 0.55 });
+    const steel = kit.std('#7c8794', { rough: 0.4, metal: 0.5 });
+    frame(kit, 0.075, 0.05, brass);
+    // A plate of steel round the brass, a hand wide, a rivet at every corner and one between.
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.075 + 0.1), MOAT.size + 0.35, 0.2],
+      [0, H + 0.075 + 0.1, MOAT.size + 0.35, 0.2],
+      [-(H + 0.075 + 0.1), 0, 0.2, MOAT.size + 0.15],
+      [H + 0.075 + 0.1, 0, 0.2, MOAT.size + 0.15],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.03, d), steel, [x, 0.015, z]);
+    const rivets: Item[] = [];
+    for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) {
+      rivets.push({ position: new THREE.Vector3(sx * (H + 0.02), 0.04, sz * (H + 0.175)), scale: new THREE.Vector3(0.022, 0.012, 0.022) });
+      rivets.push({ position: new THREE.Vector3(sz * (H + 0.175), 0.04, sx * (H + 0.02)), scale: new THREE.Vector3(0.022, 0.012, 0.022) });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#c8d0d8', { rough: 0.35, metal: 0.5 }), rivets);
+    // The hinges on the far side: two brass straps and a pin each.
+    for (const x of [-0.55, 0.55]) {
+      kit.mesh(new THREE.BoxGeometry(0.3, 0.03, 0.16), brass, [x, 0.045, -(H + 0.175)]);
+      kit.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), kit.std('#8f6f2a', { rough: 0.4, metal: 0.5 }), [x, 0.07, -(H + 0.075)], { rot: [0, 0, Math.PI / 2] });
+    }
+    // The handle on the near side: a bar on two posts, lying across.
+    kit.mesh(new THREE.BoxGeometry(0.5, 0.02, 0.05), brass, [0, 0.085, H + 0.175]);
+    for (const x of [-0.2, 0.2]) kit.mesh(new THREE.BoxGeometry(0.04, 0.05, 0.04), brass, [x, 0.055, H + 0.175]);
+    // Coins that missed the chute, lying about it.
+    const rand = rng(2413);
+    const coins: Item[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.42 + rand() * 0.2;
+      coins.push({
+        position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.008 + (i % 3) * 0.0, Math.sin(a) * out * 0.95),
+        spin: rand() * 6,
+        scale: new THREE.Vector3(0.05, 0.012, 0.05),
+        color: mixed('#d4a843', '#a98028', rand() * 0.6),
+      });
+    }
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 12), kit.std('#ffffff', { rough: 0.3, metal: 0.55 }), coins);
   },
 };
 
