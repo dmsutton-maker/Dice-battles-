@@ -106,6 +106,10 @@ export function rewardInfo(input: RewardInfoInput): RewardInfo {
                         ? 'Sacking dice with sewn-on patches, shedding wisps of straw.'
                       : effect === 'ghost'
                         ? 'Night-sky dice with friendly smiling ghosts, trailing wisps of light.'
+                      : effect === 'nugget'
+                        ? 'Rocky dice veined with gold nuggets, throwing glints of gold.'
+                      : effect === 'sheriff'
+                        ? 'Leather dice with silver sheriff stars and horseshoes, raising trail dust.'
                       : 'A new look for your dice.';
     } else {
       body = 'A new battlefield to play on.';

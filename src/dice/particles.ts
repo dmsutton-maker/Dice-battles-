@@ -93,6 +93,13 @@ export const Kind = {
   // (the Ghost dice, continued)
   Wisp: 90,
   GhostGlow: 91,
+  // Frontier & Fortune (Nov 2027): the Nugget dice's gold glint and the ring of mine dust a landing throws;
+  // the Sheriff dice's trail dust and the ring of it a landing makes.
+  GoldGlint: 92,
+  MineDust: 93,
+  // (the Sheriff dice, continued)
+  TrailDust: 94,
+  DustPuff: 95,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -356,7 +363,7 @@ export class ParticlePool {
       // column and smoke curls rather than climbing a pole.
       const wanders =
         k === Kind.Flame || k === Kind.Smoke || k === Kind.Steam || k === Kind.Mist || k === Kind.Mote || k === Kind.Stardust ||
-        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
+        k === Kind.Sugar || k === Kind.Flake || k === Kind.Bubble || k === Kind.Plankton || k === Kind.TrailDust || k === Kind.Wisp || k === Kind.Straw || k === Kind.ChalkDust ||
         k === Kind.ConfettiRose || k === Kind.ConfettiAqua || k === Kind.ConfettiSky;
       const wx = wanders ? Math.sin(time * 7 + this.seed[i]) * 0.9 * dt : 0;
       const wz = wanders ? Math.cos(time * 5 + this.seed[i]) * 0.5 * dt : 0;
@@ -651,6 +658,26 @@ export class ParticlePool {
         r = 0.72; g = 0.8; b = 1;
         a = Math.pow(1 - t, 1.6) * 0.5;
         glow = 0.8;
+      } else if (k === Kind.GoldGlint) {
+        // A glint of gold: a bright spark, quick, twinkling as it falls.
+        r = 1; g = lerp(0.9, 0.7, t); b = lerp(0.5, 0.2, t);
+        a = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.1) * (0.7 + 0.3 * Math.sin(time * 21 + this.seed[i] * 5));
+        glow = 0.7;
+      } else if (k === Kind.MineDust) {
+        // A ring of mine dust thrown out by a landing: brown, wide, gone fast.
+        r = 0.78; g = 0.62; b = 0.42;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0;
+      } else if (k === Kind.TrailDust) {
+        // A puff of trail dust: tan, soft, covering, drifting down.
+        r = 0.84; g = 0.7; b = 0.5;
+        a = Math.min(1, t / 0.08) * Math.pow(1 - t, 1.2) * 0.75;
+        glow = 0;
+      } else if (k === Kind.DustPuff) {
+        // A ring of dust kicked up by a landing: wide, warm, gone fast.
+        r = 0.88; g = 0.74; b = 0.52;
+        a = Math.pow(1 - t, 1.6) * 0.5;
+        glow = 0.05;
       } else if (k === Kind.Shard) {
         r = 0.8; g = 0.93; b = 1;
         a = 1 - t * t;

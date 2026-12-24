@@ -1234,6 +1234,20 @@ export const TUNING = {
     /** Wisps that rise where a die lands. */
     moteCount: 14,
   },
+  nugget: {
+    particles: 420,
+    /** Glints of gold a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Glints that fly up where a die lands. */
+    moteCount: 14,
+  },
+  sheriff: {
+    particles: 420,
+    /** Puffs of trail dust a second shed by a tumbling die. */
+    shedRate: 30,
+    /** Puffs that rise where a die lands. */
+    moteCount: 14,
+  },
   /**
    * The target spot (src/game/targetSpot.ts), TestFlight only for now.
    * David, 8 Dec 2026: "Build the target spot idea just for TestFlight".

@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'coral' | 'jellyfish' | 'clockwork' | 'chalk' | 'scarecrow' | 'ghost' | 'nugget' | 'sheriff';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -840,6 +840,36 @@ export const DICE_SKINS: DiceSkin[] = [
     pattern: 'ghost',
     pass: true,
     effect: 'ghost',
+  },
+  /*
+    THE NUGGET DICE (built 24 Dec 2026): the Gold die at level 12 of
+    the season "Frontier & Fortune", November 2027. Dark rock cracked
+    and veined with gold, with lumpy gold nuggets on it
+    (paintNugget.ts). Glints of gold flick off it as it rolls and a ring
+    of mine dust is thrown out where it lands (diceNugget.ts).
+  */
+  {
+    id: 'nugget',
+    name: 'Nugget',
+    body: '#4a3a2c',
+    pattern: 'nugget',
+    pass: true,
+    effect: 'nugget',
+  },
+  /*
+    THE SHERIFF DICE (built 24 Dec 2026): the Free die at level 20 of
+    the season "Frontier & Fortune", November 2027. Tan saddle leather
+    with silver sheriff stars and horseshoes (paintSheriff.ts). Puffs of
+    trail dust drift off it as it rolls and a ring of dust is kicked up
+    where it lands (diceSheriff.ts).
+  */
+  {
+    id: 'sheriff',
+    name: 'Sheriff',
+    body: '#b08050',
+    pattern: 'sheriff',
+    pass: true,
+    effect: 'sheriff',
   },
   // Five animals for the shelf, the second shop round (14 Dec 2026). Painted
   // dice, each a painter in its own file (src/dice/paintFlamingo.ts and its
