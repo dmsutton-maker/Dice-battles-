@@ -2999,6 +2999,42 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(new THREE.SphereGeometry(0.08, 8, 6), kit.std('#f2cb62', { rough: 0.3, metal: 0.55 }), [0, MOUND_TOP + 0.12, 0], { scale: [1.3, 0.5, 1], flags: { crown: true } });
     kit.mesh(new THREE.BoxGeometry(0.24, 0.02, 0.15), wood, [0.14, MOUND_TOP + 0.13, 0.1], { rot: [0.2, 0.4, -0.9], flags: { crown: true } });
   },
+
+  /*
+    The Kelp Forest's bump: a heap of grey rock covered in purple sea
+    urchins, kelp growing from the side, an orange starfish on the top
+    (a crown piece, within the middle).
+  */
+  urchinReef: (kit, look) => {
+    const rand = rng(251);
+    const rock = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#4a5a52', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(rock, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const spikes = domeSpots(252, 80, 0.12, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.02, 0.08 + r() * 0.05, 0.02),
+      color: r() > 0.5 ? '#6a4a8a' : '#4a3a62',
+    }));
+    kit.scatter(new THREE.ConeGeometry(1, 1, 4), kit.std('#ffffff', { rough: 0.5 }), spikes);
+    const bodies = domeSpots(253, 14, 0.2, 0.85).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.9 + r() * 0.5,
+      color: '#4a3a62',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.06, 8, 6), kit.std('#ffffff', { rough: 0.5 }), bodies);
+    // The starfish on the summit.
+    const orange = kit.std('#e88a4a', { rough: 0.6 });
+    kit.mesh(new THREE.SphereGeometry(0.05, 8, 5), orange, [0, MOUND_TOP + 0.02, 0], { scale: [1, 0.5, 1], flags: { crown: true } });
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      kit.mesh(new THREE.ConeGeometry(0.035, 0.16, 5), orange, [Math.cos(a) * 0.09, MOUND_TOP + 0.02, Math.sin(a) * 0.09], { rot: [0, -a, -Math.PI / 2], scale: [1, 1, 0.5], flags: { crown: true } });
+    }
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3137,6 +3173,7 @@ export function isWaterPit(kind: PitKind): boolean {
 
 const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook) => { a: string; b: string; c: string } }>> = {
   brokenDeck: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  kelpWhirl: { mode: 'whirlpool', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5499,6 +5536,25 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const rope = kit.std('#b89a62', { rough: 0.9 });
     kit.mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 14), rope, [H + 0.3, 0.05, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
     kit.mesh(new THREE.TorusGeometry(0.07, 0.03, 6, 12), rope, [H + 0.3, 0.09, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
+  },
+
+  /*
+    The Kelp Forest's whirlpool: a swirl in the sand (a shader), kelp
+    roots lying out from it, a ring of rounded pebbles and a few shells,
+    and a loose blade of kelp being drawn in at one edge.
+  */
+  kelpWhirl: (kit, look) => {
+    lumps(kit, 261, [look.border?.color ?? '#8a8470', '#a39d88', '#6f6a5a'], 3, [0.07, 0.12], 0.07);
+    const roots = ringSpots(262, 14, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.04),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.24 + r() * 0.12, 0.035, 0.05),
+      color: r() > 0.5 ? '#4f8f3a' : '#3a6f2a',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.8, flat: true }), roots);
+    const shells = ringSpots(263, 5, [0.35, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: 0.8 + r() * 0.4, color: '#efe2cc' }));
+    kit.scatter(new THREE.ConeGeometry(0.05, 0.07, 6), kit.std('#ffffff', { rough: 0.6 }), shells);
+    kit.mesh(new THREE.BoxGeometry(0.34, 0.012, 0.07), kit.std('#5a8f3a', { rough: 0.7 }), [H + 0.18, 0.045, H - 0.2], { rot: [0, 0.8, 0] });
   },
 };
 

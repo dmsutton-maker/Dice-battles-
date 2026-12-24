@@ -1433,6 +1433,7 @@ suite('arenas · the floor is not cut in half', () => {
       boxHedge: [3164648910, 1310966433],
       // The Sunken Galleon (Reef & Deep), pinned 24 Dec 2026 after it was looked at in the arena preview: the main deck of a wreck, six weathered planks across with staggered joints and nail heads, algae in patches and caustic light over them; rippled sand outside.
       barnacleHull: [1737034163, 3756207373],
+      kelpRocks: [2997414069, 591750225],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

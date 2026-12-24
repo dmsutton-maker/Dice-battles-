@@ -30,6 +30,7 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { KelpforestLife } from './kelpforestLife';
 import { GalleonLife } from './galleonLife';
 import { SwimmingpoolLife } from './swimmingpoolLife';
 import { ArcadeLife } from './arcadeLife';
@@ -1640,6 +1641,8 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
       {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
       {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Reef & Deep (24 Dec 2026): the Kelp Forest's schools of fish, loose kelp blades and rising bubbles. */}
+      {theme.structure === 'kelpRocks' && <KelpforestLife />}
       {/* Reef & Deep (24 Dec 2026): the Sunken Galleon's two schools of fish going round the lane, bubbles rising from the sea floor, drifting weed. */}
       {theme.structure === 'barnacleHull' && <GalleonLife />}
       {/* Coin shop (14 Dec 2026): the Swimming Pool's two lap pools, their moving water and lane ropes, swimmers doing lengths with a kick of white water behind them, a child coming down the slide and landing with a splash, a swim ring adrift, the sun glinting on the water. */}

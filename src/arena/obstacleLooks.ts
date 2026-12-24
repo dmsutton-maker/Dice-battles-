@@ -93,6 +93,8 @@ export type MoundKind =
   | 'sandHeap'
   // Reef & Deep (24 Dec 2026): the Sunken Galleon's heap of gold coins and gems spilling from a tipped chest.
   | 'treasurePile'
+  // Reef & Deep (24 Dec 2026): the Kelp Forest's heap of grey rock covered in purple sea urchins, a starfish on top.
+  | 'urchinReef'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -160,6 +162,8 @@ export type PitKind =
   | 'shoredDig'
   // Reef & Deep (24 Dec 2026): the Sunken Galleon's hole in the deck, splintered planks round the edge, a coil of rope, and the dark of the hold below.
   | 'brokenDeck'
+  // Reef & Deep (24 Dec 2026): the Kelp Forest's whirlpool, a swirl in the sand ringed with kelp roots and pebbles.
+  | 'kelpWhirl'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

@@ -21,6 +21,7 @@ import { AquariumCorner, TankWalls } from './aquariumBoard';
 import { BakeryCorner, GlassCases } from './bakeryBoard';
 import { BowlingCorner, LaneWalls } from './bowlingalleyBoard';
 import { SiteCorner, SiteWalls } from './constructionsiteBoard';
+import { KelpWall, KelpCorner } from './kelpforestBoard';
 import { HullWall, HullCorner } from './galleonBoard';
 import { PoolCorner, PoolWalls } from './swimmingpoolBoard';
 import { IronFence, StationCorner } from './trainstationBoard';
@@ -3030,6 +3031,7 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'quarterPipe': return <QuarterPipes />;
     case 'laneWood': return <LaneWalls />;
     case 'blockFormwork': return <SiteWalls />;
+    case 'kelpRocks': return <KelpWall />;
     case 'barnacleHull': return <HullWall />;
     case 'poolCoping': return <PoolWalls />;
     case 'cabinetRow': return <CabinetRows />;
@@ -3075,6 +3077,7 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'quarterPipe': return <SkateparkCorner theme={theme} />;
     case 'laneWood': return <BowlingCorner theme={theme} />;
     case 'blockFormwork': return <SiteCorner theme={theme} />;
+    case 'kelpRocks': return <KelpCorner theme={theme} />;
     case 'barnacleHull': return <HullCorner theme={theme} />;
     case 'poolCoping': return <PoolCorner theme={theme} />;
     case 'cabinetRow': return <ArcadeCorner theme={theme} />;

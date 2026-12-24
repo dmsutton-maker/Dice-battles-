@@ -6074,7 +6074,68 @@ function wreckDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tra
   return c;
 }
 
+/**
+ * The Kelp Forest's floor (Reef & Deep, built 24 Dec 2026): a clearing
+ * of rippled sand among the kelp, small pebbles scattered over it with a
+ * starfish or two, long soft bands of green-gold light slanting across
+ * it from the water above, and a stain of weed under the rocks. Outside
+ * the tray: green-blue sea floor with the soft shadow of kelp on it.
+ */
+function kelpBed(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.45, y * 0.45, SIZE);
+    const blot = fbm(x * 0.8 + 12, y * 0.8 + 3, SIZE);
+    let c = mix(p.b, p.a, smoothstep(0.3, 0.75, drift));
+    c = mix(c, shade(p.b, 0.7), smoothstep(0.55, 0.8, blot) * 0.55);
+    c = mix(c, lift(p.accent, 0.1), smoothstep(0.78, 0.95, drift) * 0.35);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.2;
+    return c;
+  }
+  const drift = fbm(x * 0.5, y * 0.5, SIZE);
+  // Ripples running across the tray, bent by the noise.
+  const rip = Math.sin((x * 0.42 + drift * 4.5 + y * 0.12) * 1.0);
+  let c: Rgb = mix(p.b, p.a, 0.55 + drift * 0.45);
+  c = mix(c, lift(p.a, 0.18), smoothstep(0.35, 1, rip) * 0.5);
+  c = mix(c, shade(p.b, 0.85), smoothstep(-0.35, -1, rip) * 0.45);
+  // Pebbles: a round, lit on the key's side, on a loose grid.
+  const cell = 9;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 11, row + 3);
+  if (hv > 0.55) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 7) - 0.5) * 4;
+    const cy = row * cell + cell / 2 + (hash(col + 5, row) - 0.5) * 4;
+    const r = 1.2 + hv * 1.6;
+    const dx = x - cx;
+    const dy = y - cy;
+    const d = Math.hypot(dx, dy * 1.2);
+    const lit = 0.5 + 0.5 * (-dx * LX - dy * LY) / Math.max(1e-3, r);
+    const stone = mix(shade(p.b, 0.7), lift(p.a, 0.15), Math.max(0, Math.min(1, lit)));
+    c = mix(c, stone, smoothstep(r, r - 0.5, d) * 0.9);
+    SIDE.h = Math.max(SIDE.h, 0.5 + smoothstep(r, 0, d) * 0.08);
+  }
+  // A few starfish: five soft points.
+  const sk = hash(Math.floor(x / 40) + 3, Math.floor(y / 40) + 8);
+  if (sk > 0.55) {
+    const sx = Math.floor(x / 40) * 40 + 20 + (sk - 0.5) * 20;
+    const sy = Math.floor(y / 40) * 40 + 20 + (hash(Math.floor(x / 40), Math.floor(y / 40) + 3) - 0.5) * 20;
+    const ang = Math.atan2(y - sy, x - sx) + sk * 6;
+    const arm = 1.6 + 2.6 * Math.pow(Math.abs(Math.cos(ang * 2.5)), 2.5);
+    c = mix(c, [226, 128, 76], smoothstep(arm, arm - 0.6, Math.hypot(x - sx, y - sy)) * 0.8);
+  }
+  // Slanting bands of light.
+  const band = Math.sin((x * 0.5 - y * 0.18) * 0.7 + drift * 2);
+  c = mix(c, [236, 240, 188], smoothstep(0.55, 1, band) * 0.18);
+  // Weed stain under the walls.
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [74, 120, 70], smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = Math.max(SIDE.h * 0 + 0.5 + rip * 0.03, SIDE.h);
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Reef & Deep (24 Dec 2026): the Kelp Forest.
+  kelpRocks: kelpBed,
   // Reef & Deep (24 Dec 2026): the Sunken Galleon.
   barnacleHull: wreckDeck,
   // Coin shop (14 Dec 2026): the Construction Site.
@@ -7315,6 +7376,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  kelpRocks: { bump: true, glow: false },
   barnacleHull: { bump: true, glow: false },
 };
 

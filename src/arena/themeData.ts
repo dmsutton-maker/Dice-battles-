@@ -104,6 +104,7 @@ export type PropKind =
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
   | 'wreckAnchor' | 'wreckCannon' | 'wreckBarrel' | 'mastStump' | 'wreckChest' // sunken galleon (Reef & Deep, 24 Dec 2026)
+  | 'kelpStalk' | 'seaUrchin' | 'anemoneClump' | 'starfishRock' | 'clamShell' // kelp forest (Reef & Deep, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -196,6 +197,7 @@ export type ArenaStructure =
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   | 'barnacleHull' // sunken galleon: the hull timbers of a wreck, each plank crusted with barnacles, seaweed streaming from the top, a belaying pin and a coil of rope here and there; a ship's wheel on one far corner and a spilled treasure chest on the other
+  | 'kelpRocks' // kelp forest: a low rock wall with blades of kelp streaming from it and strings of gold air bladders, a giant clam on one far corner and a cairn of starfish on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -278,6 +280,7 @@ export type ThemedArenaId =
   | 'swimmingpool'
   | 'constructionsite'
   | 'galleon'
+  | 'kelpforest'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3179,6 +3182,53 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // Sea light: a cool green-blue from above, a paler shaft for the key.
     lighting: night('#7fc8d4', '#1f4f5a', '#e2f8f2'),
   },
+  kelpforest: {
+    /*
+      The Kelp Forest, Season 9 of the pass, Reef & Deep (August 2027;
+      built 24 Dec 2026). A sandy clearing among the kelp: rippled
+      sand with pebbles and starfish, a low rock wall round it with
+      kelp streaming from it, gold air bladders strung along the
+      blades, a giant clam on one far corner and a cairn of starfish
+      on the other. A fisher's net pen for the jail, a whirlpool in
+      the sand for the pit and a reef of purple urchins for the bump.
+      Silver fish go round outside the rocks and loose kelp turns in
+      the far band (kelpforestLife.tsx).
+
+      Everything that stands in the strips stands against the rocks, at
+      x ±3.0 to ±3.1; the fish use the water between and beyond.
+    */
+    structure: 'kelpRocks',
+    meadow: '#3f8a6a', hill: '#2f7658', mountain: '#7ab88a', cloud: null,
+    floor: { a: '#c0b184', b: '#9d8f66' },
+    wall: { color: '#4f5c44', cap: '#6f7f52' },
+    tower: { body: '#5a6a58', roof: '#d8a8b4' },
+    jail: { platform: '#5a4a38', bars: '#8a6a44' },
+    retreat: { padA: '#e0d6b4', padB: '#cfc39a', post: '#5a4a38', canopy: '#7fb88a', pool: '#2f8f8a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'kelpStalk', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'seaUrchin', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'starfishRock', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'anemoneClump', x: -3.05, z: 2.9, scale: 0.85 },
+      { kind: 'clamShell', x: 3.05, z: -4.4, scale: 0.8 },
+      { kind: 'kelpStalk', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'anemoneClump', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'starfishRock', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'kelpStalk', x: -2.4, z: -8.8, scale: 1.1 },
+      { kind: 'seaUrchin', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'anemoneClump', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'kelpStalk', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'clamShell', x: 3.95, z: -9.15, scale: 0.85 },
+    ],
+    look: look(
+      { kind: 'urchinReef', color: '#6f7f78', roughness: 0.95, metalness: 0 },
+      { kind: 'kelpWhirl', depths: '#0a3a40', surface: '#3f9aa0', surfaceOpacity: 0.95, surfaceRoughness: 0.2,
+        edge: '#d8f4ee', border: { kind: 'stone', color: '#8a8470' } },
+      'whirlpool', 'spiny reef', 'Whoosh! A dice was swept into the whirlpool!',
+    ),
+    // Green water light from above, a warm bounce off the sand.
+    lighting: night('#8fd8c0', '#3a6a50', '#effae6'),
+  },
 };
 
 /**
@@ -3311,4 +3361,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
   // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
   galleon: { name: 'Sunken Galleon', short: 'Galleon', skyColor: '#1f6f86', pass: true },
+  // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
+  kelpforest: { name: 'Kelp Forest', short: 'Kelp', skyColor: '#2a8a7a', pass: true },
 };

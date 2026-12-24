@@ -71,6 +71,7 @@ export type JailKind =
   | 'cabanaRow'     // swimming pool: a row of changing cabanas, striped canvas in coral and cream under peaked roofs with a scalloped edge, a towel line strung between two posts and swaying, a lifebuoy hung on each end
   | 'siteOffice'    // construction site: the site office, a portable cabin seen from the front and above, its ribbed roof with a hatch, two hard hats and a breathing lamp on it, a window with a blind, a door and a row of hats on pegs, a steel stair at one end and a rack of plans at the other
   | 'brigCell'   // sunken galleon: the ship's brig, a cell of barnacled planks and iron bars with a lit porthole in the back wall and a lantern swinging in its own bubble of light
+  | 'netPen'   // kelp forest: a fisher's net pen, driftwood posts with a net hung across the back and down the sides, glass floats along the top and a little lantern fish swinging
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -130,5 +131,6 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   hedgemaze: 'gardenGazebo',
   swimmingpool: 'cabanaRow',
   constructionsite: 'siteOffice',
+  kelpforest: 'netPen',
   galleon: 'brigCell',
 };

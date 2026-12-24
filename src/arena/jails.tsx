@@ -4175,6 +4175,54 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
     },
   },
+
+  /*
+    The Kelp Forest, Season 9 of the pass, Reef & Deep: a fisher's net
+    pen. Two tall driftwood posts at the back corners, a net hung across
+    the back and down both sides, round glass floats along the top rope
+    and a lantern fish hanging at the front corner, swinging.
+  */
+  netPen: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wood: { color: p.bars, rough: 0.9 },
+      rope: { color: '#c9b078', rough: 0.9 },
+      float: { color: '#8fe0d0', unlit: true },
+      weed: { color: '#4f8f3a', rough: 0.85 },
+      fish: { color: '#ffb25a', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // Driftwood posts, the back pair taller.
+      for (const s of [-1, 1]) {
+        k.cyl('wood', 0.07, 0.09, 1.35, 7, [s * 2.3, 0.675, -0.78]);
+        k.cyl('wood', 0.06, 0.08, 1.0, 7, [s * 2.3, 0.5, 0.4]);
+      }
+      // The net across the back: ropes up and across.
+      for (const x of span(-2.15, 2.15, 14)) k.cyl('rope', 0.012, 0.012, 1.1, 4, [x, 0.55, -0.78]);
+      for (const y of [0.25, 0.5, 0.75, 1.0]) k.cyl('rope', 0.012, 0.012, 4.6, 4, [0, y, -0.78], [0, 0, PI / 2]);
+      // Down both sides.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.7, 0.3, 4)) k.cyl('rope', 0.012, 0.012, 0.9, 4, [s * 2.3, 0.5, z]);
+        for (const y of [0.3, 0.6, 0.9]) k.cyl('rope', 0.012, 0.012, 1.1, 4, [s * 2.3, y, -0.2], [PI / 2, 0, 0]);
+      }
+      // Glass floats along the top rope.
+      for (const x of span(-2.0, 2.0, 7)) k.ball('float', 0.09, [x, 1.15, -0.78], [1, 1, 1], 8);
+      k.cyl('rope', 0.02, 0.02, 4.6, 4, [0, 1.12, -0.78], [0, 0, PI / 2]);
+      // Weed caught in the net.
+      for (const x of span(-1.6, 1.6, 3)) k.cone('weed', 0.07, 0.4, 5, [x + 0.15, 0.3, -0.7], [PI, 0, 0.1]);
+      // The lantern fish at the front corner.
+      k.cyl('rope', 0.008, 0.008, 0.2, 4, [2.3, 1.05, 0.4]);
+      k.in('fish', [2.3, 0.9, 0.4]);
+      k.ball('fish', 0.09, [0, 0, 0], [1.5, 1, 0.8], 8);
+      k.cone('fish', 0.06, 0.1, 4, [-0.15, 0, 0], [0, 0, PI / 2], [1, 1, 0.3]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.fish;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.1);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

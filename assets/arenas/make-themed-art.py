@@ -60,6 +60,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'swimmingpool',
        'constructionsite',
        'galleon',
+       'kelpforest',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2247,6 +2248,35 @@ def g_galleon(d, c):
         d.polygon([(x + 14, y), (x + 28, y - 10), (x + 28, y + 10)], fill=col)
 
 
+def g_kelpforest(d, c):
+    # The Kelp Forest: tall swaying kelp with gold bladders, a silver school
+    # of fish, a starfish and a purple urchin on the sand, light from above.
+    sand = (208, 196, 150)
+    d.ellipse([-30, 268, 380, 380], fill=sand)
+    for x0, h, w in ((40, 230, 18), (92, 270, 22), (160, 210, 16), (230, 260, 22), (296, 220, 18)):
+        col = (72, 128, 54) if (x0 // 10) % 2 else (96, 150, 62)
+        pts = [(x0, 290), (x0 - w, 290 - h // 3), (x0 + w // 2, 290 - h * 2 // 3), (x0 - w // 2, 290 - h), (x0 + w, 290 - h * 2 // 3), (x0 + w // 3, 290 - h // 3), (x0 + w, 290)]
+        d.polygon(pts, fill=col)
+        for k in range(4):
+            y = 290 - h * (k + 1) // 5
+            d.ellipse([x0 - 8, y - 8, x0 + 8, y + 8], fill=(214, 188, 70))
+    for x, y in ((60, 80), (110, 56), (170, 96), (214, 60), (262, 100), (300, 52)):
+        d.ellipse([x - 14, y - 7, x + 14, y + 7], fill=(226, 236, 238))
+        d.polygon([(x + 12, y), (x + 24, y - 8), (x + 24, y + 8)], fill=(226, 236, 238))
+        d.ellipse([x - 8, y - 3, x - 4, y + 1], fill=(40, 60, 70))
+    # Starfish and urchin on the sand.
+    import math
+    sx, sy = 120, 310
+    for k in range(5):
+        a = k * 2 * math.pi / 5 - 0.5
+        d.polygon([(sx, sy), (sx + math.cos(a - 0.35) * 22, sy + math.sin(a - 0.35) * 22), (sx + math.cos(a) * 44, sy + math.sin(a) * 44), (sx + math.cos(a + 0.35) * 22, sy + math.sin(a + 0.35) * 22)], fill=(232, 138, 74))
+    ux, uy = 250, 318
+    d.ellipse([ux - 22, uy - 22, ux + 22, uy + 22], fill=(74, 58, 98))
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        d.line([(ux + math.cos(a) * 20, uy + math.sin(a) * 20), (ux + math.cos(a) * 36, uy + math.sin(a) * 36)], fill=(110, 90, 140), width=3)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2279,6 +2309,7 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'kelpforest': g_kelpforest,
     'galleon': g_galleon,
 }
 

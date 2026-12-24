@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import * as THREE from 'three';
 import { TUNING } from '../game/tuning';
 import { track } from './boardLife';
-import { ball, box, cone, cyl, fuse, rod } from './fairKit';
+import { ball, box, cone, cyl, fuse, hoop, rod, useBuilt } from './fairKit';
 import type { Part, V3 } from './fairKit';
 import { useSceneryTick } from './sceneryClock';
 
@@ -124,7 +124,13 @@ export function useLeft(): [React.RefObject<THREE.Group | null>, boolean | null]
   return [ref, left];
 }
 
-export { ball, box, cone, cyl, fuse, rod };
+export { ball, box, cone, cyl, fuse, hoop, rod, useBuilt };
+
+/** A prop made of fused parts, drawn at the origin, turned by `rotate`. */
+export function Piece({ parts, rough = 0.85, metal = 0, rotate = 0, lit = false }: { parts: () => Part[]; rough?: number; metal?: number; rotate?: number; lit?: boolean }) {
+  const geo = useBuilt(() => fuse(parts()), []);
+  return <group rotation={[0, rotate, 0]}>{lit ? <FusedLit geo={geo} /> : <Fused geo={geo} rough={rough} metal={metal} />}</group>;
+}
 export type { Part, V3 };
 
 /* ── the shared life ──────────────────────────────────────────────── */
