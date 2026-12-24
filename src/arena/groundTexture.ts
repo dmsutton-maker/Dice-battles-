@@ -6133,7 +6133,76 @@ function kelpBed(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray:
   return c;
 }
 
+/**
+ * The Clock Tower's floor (Tick & Doodle, built 24 Dec 2026): long oak
+ * boards laid the length of the tray with dark seams, a brass rivet at
+ * each end of every board, a worn shine along the middle, and a slow
+ * warm light across it. Outside the tray: slabs of dark stone in a grid
+ * that tiles across the 128 units, with a cog worn into some of them.
+ */
+function clockFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const cell = 32;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const hv = hash(col + 3, row + 7);
+    const grain = fbm(x * 0.5, y * 0.5, SIZE);
+    let c = mix(shade(p.b, 0.75), p.b, 0.3 + hv * 0.5);
+    c = mix(c, lift(p.b, 0.12), smoothstep(0.5, 0.8, grain) * 0.4);
+    const ex = Math.min(x - col * cell, (col + 1) * cell - x);
+    const ey = Math.min(y - row * cell, (row + 1) * cell - y);
+    const seam = smoothstep(1.4, 0.4, Math.min(ex, ey));
+    c = mix(c, shade(p.b, 0.4), seam * 0.8);
+    // A cog worn into a few slabs.
+    if (hv > 0.7) {
+      const cx = col * cell + cell / 2;
+      const cy = row * cell + cell / 2;
+      const dx = x - cx;
+      const dy = y - cy;
+      const r = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const rim = 9 + 1.6 * smoothstep(-0.2, 0.2, Math.cos(ang * 8));
+      c = mix(c, lift(p.accent, 0.0), smoothstep(rim, rim - 0.8, r) * smoothstep(5.5, 6.3, r) * 0.45);
+    }
+    SIDE.h = 0.5 - seam * 0.08;
+    return c;
+  }
+  const px = x - RIM;
+  const planks = 5;
+  const pw = (TRAY_W - 2 * RIM) / planks;
+  const idx = Math.min(planks - 1, Math.max(0, Math.floor(px / pw)));
+  const across = px / pw - idx;
+  const seam = Math.min(across, 1 - across) * pw;
+  const len = 64;
+  const off = hash(idx * 3 + 1, 5) * len;
+  const jy = (((y + off) % len) + len) % len;
+  const joint = Math.min(jy, len - jy);
+  const tone = hash(idx * 5 + 3, Math.floor((y + off) / len) + 11);
+  let c: Rgb = mix(p.b, p.a, 0.25 + tone * 0.65);
+  const grain = noise(px * 0.8, y * 0.07, SIZE);
+  c = mix(c, shade(p.b, 0.75), smoothstep(0.45, 0.8, grain) * 0.45);
+  // A worn shine down the middle of every board.
+  c = mix(c, lift(p.a, 0.18), smoothstep(0.45, 0.0, Math.abs(across - 0.5)) * 0.25);
+  const gap = smoothstep(1.0, 0.3, seam);
+  const jgap = smoothstep(0.9, 0.2, joint) * smoothstep(pw * 0.5, pw * 0.3, Math.abs(across - 0.5) * pw);
+  c = mix(c, shade(p.b, 0.4), Math.max(gap, jgap));
+  // Brass rivets at both sides of every joint.
+  for (const nx of [0.25, 0.75]) {
+    const nd = Math.hypot((across - nx) * pw, joint - 2.4);
+    c = mix(c, [214, 178, 96], smoothstep(1.1, 0.5, nd) * 0.9);
+  }
+  // Warm light sliding across, and a darker edge under the walls.
+  const lamp = Math.sin((x * 0.5 + y * 0.12) * 0.5);
+  c = mix(c, [255, 214, 140], smoothstep(0.6, 1, lamp) * 0.12);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = 0.5 - Math.max(gap, jgap) * 0.07 + (grain - 0.5) * 0.02;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Tick & Doodle (24 Dec 2026): the Clock Tower.
+  gearWall: clockFloor,
   // Reef & Deep (24 Dec 2026): the Kelp Forest.
   kelpRocks: kelpBed,
   // Reef & Deep (24 Dec 2026): the Sunken Galleon.
@@ -7376,6 +7445,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  gearWall: { bump: true, glow: false },
   kelpRocks: { bump: true, glow: false },
   barnacleHull: { bump: true, glow: false },
 };

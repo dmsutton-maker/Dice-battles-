@@ -4223,6 +4223,53 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.12 * Math.sin(t * 1.1);
     },
   },
+
+  /*
+    The Clock Tower, Season 10 of the pass, Tick & Doodle: a brass cage.
+    Brass bars across the back and down both sides, a round clock face
+    on the back wall, and a pendulum swinging at the front corner.
+  */
+  clockCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      brass: { color: p.bars, rough: 0.4, metal: 0.6 },
+      oak: { color: '#6a4a2a', rough: 0.85 },
+      face: { color: '#efe6cf', rough: 0.7 },
+      ink: { color: '#3a2a1c', rough: 0.8 },
+      bob: { color: '#d8b060', rough: 0.35, metal: 0.6 },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall of oak with the clock face on it.
+      k.box('oak', [4.9, 1.1, 0.2], [0, 0.55, -0.78]);
+      k.cyl('brass', 0.42, 0.42, 0.06, 20, [0, 0.62, -0.66], [PI / 2, 0, 0]);
+      k.cyl('face', 0.36, 0.36, 0.07, 20, [0, 0.62, -0.65], [PI / 2, 0, 0]);
+      for (let h = 0; h < 12; h++) {
+        const a = (h / 12) * PI * 2;
+        k.box('ink', [0.03, 0.06, 0.02], [Math.sin(a) * 0.3, 0.62 + Math.cos(a) * 0.3, -0.6], [0, 0, -a]);
+      }
+      k.box('ink', [0.03, 0.22, 0.02], [0.08, 0.7, -0.59], [0, 0, -0.6]);
+      k.box('ink', [0.03, 0.28, 0.02], [-0.05, 0.74, -0.58], [0, 0, 0.3]);
+      // Brass bars across the front of the back wall and down both sides.
+      for (const x of span(-2.2, 2.2, 12)) k.cyl('brass', 0.02, 0.02, 1.0, 6, [x, 0.5, -0.5]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('brass', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('brass', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('brass', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      k.box('brass', [4.6, 0.06, 0.07], [0, 1.0, -0.5]);
+      // The pendulum at the front corner, swinging.
+      k.cyl('brass', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('pend', [-2.3, 1.0, 0.35]);
+      k.cyl('brass', 0.012, 0.012, 0.4, 5, [0, -0.2, 0]);
+      k.cyl('bob', 0.09, 0.09, 0.03, 12, [0, -0.42, 0], [PI / 2, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.pend;
+      if (l) l.rotation.z = 0.35 * Math.sin(t * 2.2);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

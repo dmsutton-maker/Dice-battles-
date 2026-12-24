@@ -61,6 +61,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'constructionsite',
        'galleon',
        'kelpforest',
+       'clocktower',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2277,6 +2278,31 @@ def g_kelpforest(d, c):
         d.line([(ux + math.cos(a) * 20, uy + math.sin(a) * 20), (ux + math.cos(a) * 36, uy + math.sin(a) * 36)], fill=(110, 90, 140), width=3)
 
 
+def g_clocktower(d, c):
+    # The Clock Tower: a big brass clock face with hands, cogs below it,
+    # a bell on the side, warm light.
+    import math
+    d.ellipse([-30, 290, 380, 400], fill=(122, 90, 54))
+    cx, cy, R = 175, 140, 110
+    d.ellipse([cx - R - 10, cy - R - 10, cx + R + 10, cy + R + 10], fill=(150, 112, 56))
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=(239, 230, 207))
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([(cx + math.cos(a) * (R - 16), cy + math.sin(a) * (R - 16)), (cx + math.cos(a) * (R - 4), cy + math.sin(a) * (R - 4))], fill=(74, 50, 32), width=6)
+    d.line([(cx, cy), (cx + 58, cy - 40)], fill=(74, 50, 32), width=10)
+    d.line([(cx, cy), (cx - 12, cy - 78)], fill=(74, 50, 32), width=7)
+    d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(184, 115, 51))
+    def cog(x, y, r, col, teeth=10):
+        for k in range(teeth):
+            a = k * 2 * math.pi / teeth
+            d.ellipse([x + math.cos(a) * r - r * 0.22, y + math.sin(a) * r - r * 0.22, x + math.cos(a) * r + r * 0.22, y + math.sin(a) * r + r * 0.22], fill=col)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+        d.ellipse([x - r * 0.35, y - r * 0.35, x + r * 0.35, y + r * 0.35], fill=(74, 50, 32))
+    cog(80, 300, 46, (200, 164, 90), 11)
+    cog(160, 330, 30, (154, 163, 168), 9)
+    cog(270, 305, 50, (184, 115, 51), 12)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2309,6 +2335,7 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'clocktower': g_clocktower,
     'kelpforest': g_kelpforest,
     'galleon': g_galleon,
 }

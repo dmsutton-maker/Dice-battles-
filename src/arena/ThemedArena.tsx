@@ -46,6 +46,7 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { BigCog, CoilSpring, Pendulum, SmallBell, GearStack, ClockShelter } from './clocktowerBoard';
 import { KelpStalk, SeaUrchin, AnemoneClump, StarfishRock, ClamShell, KelpShelter } from './kelpforestBoard';
 import { WreckAnchor, WreckCannon, WreckBarrel, MastStump, WreckChest, WreckShelter } from './galleonBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
@@ -1079,6 +1080,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'bigCog': return <BigCog seed={p.x * 13 + p.z * 7} />;
+      case 'coilSpring': return <CoilSpring seed={p.x * 13 + p.z * 7} />;
+      case 'pendulum': return <Pendulum seed={p.x * 13 + p.z * 7} />;
+      case 'smallBell': return <SmallBell seed={p.x * 13 + p.z * 7} />;
+      case 'gearStack': return <GearStack seed={p.x * 13 + p.z * 7} />;
       case 'kelpStalk': return <KelpStalk seed={p.x * 13 + p.z * 7} />;
       case 'seaUrchin': return <SeaUrchin seed={p.x * 13 + p.z * 7} />;
       case 'anemoneClump': return <AnemoneClump seed={p.x * 13 + p.z * 7} />;
@@ -1555,6 +1561,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'kelpRocks':
       // The Kelp Forest: a starfish on one post and a purple urchin on the other, both seen from above.
       return <KelpShelter theme={theme} />;
+    case 'gearWall':
+      // The Clock Tower: a cog on one post and a clock face on the other, both seen from above.
+      return <ClockShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1836,6 +1845,7 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'blockFormwork':
     case 'barnacleHull':
     case 'kelpRocks':
+    case 'gearWall':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1911,6 +1921,7 @@ function ThemedCorners({
       case 'blockFormwork':
       case 'barnacleHull':
       case 'kelpRocks':
+      case 'gearWall':
       default:
         return <StoreCorner theme={theme} />;
     }

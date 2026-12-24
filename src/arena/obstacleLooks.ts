@@ -95,6 +95,8 @@ export type MoundKind =
   | 'treasurePile'
   // Reef & Deep (24 Dec 2026): the Kelp Forest's heap of grey rock covered in purple sea urchins, a starfish on top.
   | 'urchinReef'
+  // Tick & Doodle (24 Dec 2026): the Clock Tower's heap of loose brass cogs and gears piled in a mound.
+  | 'cogHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -164,6 +166,8 @@ export type PitKind =
   | 'brokenDeck'
   // Reef & Deep (24 Dec 2026): the Kelp Forest's whirlpool, a swirl in the sand ringed with kelp roots and pebbles.
   | 'kelpWhirl'
+  // Tick & Doodle (24 Dec 2026): the Clock Tower's gear shaft, a deep brass-ringed well with cogs turning in the dark.
+  | 'gearShaft'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

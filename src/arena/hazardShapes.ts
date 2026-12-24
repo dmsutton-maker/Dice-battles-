@@ -3035,6 +3035,38 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       kit.mesh(new THREE.ConeGeometry(0.035, 0.16, 5), orange, [Math.cos(a) * 0.09, MOUND_TOP + 0.02, Math.sin(a) * 0.09], { rot: [0, -a, -Math.PI / 2], scale: [1, 1, 0.5], flags: { crown: true } });
     }
   },
+
+  /*
+    The Clock Tower's bump: a low heap of loose brass cogs and gears,
+    laid on one another in a mound (a crown piece, within the middle),
+    with a small bell on the top.
+  */
+  cogHeap: (kit, look) => {
+    const rand = rng(271);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#3a2a18', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: 0.3 }), [0, C, 0]);
+    const cogs = domeSpots(272, 46, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.1 + r() * 0.08, 0.025, 0.1 + r() * 0.08),
+      color: r() > 0.6 ? '#9aa3a8' : r() > 0.4 ? '#b87333' : '#c8a45a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 9), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), cogs);
+    const teeth = domeSpots(273, 60, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05, 0.03, 0.05),
+      color: '#e6d6a8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.4, metal: 0.4 }), teeth);
+    const brass = kit.std('#d8b060', { rough: 0.35, metal: 0.5 });
+    kit.mesh(new THREE.SphereGeometry(0.08, 10, 6), brass, [0, MOUND_TOP + 0.02, 0], { scale: [1, 0.85, 1], flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.02, 12), brass, [0, MOUND_TOP - 0.01, 0], { flags: { crown: true } });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3174,6 +3206,7 @@ export function isWaterPit(kind: PitKind): boolean {
 const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook) => { a: string; b: string; c: string } }>> = {
   brokenDeck: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   kelpWhirl: { mode: 'whirlpool', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  gearShaft: { mode: 'well', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5555,6 +5588,24 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const shells = ringSpots(263, 5, [0.35, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: 0.8 + r() * 0.4, color: '#efe2cc' }));
     kit.scatter(new THREE.ConeGeometry(0.05, 0.07, 6), kit.std('#ffffff', { rough: 0.6 }), shells);
     kit.mesh(new THREE.BoxGeometry(0.34, 0.012, 0.07), kit.std('#5a8f3a', { rough: 0.7 }), [H + 0.18, 0.045, H - 0.2], { rot: [0, 0.8, 0] });
+  },
+
+  /*
+    The Clock Tower's gear shaft: a deep square well, a ring of brass
+    cogs lying round its lip and a few loose gear teeth, with a dark
+    mouth (a shader) showing a glint of turning brass far down.
+  */
+  gearShaft: (kit, look) => {
+    lumps(kit, 281, [look.border?.color ?? '#c8a45a', '#9a7a3a', '#6a4a2a'], 3, [0.07, 0.12], 0.07);
+    const cogs = ringSpots(282, 8, [0.06, 0.34]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.08 + r() * 0.05, 0.03, 0.08 + r() * 0.05),
+      color: r() > 0.5 ? '#c8a45a' : '#9aa3a8',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 9), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), cogs);
+    const teeth = ringSpots(283, 10, [0.3, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.025), spin: r() * 6, scale: 0.7 + r() * 0.5, color: '#b87333' }));
+    kit.scatter(new THREE.BoxGeometry(0.06, 0.03, 0.04), kit.std('#ffffff', { rough: 0.45, metal: 0.4 }), teeth);
   },
 };
 

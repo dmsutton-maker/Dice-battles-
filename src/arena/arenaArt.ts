@@ -88,6 +88,7 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   bakery: require('../../assets/arenas/bakery.png'),
   bowlingalley: require('../../assets/arenas/bowlingalley.png'),
   constructionsite: require('../../assets/arenas/constructionsite.png'),
+  clocktower: require('../../assets/arenas/clocktower.png'),
   kelpforest: require('../../assets/arenas/kelpforest.png'),
   galleon: require('../../assets/arenas/galleon.png'),
   swimmingpool: require('../../assets/arenas/swimmingpool.png'),

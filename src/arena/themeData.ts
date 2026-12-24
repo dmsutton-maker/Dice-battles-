@@ -105,6 +105,7 @@ export type PropKind =
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
   | 'wreckAnchor' | 'wreckCannon' | 'wreckBarrel' | 'mastStump' | 'wreckChest' // sunken galleon (Reef & Deep, 24 Dec 2026)
   | 'kelpStalk' | 'seaUrchin' | 'anemoneClump' | 'starfishRock' | 'clamShell' // kelp forest (Reef & Deep, 24 Dec 2026)
+  | 'bigCog' | 'coilSpring' | 'pendulum' | 'smallBell' | 'gearStack' // clock tower (Tick & Doodle, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -198,6 +199,7 @@ export type ArenaStructure =
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   | 'barnacleHull' // sunken galleon: the hull timbers of a wreck, each plank crusted with barnacles, seaweed streaming from the top, a belaying pin and a coil of rope here and there; a ship's wheel on one far corner and a spilled treasure chest on the other
   | 'kelpRocks' // kelp forest: a low rock wall with blades of kelp streaming from it and strings of gold air bladders, a giant clam on one far corner and a cairn of starfish on the other
+  | 'gearWall' // clock tower: oak walls banded in brass with a cog set into them here and there, a big cog on one far corner and a brass bell on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -281,6 +283,7 @@ export type ThemedArenaId =
   | 'constructionsite'
   | 'galleon'
   | 'kelpforest'
+  | 'clocktower'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3229,6 +3232,51 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // Green water light from above, a warm bounce off the sand.
     lighting: night('#8fd8c0', '#3a6a50', '#effae6'),
   },
+  clocktower: {
+    /*
+      The Clock Tower, Season 10 of the pass, Tick & Doodle (September
+      2027; built 24 Dec 2026). The room behind a great clock face: an
+      oak floor of long boards with brass rivets, oak walls banded in
+      brass with a cog set into them here and there, a big cog on one
+      far corner and a bell on the other. A brass cage for the jail, a
+      gear shaft for the pit and a heap of loose cogs for the bump.
+      Cogs, sparks, dust and pigeons go round outside (clocktowerLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'gearWall',
+    meadow: '#8a7a5a', hill: '#6f5f44', mountain: '#b8a47a', cloud: null,
+    floor: { a: '#9a7650', b: '#6a4a2e' },
+    wall: { color: '#4a3220', cap: '#c8a45a' },
+    tower: { body: '#6a4a2a', roof: '#c8a45a' },
+    jail: { platform: '#4a3220', bars: '#c8a45a' },
+    retreat: { padA: '#d8c9a0', padB: '#c6b688', post: '#4a3220', canopy: '#c8a45a', pool: '#6a8fa0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigCog', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'coilSpring', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'pendulum', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'smallBell', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'gearStack', x: 3.05, z: -4.4, scale: 0.9 },
+      { kind: 'bigCog', x: 3.05, z: -2.1, scale: 0.8 },
+      { kind: 'smallBell', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'coilSpring', x: 3.05, z: 2.8, scale: 0.8 },
+      { kind: 'gearStack', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'pendulum', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'bigCog', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'smallBell', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'gearStack', x: 3.95, z: -9.15, scale: 0.85 },
+    ],
+    look: look(
+      { kind: 'cogHeap', color: '#8a6a3a', roughness: 0.55, metalness: 0.3 },
+      { kind: 'gearShaft', depths: '#0a0806', surface: '#2a1f14', surfaceOpacity: 0.95, surfaceRoughness: 0.4,
+        edge: '#e6d6a8', border: { kind: 'stone', color: '#c8a45a' } },
+      'gear shaft', 'cog heap', 'Clang! A dice fell down the gear shaft!',
+    ),
+    // Warm lamp light from above, brass bouncing off the oak.
+    lighting: night('#ffd98a', '#7a5a34', '#fff1d0'),
+  },
 };
 
 /**
@@ -3363,4 +3411,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   galleon: { name: 'Sunken Galleon', short: 'Galleon', skyColor: '#1f6f86', pass: true },
   // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
   kelpforest: { name: 'Kelp Forest', short: 'Kelp', skyColor: '#2a8a7a', pass: true },
+  // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
+  clocktower: { name: 'Clock Tower', short: 'Clock', skyColor: '#d8c28a', pass: true },
 };
