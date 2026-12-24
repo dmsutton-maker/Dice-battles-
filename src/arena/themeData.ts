@@ -103,6 +103,7 @@ export type PropKind =
   | 'rinkBench' | 'aidRack' | 'rinkLockers' | 'rinkBanner' // ice rink (coin shop, 14 Dec 2026)
   | 'sunLounger' | 'poolParasol' | 'towelRack' | 'showerPost' | 'palmTub' // swimming pool (coin shop, 14 Dec 2026)
   | 'brickPallet' | 'cementBags' | 'pipeStack' | 'cableDrum' | 'siteSkip' | 'roadRoller' | 'culvertRings' // construction site (coin shop, 14 Dec 2026)
+  | 'wreckAnchor' | 'wreckCannon' | 'wreckBarrel' | 'mastStump' | 'wreckChest' // sunken galleon (Reef & Deep, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -194,6 +195,7 @@ export type ArenaStructure =
   | 'dasherBoard' // ice rink: rink boards of gray cream panels with a rose rail along the top of the inside edge and a gold kick plate at the foot, a ledge of slats along the top with what skaters leave on it, and a string of colored lamps on short posts along the outside
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
+  | 'barnacleHull' // sunken galleon: the hull timbers of a wreck, each plank crusted with barnacles, seaweed streaming from the top, a belaying pin and a coil of rope here and there; a ship's wheel on one far corner and a spilled treasure chest on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -275,6 +277,7 @@ export type ThemedArenaId =
   | 'icerink'
   | 'swimmingpool'
   | 'constructionsite'
+  | 'galleon'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3127,6 +3130,55 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.7, color: '#d6e6f4' },
     },
   },
+  galleon: {
+    /*
+      The Sunken Galleon, Season 9 of the pass, Reef & Deep (August 2027;
+      built 24 Dec 2026). The main deck of a wrecked galleon on the
+      seabed: weathered planks, green with algae, light rippling over
+      them from far above. Hull timbers crusted with barnacles round the
+      tray, weed streaming from the top, a ship's wheel on one far
+      corner and a spilled treasure chest on the other. A brig for the
+      jail, a hole in the deck for the pit and a heap of gold for the
+      bump. Everything outside is open sea floor: ripples of sand, a
+      cannon, an anchor, a barrel and a stump of mast against the
+      wall, and two schools of fish going round (galleonLife.tsx).
+      The retreat has a lifebuoy and a conch on its posts.
+
+      Everything that stands in the strips stands against the hull, at
+      x ±3.0 to ±3.1; the fish use the water between and beyond.
+    */
+    structure: 'barnacleHull',
+    meadow: '#4d8f94', hill: '#3b7a82', mountain: '#d2c28e', cloud: null,
+    floor: { a: '#8c7a5e', b: '#6a5b45' },
+    wall: { color: '#4a3b2e', cap: '#6b5a44' },
+    tower: { body: '#5a4632', roof: '#cfd2c4' },
+    jail: { platform: '#4a3c30', bars: '#3a3a3c' },
+    retreat: { padA: '#dccfb2', padB: '#c9ba96', post: '#4a3b2e', canopy: '#7fc2b8', pool: '#2f8f9a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'wreckCannon', x: -3.05, z: -4.5, scale: 0.9 },
+      { kind: 'wreckBarrel', x: -3.05, z: -2.0, scale: 0.85 },
+      { kind: 'wreckChest', x: -3.05, z: 0.5, scale: 0.8 },
+      { kind: 'wreckAnchor', x: -3.05, z: 2.9, scale: 0.95 },
+      { kind: 'wreckBarrel', x: 3.05, z: -4.4, scale: 0.8 },
+      { kind: 'wreckAnchor', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'wreckCannon', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'wreckChest', x: 3.05, z: 2.8, scale: 0.75 },
+      { kind: 'mastStump', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'wreckBarrel', x: -0.2, z: -9.0, scale: 0.8 },
+      { kind: 'wreckAnchor', x: 2.3, z: -8.85, scale: 0.9 },
+      { kind: 'mastStump', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'wreckCannon', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'treasurePile', color: '#d9b04a', roughness: 0.45, metalness: 0.3 },
+      { kind: 'brokenDeck', depths: '#020e14', surface: '#04202c', surfaceOpacity: 0.98, surfaceRoughness: 0.2,
+        edge: '#2f7f8c', border: { kind: 'stone', color: '#5a4a38' } },
+      'broken deck', 'treasure pile', 'Splash! A dice fell through the broken deck!',
+    ),
+    // Sea light: a cool green-blue from above, a paler shaft for the key.
+    lighting: night('#7fc8d4', '#1f4f5a', '#e2f8f2'),
+  },
 };
 
 /**
@@ -3257,4 +3309,6 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   icerink: { name: 'Ice Rink', short: 'Rink', skyColor: '#232a5c', price: 4850 },
   // Bought in the Store with coins (built 14 Dec 2026): a picture-book building site, the board a freshly poured slab with the plan chalked on it.
   constructionsite: { name: 'Construction Site', short: 'Site', skyColor: '#a6d4ee', price: 3400 },
+  // Season 9 of the pass, Reef & Deep (August 2027; built 24 Dec 2026): won on the pass only.
+  galleon: { name: 'Sunken Galleon', short: 'Galleon', skyColor: '#1f6f86', pass: true },
 };

@@ -59,6 +59,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'icerink',
        'swimmingpool',
        'constructionsite',
+       'galleon',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2215,6 +2216,37 @@ def g_constructionsite(d, c):
     d.polygon([(16, 316), (40, 316), (37, 300), (19, 300)], fill=cream)
 
 
+def g_galleon(d, c):
+    # The Sunken Galleon: a wrecked ship's stern on the seabed, its mast
+    # snapped and leaning, a torn sail, a porthole lit, fish round it.
+    sand = (214, 196, 150)
+    d.ellipse([-30, 262, 380, 380], fill=sand)
+    wood = (104, 80, 56)
+    dark = (70, 52, 38)
+    # Hull: a big curved stern leaning on the sand.
+    d.polygon([(60, 150), (270, 120), (310, 250), (250, 300), (90, 300), (40, 230)], fill=wood)
+    d.polygon([(40, 230), (90, 300), (250, 300), (310, 250), (300, 276), (240, 320), (100, 320), (30, 262)], fill=dark)
+    for y in (170, 205, 240, 275):
+        d.line([(52, y), (300, y - 26)], fill=dark, width=4)
+    # Cabin windows, lit.
+    for x in (100, 160, 220):
+        d.ellipse([x - 16, 168 - (x - 100) // 8 - 16, x + 16, 168 - (x - 100) // 8 + 16], fill=(250, 214, 120))
+        d.ellipse([x - 9, 168 - (x - 100) // 8 - 9, x + 9, 168 - (x - 100) // 8 + 9], fill=(255, 240, 190))
+    # The mast, snapped, with a torn sail.
+    d.line([(220, 130), (276, 24)], fill=dark, width=12)
+    d.polygon([(226, 112), (272, 40), (312, 72), (300, 118), (270, 100)], fill=(226, 218, 196))
+    d.polygon([(300, 118), (312, 150), (290, 126)], fill=(226, 218, 196))
+    # Barnacles and weed.
+    for x, y in ((70, 200), (130, 246), (250, 214), (200, 280), (96, 270)):
+        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(212, 216, 200))
+    for x in (40, 70, 310, 330):
+        d.polygon([(x, 300), (x - 10, 240), (x + 4, 200), (x + 10, 250)], fill=(64, 140, 96))
+    # Fish.
+    for x, y, col in ((30, 110, (255, 170, 80)), (60, 70, (255, 200, 110)), (110, 90, (92, 190, 214))):
+        d.ellipse([x - 16, y - 8, x + 16, y + 8], fill=col)
+        d.polygon([(x + 14, y), (x + 28, y - 10), (x + 28, y + 10)], fill=col)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2247,6 +2279,7 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'galleon': g_galleon,
 }
 
 for tid in IDS:

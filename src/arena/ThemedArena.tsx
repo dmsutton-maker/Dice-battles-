@@ -46,6 +46,7 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { WreckAnchor, WreckCannon, WreckBarrel, MastStump, WreckChest, WreckShelter } from './galleonBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
@@ -1077,6 +1078,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'wreckAnchor': return <WreckAnchor seed={p.x * 13 + p.z * 7} />;
+      case 'wreckCannon': return <WreckCannon seed={p.x * 13 + p.z * 7} />;
+      case 'wreckBarrel': return <WreckBarrel seed={p.x * 13 + p.z * 7} />;
+      case 'mastStump': return <MastStump seed={p.x * 13 + p.z * 7} />;
+      case 'wreckChest': return <WreckChest seed={p.x * 13 + p.z * 7} />;
       case 'roadRoller': return <RoadRoller turn={0.5} />;
       case 'culvertRings': return <CulvertRings seed={p.x * 13 + p.z * 7} />;
       // The Swimming Pool (coin shop, 14 Dec 2026).
@@ -1537,6 +1543,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'blockFormwork':
       // The Construction Site: a hard hat on one post and a traffic cone on the other, both seen from above.
       return <SiteShelter theme={theme} />;
+    case 'barnacleHull':
+      // The Sunken Galleon: a lifebuoy on one post and a conch shell on the other, both seen from above.
+      return <WreckShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1816,6 +1825,7 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'dasherBoard':
     // Coin shop (14 Dec 2026): the Construction Site.
     case 'blockFormwork':
+    case 'barnacleHull':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1889,6 +1899,7 @@ function ThemedCorners({
       case 'poolCoping':
       case 'dasherBoard':
       case 'blockFormwork':
+      case 'barnacleHull':
       default:
         return <StoreCorner theme={theme} />;
     }

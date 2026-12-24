@@ -1431,6 +1431,8 @@ suite('arenas · the floor is not cut in half', () => {
       // The Hedge Maze (coin shop), pinned 14 Dec 2026 after it was looked at in the arena preview at 1x and 2x: terracotta setts laid in rings, a walking labyrinth drawn on them in lines of ochre setts, a mosaic compass sun in the middle; raked gravel outside.
       // Re-pinned the same day by its reviewer: the way through each ring of the labyrinth is twice as wide, so it shows from the game's camera, and the odd ochre sett is quieter.
       boxHedge: [3164648910, 1310966433],
+      // The Sunken Galleon (Reef & Deep), pinned 24 Dec 2026 after it was looked at in the arena preview: the main deck of a wreck, six weathered planks across with staggered joints and nail heads, algae in patches and caustic light over them; rippled sand outside.
+      barnacleHull: [1737034163, 3756207373],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

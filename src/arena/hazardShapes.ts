@@ -2963,6 +2963,42 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+
+  /*
+    The Sunken Galleon's bump: a heap of gold coins and gems on the
+    deck, a tipped chest at the top (a crown piece, within the middle),
+    a pearl necklace trailing from it.
+  */
+  treasurePile: (kit, look) => {
+    const rand = rng(231);
+    const heap = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a6420', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.08),
+    );
+    kit.mesh(heap, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const coins = domeSpots(232, 64, 0.1, 0.9).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.7 + r() * 0.6,
+      color: r() > 0.45 ? '#f2cb62' : '#c99a3a',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(0.055, 0.055, 0.014, 10), kit.std('#ffffff', { rough: 0.3, metal: 0.55 }), coins);
+    const gems = domeSpots(233, 8, 0.2, 0.75).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.5,
+      color: ['#e86a8a', '#58b8e8', '#6ad49a', '#f0f0f8'][Math.floor(r() * 4)],
+    }));
+    kit.scatter(new THREE.OctahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.2, metal: 0.1 }), gems);
+    // The tipped chest on the top: a box, a half-round lid thrown back, gold in it.
+    const wood = kit.std('#6b4a30', { rough: 0.8 });
+    const iron = kit.std('#3a3a3c', { rough: 0.5, metal: 0.5 });
+    kit.mesh(new THREE.BoxGeometry(0.24, 0.12, 0.17), wood, [0, MOUND_TOP + 0.04, 0], { rot: [0, 0.4, 0.15], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.25, 0.03, 0.18), iron, [0, MOUND_TOP + 0.1, 0], { rot: [0, 0.4, 0.15], flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.08, 8, 6), kit.std('#f2cb62', { rough: 0.3, metal: 0.55 }), [0, MOUND_TOP + 0.12, 0], { scale: [1.3, 0.5, 1], flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.24, 0.02, 0.15), wood, [0.14, MOUND_TOP + 0.13, 0.1], { rot: [0.2, 0.4, -0.9], flags: { crown: true } });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3100,6 +3136,7 @@ export function isWaterPit(kind: PitKind): boolean {
 }
 
 const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook) => { a: string; b: string; c: string } }>> = {
+  brokenDeck: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5442,6 +5479,26 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+
+  /*
+    The Sunken Galleon's hole in the deck: the dark of the hold seen
+    through it (a shader), splintered planks standing round the edge,
+    crusts of barnacle on them, and a coil of rope left beside it.
+  */
+  brokenDeck: (kit, look) => {
+    const wood = look.border?.color ?? '#5a4a38';
+    const boards = ringSpots(242, 24, [0.04, 0.2]).map(({ p, rand: r }) => ({
+      position: p.setY(0.03),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.28 + r() * 0.18, 0.05, 0.07 + r() * 0.04),
+      color: r() > 0.5 ? wood : '#7a6850',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9, flat: true }), boards);
+    lumps(kit, 243, ['#cfd2c4', '#b8bcae', '#9fa596'], 2, [0.05, 0.08], 0.06);
+    const rope = kit.std('#b89a62', { rough: 0.9 });
+    kit.mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 14), rope, [H + 0.3, 0.05, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.TorusGeometry(0.07, 0.03, 6, 12), rope, [H + 0.3, 0.09, H + 0.15], { rot: [Math.PI / 2, 0, 0] });
   },
 };
 

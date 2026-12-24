@@ -6007,7 +6007,76 @@ function siteSlab(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray
   return c;
 }
 
+/**
+ * The Sunken Galleon's floor (Reef & Deep, built 24 Dec 2026): the main
+ * deck of a wreck, six planks across and running the length of the tray,
+ * each a different weathered tone with butt joints staggered from plank
+ * to plank, nail heads at the joints, green algae growing in patches,
+ * pale barnacle crusts, and a soft net of caustic light from the water
+ * above. Outside the tray: rippled sand with the odd shell.
+ */
+function wreckDeck(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    // Ripples: whole numbers of waves across the 128 units, so the ground tiles.
+    const rip = Math.sin(((8 * x + 3 * y) / SIZE + drift * 2.2) * Math.PI * 2);
+    let c = mix(p.b, p.a, smoothstep(0.3, 0.75, drift));
+    c = mix(c, lift(p.a, 0.2), smoothstep(0.4, 1, rip) * 0.4);
+    c = mix(c, shade(p.b, 0.82), smoothstep(-0.4, -1, rip) * 0.4);
+    SIDE.h = 0.5 + rip * 0.05;
+    const cell = 16;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const h = hash(col + 5, row + 9);
+    if (h > 0.82) {
+      const cx = col * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 6;
+      const cy = row * cell + cell / 2 + (hash(col, row + 5) - 0.5) * 6;
+      const on = smoothstep(1.8, 0.9, Math.hypot(x - cx, (y - cy) * 1.3));
+      c = mix(c, p.accent, on * 0.8);
+    }
+    return c;
+  }
+  const px = x - RIM;
+  const planks = 6;
+  const pw = (TRAY_W - 2 * RIM) / planks;
+  const idx = Math.min(planks - 1, Math.max(0, Math.floor(px / pw)));
+  const across = px / pw - idx;
+  const seam = Math.min(across, 1 - across) * pw;
+  const len = 46;
+  const off = hash(idx * 3 + 1, 7) * len;
+  const jy = (((y + off) % len) + len) % len;
+  const joint = Math.min(jy, len - jy);
+  const tone = hash(idx * 5 + 3, Math.floor((y + off) / len) + 11);
+  let c: Rgb = mix(p.b, p.a, 0.2 + tone * 0.7);
+  const grain = noise(px * 1.4, y * 0.1, SIZE);
+  c = mix(c, shade(p.b, 0.8), smoothstep(0.45, 0.8, grain) * 0.4);
+  const gap = Math.min(smoothstep(0.9, 0.3, seam), 1) ;
+  const jgap = smoothstep(0.8, 0.2, joint) * smoothstep(pw * 0.5, pw * 0.3, Math.abs(across - 0.5) * pw);
+  c = mix(c, shade(p.b, 0.5), Math.max(gap, jgap));
+  // Nail heads either side of every joint.
+  for (const nx of [0.28, 0.72]) {
+    const nd = Math.hypot((across - nx) * pw, joint - 2.2);
+    c = mix(c, [58, 52, 48], smoothstep(0.9, 0.4, nd) * 0.85);
+  }
+  // Algae, in patches.
+  const alg = fbm(x * 0.33 + 9, y * 0.33 + 4, SIZE);
+  c = mix(c, [74, 128, 96], smoothstep(0.5, 0.76, alg) * 0.55);
+  // Barnacle crust: a few pale specks, in clumps.
+  const bk = hash(Math.floor(x * 1.1), Math.floor(y * 1.1));
+  if (bk > 0.988 && smoothstep(0.35, 0.7, noise(x * 0.2, y * 0.2, SIZE)) > 0.3) c = mix(c, [214, 218, 200], 0.9);
+  // Caustics: bright threads where two slow waves cross.
+  const w = Math.sin(x * 0.31 + 2.0 * Math.sin(y * 0.17)) * Math.sin(y * 0.27 + 2.2 * Math.sin(x * 0.13));
+  c = mix(c, [186, 232, 224], smoothstep(0.82, 1, Math.abs(w)) * 0.2);
+  // Damper and greener under the walls.
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [58, 104, 84], smoothstep(8, 0, edge) * 0.35);
+  SIDE.h = 0.5 - Math.max(gap, jgap) * 0.07 + (grain - 0.5) * 0.02;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon.
+  barnacleHull: wreckDeck,
   // Coin shop (14 Dec 2026): the Construction Site.
   blockFormwork: siteSlab,
   // Coin shop (14 Dec 2026): the Swimming Pool.
@@ -7246,6 +7315,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  barnacleHull: { bump: true, glow: false },
 };
 
 /** A picture as a texture, filtered the way every surface here is. */

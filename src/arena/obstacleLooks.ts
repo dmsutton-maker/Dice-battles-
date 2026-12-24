@@ -91,6 +91,8 @@ export type MoundKind =
   | 'swimRing'
   // Coin shop (14 Dec 2026): the Construction Site's heap of sand, raked in rings with gravel through it, a shovel stuck in the top and a little survey flag beside it.
   | 'sandHeap'
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon's heap of gold coins and gems spilling from a tipped chest.
+  | 'treasurePile'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -156,6 +158,8 @@ export type PitKind =
   | 'hotTub'
   // Coin shop (14 Dec 2026): the Construction Site's dig, a square excavation with shored timber sides, a ladder down one of them, two pipes across the bottom and a puddle between them.
   | 'shoredDig'
+  // Reef & Deep (24 Dec 2026): the Sunken Galleon's hole in the deck, splintered planks round the edge, a coil of rope, and the dark of the hold below.
+  | 'brokenDeck'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

@@ -167,6 +167,7 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   bakery: 'Fresh loaves, a warm oven and a sleepy cat.',
   bowlingalley: 'Rolling balls, tumbling pins and pizza.',
   constructionsite: 'A digger, a dump truck and a tall crane.',
+  galleon: 'A shipwreck on the seabed, fish all round.',
   swimmingpool: 'Laps, a water slide and a sunny deck.',
   arcade: 'A claw machine, air hockey and popcorn.',
   icerink: 'Night ice, string lights and hot chocolate.',

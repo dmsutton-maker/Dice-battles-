@@ -4125,6 +4125,56 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+
+  /*
+    The Sunken Galleon, Season 9 of the pass, Reef & Deep: the ship's
+    brig. A back wall of barnacled planks with a round porthole lit from
+    outside, iron bars down both sides and across the top of the sides,
+    and a lantern hanging at the front corner, swinging in a bubble of
+    light.
+  */
+  brigCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      plank: { color: '#5b4a38', rough: 0.9 },
+      dark: { color: '#3c3026', rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.5 },
+      crust: { color: '#cfd2c4', rough: 0.95 },
+      weed: { color: '#3f8a5e', rough: 0.8 },
+      glass: { color: '#bfeee8', unlit: true },
+      lamp: { color: '#ffd987', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall of planks, a course of crust along the foot.
+      k.box('plank', [4.9, 1.1, 0.2], [0, 0.55, -0.78]);
+      for (const y of [0.22, 0.5, 0.78]) k.box('dark', [4.9, 0.03, 0.22], [0, y, -0.78]);
+      for (const x of span(-2.2, 2.2, 7)) k.ball('crust', 0.07, [x, 0.06, -0.66], [1.2, 0.6, 0.7], 6);
+      for (const x of span(-2.1, 2.1, 5)) k.ball('crust', 0.05, [x, 1.02, -0.67], [1, 0.7, 0.7], 6);
+      // A round porthole, brass ring and lit glass.
+      k.cyl('iron', 0.27, 0.27, 0.06, 14, [0, 0.62, -0.66], [PI / 2, 0, 0]);
+      k.cyl('glass', 0.2, 0.2, 0.07, 14, [0, 0.62, -0.65], [PI / 2, 0, 0]);
+      // Weed hanging from the top of the wall.
+      for (const x of span(-2.0, 2.0, 4)) k.cone('weed', 0.06, 0.34, 5, [x + 0.12, 0.92, -0.66], [PI, 0, 0.1]);
+      // Iron bars down both sides, and a rail along their tops.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // The lantern at the front corner, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('lamp', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */
