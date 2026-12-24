@@ -6479,7 +6479,93 @@ function townStreet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * The Fireside Lodge's floor (Fireside & Flurry, built 24 Dec 2026):
+ * wide wooden planks with nail heads and grain, and a woven rug down
+ * the middle of the tray with a cream fringe at each end and stripes
+ * across it. Outside the tray: darker boards, with a soft glow from
+ * the fire sliding over them.
+ */
+function lodgeFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const plank = 16;
+  const row = Math.floor(y / plank);
+  const within = y - row * plank;
+  const tone = hash(row + 3, 5);
+  const grain = fbm(x * 0.125 + row * 7, y * 1.125, SIZE);
+  let c: Rgb = mix(shade(p.b, 0.82 + tone * 0.2), shade(p.a, 0.85 + tone * 0.15), 0.35 + grain * 0.5);
+  c = mix(c, shade(p.b, 0.45), smoothstep(1.0, 0.0, within) * 0.8);
+  // Nail heads near the ends of each plank.
+  const nx = ((x + hash(row, 9) * 40) % 64 + 64) % 64;
+  if (Math.abs(nx - 4) < 1.2 && Math.abs(within - 3) < 1.2) c = mix(c, [60, 44, 34], 0.8);
+  if (!tray) {
+    c = shade(c, 0.78);
+    const glow = Math.sin(x * 0.0491 + Math.sin(y * 0.0491) * 1.3);
+    c = mix(c, [255, 176, 96], smoothstep(0.6, 1, glow) * 0.12);
+    SIDE.h = 0.5 + (grain - 0.5) * 0.05;
+    return c;
+  }
+  // The rug, down the middle of the tray.
+  const l = TRAY_W * 0.22;
+  const r = TRAY_W * 0.78;
+  if (x > l - 6 && x < r + 6) {
+    const edge = Math.min(x - l, r - x);
+    const band = Math.floor((y + 6) / 12) % 4;
+    const cols: Rgb[] = [[176, 66, 52], [232, 220, 200], [60, 90, 110], [214, 164, 76]];
+    let rc: Rgb = cols[band];
+    const weave = (Math.floor(x / 2) + Math.floor(y / 2)) % 2;
+    rc = shade(rc, 0.92 + weave * 0.1 + (fbm(x * 0.8, y * 0.8, SIZE) - 0.5) * 0.15);
+    // A border stripe inside the rug's edge.
+    if (edge > 4 && edge < 7) rc = [232, 220, 200];
+    if (edge >= 0) c = rc;
+    else if (edge > -5) c = mix(c, [232, 220, 200], 0.85 * smoothstep(-5, -1, edge) * (((Math.floor(y) % 3) === 0) ? 1 : 0.3));
+  }
+  const rim = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, rim) * 0.35);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03;
+  return c;
+}
+
+/**
+ * The Ski Slope's floor (Fireside & Flurry, built 24 Dec 2026): fresh
+ * snow, pale blue in the hollows, with two pairs of ski tracks curving
+ * down the length of the tray, sparkles where the sun catches it and a
+ * little blue shade under the fence. Outside the tray: deeper drifts
+ * whose ripples go a whole number of times round the 128 units, so the
+ * ground tiles.
+ */
+function slopeSnow(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  const drift = fbm(x * 0.5, y * 0.5, SIZE);
+  if (!tray) {
+    let c: Rgb = mix(p.b, p.a, 0.35 + drift * 0.6);
+    c = mix(c, shade(p.b, 0.9), smoothstep(0.4, 0.0, Math.abs(Math.sin(y * 0.0491 * 2 + Math.sin(x * 0.0491) * 2)) - 0.0) * 0.12);
+    if (hash(Math.floor(x * 1.1), Math.floor(y * 1.1)) > 0.99) c = mix(c, [255, 255, 255], 0.9);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.1;
+    return c;
+  }
+  let c: Rgb = mix(p.b, p.a, 0.55 + drift * 0.45);
+  // Two pairs of ski tracks curving down the tray.
+  const mid = TRAY_W * 0.5;
+  const sway = Math.sin(y * 0.045) * TRAY_W * 0.1;
+  for (const off of [-0.22, 0.22]) {
+    const cx = mid + off * TRAY_W + sway * (off > 0 ? 1 : -1);
+    for (const gap of [-3, 3]) {
+      const d = Math.abs(x - (cx + gap));
+      c = mix(c, shade(p.b, 0.82), smoothstep(1.3, 0.5, d) * 0.85);
+    }
+  }
+  // A few sparkles where the sun catches the snow.
+  if (hash(Math.floor(x * 1.3), Math.floor(y * 1.3)) > 0.988) c = mix(c, [255, 255, 255], 0.95);
+  const rim = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [150, 180, 220], smoothstep(8, 0, rim) * 0.3);
+  SIDE.h = 0.5 + (drift - 0.5) * 0.03;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope.
+  slopeFence: slopeSnow,
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge.
+  logWall: lodgeFloor,
   // Frontier & Fortune (24 Dec 2026): Frontier Town.
   hitchRail: townStreet,
   // Frontier & Fortune (24 Dec 2026): the Gold Mine.
@@ -7734,6 +7820,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  slopeFence: { bump: true, glow: false },
+  logWall: { bump: true, glow: false },
   hitchRail: { bump: true, glow: false },
   mineBeams: { bump: true, glow: false },
   manorStone: { bump: true, glow: false },

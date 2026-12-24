@@ -111,6 +111,8 @@ export type PropKind =
   | 'candelabra' | 'bookStack' | 'manorCauldron' | 'jackLantern' | 'batFigure' // haunted manor (Harvest & Haunt, 24 Dec 2026)
   | 'mineCart' | 'oreBucket' | 'pickAxe' | 'minerLamp' | 'amberCluster' // gold mine (Frontier & Fortune, 24 Dec 2026)
   | 'saguaro' | 'woodBarrel' | 'hitchPost' | 'wagonWheel' | 'waterTrough' // frontier town (Frontier & Fortune, 24 Dec 2026)
+  | 'cosyArmchair' | 'firewoodRack' | 'cocoaMug' | 'lodgeLamp' | 'woolBlanket' // fireside lodge (Fireside & Flurry, 24 Dec 2026)
+  | 'skiPair' | 'snowPine' | 'slopeFlag' | 'sledProp' | 'snowDrift' // ski slope (Fireside & Flurry, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -210,6 +212,8 @@ export type ArenaStructure =
   | 'manorStone' // haunted manor: purple stone walls with a candle on them here and there, a bubbling cauldron on one far corner and a stack of books with a candle on the other
   | 'mineBeams' // gold mine: low rock walls braced with timber posts and beams, a nugget of gold in the rock here and there, a cart of gold on one far corner and a heap of ore buckets on the other
   | 'hitchRail' // frontier town: a hitching rail of weathered boards with a post here and there, a water trough and a cactus on one far corner and a barrel and wagon wheel on the other
+  | 'logWall' // fireside lodge: a low wall of stacked logs with a string of little lights, a stone fireplace on one far corner and an armchair with a blanket on the other
+  | 'slopeFence' // ski slope: a safety fence of orange netting on poles with a bright flag now and then, a snowy pine on one far corner and a red sled on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -299,6 +303,8 @@ export type ThemedArenaId =
   | 'hauntedmanor'
   | 'goldmine'
   | 'frontiertown'
+  | 'firesidelodge'
+  | 'skislope'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3522,6 +3528,97 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ),
     lighting: DAY,
   },
+  firesidelodge: {
+    /*
+      The Fireside Lodge, Season 13 of the pass, Fireside & Flurry
+      (December 2027; built 24 Dec 2026). A log cabin on a snowy night:
+      a plank floor with a woven rug down the middle, a wall of stacked
+      logs with a string of lights, a stone fireplace on one far corner
+      and an armchair with a blanket on the other. A gate of spindles
+      for the jail, a pool of hot cocoa for the pit and a heap of
+      blankets and cushions for the bump. Snowflakes, embers, robins
+      and warm dust go round outside (firesidelodgeLife.tsx).
+
+      Everything that stands in the strips stands against the wall, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'logWall',
+    meadow: '#5a3a2a', hill: '#4a2e22', mountain: '#6a4a38', cloud: null,
+    floor: { a: '#b8845a', b: '#8a5a38' },
+    wall: { color: '#8a5a34', cap: '#a87a4a' },
+    tower: { body: '#8a5a34', roof: '#b04a3a' },
+    jail: { platform: '#8a5a38', bars: '#d8b27a' },
+    retreat: { padA: '#e8dcc8', padB: '#d8c8a8', post: '#6a4326', canopy: '#b04a3a', pool: '#6a3a22' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'firewoodRack', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'cocoaMug', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'cosyArmchair', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'lodgeLamp', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'woolBlanket', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'cocoaMug', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lodgeLamp', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'firewoodRack', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'cosyArmchair', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'lodgeLamp', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'woolBlanket', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'firewoodRack', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'cosyArmchair', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'blanketHeap', color: '#b04a3a', roughness: 0.95, metalness: 0 },
+      { kind: 'cocoaPool', depths: '#2a140a', surface: '#6a3a22', surfaceOpacity: 0.97, surfaceRoughness: 0.35,
+        edge: '#fff4e4', border: { kind: 'stone', color: '#8a8078' } },
+      'cocoa pool', 'blanket heap', 'Glug! A dice fell in the hot cocoa!',
+    ),
+    // Firelight: warm orange from the hearth, soft cream bounce.
+    lighting: night('#ffb070', '#8a6048', '#ffe0b0'),
+  },
+  skislope: {
+    /*
+      The Ski Slope, Season 13 of the pass, Fireside & Flurry (December
+      2027; built 24 Dec 2026). A bright day on the mountain: a snowy
+      floor with ski tracks down it, a safety fence of orange netting
+      on poles with a flag now and then, a snowy pine on one far corner
+      and a red sled on the other. A cage of upright skis for the jail,
+      a crevasse for the pit and a snow mogul for the bump. Snowflakes,
+      snow birds, sparkles and powder go round outside
+      (skislopeLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'slopeFence',
+    meadow: '#eef4fb', hill: '#d4e2f2', mountain: '#9ab4d4', cloud: null,
+    floor: { a: '#e4f0fc', b: '#8fb4de' },
+    wall: { color: '#f07a2a', cap: '#d8d8e0' },
+    tower: { body: '#f07a2a', roof: '#3a8ad8' },
+    jail: { platform: '#c8d8ec', bars: '#3a8ad8' },
+    retreat: { padA: '#e8f0fa', padB: '#d4e2f2', post: '#6a6a74', canopy: '#3a8ad8', pool: '#7ac0e8' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'snowPine', x: -3.05, z: -4.5, scale: 1.1 },
+      { kind: 'skiPair', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'slopeFlag', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'snowDrift', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'sledProp', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'skiPair', x: 3.05, z: -2.1, scale: 0.95 },
+      { kind: 'slopeFlag', x: 3.05, z: 0.3, scale: 1.0 },
+      { kind: 'snowPine', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'snowDrift', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'snowPine', x: -0.2, z: -9.0, scale: 1.1 },
+      { kind: 'skiPair', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'snowPine', x: -3.95, z: -9.15, scale: 1.1 },
+      { kind: 'sledProp', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'mogulBump', color: '#f4f8ff', roughness: 0.7, metalness: 0 },
+      { kind: 'iceCrevasse', depths: '#0a1a3a', surface: '#2a5a9a', surfaceOpacity: 0.97, surfaceRoughness: 0.2,
+        edge: '#cfeaff', border: { kind: 'stone', color: '#b8d4ee' } },
+      'crevasse', 'snow mogul', 'Whoosh! A dice slid down the crevasse!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -3668,4 +3765,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   goldmine: { name: 'Gold Mine', short: 'Mine', skyColor: '#4a3a2c', pass: true },
   // Season 12 of the pass, Frontier & Fortune (November 2027; built 24 Dec 2026): won on the pass only.
   frontiertown: { name: 'Frontier Town', short: 'Frontier', skyColor: '#8ad0f0', pass: true },
+  // Season 13 of the pass, Fireside & Flurry (December 2027; built 24 Dec 2026): won on the pass only.
+  firesidelodge: { name: 'Fireside Lodge', short: 'Lodge', skyColor: '#3a2a2a', pass: true },
+  // Season 13 of the pass, Fireside & Flurry (December 2027; built 24 Dec 2026): won on the pass only.
+  skislope: { name: 'Ski Slope', short: 'Slope', skyColor: '#a8d8f8', pass: true },
 };

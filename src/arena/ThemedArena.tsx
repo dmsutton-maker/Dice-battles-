@@ -46,6 +46,8 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { SkiPair, SnowPine, SlopeFlag, SledProp, SnowDrift, SlopeShelter } from './skislopeBoard';
+import { CosyArmchair, FirewoodRack, CocoaMug, LodgeLamp, WoolBlanket, LodgeShelter } from './firesidelodgeBoard';
 import { Saguaro, WoodBarrel, HitchPost, WagonWheel, WaterTrough, TownShelter } from './frontiertownBoard';
 import { MineCart, OreBucket, PickAxe, MinerLamp, AmberCluster, MineShelter } from './goldmineBoard';
 import { Candelabra, BookStack, ManorCauldron, JackLantern, BatFigure, ManorShelter } from './hauntedmanorBoard';
@@ -1085,6 +1087,16 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'skiPair': return <SkiPair seed={p.x * 13 + p.z * 7} />;
+      case 'snowPine': return <SnowPine seed={p.x * 13 + p.z * 7} />;
+      case 'slopeFlag': return <SlopeFlag seed={p.x * 13 + p.z * 7} />;
+      case 'sledProp': return <SledProp seed={p.x * 13 + p.z * 7} />;
+      case 'snowDrift': return <SnowDrift seed={p.x * 13 + p.z * 7} />;
+      case 'cosyArmchair': return <CosyArmchair seed={p.x * 13 + p.z * 7} />;
+      case 'firewoodRack': return <FirewoodRack seed={p.x * 13 + p.z * 7} />;
+      case 'cocoaMug': return <CocoaMug seed={p.x * 13 + p.z * 7} />;
+      case 'lodgeLamp': return <LodgeLamp seed={p.x * 13 + p.z * 7} />;
+      case 'woolBlanket': return <WoolBlanket seed={p.x * 13 + p.z * 7} />;
       case 'saguaro': return <Saguaro seed={p.x * 13 + p.z * 7} />;
       case 'woodBarrel': return <WoodBarrel seed={p.x * 13 + p.z * 7} />;
       case 'hitchPost': return <HitchPost seed={p.x * 13 + p.z * 7} />;
@@ -1609,6 +1621,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'hitchRail':
       // Frontier Town: a cowboy hat on one post and a horseshoe on the other, both seen from above.
       return <TownShelter theme={theme} />;
+    case 'logWall':
+      // The Fireside Lodge: a mug of cocoa on one post and a woolly mitten on the other, both seen from above.
+      return <LodgeShelter theme={theme} />;
+    case 'slopeFence':
+      // The Ski Slope: a ski on one post and a pair of goggles on the other, both seen from above.
+      return <SlopeShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1896,6 +1914,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'manorStone':
     case 'mineBeams':
     case 'hitchRail':
+    case 'logWall':
+    case 'slopeFence':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1977,6 +1997,8 @@ function ThemedCorners({
       case 'manorStone':
       case 'mineBeams':
       case 'hitchRail':
+      case 'logWall':
+      case 'slopeFence':
       default:
         return <StoreCorner theme={theme} />;
     }

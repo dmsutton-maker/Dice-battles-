@@ -334,6 +334,23 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'frontiertown' }, track: 'gold' },
     ],
   },
+  /*
+    Season 13, Fireside & Flurry: December 2027. Built 24 Dec 2026: the
+    Fireside Lodge, the Knit dice, the Snowman dice on the free row and
+    the Ski Slope.
+  */
+  {
+    number: 13,
+    id: 'season-13',
+    name: 'Fireside & Flurry',
+    month: '2027-12',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'firesidelodge' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'knit' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'snowman' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'skislope' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**

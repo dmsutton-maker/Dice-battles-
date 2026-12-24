@@ -30,6 +30,8 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { SkislopeLife } from './skislopeLife';
+import { FiresidelodgeLife } from './firesidelodgeLife';
 import { FrontiertownLife } from './frontiertownLife';
 import { GoldmineLife } from './goldmineLife';
 import { HauntedmanorLife } from './hauntedmanorLife';
@@ -1647,6 +1649,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
       {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
       {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Fireside & Flurry (24 Dec 2026): the Ski Slope's snowflakes, snow birds, sparkles and powder. */}
+      {theme.structure === 'slopeFence' && <SkislopeLife />}
+      {/* Fireside & Flurry (24 Dec 2026): the Fireside Lodge's snowflakes, embers, robins and warm dust. */}
+      {theme.structure === 'logWall' && <FiresidelodgeLife />}
       {/* Frontier & Fortune (24 Dec 2026): Frontier Town's tumbleweeds, hawks, dust and embers. */}
       {theme.structure === 'hitchRail' && <FrontiertownLife />}
       {/* Frontier & Fortune (24 Dec 2026): the Gold Mine's bats, gold glints, dust and amber sparks. */}

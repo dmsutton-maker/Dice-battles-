@@ -3215,6 +3215,54 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), twigs);
     kit.mesh(new THREE.IcosahedronGeometry(0.13, 0), kit.std('#c8a868', { rough: 0.95, flat: true }), [0, MOUND_TOP + 0.04, 0], { flags: { crown: true } });
   },
+
+  /*
+    The Fireside Lodge's bump: a heap of cushions and folded blankets in
+    red, cream and mustard, a knitted hat with a pompom on the top (a
+    crown piece, within the middle).
+  */
+  blanketHeap: (kit, look) => {
+    const rand = rng(381);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) => {
+      const band = Math.floor((c.y + C) * 9 + c.x * 1.5) % 3;
+      const cols = [look.color, '#e8dcc8', '#d8a860'];
+      return mixed(cols[(band + 3) % 3], '#5a2a20', Math.max(0, 0.4 - (c.y + C) * 1.0) + rand() * 0.08);
+    });
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const cushions = domeSpots(382, 20, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(1.0 + r() * 0.6, 0.55, 0.9 + r() * 0.5),
+      color: ['#5a7a8a', '#d8a860', '#e8dcc8', '#b04a3a'][Math.floor(r() * 4)],
+    }));
+    kit.scatter(new THREE.BoxGeometry(0.16, 0.06, 0.12), kit.std('#ffffff', { rough: 1, flat: true }), cushions);
+    kit.mesh(new THREE.ConeGeometry(0.1, 0.16, 8), kit.std('#5a7a8a', { rough: 1 }), [0, MOUND_TOP + 0.08, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std('#fff4e4', { rough: 1 }), [0, MOUND_TOP + 0.18, 0]);
+  },
+
+  /*
+    The Ski Slope's bump: a smooth snow mogul, shaded blue low down,
+    with a few ski-track grooves over it and a little red flag on the
+    top (a crown piece, within the middle).
+  */
+  mogulBump: (kit, look) => {
+    const rand = rng(401);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#b8d0ec', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.05),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const clumps = domeSpots(402, 24, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.7, 0.5 + r() * 0.3, 0.8 + r() * 0.7),
+      color: r() > 0.5 ? '#ffffff' : '#dbe8f6',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.06, 0), kit.std('#ffffff', { rough: 0.8, flat: true }), clumps);
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 5), kit.std('#8a8a92', { rough: 0.5 }), [0, MOUND_TOP + 0.1, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.BoxGeometry(0.1, 0.06, 0.01), kit.std('#d84a3a', { rough: 0.8 }), [0.05, MOUND_TOP + 0.17, 0]);
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3360,6 +3408,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   slimePit: { mode: 'tar', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   mineShaft: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   sinkhole: { mode: 'quicksand', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  cocoaPool: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  iceCrevasse: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5855,6 +5905,42 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     const stones = ringSpots(383, 8, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.035), spin: r() * 6, scale: 0.7 + r() * 0.7, color: '#a08c6c' }));
     kit.scatter(new THREE.DodecahedronGeometry(0.04, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), stones);
     for (let k = 0; k < 6; k++) kit.mesh(new THREE.BoxGeometry(0.012, 0.1, 0.012), kit.std('#c8b060', { rough: 0.9 }), [H + 0.2 + k * 0.012, 0.05, H - 0.3 + k * 0.01], { rot: [0.2 * (k - 3), 0, 0.2 * (k - 2)] });
+  },
+
+  /*
+    The Fireside Lodge's cocoa pool: hot chocolate (a shader) in a ring
+    of hearth stones, marshmallows bobbing round the rim and a few
+    cinnamon sticks lying beside it.
+  */
+  cocoaPool: (kit, look) => {
+    lumps(kit, 391, [look.border?.color ?? '#8a8078', '#6a625a', '#a09890'], 3, [0.07, 0.12], 0.07);
+    const mallows = ringSpots(392, 10, [0.05, 0.28]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: 0.9 + r() * 0.3,
+      color: r() > 0.3 ? '#fff4e4' : '#f4c8d0',
+    }));
+    kit.scatter(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), kit.std('#ffffff', { rough: 1 }), mallows);
+    const sticks = ringSpots(393, 3, [0.34, 0.5]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(1, 1, 1), color: '#8a4a2a' }));
+    kit.scatter(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5), kit.std('#ffffff', { rough: 0.9 }), sticks);
+  },
+
+  /*
+    The Ski Slope's crevasse: a deep blue crack (a shader) with a lip
+    of lumpy snow and ice, icicles pointing out of the edge and a few
+    little flags stuck in the snow to warn people off.
+  */
+  iceCrevasse: (kit, look) => {
+    lumps(kit, 411, ['#f4f8ff', '#dbe8f6', look.border?.color ?? '#b8d4ee'], 3, [0.07, 0.12], 0.07);
+    const icicles = ringSpots(412, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.05),
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.6,
+      color: r() > 0.5 ? '#cfeaff' : '#a8d4f4',
+    }));
+    kit.scatter(new THREE.ConeGeometry(0.025, 0.12, 5), kit.std('#ffffff', { rough: 0.2, flat: true }), icicles);
+    const flags = ringSpots(413, 3, [0.36, 0.52]).map(({ p, rand: r }) => ({ position: p.setY(0.08), spin: r() * 6, scale: 1, color: '#f07a2a' }));
+    kit.scatter(new THREE.BoxGeometry(0.01, 0.16, 0.01), kit.std('#ffffff', { rough: 0.7 }), flags);
   },
 };
 

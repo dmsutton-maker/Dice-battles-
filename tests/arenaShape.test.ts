@@ -1440,6 +1440,8 @@ suite('arenas · the floor is not cut in half', () => {
       manorStone: [2169829302, 2821513282],
       mineBeams: [1950697447, 1782463312],
       hitchRail: [2540698267, 1704551619],
+      logWall: [2819380974, 645154857],
+      slopeFence: [1081207463, 3675140790],
     };
     const fingerprint = (id: ThemedArenaId, tray: boolean) => {
       const t = ARENA_THEMES[id];

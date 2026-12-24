@@ -78,6 +78,8 @@ export type JailKind =
   | 'manorGate'   // haunted manor: a wrought-iron gate of spiked bars with a little bat on the top rail and a candle lantern swinging at the front corner
   | 'mineCell'   // gold mine: a timber stockade of upright logs across a rock wall, a pickaxe leaning on it and a lantern swinging at the front corner
   | 'sheriffCell'   // frontier town: a sheriff's jail of iron bars across a plank wall with a silver star on it and a lantern swinging at the front corner
+  | 'spindleGate'   // fireside lodge: a gate of turned wooden spindles across a log wall, with a woolly stocking swinging at the front corner
+  | 'skiRackCage'   // ski slope: a cage made from rows of upright skis in bright colours with a rail on top and a pennant fluttering at the front corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -137,6 +139,8 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   hedgemaze: 'gardenGazebo',
   swimmingpool: 'cabanaRow',
   constructionsite: 'siteOffice',
+  skislope: 'skiRackCage',
+  firesidelodge: 'spindleGate',
   frontiertown: 'sheriffCell',
   goldmine: 'mineCell',
   hauntedmanor: 'manorGate',

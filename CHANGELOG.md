@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.212.0 — 2026-12-24 · requested by David
+
+Season 13, Fireside & Flurry (December 2027), built from the same ask
+as v1.208.0. JS only. No news post.
+
+### Added
+- **Season 13, Fireside & Flurry (December 2027)**: the Fireside Lodge
+  and Ski Slope battlefields, the Knit dice (gold row, level 12) and the
+  Snowman dice (free row, level 20). Pass only, hidden until December.
+
 ## v1.211.0 — 2026-12-24 · requested by David
 
 Season 12, Frontier & Fortune (November 2027), built from the same ask

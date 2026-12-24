@@ -4507,6 +4507,89 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
     },
   },
+
+  /*
+    The Fireside Lodge, Season 13 of the pass, Fireside & Flurry: a gate
+    of turned wooden spindles. A log wall behind, a row of spindles
+    side by side across the back with a top rail, a shorter run down
+    each side, and a woolly stocking swinging at the front corner.
+  */
+  spindleGate: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      wood: { color: '#d8b27a', rough: 0.8 },
+      woodDeep: { color: '#8a5a34', rough: 0.9 },
+      log: { color: '#6a4326', rough: 0.95 },
+      wool: { color: '#b04a3a', rough: 1 },
+      cream: { color: '#e8dcc8', rough: 1 },
+    }),
+    build(k) {
+      platform(k);
+      k.box('log', [4.9, 1.1, 0.2], [0, 0.55, -0.9]);
+      span(-2.2, 2.2, 14).forEach((x, i) => {
+        k.cyl(i % 2 ? 'wood' : 'woodDeep', 0.06, 0.06, 0.95, 8, [x, 0.5, -0.76]);
+        k.ball('wood', 0.07, [x, 1.0, -0.76]);
+      });
+      k.box('woodDeep', [4.8, 0.09, 0.1], [0, 1.04, -0.66]);
+      k.box('woodDeep', [4.8, 0.09, 0.1], [0, 0.12, -0.66]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('wood', 0.055, 0.055, 0.85, 8, [s * 2.3, 0.45, z]);
+        k.box('woodDeep', [0.09, 0.09, 1.0], [s * 2.3, 0.95, -0.15]);
+      }
+      // A woolly stocking, swinging at the front corner.
+      k.cyl('wood', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('stocking', [-2.3, 1.0, 0.35]);
+      k.box('wool', [0.1, 0.18, 0.07], [0, -0.1, 0]);
+      k.box('wool', [0.17, 0.07, 0.07], [0.04, -0.2, 0]);
+      k.box('cream', [0.11, 0.04, 0.08], [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.stocking;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Ski Slope, Season 13 of the pass, Fireside & Flurry: a cage
+    made of skis. Upright skis in bright colours side by side across the
+    back, a rail along the top, a shorter run down each side and a
+    pennant fluttering at the front corner.
+  */
+  skiRackCage: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      skiA: { color: '#3a8ad8', rough: 0.45 },
+      skiB: { color: '#d84a3a', rough: 0.45 },
+      skiC: { color: '#f0a030', rough: 0.45 },
+      rail: { color: '#8a8a92', rough: 0.4, metal: 0.4 },
+      snow: { color: '#f4f8ff', rough: 0.8 },
+      flag: { color: '#d84a3a', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      k.box('snow', [4.9, 1.0, 0.2], [0, 0.5, -0.9]);
+      span(-2.2, 2.2, 14).forEach((x, i) => {
+        const m = ['skiA', 'skiB', 'skiC'][i % 3];
+        k.box(m, [0.1, 1.05 + (i % 2) * 0.05, 0.03], [x, 0.55, -0.76]);
+      });
+      k.box('rail', [4.8, 0.07, 0.07], [0, 1.1, -0.7]);
+      k.box('rail', [4.8, 0.07, 0.07], [0, 0.2, -0.7]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.box(['skiA', 'skiB'][z > -0.2 ? 0 : 1], [0.03, 0.85, 0.1], [s * 2.3, 0.45, z]);
+        k.box('rail', [0.07, 0.07, 1.0], [s * 2.3, 0.95, -0.15]);
+      }
+      // A pennant on a pole, fluttering at the front corner.
+      k.cyl('rail', 0.012, 0.012, 0.5, 5, [2.3, 1.2, 0.45]);
+      k.in('pennant', [2.3, 1.38, 0.45]);
+      k.box('flag', [0.2, 0.1, 0.01], [0.1, 0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.pennant;
+      if (l) l.rotation.y = 0.35 * Math.sin(t * 2.4);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

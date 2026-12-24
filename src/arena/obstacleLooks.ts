@@ -107,6 +107,10 @@ export type MoundKind =
   | 'oreHeap'
   // Frontier & Fortune (24 Dec 2026): Frontier Town's heap of tumbleweeds, tangled round balls of dry straw piled in a mound.
   | 'tumbleHeap'
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge's heap of cushions and folded blankets, a knitted hat with a pompom on the top.
+  | 'blanketHeap'
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope's snow mogul, a smooth white bump with ski tracks over it and a little flag on the top.
+  | 'mogulBump'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -188,6 +192,10 @@ export type PitKind =
   | 'mineShaft'
   // Frontier & Fortune (24 Dec 2026): Frontier Town's sinkhole, a round dark hole in the dust with cracks running out from its edge.
   | 'sinkhole'
+  // Fireside & Flurry (24 Dec 2026): the Fireside Lodge's pool of hot cocoa, with marshmallows floating round its rim.
+  | 'cocoaPool'
+  // Fireside & Flurry (24 Dec 2026): the Ski Slope's crevasse, a deep blue crack in the snow with icicles round its lip.
+  | 'iceCrevasse'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

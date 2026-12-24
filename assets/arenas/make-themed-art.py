@@ -67,6 +67,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'hauntedmanor',
        'goldmine',
        'frontiertown',
+       'firesidelodge',
+       'skislope',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2449,6 +2451,53 @@ def g_frontiertown(d, c):
         d.rectangle([246, y, 300, y + 5], fill=(58, 58, 66))
 
 
+def g_firesidelodge(d, c):
+    # The Fireside Lodge: a log wall, a stone fireplace with a fire, an
+    # armchair, a mug of cocoa and falling snow in the window.
+    d.rectangle([0, 0, 360, 360], fill=(92, 62, 44))
+    for y in range(0, 360, 36):
+        d.rectangle([0, y, 360, y + 32], fill=(122, 84, 52))
+        d.line([(0, y + 32), (360, y + 32)], fill=(70, 46, 30), width=3)
+    d.rectangle([40, 40, 150, 140], fill=(36, 44, 86))
+    d.rectangle([40, 40, 150, 140], outline=(210, 170, 110), width=8)
+    d.line([(95, 40), (95, 140)], fill=(210, 170, 110), width=5)
+    for x, y in ((60, 60), (120, 80), (80, 110), (130, 120), (100, 70)):
+        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(255, 255, 255))
+    d.rectangle([190, 90, 330, 300], fill=(150, 142, 134))
+    d.rectangle([210, 170, 310, 300], fill=(30, 22, 20))
+    d.polygon([(260, 200), (234, 290), (286, 290)], fill=(255, 176, 64))
+    d.polygon([(260, 236), (246, 290), (274, 290)], fill=(255, 226, 112))
+    d.rectangle([180, 80, 340, 98], fill=(110, 102, 96))
+    d.rectangle([36, 230, 150, 300], fill=(184, 74, 58))
+    d.rectangle([28, 190, 60, 300], fill=(184, 74, 58))
+    d.rectangle([48, 226, 140, 250], fill=(216, 168, 96))
+    d.ellipse([160, 296, 214, 330], fill=(232, 220, 200))
+    d.ellipse([166, 300, 208, 312], fill=(90, 52, 32))
+    d.rectangle([20, 300, 340, 330], fill=(168, 120, 74))
+
+
+def g_skislope(d, c):
+    # The Ski Slope: a blue sky, white mountains, pines under snow, a
+    # pair of skis in the snow, a red sled and an orange fence.
+    d.rectangle([0, 0, 360, 360], fill=(168, 216, 248))
+    d.polygon([(0, 220), (110, 90), (200, 200), (260, 120), (360, 220), (360, 360), (0, 360)], fill=(228, 238, 250))
+    d.polygon([(110, 90), (140, 130), (110, 140), (86, 126)], fill=(255, 255, 255))
+    d.rectangle([0, 250, 360, 360], fill=(248, 250, 255))
+    d.line([(0, 330), (360, 330)], fill=(200, 216, 236), width=3)
+    for x, h in ((50, 110), (300, 130), (330, 80)):
+        d.polygon([(x - 36, 290), (x, 290 - h), (x + 36, 290)], fill=(63, 122, 74))
+        d.polygon([(x - 26, 262), (x, 262 - h * 0.8), (x + 26, 262)], fill=(255, 255, 255))
+        d.rectangle([x - 5, 290, x + 5, 310], fill=(138, 90, 52))
+    d.rectangle([0, 292, 360, 318], fill=(240, 122, 42))
+    for x in range(8, 360, 24):
+        d.line([(x, 292), (x, 318)], fill=(216, 216, 224), width=3)
+    d.polygon([(110, 150), (124, 150), (140, 300), (126, 300)], fill=(58, 138, 216))
+    d.polygon([(136, 150), (150, 150), (156, 300), (142, 300)], fill=(216, 74, 58))
+    d.rectangle([190, 250, 290, 280], fill=(216, 74, 58))
+    d.rectangle([184, 282, 296, 290], fill=(138, 138, 146))
+    d.line([(290, 262), (330, 250)], fill=(200, 176, 120), width=3)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2481,6 +2530,8 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'skislope': g_skislope,
+    'firesidelodge': g_firesidelodge,
     'frontiertown': g_frontiertown,
     'goldmine': g_goldmine,
     'hauntedmanor': g_hauntedmanor,
