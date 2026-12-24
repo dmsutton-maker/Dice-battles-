@@ -97,6 +97,8 @@ export type MoundKind =
   | 'pouf'
   // Event battlefield (24 Dec 2026): the Disco Hall's subwoofer, a dark dome with rings of cone and a tiny mirror ball on top.
   | 'subwoofer'
+  // Event battlefield (24 Dec 2026): the Observatory's model planet, a banded ball with a ring round it and a small gold star on top.
+  | 'planetModel'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -168,6 +170,8 @@ export type PitKind =
   | 'sofaGap'
   // Event battlefield (24 Dec 2026): the Disco Hall's fog vent, a square grate in the floor with a lit frame.
   | 'fogVent'
+  // Event battlefield (24 Dec 2026): the Observatory's star well, a square brass-framed shaft in the floor, deep blue, with stars in it.
+  | 'starWell'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

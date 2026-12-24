@@ -99,4 +99,5 @@ export const ARENA_ART: Record<ArenaId, ImageSourcePropType> = {
   treasurevault: require('../../assets/arenas/treasurevault.png'),
   pillowfort: require('../../assets/arenas/pillowfort.png'),
   discohall: require('../../assets/arenas/discohall.png'),
+  observatory: require('../../assets/arenas/observatory.png'),
 };

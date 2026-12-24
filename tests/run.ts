@@ -175,6 +175,7 @@ async function main(): Promise<void> {
   await import('./treasurevault.test');
   await import('./pillowfort.test');
   await import('./discohall.test');
+  await import('./observatory.test');
   await import('./holidayCups.test');
   process.exit(await runAll());
 }

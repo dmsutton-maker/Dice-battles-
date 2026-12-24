@@ -49,6 +49,7 @@ import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller
 import { BankTrolley, CoinBags, GemCase, GoldBars, VaultShelter } from './treasurevaultBoard';
 import { BeanBag, BookStack, FortShelter, PillowStack, ThrowBasket } from './pillowfortBoard';
 import { AmpRack, DiscoStand, HallShelter, LightStand, SpeakerBox } from './discohallBoard';
+import { GlobeStand, LensCase, ObservatoryShelter, StepLadder, TelescopeStand } from './observatoryBoard';
 import { PalmTub, PoolParasol, PoolShelter, ShowerPost, SunLounger, TowelRack } from './swimmingpoolBoard';
 import { AirHockey, ArcadeShelter, ArcadeStools, ChangeMachine, PinballTable, PlayCabinet, SnackCounter, TicketMachine } from './arcadeBoard';
 import { CrossingSign, GoodsWagon, LuggageCart, MilkChurns, RailPlanter, StationBench, StationShelter } from './trainstationBoard';
@@ -1097,6 +1098,11 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'lightStand': return <LightStand seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'ampRack': return <AmpRack seed={Math.floor(p.x * 13 + p.z * 7)} />;
       case 'discoStand': return <DiscoStand />;
+      // The Observatory (event battlefield, 24 Dec 2026).
+      case 'telescopeStand': return <TelescopeStand seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'globeStand': return <GlobeStand />;
+      case 'lensCase': return <LensCase seed={Math.floor(p.x * 13 + p.z * 7)} />;
+      case 'stepLadder': return <StepLadder />;
       // The Swimming Pool (coin shop, 14 Dec 2026).
       case 'sunLounger': return <SunLounger color={p.color} seed={p.x * 13 + p.z * 7} />;
       case 'poolParasol': return <PoolParasol color={p.color} seed={p.x * 13 + p.z * 7} />;
@@ -1564,6 +1570,9 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'danceFloor':
       // The Disco Hall: a record on one post and a microphone on the other, both seen from above.
       return <HallShelter theme={theme} />;
+    case 'starDeck':
+      // The Observatory: a brass compass on one post and a magnifying glass on the other, both seen from above.
+      return <ObservatoryShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1849,6 +1858,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'cushionWall':
     // Event battlefield (24 Dec 2026): the Disco Hall.
     case 'danceFloor':
+    // Event battlefield (24 Dec 2026): the Observatory.
+    case 'starDeck':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1925,6 +1936,7 @@ function ThemedCorners({
       case 'safeDeposit':
       case 'cushionWall':
       case 'danceFloor':
+      case 'starDeck':
       default:
         return <StoreCorner theme={theme} />;
     }

@@ -4125,6 +4125,52 @@ const DESIGNS: Record<JailKind, Design> = {
       if (lamp) lamp.color.setRGB(0.62 + 0.38 * b, 0.4 + 0.3 * b, 0.12 + 0.1 * b);
     },
   },
+  // The Observatory's jail (event battlefield, 24 Dec 2026): the slit of the dome behind the pen, a brass arch over a deep blue sky of stars that turn slowly, a telescope at one end and a globe at the other.
+  domeSlit: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.6, metal: 0.2 },
+      wall: { color: '#27325c', rough: 0.5, metal: 0.2 },
+      sky: { color: '#0c1230', rough: 0.9 },
+      star: { color: '#fff0b8', rough: 0.4 },
+      brass: { color: p.bars, rough: 0.35, metal: 0.55 },
+      globe: { color: '#1d2c63', rough: 0.4, metal: 0.3 },
+      wood: { color: '#7a5434', rough: 0.7 },
+    }),
+    build(k) {
+      platform(k);
+      const Z = -0.72;
+      // The wall, a rail of brass along its top and its foot.
+      k.box('wall', [4.7, 1.0, 0.2], [0, 0.5, Z]);
+      k.box('brass', [4.74, 0.05, 0.24], [0, 0.975, Z]);
+      k.box('brass', [4.74, 0.05, 0.24], [0, 0.025, Z]);
+      // The slit: a deep blue arch, its rim a brass half-ring, ribs running down from it.
+      k.cyl('sky', 0.74, 0.74, 0.04, 28, [0, 0.45, Z + 0.105], [PI / 2, 0, 0]);
+      k.box('sky', [1.48, 0.42, 0.04], [0, 0.24, Z + 0.105]);
+      k.put('brass', new THREE.TorusGeometry(0.76, 0.045, 7, 24, PI), [0, 0.45, Z + 0.115], [0, 0, 0]);
+      for (const x of [-0.76, 0.76]) k.box('brass', [0.09, 0.45, 0.07], [x, 0.225, Z + 0.115]);
+      for (const x of [-1.5, -1.1, 1.1, 1.5]) k.box('brass', [0.04, 0.9, 0.05], [x, 0.5, Z + 0.115]);
+      // The stars in the slit, which turn slowly about its middle.
+      k.in('stars', [0, 0.45, Z + 0.135]);
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4;
+        const r = 0.12 + ((i * 5) % 11) * 0.055;
+        k.put('star', new THREE.OctahedronGeometry(0.032 + (i % 3) * 0.008, 0), [Math.cos(a) * r, Math.sin(a) * r * 0.9, 0], [0, 0, a], [1, 1, 0.4]);
+      }
+      k.in('base');
+      // A telescope at the right end, tipped up on its post, and a globe at the left, both clear of the prisoners.
+      k.cyl('wood', 0.04, 0.05, 0.5, 8, [2.35, 0.25, -0.5]);
+      k.cyl('brass', 0.075, 0.09, 0.62, 10, [2.45, 0.75, -0.5], [0, 0, 0.35]);
+      k.cyl('brass', 0.095, 0.095, 0.03, 12, [2.55, 1.03, -0.5], [0, 0, 0.35]);
+      k.cyl('wood', 0.17, 0.2, 0.05, 14, [-2.35, 0.025, -0.5]);
+      k.cyl('brass', 0.02, 0.025, 0.28, 6, [-2.35, 0.19, -0.5]);
+      k.put('globe', new THREE.SphereGeometry(0.22, 14, 10), [-2.35, 0.5, -0.5]);
+      k.put('brass', new THREE.TorusGeometry(0.26, 0.014, 5, 22), [-2.35, 0.5, -0.5], [0, PI / 2, 0]);
+    },
+    tick(t, live) {
+      const s = live.layers.stars;
+      if (s) s.rotation.z = t * 0.12;
+    },
+  },
   // The Disco Hall's jail (event battlefield, 24 Dec 2026): the DJ booth. A dark counter along the back of the pen with a turntable at each side of a mixer, a speaker at each end and a rod of colored lights above.
   djBooth: {
     looks: (p) => ({

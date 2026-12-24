@@ -62,6 +62,7 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'treasurevault',
        'pillowfort',
        'discohall',
+       'observatory',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2387,6 +2388,57 @@ def g_discohall(d, c):
         d.ellipse([sx + 16, 166, sx + 34, 184], fill=(58, 51, 88), outline=(207, 212, 228), width=2)
 
 
+def g_observatory(d, c):
+    # The Observatory, an event battlefield: a brass telescope pointing up
+    # through the slit of a dome, a night sky of stars, a globe and a ring
+    # of brass on the floor.
+    import math
+    navy = (24, 34, 68)
+    wall = (46, 62, 112)
+    sky = (14, 22, 58)
+    brass = (217, 176, 96)
+    brass_deep = (156, 122, 52)
+    star = (255, 240, 184)
+    d.rectangle([0, 0, 348, 348], fill=wall)
+    # The slit: an arch of deep blue sky with stars in it.
+    d.pieslice([54, 14, 294, 254], 180, 360, fill=sky)
+    d.rectangle([54, 134, 294, 262], fill=sky)
+    d.arc([54, 14, 294, 254], 180, 360, fill=brass, width=10)
+    d.line([(54, 134), (54, 262)], fill=brass, width=10)
+    d.line([(294, 134), (294, 262)], fill=brass, width=10)
+    import random
+    rnd = random.Random(7)
+    for _ in range(46):
+        x, y = rnd.randint(70, 280), rnd.randint(40, 250)
+        if (x - 174) ** 2 + (y - 134) ** 2 > 120 ** 2 and y < 134:
+            continue
+        r = rnd.choice([2, 2, 3, 4])
+        d.ellipse([x - r, y - r, x + r, y + r], fill=star)
+    # A crescent moon in the slit.
+    d.ellipse([196, 50, 246, 100], fill=(240, 228, 180))
+    d.ellipse([210, 44, 258, 94], fill=sky)
+    # The telescope: a tube in three brass sections tilted up to the right, on a mount.
+    d.polygon([(110, 300), (150, 300), (140, 240), (120, 240)], fill=brass_deep)
+    d.ellipse([112, 222, 148, 258], fill=brass)
+    ang = -0.9
+    def pt(s, w):
+        return (130 + math.cos(ang) * s - math.sin(ang) * w, 236 + math.sin(ang) * s + math.cos(ang) * w)
+    for s0, s1, w, col in [(-30, 40, 22, brass), (40, 110, 27, brass_deep), (110, 190, 32, brass)]:
+        d.polygon([pt(s0, -w), pt(s1, -w - 4), pt(s1, w + 4), pt(s0, w)], fill=col, outline=(80, 60, 24))
+    lx, ly = pt(190, 0)
+    d.ellipse([lx - 34, ly - 34, lx + 34, ly + 34], fill=brass_deep)
+    d.ellipse([lx - 26, ly - 26, lx + 26, ly + 26], fill=(159, 192, 240))
+    # A globe at the right.
+    d.rectangle([258, 302, 322, 314], fill=(122, 84, 52))
+    d.rectangle([286, 262, 294, 304], fill=brass_deep)
+    d.ellipse([250, 190, 330, 270], fill=(29, 44, 99), outline=brass, width=4)
+    d.arc([240, 190, 340, 270], 270, 90, fill=brass, width=3)
+    for x, y in [(272, 212), (300, 224), (284, 246), (310, 206)]:
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=star)
+    # The floor: a brass ring and a line.
+    d.ellipse([-40, 292, 388, 372], outline=brass, width=5)
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2422,6 +2474,7 @@ GLYPHS = {
     'treasurevault': g_treasurevault,
     'pillowfort': g_pillowfort,
     'discohall': g_discohall,
+    'observatory': g_observatory,
 }
 
 for tid in IDS:

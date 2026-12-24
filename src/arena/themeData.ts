@@ -106,6 +106,7 @@ export type PropKind =
   | 'goldBars' | 'coinBags' | 'gemCase' | 'bankTrolley' // treasure vault (event battlefield, 24 Dec 2026)
   | 'beanBag' | 'pillowStack' | 'bookStack' | 'throwBasket' // pillow fort (event battlefield, 24 Dec 2026)
   | 'speakerBox' | 'lightStand' | 'ampRack' | 'discoStand' // disco hall (event battlefield, 24 Dec 2026)
+  | 'telescopeStand' | 'globeStand' | 'lensCase' | 'stepLadder' // observatory (event battlefield, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -198,6 +199,7 @@ export type ArenaStructure =
   | 'poolCoping' // swimming pool: the tiled walls of a pool, bands of aqua tile with a navy wave along them, a coping of cream stone slabs round the top with a candy-striped lane rope laid along its outer edge, chrome ladder rails arching over it, and lifebuoys, kickboards, pool noodles and towels left lying on it
   | 'blockFormwork' // construction site: a course of concrete blocks under a scaffold deck, boards on putlogs with a guard rail of steel tube along the outside and a strip of black and ochre chevrons along the inside, one thing a builder left on every bay of it; a tower crane on one far corner and a cement mixer on the other
   | 'safeDeposit' // treasure vault (event battlefield): riveted steel plate under a brass edge, rows of little brass safe-deposit doors let into the top of the wall, a gold bar stack on one far corner and a jewel stand on the other
+  | 'starDeck' // observatory (event battlefield): dark blue panels with a brass rail and a round window every so often; a brass telescope on one far corner and an armillary sphere on the other
   | 'danceFloor' // disco hall (event battlefield): panels of colored light along the walls in a dark frame; a tower of two speakers on one far corner and a mirror ball on a stand on the other
   | 'cushionWall' // pillow fort (event battlefield): a wall of squashed sofa cushions in soft colors, each tied with a button, a throw blanket along the outside; a teddy bear on one far corner and a stack of pillows with a paper flag on the other
   // New members go ABOVE this comment, one per line, so six seasons can
@@ -284,6 +286,7 @@ export type ThemedArenaId =
   | 'treasurevault'
   | 'pillowfort'
   | 'discohall'
+  | 'observatory'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3309,6 +3312,61 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
       fill: { position: [-6, 8, -4], intensity: 0.8, color: '#9fd8ff' },
     },
   },
+  observatory: {
+    /*
+      The Observatory, an EVENT battlefield (built 24 Dec 2026): a cup
+      prize, never sold. The inside of a stargazers' dome at night seen
+      from above, and the board is its floor: dark blue boards in long
+      planks with a brass compass inlaid in the middle, rings and spokes
+      and a star where they cross, a band of brass round the edge. The
+      walls are dark blue panels with a brass rail and a round window
+      every so often. A brass telescope stands on one far corner and an
+      armillary sphere on the other. The jail is the dome's slit behind
+      the pen: a brass arch over a deep blue sky of turning stars, a
+      telescope at one end and a globe at the other. The bump is a model
+      planet with a ring round it and the pit is the star well, a
+      brass-framed shaft in the floor.
+
+      Outside the walls is the slate floor of the dome with the stars
+      showing in it. A small telescope, a globe of the night sky, a case
+      of lenses and a library ladder stand about, and shooting stars
+      cross the far side (observatoryLife.tsx). No lettering or numbers.
+    */
+    structure: 'starDeck',
+    meadow: '#1c2550', hill: '#28356a', mountain: '#3b4a88', cloud: null,
+    floor: { a: '#3a559a', b: '#233872' },
+    wall: { color: '#27325c', cap: '#d9b060' },
+    tower: { body: '#27325c', roof: '#d9b060' },
+    jail: { platform: '#3a4470', bars: '#d9b060' },
+    retreat: { padA: '#33407a', padB: '#27325c', post: '#d9b060', canopy: '#d9b060', pool: '#9fc0f0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'telescopeStand', x: -3.05, z: -4.6, scale: 0.9 },
+      { kind: 'globeStand', x: -3.05, z: -2.1, scale: 0.9 },
+      { kind: 'lensCase', x: -3.05, z: 0.4, scale: 0.85 },
+      { kind: 'stepLadder', x: -3.05, z: 2.8, scale: 0.8 },
+      { kind: 'globeStand', x: 3.05, z: -4.6, scale: 0.9 },
+      { kind: 'stepLadder', x: 3.05, z: -2.1, scale: 0.85 },
+      { kind: 'telescopeStand', x: 3.05, z: 0.4, scale: 0.9 },
+      { kind: 'lensCase', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'lensCase', x: -3.95, z: -9.15, scale: 0.95 },
+      { kind: 'globeStand', x: -1.95, z: -8.9, scale: 0.95 },
+      { kind: 'telescopeStand', x: 0.05, z: -9.0, scale: 1.0 },
+      { kind: 'stepLadder', x: 2.0, z: -8.9, scale: 0.9 },
+      { kind: 'globeStand', x: 3.95, z: -9.15, scale: 0.95 },
+    ],
+    look: look(
+      { kind: 'planetModel', color: '#c9a070', roughness: 0.7, metalness: 0.1 },
+      { kind: 'starWell', depths: '#070b20', surface: '#10173a', surfaceOpacity: 1, surfaceRoughness: 0.5,
+        edge: '#d9b060', border: { kind: 'stone', color: '#3a4470' } },
+      'star well', 'planet', 'Whoosh! A dice fell in the star well!',
+    ),
+    lighting: {
+      hemisphere: { sky: '#bcd0ff', ground: '#2b3358', intensity: 1.0 },
+      key: { position: [4, 12, 6], intensity: 2.3, color: '#fff2dc' },
+      fill: { position: [-6, 8, -4], intensity: 0.75, color: '#8fb0ff' },
+    },
+  },
 };
 
 /**
@@ -3453,4 +3511,5 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   // A blanket fort in the living room, the board its patchwork quilt.
   pillowfort: { name: 'Pillow Fort', short: 'Fort', skyColor: '#d9c4d6', prize: true },
   discohall: { name: 'Disco Hall', short: 'Disco', skyColor: '#1c1433', prize: true },
+  observatory: { name: 'Observatory', short: 'Stars', skyColor: '#0f1634', prize: true },
 };

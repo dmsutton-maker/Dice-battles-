@@ -2963,6 +2963,24 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
       flags: { crown: true },
     });
   },
+  // The Observatory's model planet (event battlefield, 24 Dec 2026): a dome banded like a gas giant, a flat ring of pale dust round its foot and a small gold star on a stem on top.
+  planetModel: (kit, look) => {
+    const geo = domeGeometry(40, 14, 0, 0.985);
+    const dome = paintFaces(geo, (c) => {
+      const band = Math.sin((c.y + C) * 26 + Math.sin(c.x * 5 + c.z * 3) * 0.6);
+      let col1 = mixed(look.color, band > 0 ? '#e8d0a0' : '#9a6a44', 0.35 + Math.abs(band) * 0.3);
+      const r = Math.hypot(c.x, c.z);
+      col1 = col1.lerp(col('#fff4dc'), Math.max(0, (c.x * 0.5 - c.z * 0.5) / (r + 0.2)) * 0.18);
+      return col1.lerp(col('#2a1c10'), Math.max(0, 0.5 - (c.y + C) * 1.3) * 0.45);
+    });
+    kit.mesh(dome, kit.std('#ffffff', { painted: true, rough: look.roughness, metal: look.metalness }), [0, C, 0]);
+    const top = C + 0.0;
+    // The ring: two thin flat bands of dust, a gap between.
+    kit.mesh(new THREE.RingGeometry(0.62, 0.72, 40, 1), kit.std('#d8c8a8', { rough: 0.8, side: THREE.DoubleSide }), [0, 0.012, 0], { rot: [-Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.RingGeometry(0.76, 0.84, 40, 1), kit.std('#b8a888', { rough: 0.8, side: THREE.DoubleSide }), [0, 0.012, 0], { rot: [-Math.PI / 2, 0, 0] });
+    kit.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 5), kit.std('#d9b060', { rough: 0.35, metal: 0.5 }), [0, top + 0.05, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.OctahedronGeometry(0.06, 0), kit.std('#fff0b8', { rough: 0.3, metal: 0.4, flat: true }), [0, top + 0.14, 0], { flags: { crown: true } });
+  },
   // The Disco Hall's subwoofer (event battlefield, 24 Dec 2026): a dark dome ringed like a speaker cone, a silver ring at its foot, a small mirror ball on top.
   subwoofer: (kit, look) => {
     const geo = domeGeometry(40, 14, 0, 0.985);
@@ -3229,6 +3247,7 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   // The Construction Site's dig: the puddle at the bottom, the earth it is dug in, the timber it is shored with.
   shoredDig: { mode: 'dig', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   // The Treasure Vault's bank chute (event battlefield): the steel of the hatch, the dark of the drop, the brass of its lip.
+  starWell: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#1f2d6a', c: '#5e4e22' }) },
   fogVent: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#2a2250', c: '#1d6a88' }) },
   sofaGap: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#4a3a52', c: '#7a5a60' }) },
   bankChute: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: '#566170', c: '#6f5420' }) },
@@ -5530,6 +5549,30 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.BoxGeometry(0.14, 0.014, 0.14), kit.std('#3a3530', { rough: 0.9 }), cones.map((p) => ({ position: p.clone().setY(0.007) })));
     kit.scatter(new THREE.CylinderGeometry(0.015, 0.054, 0.22, 10), kit.std('#b85c2c', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.124) })));
     kit.scatter(new THREE.CylinderGeometry(0.033, 0.042, 0.05, 10, 1, true), kit.std('#d8cfb8', { rough: 0.7 }), cones.map((p) => ({ position: p.clone().setY(0.14) })));
+  },
+  // The Observatory's star well (event battlefield, 24 Dec 2026): a square shaft in the floor with a brass frame, brass studs at the corners and stars lying about it.
+  starWell: (kit, look) => {
+    const brass = kit.std(look.edge, { rough: 0.35, metal: 0.5 });
+    const slate = kit.std('#3a4470', { rough: 0.6, metal: 0.2 });
+    frame(kit, 0.07, 0.05, brass);
+    const plate: [number, number, number, number][] = [
+      [0, -(H + 0.07 + 0.09), MOAT.size + 0.3, 0.18],
+      [0, H + 0.07 + 0.09, MOAT.size + 0.3, 0.18],
+      [-(H + 0.07 + 0.09), 0, 0.18, MOAT.size + 0.12],
+      [H + 0.07 + 0.09, 0, 0.18, MOAT.size + 0.12],
+    ];
+    for (const [x, z, w, d] of plate) kit.mesh(new THREE.BoxGeometry(w, 0.03, d), slate, [x, 0.015, z]);
+    const studs: Item[] = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) studs.push({ position: new THREE.Vector3(sx * (H + 0.16), 0.05, sz * (H + 0.16)), scale: new THREE.Vector3(0.05, 0.03, 0.05) });
+    kit.scatter(new THREE.CylinderGeometry(1, 1, 1, 8), kit.std('#d9b060', { rough: 0.3, metal: 0.55 }), studs);
+    const rand = rng(2416);
+    const stars: Item[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rand() * Math.PI * 2;
+      const out = H + 0.42 + rand() * 0.2;
+      stars.push({ position: new THREE.Vector3(Math.cos(a) * out * 0.95, 0.012, Math.sin(a) * out * 0.95), spin: rand() * 6, scale: new THREE.Vector3(0.05, 0.012, 0.05), color: mixed('#fff0b8', '#d9b060', rand() * 0.5) });
+    }
+    kit.scatter(new THREE.OctahedronGeometry(1, 0), kit.std('#ffffff', { rough: 0.3, metal: 0.3, flat: true }), stars);
   },
   // The Disco Hall's fog vent (event battlefield, 24 Dec 2026): a square grate in the dance floor with a lit cyan frame, hazard stripes round it and a few floor lights.
   fogVent: (kit, look) => {

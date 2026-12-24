@@ -6230,7 +6230,80 @@ function danceFloorPaint(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb 
   return c;
 }
 
+/**
+ * The Observatory (event battlefield, 24 Dec 2026): the floor of the dome.
+ * The board is dark blue planks running down its length, each its own
+ * tone, with a brass compass inlaid in the middle: two rings, eight spokes
+ * and a gold star where each spoke meets the outer ring, and a band of
+ * brass round the edge. The ground outside is slate with stars in it.
+ */
+function starFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const grain = noise(x * 0.9 + 4, y * 0.9 + 6, SIZE * 2);
+    const flag = hash(Math.floor(x / 24) % 5 + 5, Math.floor(y / 24) % 5 + 2);
+    let c = mix(shade(p.a, 0.62), shade(p.b, 0.7), 0.2 + flag * 0.4 + grain * 0.25);
+    // A seam between slabs.
+    const sx = Math.min(x % 24, 24 - (x % 24));
+    const sy = Math.min(y % 24, 24 - (y % 24));
+    c = mix(c, shade(p.b, 0.45), smoothstep(0.9, 0.3, Math.min(sx, sy)) * 0.7);
+    // Stars: a few pale points in the slate.
+    const CELL = 13;
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    if (hash(((cx % 9) + 9) % 9 + 1, ((cy % 9) + 9) % 9 + 3) > 0.84) {
+      const ox = hash(cx % 6 + 2, cy % 6 + 5) * (CELL - 3) + 1.5;
+      const oy = hash(cx % 6 + 7, cy % 6 + 1) * (CELL - 3) + 1.5;
+      const d = Math.hypot(x - cx * CELL - ox, y - cy * CELL - oy);
+      c = mix(c, [255, 240, 184], smoothstep(1.3, 0.5, d) * 0.8);
+    }
+    SIDE.h = 0.5;
+    return c;
+  }
+
+  const dx = x - TRAY_W / 2;
+  const dy = y - TRAY_H / 2;
+  const HX = TRAY_W / 2 - RIM;
+  const HY = TRAY_H / 2 - RIM;
+  const inner = roundRect(dx, dy, HX, HY, 1.5);
+  // The planks: eight across, each with a tone and a long grain.
+  const PW = (HX * 2) / 8;
+  const u = (dx + HX) / PW;
+  const pu = Math.min(7, Math.max(0, Math.floor(u)));
+  const fu = u - Math.floor(u);
+  const plank = hash(pu * 3 + 5, 11);
+  const grain = noise(x * 0.25 + 1, y * 3.4 + 4, 4096);
+  const cloud = fbm(x * 0.5 + 8, y * 0.5 + 2, 4096);
+  let c = mix(p.a, p.b, 0.1 + plank * 0.6 + cloud * 0.12 + grain * 0.12);
+  let h = 0.5 + (grain - 0.5) * 0.01;
+  // The seam between planks and a butt joint somewhere along each.
+  const edge = Math.min(fu * PW, (1 - fu) * PW);
+  const seam = smoothstep(0.9, 0.2, edge);
+  c = mix(c, shade(p.b, 0.4), seam * 0.8);
+  h -= seam * 0.03;
+  const jy = hash(pu + 3, 17) * 60;
+  c = mix(c, shade(p.b, 0.55), smoothstep(0.7, 0.2, Math.abs(((y + jy) % 60) - 30)) * 0.4);
+  // The brass: a band in from the edge, the compass in the middle.
+  const inset = -inner;
+  const band = smoothstep(1.0, 0.5, Math.abs(inset - 5.5));
+  const r = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+  const ringA = smoothstep(1.0, 0.45, Math.abs(r - 27));
+  const ringB = smoothstep(0.9, 0.4, Math.abs(r - 12));
+  const sp = Math.abs(Math.sin(ang * 4));
+  const spoke = smoothstep(0.045, 0.012, sp) * smoothstep(27.5, 26.5, r) * smoothstep(8.5, 9.5, r);
+  // A star where each of the eight spokes meets the outer ring: a bright dot.
+  const starAt = Math.abs(Math.sin(ang * 4 + 0)) < 0.09 ? smoothstep(2.4, 0.8, Math.abs(r - 27)) : 0;
+  const brass = Math.max(band, ringA, ringB, spoke * 0.85, starAt);
+  c = mix(c, mix(p.accent, [240, 215, 150], 0.15 + grain * 0.2), brass * 0.7);
+  h += brass * 0.02;
+  c = mix(c, shade(p.b, 0.4), smoothstep(-0.4, 0.8, inner) * 0.9);
+  SIDE.h = h;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Event battlefield (24 Dec 2026): the Observatory.
+  starDeck: starFloor,
   // Event battlefield (24 Dec 2026): the Disco Hall.
   danceFloor: danceFloorPaint,
   // Event battlefield (24 Dec 2026): the Pillow Fort.
@@ -7418,6 +7491,7 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   safeDeposit: { bump: true, glow: false },
   cushionWall: { bump: true, glow: false },
   danceFloor: { bump: true, glow: false },
+  starDeck: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Construction Site's slab is troweled smooth, the steel mesh lies a hand lower where the pour stops, and the datum nail stands a hair proud; nothing glows.
   blockFormwork: { bump: true, glow: false },
   // Coin shop (14 Dec 2026): the Swimming Pool's mosaic tiles stand a hair proud of their joints, and so do the pavers outside; nothing glows.
