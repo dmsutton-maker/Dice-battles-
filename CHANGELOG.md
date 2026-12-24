@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.213.0 — 2026-12-24 · requested by David
+
+David: "for any new dice you create if there is a way to add moving graphics of any kind like you did for the fire or the fish." The ten dice of Seasons 9 to 13 now also move on the dice itself. JS only. No news post.
+
+### Added
+- **Shimmer on the ten season dice** (`src/dice/shimmer.ts`): the accent colour of each (coral polyps, jellyfish bells, brass, gold, snow and so on) is lit by a slow wave or soft twinkle that runs on the board's clock. Slow, never a strobe, never strong enough to hide a colour. Not seen on a phone.
+
 ## v1.212.0 — 2026-12-24 · requested by David
 
 Season 13, Fireside & Flurry (December 2027), built from the same ask

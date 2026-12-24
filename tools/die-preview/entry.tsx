@@ -6,6 +6,7 @@ import { ARENAS, ArenaId } from '../../src/arena/arenas';
 import { fitCamera } from '../../src/demo/cameraFit';
 import { DieMesh } from '../../src/dice/DieMesh';
 import { FISH_TICK } from '../../src/dice/fishSwim';
+import { SHIMMER_TICK } from '../../src/dice/shimmer';
 import { PULSE_TICK } from '../../src/dice/circuitPulse';
 import { NEON_TICK, neonLanded } from '../../src/dice/neonGlow';
 import { OCEAN_TICK } from '../../src/dice/oceanFlow';
@@ -64,6 +65,7 @@ PULSE_TICK(Number(P.get('fishT') ?? 0));
 if (P.get('flare') === '1') neonLanded();
 NEON_TICK(Number(P.get('fishT') ?? 0));
 OCEAN_TICK(Number(P.get('fishT') ?? 0));
+SHIMMER_TICK(Number(P.get('fishT') ?? 0));
 // The Fireworks dice's round of brightening and fading: where in it (whole rounds), and the finale of a landing.
 FIREWORKS_ROUND.value = Number(P.get('fwRound') ?? 0);
 if (P.get('flare') === '1') fireworksLanded();

@@ -114,6 +114,7 @@ async function main(): Promise<void> {
   await import('./coveShark.test');
   await import('./battleTimer.test');
   await import('./neonGlow.test');
+  await import('./shimmer.test');
   await import('./oceanFlow.test');
   await import('./oceanSplash.test');
   await import('./phoenix.test');
