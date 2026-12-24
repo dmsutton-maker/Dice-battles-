@@ -38,8 +38,10 @@ suite('big top & boardwalk · the season', () => {
     assertEqual(s!.month, '2027-07', 'its month');
     assertEqual(s!.months ?? 1, 1, 'one month long');
     assertEqual(s!.earnedFrom, undefined, 'nobody could have earned it before July');
-    assertEqual(SEASONS[SEASONS.length - 1], s, 'it is the last season built, after Sun & Moon');
-    assertEqual(SEASONS[SEASONS.length - 2].name, 'Sun & Moon', 'Sun & Moon comes just before it');
+    // Seasons 9 to 13 were built after it (24 Dec 2026), so it is no longer the last.
+    const at = SEASONS.indexOf(s!);
+    assertEqual(SEASONS[at - 1].name, 'Sun & Moon', 'Sun & Moon comes just before it');
+    assertEqual(SEASONS[at + 1].number, 9, 'Season 9 comes after it');
     const on = (level: number) => s!.items.find((i) => i.level === level)!;
     assertEqual(s!.items.length, 4, 'four items');
     assertEqual(`${on(6).item.kind}:${on(6).item.id}:${on(6).track}`, 'arena:bigtop:gold', 'level 6');

@@ -63,7 +63,7 @@ export function makeSnowmanPainter(kit: SnowmanKit): (x: number, y: number) => R
     px = mix(px, SNOW_SHADE, smoothstep(0.35, 0.8, sky) * 0.18);
     // Falling snow: sparse pale specks.
     const fleck = kit.cubeNoise([P[0] + 101, P[1] + 7, P[2] + 61], 3);
-    if (fleck > 0.88) px = mix(px, SNOW, 0.7);
+    px = mix(px, SNOW, smoothstep(0.82, 0.95, fleck) * 0.6);
     for (const { lx, ly } of men.hits(P)) {
       const ball = (cx: number, cy: number, r: number) => {
         const d = Math.hypot(lx - cx, ly - cy);
