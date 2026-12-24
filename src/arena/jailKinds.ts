@@ -76,6 +76,8 @@ export type JailKind =
   | 'pencilCup'   // crayon valley: a fence of tall coloured pencils, pointed ends up, round a paper floor, with a paper star on a string swinging at the front corner
   | 'cornCrib'   // pumpkin patch: a slatted wooden corn crib with ears of corn hanging in it and a lit jack-o'-lantern swinging at the front corner
   | 'manorGate'   // haunted manor: a wrought-iron gate of spiked bars with a little bat on the top rail and a candle lantern swinging at the front corner
+  | 'mineCell'   // gold mine: a timber stockade of upright logs across a rock wall, a pickaxe leaning on it and a lantern swinging at the front corner
+  | 'sheriffCell'   // frontier town: a sheriff's jail of iron bars across a plank wall with a silver star on it and a lantern swinging at the front corner
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -135,6 +137,8 @@ export const ARENA_JAILS: Record<JailArenaId, JailKind> = {
   hedgemaze: 'gardenGazebo',
   swimmingpool: 'cabanaRow',
   constructionsite: 'siteOffice',
+  frontiertown: 'sheriffCell',
+  goldmine: 'mineCell',
   hauntedmanor: 'manorGate',
   pumpkinpatch: 'cornCrib',
   crayonvalley: 'pencilCup',

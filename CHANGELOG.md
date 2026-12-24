@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.211.0 — 2026-12-24 · requested by David
+
+Season 12, Frontier & Fortune (November 2027), built from the same ask
+as v1.208.0. JS only. No news post.
+
+### Added
+- **Season 12, Frontier & Fortune (November 2027)**: the Gold Mine and
+  Frontier Town battlefields, the Nugget dice (gold row, level 12) and
+  the Sheriff dice (free row, level 20). Pass only, hidden until
+  November.
+
 ## v1.210.0 — 2026-12-24 · requested by David
 
 Season 11, Harvest & Haunt (October 2027), built from the same ask as

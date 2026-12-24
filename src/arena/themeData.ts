@@ -109,6 +109,8 @@ export type PropKind =
   | 'bigCrayon' | 'paintPot' | 'scribbleTree' | 'paperHouse' | 'paperStar' // crayon valley (Tick & Doodle, 24 Dec 2026)
   | 'bigPumpkin' | 'cornStalk' | 'fieldBale' | 'fieldScarecrow' | 'squashVine' // pumpkin patch (Harvest & Haunt, 24 Dec 2026)
   | 'candelabra' | 'bookStack' | 'manorCauldron' | 'jackLantern' | 'batFigure' // haunted manor (Harvest & Haunt, 24 Dec 2026)
+  | 'mineCart' | 'oreBucket' | 'pickAxe' | 'minerLamp' | 'amberCluster' // gold mine (Frontier & Fortune, 24 Dec 2026)
+  | 'saguaro' | 'woodBarrel' | 'hitchPost' | 'wagonWheel' | 'waterTrough' // frontier town (Frontier & Fortune, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -206,6 +208,8 @@ export type ArenaStructure =
   | 'paperFence' // crayon valley: a fence of crayons standing on a strip of paper, an open box of crayons on one far corner and a pot of paint on the other
   | 'railFence' // pumpkin patch: a split-rail fence with a small pumpkin or an ear of corn here and there, a giant pumpkin on one far corner and a barrow of pumpkins on the other
   | 'manorStone' // haunted manor: purple stone walls with a candle on them here and there, a bubbling cauldron on one far corner and a stack of books with a candle on the other
+  | 'mineBeams' // gold mine: low rock walls braced with timber posts and beams, a nugget of gold in the rock here and there, a cart of gold on one far corner and a heap of ore buckets on the other
+  | 'hitchRail' // frontier town: a hitching rail of weathered boards with a post here and there, a water trough and a cactus on one far corner and a barrel and wagon wheel on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -293,6 +297,8 @@ export type ThemedArenaId =
   | 'crayonvalley'
   | 'pumpkinpatch'
   | 'hauntedmanor'
+  | 'goldmine'
+  | 'frontiertown'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3423,6 +3429,99 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     // Violet moonlight, warm candles.
     lighting: night('#a88ae0', '#3a2a58', '#fff0d8'),
   },
+  goldmine: {
+    /*
+      The Gold Mine, Season 12 of the pass, Frontier & Fortune (November
+      2027; built 24 Dec 2026). A tunnel lit by lanterns: a packed-earth
+      floor with a pair of rails and sleepers down it, flecks of gold in
+      the dirt, rock walls braced with timber and a nugget in the rock
+      here and there, a cart of gold on one far corner and a heap of ore
+      buckets on the other. A timber stockade for the jail, a shaft for
+      the pit and a heap of broken rock and nuggets for the bump. Bats,
+      gold glints, dust and amber sparks go round outside
+      (goldmineLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'mineBeams',
+    meadow: '#7a6650', hill: '#5a4a3a', mountain: '#9a8466', cloud: null,
+    floor: { a: '#a88458', b: '#6a5038' },
+    wall: { color: '#6a5848', cap: '#7a5a36' },
+    tower: { body: '#6a5848', roof: '#7a5a36' },
+    jail: { platform: '#54402e', bars: '#7a5a36' },
+    retreat: { padA: '#c8b088', padB: '#b89c70', post: '#5a4026', canopy: '#7a5a36', pool: '#e0b030' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'mineCart', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'oreBucket', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'pickAxe', x: -3.05, z: 0.5, scale: 1.0 },
+      { kind: 'minerLamp', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'amberCluster', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'oreBucket', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'minerLamp', x: 3.05, z: 0.3, scale: 0.9 },
+      { kind: 'pickAxe', x: 3.05, z: 2.8, scale: 0.9 },
+      { kind: 'mineCart', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'amberCluster', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'oreBucket', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'minerLamp', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'mineCart', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'oreHeap', color: '#6a5848', roughness: 0.9, metalness: 0 },
+      { kind: 'mineShaft', depths: '#050403', surface: '#1a1410', surfaceOpacity: 0.97, surfaceRoughness: 0.5,
+        edge: '#e0b030', border: { kind: 'stone', color: '#7a5a36' } },
+      'mine shaft', 'rock heap', 'Clunk! A dice fell down the mine shaft!',
+    ),
+    // Lantern light: warm gold from above, rock-brown bounce.
+    lighting: night('#ffd890', '#a08060', '#fff0c8'),
+  },
+  frontiertown: {
+    /*
+      Frontier Town, Season 12 of the pass, Frontier & Fortune
+      (November 2027; built 24 Dec 2026). The main street of a dusty
+      little town in the sun: a floor of packed dust with two wagon ruts
+      down it and hoof prints, a hitching rail of weathered boards round
+      it, a water trough and a cactus on one far corner and a barrel and
+      a wagon wheel on the other. A sheriff's jail of iron bars with a
+      silver star for the jail, a sinkhole for the pit and a heap of
+      tumbleweeds for the bump. Tumbleweeds, hawks, dust and embers go
+      round outside (frontiertownLife.tsx).
+
+      Everything that stands in the strips stands against the rail, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'hitchRail',
+    meadow: '#e8c888', hill: '#d0a468', mountain: '#d89868', cloud: null,
+    floor: { a: '#dcc08a', b: '#b8925a' },
+    wall: { color: '#a07848', cap: '#c09860' },
+    tower: { body: '#a07848', roof: '#7a5a34' },
+    jail: { platform: '#8a6a44', bars: '#4a4a52' },
+    retreat: { padA: '#f0dcae', padB: '#e0c890', post: '#7a5a34', canopy: '#c44a3a', pool: '#6ab0d0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'saguaro', x: -3.05, z: -4.5, scale: 1.1 },
+      { kind: 'woodBarrel', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'hitchPost', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'wagonWheel', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'waterTrough', x: 3.05, z: -4.4, scale: 0.9 },
+      { kind: 'saguaro', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'woodBarrel', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'hitchPost', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'wagonWheel', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'saguaro', x: -0.2, z: -9.0, scale: 1.0 },
+      { kind: 'woodBarrel', x: 2.3, z: -8.85, scale: 0.95 },
+      { kind: 'waterTrough', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'saguaro', x: 3.95, z: -9.15, scale: 0.9 },
+    ],
+    look: look(
+      { kind: 'tumbleHeap', color: '#c8a868', roughness: 0.95, metalness: 0 },
+      { kind: 'sinkhole', depths: '#2a1a0a', surface: '#8a6a3e', surfaceOpacity: 0.97, surfaceRoughness: 0.9,
+        edge: '#f0d8a0', border: { kind: 'stone', color: '#a07848' } },
+      'sinkhole', 'tumbleweed heap', 'Whoomp! A dice fell down the sinkhole!',
+    ),
+    lighting: DAY,
+  },
 };
 
 /**
@@ -3565,4 +3664,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   pumpkinpatch: { name: 'Pumpkin Patch', short: 'Pumpkins', skyColor: '#f2b66a', pass: true },
   // Season 11 of the pass, Harvest & Haunt (October 2027; built 24 Dec 2026): won on the pass only.
   hauntedmanor: { name: 'Haunted Manor', short: 'Manor', skyColor: '#4a3a72', pass: true },
+  // Season 12 of the pass, Frontier & Fortune (November 2027; built 24 Dec 2026): won on the pass only.
+  goldmine: { name: 'Gold Mine', short: 'Mine', skyColor: '#4a3a2c', pass: true },
+  // Season 12 of the pass, Frontier & Fortune (November 2027; built 24 Dec 2026): won on the pass only.
+  frontiertown: { name: 'Frontier Town', short: 'Frontier', skyColor: '#8ad0f0', pass: true },
 };

@@ -317,6 +317,23 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'hauntedmanor' }, track: 'gold' },
     ],
   },
+  /*
+    Season 12, Frontier & Fortune: November 2027. Built 24 Dec 2026: the
+    Gold Mine, the Nugget dice, the Sheriff dice on the free row and
+    Frontier Town.
+  */
+  {
+    number: 12,
+    id: 'season-12',
+    name: 'Frontier & Fortune',
+    month: '2027-11',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'goldmine' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'nugget' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'sheriff' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'frontiertown' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**

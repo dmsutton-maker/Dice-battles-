@@ -30,6 +30,8 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { FrontiertownLife } from './frontiertownLife';
+import { GoldmineLife } from './goldmineLife';
 import { HauntedmanorLife } from './hauntedmanorLife';
 import { PumpkinpatchLife } from './pumpkinpatchLife';
 import { CrayonvalleyLife } from './crayonvalleyLife';
@@ -1645,6 +1647,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
       {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
       {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Frontier & Fortune (24 Dec 2026): Frontier Town's tumbleweeds, hawks, dust and embers. */}
+      {theme.structure === 'hitchRail' && <FrontiertownLife />}
+      {/* Frontier & Fortune (24 Dec 2026): the Gold Mine's bats, gold glints, dust and amber sparks. */}
+      {theme.structure === 'mineBeams' && <GoldmineLife />}
       {/* Harvest & Haunt (24 Dec 2026): the Haunted Manor's friendly ghosts, bats, wisps and moths. */}
       {theme.structure === 'manorStone' && <HauntedmanorLife />}
       {/* Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's fall leaves, crows, fireflies and moths. */}

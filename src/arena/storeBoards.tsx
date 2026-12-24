@@ -21,6 +21,8 @@ import { AquariumCorner, TankWalls } from './aquariumBoard';
 import { BakeryCorner, GlassCases } from './bakeryBoard';
 import { BowlingCorner, LaneWalls } from './bowlingalleyBoard';
 import { SiteCorner, SiteWalls } from './constructionsiteBoard';
+import { TownWall, TownCorner } from './frontiertownBoard';
+import { MineWall, MineCorner } from './goldmineBoard';
 import { ManorWall, ManorCorner } from './hauntedmanorBoard';
 import { PumpkinWall, PumpkinCorner } from './pumpkinpatchBoard';
 import { CrayonWall, CrayonCorner } from './crayonvalleyBoard';
@@ -3035,6 +3037,8 @@ export function StoreCrest({ theme }: { theme: ArenaTheme }) {
     case 'quarterPipe': return <QuarterPipes />;
     case 'laneWood': return <LaneWalls />;
     case 'blockFormwork': return <SiteWalls />;
+    case 'hitchRail': return <TownWall />;
+    case 'mineBeams': return <MineWall />;
     case 'manorStone': return <ManorWall />;
     case 'railFence': return <PumpkinWall />;
     case 'paperFence': return <CrayonWall />;
@@ -3085,6 +3089,8 @@ export function StoreCorner({ theme }: { theme: ArenaTheme }) {
     case 'quarterPipe': return <SkateparkCorner theme={theme} />;
     case 'laneWood': return <BowlingCorner theme={theme} />;
     case 'blockFormwork': return <SiteCorner theme={theme} />;
+    case 'hitchRail': return <TownCorner theme={theme} />;
+    case 'mineBeams': return <MineCorner theme={theme} />;
     case 'manorStone': return <ManorCorner theme={theme} />;
     case 'railFence': return <PumpkinCorner theme={theme} />;
     case 'paperFence': return <CrayonCorner theme={theme} />;

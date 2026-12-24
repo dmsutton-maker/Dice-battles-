@@ -103,6 +103,10 @@ export type MoundKind =
   | 'gourdHeap'
   // Harvest & Haunt (24 Dec 2026): the Haunted Manor's heap of wrapped sweets in purple, orange and green, a lollipop on the top.
   | 'treatHeap'
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine's heap of broken rock studded with gold nuggets, one big nugget on the top.
+  | 'oreHeap'
+  // Frontier & Fortune (24 Dec 2026): Frontier Town's heap of tumbleweeds, tangled round balls of dry straw piled in a mound.
+  | 'tumbleHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -180,6 +184,10 @@ export type PitKind =
   | 'mushPit'
   // Harvest & Haunt (24 Dec 2026): the Haunted Manor's pit of glowing green slime, a swirl ringed with stones and bubbles.
   | 'slimePit'
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine's shaft, a square dark drop edged with timber planks and a coil of rope.
+  | 'mineShaft'
+  // Frontier & Fortune (24 Dec 2026): Frontier Town's sinkhole, a round dark hole in the dust with cracks running out from its edge.
+  | 'sinkhole'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

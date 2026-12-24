@@ -4415,6 +4415,98 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
     },
   },
+
+  /*
+    The Gold Mine, Season 12 of the pass, Frontier & Fortune: a timber
+    stockade. Upright logs side by side across the back with a cross
+    beam, a shorter run down each side, a pickaxe leaning on the front
+    corner post and a lantern swinging beside it.
+  */
+  mineCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      log: { color: '#7a5a36', rough: 0.95 },
+      logDeep: { color: '#5a4026', rough: 0.95 },
+      rock: { color: '#4a3c30', rough: 0.95 },
+      iron: { color: '#6a6a74', rough: 0.5, metal: 0.4 },
+      glass: { color: '#ffd070', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      k.box('rock', [4.9, 1.1, 0.2], [0, 0.55, -0.9]);
+      span(-2.2, 2.2, 13).forEach((x, i) => {
+        const h = 1.0 + (i % 3) * 0.08;
+        k.cyl(i % 2 ? 'log' : 'logDeep', 0.1, 0.11, h, 7, [x, h / 2, -0.76]);
+      });
+      k.box('logDeep', [4.8, 0.09, 0.1], [0, 0.55, -0.66]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('log', 0.09, 0.1, 0.9, 7, [s * 2.3, 0.45, z]);
+        k.box('logDeep', [0.09, 0.09, 1.0], [s * 2.3, 0.55, -0.15]);
+      }
+      // A pickaxe leaning on the front post.
+      k.cyl('log', 0.018, 0.018, 0.7, 5, [2.3, 0.4, 0.5], [0, 0, 0.25]);
+      k.box('iron', [0.3, 0.04, 0.04], [2.37, 0.76, 0.5], [0, 0, 0.25]);
+      // The lantern, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    Frontier Town, Season 12 of the pass, Frontier & Fortune: a
+    sheriff's jail. Iron bars across the back and down both sides, a
+    plank wall behind with a silver star on it, and a lantern swinging
+    at the front corner.
+  */
+  sheriffCell: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      plank: { color: '#a07848', rough: 0.9 },
+      dark: { color: '#6a4a2a', rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.5 },
+      star: { color: '#d8dce0', rough: 0.3, metal: 0.7 },
+      glass: { color: '#ffd070', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      k.box('plank', [4.9, 1.1, 0.2], [0, 0.55, -0.82]);
+      for (const y of [0.2, 0.45, 0.7, 0.95]) k.box('dark', [4.9, 0.03, 0.22], [0, y, -0.82]);
+      // The silver star on the wall: a disc and five points.
+      k.cyl('star', 0.12, 0.12, 0.04, 14, [0, 0.62, -0.7], [PI / 2, 0, 0]);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * PI * 2;
+        k.cone('star', 0.07, 0.2, 4, [Math.sin(a) * 0.17, 0.62 + Math.cos(a) * 0.17, -0.7], [0, 0, -a]);
+      }
+      // Iron bars across the front of the wall and down both sides.
+      for (const x of span(-2.2, 2.2, 13)) k.cyl('iron', 0.022, 0.022, 1.0, 6, [x, 0.5, -0.55]);
+      k.box('iron', [4.6, 0.06, 0.07], [0, 1.0, -0.55]);
+      k.box('iron', [4.6, 0.05, 0.07], [0, 0.12, -0.55]);
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // The lantern, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

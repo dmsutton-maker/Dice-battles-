@@ -173,6 +173,8 @@ export const ARENA_BLURBS: Record<ArenaId, string> = {
   bakery: 'Fresh loaves, a warm oven and a sleepy cat.',
   bowlingalley: 'Rolling balls, tumbling pins and pizza.',
   constructionsite: 'A digger, a dump truck and a tall crane.',
+  frontiertown: 'A dusty main street, a cactus and a jail.',
+  goldmine: 'Gold, lanterns and carts deep in a mine.',
   hauntedmanor: 'A friendly haunted hall full of candles.',
   pumpkinpatch: 'Pumpkins, corn and a scarecrow in the field.',
   crayonvalley: 'A crayon-drawn valley with paint.',

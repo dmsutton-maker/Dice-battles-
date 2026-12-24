@@ -6371,7 +6371,119 @@ function manorTiles(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * The Gold Mine's floor (Frontier & Fortune, built 24 Dec 2026): packed
+ * earth with a pair of iron rails running the length of the tray on
+ * wooden sleepers, small flecks of gold in the dirt, pebbles, and a
+ * warm lantern glow sliding down it. Outside the tray: dark broken rock
+ * with cracks and a few gold flecks.
+ */
+function mineFloor(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const crack = fbm(x * 0.2 + 5, y * 0.2 + 9, SIZE);
+    let c: Rgb = mix(shade(p.b, 0.85), p.b, smoothstep(0.3, 0.75, drift));
+    c = mix(c, shade(p.b, 0.5), smoothstep(0.08, 0.0, Math.abs(crack - 0.5)) * 0.8);
+    c = mix(c, lift(p.a, 0.0), smoothstep(0.7, 0.9, drift) * 0.25);
+    if (hash(Math.floor(x * 1.1), Math.floor(y * 1.1)) > 0.998) c = mix(c, [240, 200, 70], 0.9);
+    SIDE.h = 0.5 + (drift - 0.5) * 0.12;
+    return c;
+  }
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.3 + grain * 0.55);
+  // Pebbles on a loose grid.
+  const cell = 11;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 4, row + 6);
+  if (hv > 0.6) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 2) - 0.5) * 5;
+    const cy = row * cell + cell / 2 + (hash(col + 3, row) - 0.5) * 5;
+    const r = 1.1 + hv * 1.4;
+    const d = Math.hypot(x - cx, (y - cy) * 1.2);
+    c = mix(c, shade(p.b, 0.6), smoothstep(r, r - 0.5, d) * 0.7);
+  }
+  // Two rails with sleepers across them, down the length of the tray.
+  const rails = [TRAY_W * 0.34, TRAY_W * 0.66];
+  const nearRail = Math.min(Math.abs(x - rails[0]), Math.abs(x - rails[1]));
+  const between = x > rails[0] - 9 && x < rails[1] + 9;
+  const slp = ((y % 14) + 14) % 14;
+  if (between) c = mix(c, [104, 74, 44], smoothstep(2.6, 1.6, Math.abs(slp - 7)) * 0.9);
+  c = mix(c, [90, 92, 102], smoothstep(1.7, 0.9, nearRail) * 0.95);
+  c = mix(c, [150, 152, 164], smoothstep(0.7, 0.2, nearRail) * 0.7);
+  // Gold flecks.
+  if (hash(Math.floor(x * 1.3), Math.floor(y * 1.3)) > 0.997) c = mix(c, [240, 200, 70], 0.9);
+  // A warm lantern glow sliding down the tunnel, and a darker edge under the walls.
+  const glow = Math.sin((y * 0.06) + Math.sin(x * 0.05) * 1.1);
+  c = mix(c, [255, 214, 140], smoothstep(0.65, 1, glow) * 0.15);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.55), smoothstep(7, 0, edge) * 0.4);
+  SIDE.h = 0.5 + (grain - 0.5) * 0.03 - smoothstep(1.7, 0.9, nearRail) * -0.04;
+  return c;
+}
+
+/**
+ * Frontier Town's floor (Frontier & Fortune, built 24 Dec 2026): a
+ * street of packed pale dust with two wagon ruts down it, hoof prints
+ * in the dust, scatterings of pebbles and tufts of dry grass. Outside
+ * the tray: drifts of sand with ripples whose period is a whole number
+ * of repeats across the 128 units, so the ground tiles.
+ */
+function townStreet(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const rip = Math.sin(((10 * x + 4 * y) / SIZE + drift * 1.6) * Math.PI * 2);
+    let c: Rgb = mix(p.b, p.a, smoothstep(0.25, 0.75, drift));
+    c = mix(c, lift(p.a, 0.12), smoothstep(0.4, 1, rip) * 0.35);
+    c = mix(c, shade(p.b, 0.85), smoothstep(-0.4, -1, rip) * 0.35);
+    SIDE.h = 0.5 + rip * 0.05;
+    return c;
+  }
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.5 + grain * 0.45);
+  // Two wagon ruts down the length of the street.
+  const ruts = [TRAY_W * 0.32, TRAY_W * 0.68];
+  const nearRut = Math.min(Math.abs(x - ruts[0]), Math.abs(x - ruts[1]));
+  const wob = Math.sin(y * 0.06) * 1.2;
+  const rut = smoothstep(4.0, 1.5, Math.abs(nearRut + wob));
+  c = mix(c, shade(p.b, 0.78), rut * 0.55);
+  // Hoof prints: a pair of small crescents on a loose grid.
+  const cell = 30;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const hv = hash(col + 6, row + 3);
+  if (hv > 0.72) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 1) - 0.5) * 8;
+    const cy = row * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 8;
+    for (const dx of [-3.2, 3.2]) {
+      const d = Math.hypot(x - (cx + dx), (y - cy) * 0.8);
+      const ring = smoothstep(0.8, 0.2, Math.abs(d - 2.3)) * (y - cy < 1.2 ? 1 : 0);
+      c = mix(c, shade(p.b, 0.6), ring * 0.7);
+    }
+  }
+  // Pebbles.
+  const pk = hash(Math.floor(x * 1.2), Math.floor(y * 1.2));
+  if (pk > 0.975) c = mix(c, shade(p.b, 0.55), 0.8);
+  // Tufts of dry grass: a few short strokes together.
+  const tk = hash(Math.floor(x / 36) + 1, Math.floor(y / 36) + 9);
+  if (tk > 0.8) {
+    const tx = Math.floor(x / 36) * 36 + 18;
+    const ty = Math.floor(y / 36) * 36 + 18;
+    const a = Math.atan2(y - ty, x - tx);
+    const r = Math.hypot(x - tx, y - ty);
+    c = mix(c, [190, 170, 90], smoothstep(0.25, 0.05, Math.abs(Math.sin(a * 5))) * smoothstep(4.5, 1.0, r) * 0.9);
+  }
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.7), smoothstep(7, 0, edge) * 0.3);
+  SIDE.h = 0.5 - rut * 0.05 + (grain - 0.5) * 0.02;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Frontier & Fortune (24 Dec 2026): Frontier Town.
+  hitchRail: townStreet,
+  // Frontier & Fortune (24 Dec 2026): the Gold Mine.
+  mineBeams: mineFloor,
   // Harvest & Haunt (24 Dec 2026): the Haunted Manor.
   manorStone: manorTiles,
   // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch.
@@ -7622,6 +7734,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  hitchRail: { bump: true, glow: false },
+  mineBeams: { bump: true, glow: false },
   manorStone: { bump: true, glow: false },
   railFence: { bump: true, glow: false },
   paperFence: { bump: true, glow: false },

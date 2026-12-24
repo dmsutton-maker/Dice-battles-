@@ -3155,6 +3155,66 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), kit.std('#f4ecd8', { rough: 0.6 }), [0, MOUND_TOP + 0.05, 0], { flags: { crown: true } });
     kit.mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), kit.std('#ff6aa8', { rough: 0.3 }), [0, MOUND_TOP + 0.14, 0], { rot: [Math.PI / 2, 0, 0], flags: { crown: true } });
   },
+
+  /*
+    The Gold Mine's bump: a heap of broken rock studded with gold
+    nuggets, one big nugget on the top (a crown piece, within the
+    middle).
+  */
+  oreHeap: (kit, look) => {
+    const rand = rng(351);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#3a2e24', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.14),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const rocks = domeSpots(352, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.7, 0.6 + r() * 0.5, 0.8 + r() * 0.7),
+      color: r() > 0.5 ? '#7a6858' : '#4a3c30',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.07, 0), kit.std('#ffffff', { rough: 0.9, flat: true }), rocks);
+    const gold = domeSpots(353, 22, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.8 + r() * 0.5, 0.6, 0.8 + r() * 0.5),
+      color: r() > 0.5 ? '#e0b030' : '#f6d870',
+    }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.3, metal: 0.5, flat: true }), gold);
+    kit.mesh(new THREE.DodecahedronGeometry(0.1, 0), kit.std('#f0c040', { rough: 0.25, metal: 0.6, flat: true }), [0, MOUND_TOP + 0.04, 0], { scale: [1.2, 0.8, 1], flags: { crown: true } });
+  },
+
+  /*
+    Frontier Town's bump: a heap of tumbleweeds, tangled round balls of
+    dry straw piled in a mound, one big one on the top (a crown piece,
+    within the middle).
+  */
+  tumbleHeap: (kit, look) => {
+    const rand = rng(371);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a6a3e', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.12),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const balls = domeSpots(372, 30, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: 0.8 + r() * 0.7,
+      color: r() > 0.5 ? '#c8a868' : '#a88848',
+    }));
+    kit.scatter(new THREE.IcosahedronGeometry(0.09, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), balls);
+    const twigs = domeSpots(373, 60, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.18 + r() * 0.1, 0.012, 0.012),
+      color: '#d8c080',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), twigs);
+    kit.mesh(new THREE.IcosahedronGeometry(0.13, 0), kit.std('#c8a868', { rough: 0.95, flat: true }), [0, MOUND_TOP + 0.04, 0], { flags: { crown: true } });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3298,6 +3358,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   paintSpill: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   mushPit: { mode: 'mud', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   slimePit: { mode: 'tar', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  mineShaft: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
+  sinkhole: { mode: 'quicksand', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5755,6 +5817,44 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.SphereGeometry(0.04, 8, 6), kit.std('#ffffff', { rough: 0.2 }), bubbles);
     const sticks = ringSpots(343, 5, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(0.2 + r() * 0.08, 0.025, 0.035), color: '#f4ecd8' }));
     kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), sticks);
+  },
+
+  /*
+    The Gold Mine's shaft: a square drop (a shader), a frame of timber
+    planks round the lip, a few loose stones and a coil of rope lying
+    beside it.
+  */
+  mineShaft: (kit, look) => {
+    lumps(kit, 361, [look.border?.color ?? '#7a5a36', '#5a4026', '#4a3c30'], 3, [0.07, 0.12], 0.07);
+    const planks = ringSpots(362, 12, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.035),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.22 + r() * 0.08, 0.03, 0.06),
+      color: r() > 0.5 ? '#7a5a36' : '#5a4026',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.9 }), planks);
+    const stones = ringSpots(363, 6, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.04), spin: r() * 6, scale: 0.8 + r() * 0.6, color: '#6a5848' }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.05, 0), kit.std('#ffffff', { rough: 0.9, flat: true }), stones);
+    kit.mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), kit.std('#c9b078', { rough: 0.9 }), [H + 0.3, 0.03, H - 0.25], { rot: [Math.PI / 2, 0, 0] });
+  },
+
+  /*
+    Frontier Town's sinkhole: a round dark hole in the dust (a shader),
+    cracks running out from its edge, loose stones, and a tuft of dry
+    grass on the lip.
+  */
+  sinkhole: (kit, look) => {
+    lumps(kit, 381, [look.border?.color ?? '#a07848', '#c8a868', '#8a6a3e'], 3, [0.06, 0.11], 0.06);
+    const cracks = ringSpots(382, 9, [0.05, 0.32]).map(({ p, rand: r }) => ({
+      position: p.setY(0.025),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.2 + r() * 0.12, 0.01, 0.018),
+      color: '#5a3a1e',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.95 }), cracks);
+    const stones = ringSpots(383, 8, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.035), spin: r() * 6, scale: 0.7 + r() * 0.7, color: '#a08c6c' }));
+    kit.scatter(new THREE.DodecahedronGeometry(0.04, 0), kit.std('#ffffff', { rough: 0.95, flat: true }), stones);
+    for (let k = 0; k < 6; k++) kit.mesh(new THREE.BoxGeometry(0.012, 0.1, 0.012), kit.std('#c8b060', { rough: 0.9 }), [H + 0.2 + k * 0.012, 0.05, H - 0.3 + k * 0.01], { rot: [0.2 * (k - 3), 0, 0.2 * (k - 2)] });
   },
 };
 
