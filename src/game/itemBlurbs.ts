@@ -118,6 +118,12 @@ export const DIE_BLURBS: Record<string, string> = {
   robot: 'A friendly tin robot with glowing eyes.',
   rocket: 'Tin rockets blasting past ringed planets.',
   amethyst: 'A deep purple gem.',
+  emerald: 'A deep green gem, shiny as glass.',
+  obsidian: 'Black volcano glass with a purple shine.',
+  tigereye: 'A golden-brown stone that shimmers.',
+  labradorite: 'A slate-blue stone with a flash of sky.',
+  turquoise: 'A bright sea-blue gem.',
+  garnet: 'A deep red gem, dark as cherries.',
   supporter: 'A gold compass on teal.',
   neon: 'Glowing lights and a trail behind it.',
 };

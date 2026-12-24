@@ -853,6 +853,22 @@ export const DICE_SKINS: DiceSkin[] = [
     prize: true,
   },
   /*
+    EVENT GEMS (24 Dec 2026). David: "build a bunch of dice and arenas
+    that we can use for other events, not for the shop or ladder." Six
+    polished stones on the Amethyst's own finish (`sheen`, one painter, only
+    the two colours differ), each `prize: true`: not on the shelf, not in a
+    box or Today's Six, not on the ladder or the pass. The only way in is an
+    event that offers one as a prize (a board cup with `item_kind = 'dice'`
+    and the id). Until one does, nobody has it. Every shell keeps clear of
+    the six face colours; tests/eventItems.test.ts measures it.
+  */
+  { id: 'emerald', name: 'Emerald', body: '#0b5a46', pattern: 'sheen', ink: '#d8fff0', prize: true },
+  { id: 'obsidian', name: 'Obsidian', body: '#17141f', pattern: 'sheen', ink: '#cfc8ff', prize: true },
+  { id: 'tigereye', name: "Tiger's Eye", body: '#8a5a1c', pattern: 'sheen', ink: '#ffe9bf', prize: true },
+  { id: 'labradorite', name: 'Labradorite', body: '#3b5266', pattern: 'sheen', ink: '#bfeaff', prize: true },
+  { id: 'turquoise', name: 'Turquoise', body: '#1e9c9a', pattern: 'sheen', ink: '#e0fffc', prize: true },
+  { id: 'garnet', name: 'Garnet', body: '#6a1428', pattern: 'sheen', ink: '#ffd9df', prize: true },
+  /*
     THE SUPPORTER DIE. Only in the Starter pack, which David moved onto
     the real-money shelf on 18 Oct 2026. Deep sea teal with a gold
     compass rose on every side, the sticker at its heart (David's pick of
