@@ -3098,6 +3098,63 @@ const MOUNDS: Record<MoundKind, (kit: Kit, look: MoundLook) => void> = {
     kit.mesh(new THREE.BoxGeometry(0.2, 0.08, 0.12), kit.std('#f0a0b4', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
     kit.mesh(new THREE.BoxGeometry(0.2, 0.084, 0.04), kit.std('#4a8ad8', { rough: 0.8 }), [0, MOUND_TOP + 0.03, 0], { rot: [0, 0.5, 0], flags: { crown: true } });
   },
+
+  /*
+    The Pumpkin Patch's bump: a heap of little pumpkins and gourds,
+    orange, cream and green, piled in a mound, with a curl of stem on
+    the top (a crown piece, within the middle).
+  */
+  gourdHeap: (kit, look) => {
+    const rand = rng(311);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#8a4a12', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const gourds = domeSpots(312, 36, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.9 + r() * 0.5, 0.7 + r() * 0.3, 0.9 + r() * 0.5),
+      color: r() > 0.7 ? '#f0e0b8' : r() > 0.5 ? '#9ac060' : r() > 0.25 ? '#e8872a' : '#c8661e',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.09, 9, 6), kit.std('#ffffff', { rough: 0.6 }), gourds);
+    const stems = domeSpots(313, 16, 0.2, 0.9).map(({ p, n, rand: r }) => ({ position: p, up: n, spin: r() * 6, scale: 1, color: '#5a7a3a' }));
+    kit.scatter(new THREE.CylinderGeometry(0.014, 0.02, 0.07, 5), kit.std('#ffffff', { rough: 0.8 }), stems);
+    const stemMat = kit.std('#5a7a3a', { rough: 0.8 });
+    kit.mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 6), stemMat, [0, MOUND_TOP + 0.04, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.SphereGeometry(0.03, 6, 5), stemMat, [0.05, MOUND_TOP + 0.1, 0], { flags: { crown: true } });
+  },
+
+  /*
+    The Haunted Manor's bump: a heap of wrapped sweets in purple,
+    orange and green, with a lollipop stuck in the top (a crown piece,
+    within the middle).
+  */
+  treatHeap: (kit, look) => {
+    const rand = rng(331);
+    const base = paintVertices(domeGeometry(28, 10, 0, 0.95), (c) =>
+      mixed(look.color, '#2e2442', Math.max(0, 0.5 - (c.y + C) * 1.0) + rand() * 0.1),
+    );
+    kit.mesh(base, kit.std('#ffffff', { painted: true, rough: look.roughness }), [0, C, 0]);
+    const sweets = domeSpots(332, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(1.2 + r() * 0.5, 0.8, 0.8),
+      color: r() > 0.66 ? '#e8872a' : r() > 0.33 ? '#8ae04a' : '#c07aff',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.06, 8, 6), kit.std('#ffffff', { rough: 0.4 }), sweets);
+    const twists = domeSpots(333, 40, 0.1, 0.95).map(({ p, n, rand: r }) => ({
+      position: p,
+      up: n,
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05, 0.012, 0.05),
+      color: '#f4ecd8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.5 }), twists);
+    kit.mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), kit.std('#f4ecd8', { rough: 0.6 }), [0, MOUND_TOP + 0.05, 0], { flags: { crown: true } });
+    kit.mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), kit.std('#ff6aa8', { rough: 0.3 }), [0, MOUND_TOP + 0.14, 0], { rot: [Math.PI / 2, 0, 0], flags: { crown: true } });
+  },
 };
 
 /** A lamp that blinks, on the shared clock. */
@@ -3239,6 +3296,8 @@ const SHADER_PITS: Partial<Record<PitKind, { mode: PitMode; colors: (l: PitLook)
   kelpWhirl: { mode: 'whirlpool', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   gearShaft: { mode: 'well', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   paintSpill: { mode: 'chocolate', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  mushPit: { mode: 'mud', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
+  slimePit: { mode: 'tar', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   hatch: { mode: 'stars', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
   chasm: { mode: 'chasm', colors: (l) => ({ a: l.surface, b: l.border?.color ?? l.surface, c: l.edge }) },
   cloudGap: { mode: 'skyGap', colors: (l) => ({ a: l.surface, b: l.depths, c: l.edge }) },
@@ -5658,6 +5717,44 @@ const PITS: Record<PitKind, (kit: Kit, look: PitLook) => void> = {
     kit.scatter(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), kit.std('#ffffff', { rough: 0.6 }), stubs);
     kit.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), kit.std('#c89a5a', { rough: 0.7 }), [H + 0.45, 0.04, H + 0.1], { rot: [0, 0.8, Math.PI / 2] });
     kit.mesh(new THREE.SphereGeometry(0.045, 8, 6), kit.std('#8a3fb8', { rough: 0.4 }), [H + 0.62, 0.04, H - 0.05], { scale: [1.4, 0.7, 0.9] });
+  },
+
+  /*
+    The Pumpkin Patch's pit: a swirl of orange pumpkin mush in the soil
+    (a shader), a ring of seeds and rinds lying round it, and a stem
+    sticking up at one edge.
+  */
+  mushPit: (kit, look) => {
+    lumps(kit, 321, [look.border?.color ?? '#6a4326', '#8a5a34', '#5a3a1e'], 3, [0.07, 0.12], 0.07);
+    const seeds = ringSpots(322, 14, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.03),
+      spin: r() * 6,
+      scale: new THREE.Vector3(0.05 + r() * 0.03, 0.012, 0.025),
+      color: '#f0e0b8',
+    }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), seeds);
+    const rinds = ringSpots(323, 6, [0.32, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(0.14 + r() * 0.06, 0.03, 0.06), color: r() > 0.5 ? '#e8872a' : '#c8661e' }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), rinds);
+    kit.mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 6), kit.std('#5a7a3a', { rough: 0.8 }), [H + 0.15, 0.06, H - 0.3]);
+  },
+
+  /*
+    The Haunted Manor's slime pit: a swirl of glowing green slime in the
+    floor (a shader), a ring of grey stones round it, bubbles of slime
+    on the stones and a few bones of sugar (white candy sticks) lying
+    about.
+  */
+  slimePit: (kit, look) => {
+    lumps(kit, 341, [look.border?.color ?? '#6a5a82', '#8a7aa2', '#4a3a62'], 3, [0.07, 0.12], 0.07);
+    const bubbles = ringSpots(342, 10, [0.05, 0.3]).map(({ p, rand: r }) => ({
+      position: p.setY(0.04),
+      spin: r() * 6,
+      scale: 0.7 + r() * 0.8,
+      color: r() > 0.5 ? '#8aff6a' : '#5ad04a',
+    }));
+    kit.scatter(new THREE.SphereGeometry(0.04, 8, 6), kit.std('#ffffff', { rough: 0.2 }), bubbles);
+    const sticks = ringSpots(343, 5, [0.34, 0.55]).map(({ p, rand: r }) => ({ position: p.setY(0.03), spin: r() * 6, scale: new THREE.Vector3(0.2 + r() * 0.08, 0.025, 0.035), color: '#f4ecd8' }));
+    kit.scatter(new THREE.BoxGeometry(1, 1, 1), kit.std('#ffffff', { rough: 0.6 }), sticks);
   },
 };
 

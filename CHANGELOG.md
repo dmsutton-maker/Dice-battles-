@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.210.0 — 2026-12-24 · requested by David
+
+Season 11, Harvest & Haunt (October 2027), built from the same ask as
+v1.208.0. JS only. No news post.
+
+### Added
+- **Season 11, Harvest & Haunt (October 2027)**: the Pumpkin Patch and
+  the Haunted Manor (the friendly kind: candles, bats and smiling
+  ghosts) battlefields, the Scarecrow dice (gold row, level 12) and the
+  Ghost dice (free row, level 20). Pass only, hidden until October.
+
 ## v1.209.0 — 2026-12-24 · requested by David
 
 Season 10, Tick & Doodle (September 2027), built from the same ask as

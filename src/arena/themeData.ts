@@ -107,6 +107,8 @@ export type PropKind =
   | 'kelpStalk' | 'seaUrchin' | 'anemoneClump' | 'starfishRock' | 'clamShell' // kelp forest (Reef & Deep, 24 Dec 2026)
   | 'bigCog' | 'coilSpring' | 'pendulum' | 'smallBell' | 'gearStack' // clock tower (Tick & Doodle, 24 Dec 2026)
   | 'bigCrayon' | 'paintPot' | 'scribbleTree' | 'paperHouse' | 'paperStar' // crayon valley (Tick & Doodle, 24 Dec 2026)
+  | 'bigPumpkin' | 'cornStalk' | 'fieldBale' | 'fieldScarecrow' | 'squashVine' // pumpkin patch (Harvest & Haunt, 24 Dec 2026)
+  | 'candelabra' | 'bookStack' | 'manorCauldron' | 'jackLantern' | 'batFigure' // haunted manor (Harvest & Haunt, 24 Dec 2026)
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   // Sugar & Snow (8 Nov 2026): the Gingerbread Village and Twinkle Market.
@@ -202,6 +204,8 @@ export type ArenaStructure =
   | 'kelpRocks' // kelp forest: a low rock wall with blades of kelp streaming from it and strings of gold air bladders, a giant clam on one far corner and a cairn of starfish on the other
   | 'gearWall' // clock tower: oak walls banded in brass with a cog set into them here and there, a big cog on one far corner and a brass bell on the other
   | 'paperFence' // crayon valley: a fence of crayons standing on a strip of paper, an open box of crayons on one far corner and a pot of paint on the other
+  | 'railFence' // pumpkin patch: a split-rail fence with a small pumpkin or an ear of corn here and there, a giant pumpkin on one far corner and a barrow of pumpkins on the other
+  | 'manorStone' // haunted manor: purple stone walls with a candle on them here and there, a bubbling cauldron on one far corner and a stack of books with a candle on the other
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -287,6 +291,8 @@ export type ThemedArenaId =
   | 'kelpforest'
   | 'clocktower'
   | 'crayonvalley'
+  | 'pumpkinpatch'
+  | 'hauntedmanor'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -3325,6 +3331,98 @@ export const ARENA_THEMES: Record<ThemedArenaId, ArenaTheme> = {
     ),
     lighting: DAY,
   },
+  pumpkinpatch: {
+    /*
+      The Pumpkin Patch, Season 11 of the pass, Harvest & Haunt (October
+      2027; built 24 Dec 2026). A field on an autumn afternoon: dark
+      tilled soil in rows with fallen leaves and little pumpkins on it,
+      a split-rail fence round the tray with a pumpkin or an ear of corn
+      on it here and there, a giant pumpkin on one far corner and a
+      barrow of pumpkins on the other. A corn crib for the jail, a pit
+      of pumpkin mush and a heap of little gourds for the bump. Leaves,
+      crows, fireflies and moths go round outside (pumpkinpatchLife.tsx).
+
+      Everything that stands in the strips stands against the fence, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'railFence',
+    meadow: '#c8a850', hill: '#a8883a', mountain: '#e8a060', cloud: null,
+    floor: { a: '#7a5636', b: '#4e3420' },
+    wall: { color: '#8a5a34', cap: '#a8743e' },
+    tower: { body: '#a8743e', roof: '#e8872a' },
+    jail: { platform: '#6a4a2a', bars: '#c8a050' },
+    retreat: { padA: '#e8d0a0', padB: '#d8be88', post: '#6a4326', canopy: '#e8872a', pool: '#6a98b0' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'bigPumpkin', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'cornStalk', x: -3.05, z: -2.0, scale: 1.0 },
+      { kind: 'fieldBale', x: -3.05, z: 0.5, scale: 0.9 },
+      { kind: 'fieldScarecrow', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'squashVine', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'bigPumpkin', x: 3.05, z: -2.1, scale: 0.8 },
+      { kind: 'cornStalk', x: 3.05, z: 0.3, scale: 1.0 },
+      { kind: 'fieldBale', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'fieldScarecrow', x: -2.4, z: -8.8, scale: 1.0 },
+      { kind: 'bigPumpkin', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'cornStalk', x: 2.3, z: -8.85, scale: 1.1 },
+      { kind: 'squashVine', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'fieldBale', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'gourdHeap', color: '#c8661e', roughness: 0.8, metalness: 0 },
+      { kind: 'mushPit', depths: '#5a2a0a', surface: '#d8741e', surfaceOpacity: 0.97, surfaceRoughness: 0.5,
+        edge: '#f6c05a', border: { kind: 'stone', color: '#6a4326' } },
+      'pumpkin mush', 'gourd heap', 'Squish! A dice fell into the pumpkin mush!',
+    ),
+    // Low gold sun, long warm light.
+    lighting: night('#ffc878', '#6a4a2a', '#fff0d0'),
+  },
+  hauntedmanor: {
+    /*
+      The Haunted Manor, Season 11 of the pass, Harvest & Haunt (October
+      2027; built 24 Dec 2026), the friendly kind. A hall by candlelight:
+      a floor of dark and plum marble squares, purple stone walls with a
+      candle on them here and there, a bubbling cauldron on one far
+      corner and a stack of books with a candle on the other. An
+      iron gate with a little bat on it for the jail, a pit of glowing
+      green slime and a heap of wrapped sweets for the bump. Ghosts,
+      bats, wisps and moths go round outside (hauntedmanorLife.tsx).
+
+      Everything that stands in the strips stands against the walls, at
+      x ±3.0 to ±3.1.
+    */
+    structure: 'manorStone',
+    meadow: '#5a4a82', hill: '#463868', mountain: '#8a6ac0', cloud: null,
+    floor: { a: '#5a4670', b: '#2e2442' },
+    wall: { color: '#6a5a82', cap: '#8a7aa2' },
+    tower: { body: '#6a5a82', roof: '#3a2a52' },
+    jail: { platform: '#3a2e52', bars: '#5a5470' },
+    retreat: { padA: '#a898c8', padB: '#8f7fb4', post: '#3a3446', canopy: '#8a5ac0', pool: '#4aa86a' },
+    sky: { sun: null, stars: false, body: null },
+    props: [
+      { kind: 'candelabra', x: -3.05, z: -4.5, scale: 1.0 },
+      { kind: 'bookStack', x: -3.05, z: -2.0, scale: 0.9 },
+      { kind: 'manorCauldron', x: -3.05, z: 0.5, scale: 0.8 },
+      { kind: 'jackLantern', x: -3.05, z: 2.9, scale: 0.9 },
+      { kind: 'batFigure', x: 3.05, z: -4.4, scale: 1.0 },
+      { kind: 'candelabra', x: 3.05, z: -2.1, scale: 0.9 },
+      { kind: 'jackLantern', x: 3.05, z: 0.3, scale: 0.85 },
+      { kind: 'bookStack', x: 3.05, z: 2.8, scale: 0.85 },
+      { kind: 'manorCauldron', x: -2.4, z: -8.8, scale: 0.9 },
+      { kind: 'batFigure', x: -0.2, z: -9.0, scale: 0.9 },
+      { kind: 'candelabra', x: 2.3, z: -8.85, scale: 1.0 },
+      { kind: 'jackLantern', x: -3.95, z: -9.15, scale: 1.0 },
+      { kind: 'bookStack', x: 3.95, z: -9.15, scale: 1.0 },
+    ],
+    look: look(
+      { kind: 'treatHeap', color: '#6a4a8a', roughness: 0.7, metalness: 0 },
+      { kind: 'slimePit', depths: '#0a3a14', surface: '#5ad04a', surfaceOpacity: 0.97, surfaceRoughness: 0.2,
+        edge: '#d8ffb0', border: { kind: 'stone', color: '#6a5a82' } },
+      'slime pit', 'treat heap', 'Splosh! A dice fell into the green slime!',
+    ),
+    // Violet moonlight, warm candles.
+    lighting: night('#a88ae0', '#3a2a58', '#fff0d8'),
+  },
 };
 
 /**
@@ -3463,4 +3561,8 @@ export const THEMED_ARENA_META: Record<ThemedArenaId, ThemedArenaMeta> = {
   clocktower: { name: 'Clock Tower', short: 'Clock', skyColor: '#d8c28a', pass: true },
   // Season 10 of the pass, Tick & Doodle (September 2027; built 24 Dec 2026): won on the pass only.
   crayonvalley: { name: 'Crayon Valley', short: 'Crayon', skyColor: '#bfe6ff', pass: true },
+  // Season 11 of the pass, Harvest & Haunt (October 2027; built 24 Dec 2026): won on the pass only.
+  pumpkinpatch: { name: 'Pumpkin Patch', short: 'Pumpkins', skyColor: '#f2b66a', pass: true },
+  // Season 11 of the pass, Harvest & Haunt (October 2027; built 24 Dec 2026): won on the pass only.
+  hauntedmanor: { name: 'Haunted Manor', short: 'Manor', skyColor: '#4a3a72', pass: true },
 };

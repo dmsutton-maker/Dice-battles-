@@ -99,6 +99,10 @@ export type MoundKind =
   | 'cogHeap'
   // Tick & Doodle (24 Dec 2026): Crayon Valley's heap of pencil shavings, curls of yellow, pink and blue with a rubber on the top.
   | 'shavingHeap'
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's heap of little pumpkins and gourds in orange, cream and green.
+  | 'gourdHeap'
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor's heap of wrapped sweets in purple, orange and green, a lollipop on the top.
+  | 'treatHeap'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;
@@ -172,6 +176,10 @@ export type PitKind =
   | 'gearShaft'
   // Tick & Doodle (24 Dec 2026): Crayon Valley's spill of purple paint, a glossy pool with splashes round it and a brush lying beside.
   | 'paintSpill'
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's pit of orange pumpkin mush, a swirl ringed with seeds and rinds.
+  | 'mushPit'
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor's pit of glowing green slime, a swirl ringed with stones and bubbles.
+  | 'slimePit'
   // New members go ABOVE this comment, one per line, so six seasons can
   // be built side by side and merge cleanly. The ; stays on its own line.
   ;

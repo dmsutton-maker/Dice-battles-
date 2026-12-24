@@ -299,6 +299,24 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'crayonvalley' }, track: 'gold' },
     ],
   },
+  /*
+    Season 11, Harvest & Haunt: October 2027. Built 24 Dec 2026: the
+    Pumpkin Patch, the Scarecrow dice, the Ghost dice on the free row
+    and the Haunted Manor, the friendly kind. (The Pumpkin dice were
+    already in the shop as a Halloween item.)
+  */
+  {
+    number: 11,
+    id: 'season-11',
+    name: 'Harvest & Haunt',
+    month: '2027-10',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'pumpkinpatch' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'scarecrow' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'ghost' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'hauntedmanor' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**

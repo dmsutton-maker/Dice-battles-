@@ -46,6 +46,8 @@ import { BubbleTube, FishBowl, FishSign, HallBench, RopePosts } from './aquarium
 import { BaguetteBasket, BakeryShelter, CatStool, CoolingRack, CounterBell, FlourSacks, JarShelf, KneadTable, LoafChalkboard, RollingPins } from './bakeryBoard';
 import { BallRack, BowlingShelter, Jukebox, LaneSeats, PrizeShelf, SnackTable } from './bowlingalleyBoard';
 import { BrickPallet, CableDrum, CementBags, CulvertRings, PipeStack, RoadRoller, SiteShelter, SiteSkip } from './constructionsiteBoard';
+import { Candelabra, BookStack, ManorCauldron, JackLantern, BatFigure, ManorShelter } from './hauntedmanorBoard';
+import { BigPumpkin, CornStalk, FieldHayBale, FieldScarecrow, SquashVine, PumpkinShelter } from './pumpkinpatchBoard';
 import { BigCrayon, PaintPot, ScribbleTree, PaperHouse, PaperStar, CrayonShelter } from './crayonvalleyBoard';
 import { BigCog, CoilSpring, Pendulum, SmallBell, GearStack, ClockShelter } from './clocktowerBoard';
 import { KelpStalk, SeaUrchin, AnemoneClump, StarfishRock, ClamShell, KelpShelter } from './kelpforestBoard';
@@ -1081,6 +1083,16 @@ function Prop({ p }: { p: PropPlacement }) {
       case 'pipeStack': return <PipeStack seed={p.x * 13 + p.z * 7} turn={p.z > -8 ? 0 : Math.PI / 2} />;
       case 'cableDrum': return <CableDrum seed={p.x * 13 + p.z * 7} />;
       case 'siteSkip': return <SiteSkip seed={p.x * 13 + p.z * 7} />;
+      case 'candelabra': return <Candelabra seed={p.x * 13 + p.z * 7} />;
+      case 'bookStack': return <BookStack seed={p.x * 13 + p.z * 7} />;
+      case 'manorCauldron': return <ManorCauldron seed={p.x * 13 + p.z * 7} />;
+      case 'jackLantern': return <JackLantern seed={p.x * 13 + p.z * 7} />;
+      case 'batFigure': return <BatFigure seed={p.x * 13 + p.z * 7} />;
+      case 'bigPumpkin': return <BigPumpkin seed={p.x * 13 + p.z * 7} />;
+      case 'cornStalk': return <CornStalk seed={p.x * 13 + p.z * 7} />;
+      case 'fieldBale': return <FieldHayBale seed={p.x * 13 + p.z * 7} />;
+      case 'fieldScarecrow': return <FieldScarecrow seed={p.x * 13 + p.z * 7} />;
+      case 'squashVine': return <SquashVine seed={p.x * 13 + p.z * 7} />;
       case 'bigCrayon': return <BigCrayon seed={p.x * 13 + p.z * 7} />;
       case 'paintPot': return <PaintPot seed={p.x * 13 + p.z * 7} />;
       case 'scribbleTree': return <ScribbleTree seed={p.x * 13 + p.z * 7} />;
@@ -1573,6 +1585,12 @@ function RetreatShelter({ theme }: { theme: ArenaTheme }) {
     case 'paperFence':
       // Crayon Valley: a pencil on one post and a rubber on the other, both seen from above.
       return <CrayonShelter theme={theme} />;
+    case 'railFence':
+      // The Pumpkin Patch: a pumpkin on one post and a fall leaf on the other, both seen from above.
+      return <PumpkinShelter theme={theme} />;
+    case 'manorStone':
+      // The Haunted Manor: a candle on one post and a little bat on the other, both seen from above.
+      return <ManorShelter theme={theme} />;
     case 'blocks':
     default:
       // A pinwheel, four coloured vanes.
@@ -1856,6 +1874,8 @@ function ThemedCrest({ theme, rim }: { theme: ArenaTheme; rim: RimSpot[] }) {
     case 'kelpRocks':
     case 'gearWall':
     case 'paperFence':
+    case 'railFence':
+    case 'manorStone':
     default:
       return <StoreCrest theme={theme} />;
   }
@@ -1933,6 +1953,8 @@ function ThemedCorners({
       case 'kelpRocks':
       case 'gearWall':
       case 'paperFence':
+      case 'railFence':
+      case 'manorStone':
       default:
         return <StoreCorner theme={theme} />;
     }

@@ -6252,7 +6252,130 @@ function drawnPaper(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tr
   return c;
 }
 
+/**
+ * The Pumpkin Patch's floor (Harvest & Haunt, built 24 Dec 2026): dark
+ * tilled soil ploughed in rows the length of the tray, a ridge and a
+ * furrow every few units, crumbs of earth, fallen leaves in orange and
+ * red, and the odd small pumpkin. Outside the tray: dry gold grass with
+ * leaves lying in it.
+ */
+function furrowSoil(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const drift = fbm(x * 0.5, y * 0.5, SIZE);
+    const blade = Math.sin(((12 * x + 5 * y) / SIZE + drift * 1.2) * Math.PI * 2);
+    let c: Rgb = mix([170, 140, 70], [200, 170, 90], smoothstep(0.3, 0.75, drift));
+    c = mix(c, [140, 112, 54], smoothstep(0.3, 1, blade) * 0.4);
+    const cell = 16;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const h = hash(col + 3, row + 8);
+    if (h > 0.78) {
+      const cx = col * cell + cell / 2 + (hash(col + 2, row) - 0.5) * 8;
+      const cy = row * cell + cell / 2 + (hash(col, row + 5) - 0.5) * 8;
+      const on = smoothstep(2.6, 1.4, Math.hypot(x - cx, (y - cy) * 1.5));
+      c = mix(c, h > 0.9 ? [200, 56, 30] : [232, 135, 42], on * 0.9);
+    }
+    SIDE.h = 0.5 + blade * 0.03;
+    return c;
+  }
+  const px = x - RIM;
+  // Rows: whole numbers of ridges across the tray.
+  const ridge = Math.sin((px / (TRAY_W - 2 * RIM)) * Math.PI * 2 * 7);
+  const grain = fbm(x * 0.6, y * 0.6, SIZE);
+  let c: Rgb = mix(p.b, p.a, 0.35 + 0.35 * ridge + grain * 0.35);
+  c = mix(c, lift(p.a, 0.12), smoothstep(0.5, 1, ridge) * 0.35);
+  c = mix(c, shade(p.b, 0.7), smoothstep(-0.4, -1, ridge) * 0.4);
+  // Crumbs of earth.
+  const ck = hash(Math.floor(x * 1.3), Math.floor(y * 1.3));
+  if (ck > 0.93) c = mix(c, shade(p.b, 0.6), 0.5);
+  // Fallen leaves: a small oval on a loose grid, orange, red or gold.
+  const cell = 26;
+  const col = Math.floor(x / cell);
+  const row = Math.floor(y / cell);
+  const lh = hash(col + 7, row + 1);
+  if (lh > 0.62) {
+    const cx = col * cell + cell / 2 + (hash(col, row + 9) - 0.5) * 12;
+    const cy = row * cell + cell / 2 + (hash(col + 4, row) - 0.5) * 12;
+    const a = lh * 6.28;
+    const dx = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a);
+    const dy = -(x - cx) * Math.sin(a) + (y - cy) * Math.cos(a);
+    const on = smoothstep(1.0, 0.6, Math.hypot(dx / 3.6, dy / 1.9));
+    const leaf: Rgb = lh > 0.88 ? [196, 56, 30] : lh > 0.75 ? [232, 160, 42] : [232, 135, 42];
+    c = mix(c, leaf, on * 0.9);
+  }
+  // A few small pumpkins.
+  if (hash(Math.floor(x / 52) + 2, Math.floor(y / 52) + 6) > 0.8) {
+    const cx = Math.floor(x / 52) * 52 + 26;
+    const cy = Math.floor(y / 52) * 52 + 26;
+    const r = Math.hypot((x - cx) * 1.0, (y - cy) * 1.15);
+    c = mix(c, [232, 135, 42], smoothstep(4.6, 3.6, r));
+    c = mix(c, [90, 122, 58], smoothstep(1.2, 0.6, Math.hypot(x - cx, y - cy + 3.6)));
+  }
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, shade(p.b, 0.6), smoothstep(7, 0, edge) * 0.35);
+  SIDE.h = 0.5 + ridge * 0.05 + (grain - 0.5) * 0.02;
+  return c;
+}
+
+/**
+ * The Haunted Manor's floor (Harvest & Haunt, built 24 Dec 2026): big
+ * squares of dark and plum marble laid like a chessboard, a pale vein
+ * through the marble, a thin grout line, and a warm glow pooling
+ * under the candles. Outside the tray: dark purple flagstones with a
+ * little moss, and a faint star carved into some of them.
+ */
+function manorTiles(x: number, y: number, p: { a: Rgb; b: Rgb; accent: Rgb }, tray: boolean): Rgb {
+  if (!tray) {
+    const cell = 32;
+    const col = Math.floor(x / cell);
+    const row = Math.floor(y / cell);
+    const hv = hash(col + 5, row + 2);
+    const grain = fbm(x * 0.5, y * 0.5, SIZE);
+    let c = mix(shade(p.b, 0.9), p.a, 0.2 + hv * 0.35);
+    c = mix(c, [74, 110, 76], smoothstep(0.55, 0.8, grain) * 0.35);
+    const ex = Math.min(x - col * cell, (col + 1) * cell - x);
+    const ey = Math.min(y - row * cell, (row + 1) * cell - y);
+    const seam = smoothstep(1.4, 0.4, Math.min(ex, ey));
+    c = mix(c, shade(p.b, 0.5), seam * 0.8);
+    if (hv > 0.75) {
+      const dx = x - (col * cell + cell / 2);
+      const dy = y - (row * cell + cell / 2);
+      const ang = Math.atan2(dy, dx);
+      const rr = Math.hypot(dx, dy);
+      const star = 7 + 3 * Math.cos(ang * 5);
+      c = mix(c, lift(p.a, 0.2), smoothstep(0.8, 0.0, Math.abs(rr - star)) * 0.4);
+    }
+    SIDE.h = 0.5 - seam * 0.08;
+    return c;
+  }
+  const cell = 32;
+  const col = Math.floor((x - RIM) / cell);
+  const row = Math.floor((y - RIM) / cell);
+  const dark = (col + row) % 2 === 0;
+  const hv = hash(col + 9, row + 4);
+  const base: Rgb = dark ? shade(p.b, 0.9) : p.a;
+  let c: Rgb = mix(base, lift(base, 0.1), hv * 0.5);
+  // A pale vein through the marble.
+  const vein = Math.abs(Math.sin(((x + y * 0.7) * 0.11) + fbm(x * 0.2, y * 0.2, SIZE) * 5));
+  c = mix(c, dark ? lift(p.a, 0.1) : lift(p.a, 0.35), smoothstep(0.1, 0.0, vein) * 0.4);
+  const ex = Math.min((x - RIM) - col * cell, (col + 1) * cell - (x - RIM));
+  const ey = Math.min((y - RIM) - row * cell, (row + 1) * cell - (y - RIM));
+  const seam = smoothstep(1.2, 0.3, Math.min(ex, ey));
+  c = mix(c, [24, 18, 34], seam * 0.8);
+  // A warm pool of candle light that slides down the hall.
+  const glow = Math.sin((y * 0.05) + Math.sin(x * 0.07) * 1.2);
+  c = mix(c, [255, 214, 140], smoothstep(0.7, 1, glow) * 0.14);
+  const edge = Math.min(x - RIM, TRAY_W - RIM - x, y - RIM, TRAY_H - RIM - y);
+  c = mix(c, [24, 18, 34], smoothstep(7, 0, edge) * 0.35);
+  SIDE.h = 0.5 - seam * 0.06;
+  return c;
+}
+
 const PAINTERS: Record<ArenaStructure, SurfacePainter> = {
+  // Harvest & Haunt (24 Dec 2026): the Haunted Manor.
+  manorStone: manorTiles,
+  // Harvest & Haunt (24 Dec 2026): the Pumpkin Patch.
+  railFence: furrowSoil,
   // Tick & Doodle (24 Dec 2026): Crayon Valley.
   paperFence: drawnPaper,
   // Tick & Doodle (24 Dec 2026): the Clock Tower.
@@ -7499,6 +7622,8 @@ const EXTRAS: Partial<Record<ArenaStructure, { bump: boolean; glow: boolean }>> 
   bambooFence: { bump: true, glow: false },
   // Bamboo & Blossom (11 Dec 2026): Lotus Pond's boards have gaps and pegs, its water has rings; nothing glows.
   lacquerRail: { bump: true, glow: false },
+  manorStone: { bump: true, glow: false },
+  railFence: { bump: true, glow: false },
   paperFence: { bump: true, glow: false },
   gearWall: { bump: true, glow: false },
   kelpRocks: { bump: true, glow: false },

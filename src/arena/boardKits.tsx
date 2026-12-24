@@ -30,6 +30,8 @@ import { AquariumLife } from './aquariumLife';
 import { BakeryLife } from './bakeryLife';
 import { BowlingalleyLife } from './bowlingalleyLife';
 import { ConstructionsiteLife } from './constructionsiteLife';
+import { HauntedmanorLife } from './hauntedmanorLife';
+import { PumpkinpatchLife } from './pumpkinpatchLife';
 import { CrayonvalleyLife } from './crayonvalleyLife';
 import { ClocktowerLife } from './clocktowerLife';
 import { KelpforestLife } from './kelpforestLife';
@@ -1643,6 +1645,10 @@ export function BoardScenery({ theme }: { theme: ArenaTheme }) {
       {theme.structure === 'laneWood' && <BowlingalleyLife />}
       {/* Coin shop (14 Dec 2026): the Construction Site's haul road and yard, the dump truck going round it, loaded by the excavator on the left and tipping down the grate on the right, the excavator moving earth between its two heaps while the truck is away, and the worker with the paddle. */}
       {theme.structure === 'blockFormwork' && <ConstructionsiteLife />}
+      {/* Harvest & Haunt (24 Dec 2026): the Haunted Manor's friendly ghosts, bats, wisps and moths. */}
+      {theme.structure === 'manorStone' && <HauntedmanorLife />}
+      {/* Harvest & Haunt (24 Dec 2026): the Pumpkin Patch's fall leaves, crows, fireflies and moths. */}
+      {theme.structure === 'railFence' && <PumpkinpatchLife />}
       {/* Tick & Doodle (24 Dec 2026): Crayon Valley's paper birds, butterflies, leaves and sparkles. */}
       {theme.structure === 'paperFence' && <CrayonvalleyLife />}
       {/* Tick & Doodle (24 Dec 2026): the Clock Tower's loose cogs, sparks, dust and pigeons. */}

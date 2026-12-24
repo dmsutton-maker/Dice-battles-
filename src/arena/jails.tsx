@@ -4319,6 +4319,102 @@ const DESIGNS: Record<JailKind, Design> = {
       if (l) l.rotation.z = 0.14 * Math.sin(t * 1.3);
     },
   },
+
+  /*
+    The Pumpkin Patch, Season 11 of the pass, Harvest & Haunt: a corn
+    crib. Wooden slats across the back and down both sides, ears of corn
+    hung in rows behind them, and a lit jack-o'-lantern swinging at the
+    front corner.
+  */
+  cornCrib: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.95 },
+      slat: { color: '#9a6a3a', rough: 0.9 },
+      dark: { color: '#5a3a1e', rough: 0.9 },
+      corn: { color: '#e0bc4a', rough: 0.7 },
+      husk: { color: '#8aa04a', rough: 0.8 },
+      face: { color: '#ffb84a', unlit: true },
+      pump: { color: '#e8872a', rough: 0.7 },
+      stem: { color: '#5a7a3a', rough: 0.8 },
+    }),
+    build(k) {
+      platform(k);
+      // The back wall: boards with gaps, and ears of corn behind.
+      for (const x of span(-2.15, 2.15, 6)) k.box('corn', [0.1, 0.3, 0.1], [x + 0.18, 0.5, -0.82]);
+      for (const x of span(-2.15, 2.15, 6)) k.cone('husk', 0.06, 0.12, 6, [x + 0.18, 0.34, -0.82], [PI, 0, 0]);
+      for (const y of [0.15, 0.4, 0.65, 0.9]) k.box('slat', [4.9, 0.1, 0.12], [0, y, -0.7]);
+      for (const x of span(-2.3, 2.3, 5)) k.box('dark', [0.1, 1.1, 0.14], [x, 0.55, -0.7]);
+      // Slats down both sides.
+      for (const s of [-1, 1]) {
+        for (const y of [0.18, 0.45, 0.72, 0.98]) k.box('slat', [0.1, 0.09, 1.0], [s * 2.3, y, -0.15]);
+        for (const z of span(-0.6, 0.3, 3)) k.box('dark', [0.1, 1.1, 0.1], [s * 2.3, 0.55, z]);
+      }
+      // The jack-o'-lantern at the front corner, swinging.
+      k.cyl('stem', 0.008, 0.008, 0.2, 4, [-2.3, 1.1, 0.35]);
+      k.in('jack', [-2.3, 1.0, 0.35]);
+      k.ball('pump', 0.15, [0, -0.12, 0], [1, 0.85, 1], 10);
+      k.cyl('stem', 0.025, 0.03, 0.06, 5, [0, 0.0, 0]);
+      k.ball('face', 0.03, [-0.05, -0.1, 0.13], [1, 1, 0.5], 6);
+      k.ball('face', 0.03, [0.05, -0.1, 0.13], [1, 1, 0.5], 6);
+      k.box('face', [0.1, 0.025, 0.02], [0, -0.17, 0.14]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.jack;
+      if (l) l.rotation.z = 0.12 * Math.sin(t * 1.2);
+    },
+  },
+
+  /*
+    The Haunted Manor, Season 11 of the pass, Harvest & Haunt: a
+    wrought-iron gate. Spiked bars across the back and down both sides,
+    a rail along the top, a little bat sitting on the middle of the
+    rail, and a candle lantern swinging at the front corner.
+  */
+  manorGate: {
+    looks: (p) => ({
+      platform: { color: p.platform, rough: 0.9 },
+      iron: { color: p.bars, rough: 0.5, metal: 0.4 },
+      stone: { color: '#6a5a82', rough: 0.9 },
+      bat: { color: '#8a5ac0', rough: 0.7 },
+      eye: { color: '#ffe066', unlit: true },
+      glass: { color: '#ffcf70', unlit: true },
+    }),
+    build(k) {
+      platform(k);
+      // A low stone wall behind, and iron bars standing on it.
+      k.box('stone', [4.9, 0.4, 0.2], [0, 0.2, -0.78]);
+      for (const x of span(-2.2, 2.2, 13)) {
+        k.cyl('iron', 0.025, 0.025, 0.9, 6, [x, 0.85, -0.78]);
+        k.cone('iron', 0.04, 0.12, 4, [x, 1.36, -0.78]);
+      }
+      k.box('iron', [4.7, 0.06, 0.07], [0, 1.0, -0.78]);
+      k.box('iron', [4.7, 0.05, 0.07], [0, 0.5, -0.78]);
+      // Down both sides.
+      for (const s of [-1, 1]) {
+        for (const z of span(-0.6, 0.3, 4)) k.cyl('iron', 0.025, 0.025, 1.0, 6, [s * 2.3, 0.5, z]);
+        k.box('iron', [0.07, 0.06, 1.0], [s * 2.3, 1.0, -0.15]);
+        k.box('iron', [0.07, 0.05, 1.0], [s * 2.3, 0.12, -0.15]);
+      }
+      // A little bat on the top rail.
+      k.ball('bat', 0.09, [0, 1.12, -0.78], [1, 0.9, 1], 8);
+      k.ball('bat', 0.16, [0.17, 1.14, -0.78], [1, 0.15, 0.6], 8);
+      k.ball('bat', 0.16, [-0.17, 1.14, -0.78], [1, 0.15, 0.6], 8);
+      k.ball('eye', 0.02, [0.03, 1.15, -0.7], [1, 1, 1], 5);
+      k.ball('eye', 0.02, [-0.03, 1.15, -0.7], [1, 1, 1], 5);
+      // The lantern at the front corner, swinging.
+      k.cyl('iron', 0.008, 0.008, 0.18, 4, [-2.3, 1.1, 0.35]);
+      k.in('lantern', [-2.3, 1.0, 0.35]);
+      k.cyl('glass', 0.07, 0.07, 0.14, 8, [0, -0.1, 0]);
+      k.cyl('iron', 0.09, 0.09, 0.02, 8, [0, -0.19, 0]);
+      k.cone('iron', 0.09, 0.07, 8, [0, 0.0, 0]);
+      k.in('base');
+    },
+    tick(t, live) {
+      const l = live.layers.lantern;
+      if (l) l.rotation.z = 0.1 * Math.sin(t * 1.2);
+    },
+  },
 };
 
 /* ── the component ────────────────────────────────────────────────── */

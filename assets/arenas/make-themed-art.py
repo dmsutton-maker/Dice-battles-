@@ -63,6 +63,8 @@ IDS = ['snow', 'desert', 'volcano', 'beach', 'candy', 'glade', 'autumn', 'cove',
        'kelpforest',
        'clocktower',
        'crayonvalley',
+       'pumpkinpatch',
+       'hauntedmanor',
        # New battlefields go ABOVE this comment, one line per season.
        ]
 
@@ -2333,6 +2335,60 @@ def g_crayonvalley(d, c):
         d.rectangle([x, 318, x + 26, 328], fill=(244, 236, 214))
 
 
+def g_pumpkinpatch(d, c):
+    # The Pumpkin Patch: a big ribbed pumpkin, smaller ones round it, a
+    # corn stalk, a fence and a low orange sun.
+    import math
+    d.ellipse([-30, 262, 380, 400], fill=(92, 60, 36))
+    d.ellipse([240, 40, 330, 130], fill=(248, 190, 96))
+    def pumpkin(x, y, r, col):
+        d.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=col)
+        for k in (-0.55, -0.2, 0.2, 0.55):
+            d.arc([x - r * (1 - abs(k) * 0.4) + k * r * 0.3, y - r * 0.8, x + r * (1 - abs(k) * 0.4) + k * r * 0.3, y + r * 0.8], 90, 270, fill=(190, 98, 28), width=3)
+        d.rectangle([x - r * 0.1, y - r * 1.15, x + r * 0.1, y - r * 0.65], fill=(90, 122, 58))
+    pumpkin(175, 250, 80, (232, 135, 42))
+    pumpkin(78, 292, 44, (200, 102, 30))
+    pumpkin(284, 298, 40, (240, 224, 184))
+    for x in (30, 90, 150, 210, 270, 330):
+        d.rectangle([x, 150, x + 8, 215], fill=(138, 90, 52))
+    d.rectangle([0, 164, 360, 176], fill=(138, 90, 52))
+    d.rectangle([0, 190, 360, 200], fill=(138, 90, 52))
+    d.line([(310, 270), (310, 110)], fill=(138, 160, 74), width=8)
+    for k in range(4):
+        d.polygon([(310, 250 - k * 36), (352, 222 - k * 36), (314, 238 - k * 36)], fill=(138, 160, 74))
+    d.ellipse([300, 120, 322, 175], fill=(224, 188, 74))
+
+
+def g_hauntedmanor(d, c):
+    # The Haunted Manor: a purple house with lit windows, a big moon, a
+    # smiling ghost, a bat and a pumpkin lantern.
+    import math
+    d.rectangle([0, 0, 360, 360], fill=(60, 44, 100))
+    d.ellipse([230, 30, 320, 120], fill=(250, 236, 180))
+    d.rectangle([70, 140, 290, 300], fill=(106, 90, 130))
+    d.polygon([(54, 144), (180, 70), (306, 144)], fill=(70, 54, 100))
+    d.rectangle([250, 90, 276, 150], fill=(90, 74, 118))
+    for x, y in ((96, 170), (150, 170), (206, 170), (96, 230), (206, 230)):
+        d.rectangle([x, y, x + 36, y + 42], fill=(255, 208, 90))
+        d.line([(x + 18, y), (x + 18, y + 42)], fill=(106, 90, 130), width=3)
+    d.rectangle([150, 232, 200, 300], fill=(60, 44, 80))
+    d.ellipse([-30, 290, 390, 420], fill=(46, 36, 72))
+    gx, gy = 70, 100
+    d.ellipse([gx - 34, gy - 40, gx + 34, gy + 20], fill=(238, 242, 255))
+    d.rectangle([gx - 34, gy - 8, gx + 34, gy + 44], fill=(238, 242, 255))
+    for k in range(4):
+        d.ellipse([gx - 34 + k * 17, gy + 30, gx - 17 + k * 17, gy + 56], fill=(238, 242, 255))
+    d.ellipse([gx - 16, gy - 14, gx - 6, gy - 2], fill=(20, 21, 42))
+    d.ellipse([gx + 6, gy - 14, gx + 16, gy - 2], fill=(20, 21, 42))
+    d.arc([gx - 12, gy - 2, gx + 12, gy + 14], 10, 170, fill=(20, 21, 42), width=3)
+    bx, by = 290, 190
+    d.ellipse([bx - 12, by - 10, bx + 12, by + 12], fill=(138, 90, 192))
+    d.polygon([(bx - 10, by), (bx - 52, by - 18), (bx - 40, by + 14)], fill=(138, 90, 192))
+    d.polygon([(bx + 10, by), (bx + 52, by - 18), (bx + 40, by + 14)], fill=(138, 90, 192))
+    d.ellipse([60, 288, 130, 346], fill=(232, 135, 42))
+    d.rectangle([92, 276, 100, 292], fill=(90, 122, 58))
+
+
 GLYPHS = {
     'snow': g_snow, 'desert': g_desert, 'volcano': g_volcano, 'beach': g_beach,
     'candy': g_candy, 'glade': g_glade, 'autumn': g_autumn, 'cove': g_cove,
@@ -2365,6 +2421,8 @@ GLYPHS = {
     'icerink': g_icerink,
     'swimmingpool': g_swimmingpool,
     'constructionsite': g_constructionsite,
+    'hauntedmanor': g_hauntedmanor,
+    'pumpkinpatch': g_pumpkinpatch,
     'crayonvalley': g_crayonvalley,
     'clocktower': g_clocktower,
     'kelpforest': g_kelpforest,
