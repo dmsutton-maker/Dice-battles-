@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.208.0 — 2026-12-24 · requested by David
+
+David: "Think of ideas for seasons for the rest of 2027 and then build
+the dice and arenas for them." This version builds August 2027, Season 9,
+Reef & Deep. The rest of 2027 follows in later versions. JS only. No
+news post.
+
+### Added
+- **Season 9, Reef & Deep (August 2027)**: the Sunken Galleon and the
+  Kelp Forest battlefields, the Coral dice (gold row, level 12) and the
+  Jellyfish dice (free row, level 20). All four are on the pass only and
+  show nowhere before August.
+- `src/arena/seasonKit.tsx`: a shared kit for season boards (wall spots,
+  fused parts, and `Drifters`, instanced fish, bubbles and leaves that
+  ride the scenery clock) so each new battlefield is mostly data.
+
 ## v1.207.0 — 2026-12-17 · requested by David
 
 Treasure Map dice repainted: David, "I don't like the treasure map dice",

@@ -261,6 +261,26 @@ export const SEASONS: readonly SeasonDef[] = [
       { level: 30, item: { kind: 'arena', id: 'seasidefair' }, track: 'gold' },
     ],
   },
+  /*
+    Season 9, Reef & Deep: August 2027. Built 24 Dec 2026 on David's ask
+    ("think of ideas for seasons for the rest of 2027 and then build the
+    dice and arenas for them"): the Sunken Galleon, the Coral dice, the
+    Jellyfish dice on the free row, and the Kelp Forest. Coral Reef and
+    Crystal Cavern were taken already, so this one stays out of the
+    reef's way and goes under the sea.
+  */
+  {
+    number: 9,
+    id: 'season-9',
+    name: 'Reef & Deep',
+    month: '2027-08',
+    items: [
+      { level: 6, item: { kind: 'arena', id: 'galleon' }, track: 'gold' },
+      { level: 12, item: { kind: 'dice', id: 'coral' }, track: 'gold' },
+      { level: 20, item: { kind: 'dice', id: 'jellyfish' }, track: 'free' },
+      { level: 30, item: { kind: 'arena', id: 'kelpforest' }, track: 'gold' },
+    ],
+  },
 ];
 
 /**
