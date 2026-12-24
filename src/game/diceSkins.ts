@@ -64,7 +64,7 @@ export interface DiceSkin {
    * 'sun' and 'moon' (season 2, 21 Oct 2026) are in diceSun.ts and
    * diceMoon.ts; 'ocean' (4 Nov 2026) in diceOcean.ts.
    */
-  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket';
+  effect?: 'fire' | 'ice' | 'neon' | 'sun' | 'moon' | 'ocean' | 'gingerbread' | 'snowglobe' | 'thunder' | 'butterfly' | 'bamboo' | 'raindrop' | 'lotus' | 'knight' | 'dragon' | 'kite' | 'circus' | 'carousel' | 'penguin' | 'icecream' | 'fireworks' | 'rocket' | 'emerald' | 'obsidian' | 'tigereye' | 'labradorite' | 'turquoise' | 'garnet';
   /**
    * Taken off the shelf and off the ladder: nobody can get it any more,
    * and only family tester (admin) mode shows it. Marc, 4 Nov 2026, on
@@ -862,12 +862,12 @@ export const DICE_SKINS: DiceSkin[] = [
     and the id). Until one does, nobody has it. Every shell keeps clear of
     the six face colours; tests/eventItems.test.ts measures it.
   */
-  { id: 'emerald', name: 'Emerald', body: '#0b5a46', pattern: 'sheen', ink: '#d8fff0', prize: true },
-  { id: 'obsidian', name: 'Obsidian', body: '#17141f', pattern: 'sheen', ink: '#cfc8ff', prize: true },
-  { id: 'tigereye', name: "Tiger's Eye", body: '#8a5a1c', pattern: 'sheen', ink: '#ffe9bf', prize: true },
-  { id: 'labradorite', name: 'Labradorite', body: '#3b5266', pattern: 'sheen', ink: '#bfeaff', prize: true },
-  { id: 'turquoise', name: 'Turquoise', body: '#1e9c9a', pattern: 'sheen', ink: '#e0fffc', prize: true },
-  { id: 'garnet', name: 'Garnet', body: '#6a1428', pattern: 'sheen', ink: '#ffd9df', prize: true },
+  { id: 'emerald', name: 'Emerald', body: '#0b5a46', pattern: 'emerald', ink: '#d8fff0', prize: true, effect: 'emerald' },
+  { id: 'obsidian', name: 'Obsidian', body: '#17141f', pattern: 'obsidian', ink: '#cfc8ff', prize: true, effect: 'obsidian' },
+  { id: 'tigereye', name: "Tiger's Eye", body: '#8a5a1c', pattern: 'tigereye', ink: '#ffe9bf', prize: true, effect: 'tigereye' },
+  { id: 'labradorite', name: 'Labradorite', body: '#3b5266', pattern: 'labradorite', ink: '#bfeaff', prize: true, effect: 'labradorite' },
+  { id: 'turquoise', name: 'Turquoise', body: '#1e9c9a', pattern: 'turquoise', ink: '#e0fffc', prize: true, effect: 'turquoise' },
+  { id: 'garnet', name: 'Garnet', body: '#6a1428', pattern: 'garnet', ink: '#ffd9df', prize: true, effect: 'garnet' },
   /*
     THE SUPPORTER DIE. Only in the Starter pack, which David moved onto
     the real-money shelf on 18 Oct 2026. Deep sea teal with a gold

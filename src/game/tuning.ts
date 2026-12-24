@@ -977,6 +977,30 @@ export const TUNING = {
     sinkPieces: 9,
   },
   /**
+   * The event gem dice (diceGem.ts), 24 Dec 2026: a glitter in each
+   * stone's own light, thrown off a rolling die, a burst round the foot
+   * where one lands and a slow trickle round the foot of one at rest.
+   * One class, six stones, each with its own pace and way of moving.
+   * Looks only.
+   */
+  gems: {
+    particles: 260,
+    /** Glints a second off a tumbling die, per stone. */
+    rate: { emerald: 20, obsidian: 16, tigereye: 22, labradorite: 24, turquoise: 12, garnet: 18 },
+    /** Glints a second round the foot of a die at rest, per stone. */
+    restRate: { emerald: 1.6, obsidian: 1.2, tigereye: 1.8, labradorite: 2.2, turquoise: 1.2, garnet: 1.6 },
+    /** How fast each stone's glints rise (positive) or sink (negative), world units per second squared. */
+    lift: { emerald: 0.9, obsidian: -0.6, tigereye: 0.4, labradorite: 0.2, turquoise: 1.4, garnet: 1.1 },
+    /** How far each stone's glints are flung sideways, units a second. */
+    flung: { emerald: 0.5, obsidian: 1.0, tigereye: 0.6, labradorite: 0.9, turquoise: 0.3, garnet: 0.5 },
+    /** How big each stone's glint is when it is born, world units. */
+    size: { emerald: 0.07, obsidian: 0.06, tigereye: 0.06, labradorite: 0.07, turquoise: 0.1, garnet: 0.06 },
+    /** How long a glint lives, seconds. */
+    life: { emerald: 0.9, obsidian: 0.6, tigereye: 1.0, labradorite: 0.8, turquoise: 1.3, garnet: 1.1 },
+    /** Glints in the burst where a die lands. */
+    burst: 16,
+  },
+  /**
    * The Carousel dice (diceCarousel.ts, carouselGlow.ts), built 13 Dec
    * 2026 for the season "Big Top & Boardwalk": the ring of light bulbs
    * round every color chases while a die rolls and all light at once,

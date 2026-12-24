@@ -69,6 +69,8 @@ export type PatternId =
   | 'marble'
   | 'granite'
   | 'sheen'
+  // The six event gems (24 Dec 2026): the sheen finish under their own ids, so each can shimmer in its own light (shimmer.ts).
+  | 'emerald' | 'obsidian' | 'tigereye' | 'labradorite' | 'turquoise' | 'garnet'
   | 'satin'
   // The 26 Aug 2026 batch — David asked for ~40 new skins. Mask painters:
   | 'rosettes'
@@ -1553,6 +1555,12 @@ const PAINTERS: Record<MaskPatternId, Painter> = {
    * into shadow either side. Chrome has a small hard glint and dark
    * surroundings; matte paint has a big soft one.
    */
+  emerald: (x, y) => PAINTERS.sheen(x, y),
+  obsidian: (x, y) => PAINTERS.sheen(x, y),
+  tigereye: (x, y) => PAINTERS.sheen(x, y),
+  labradorite: (x, y) => PAINTERS.sheen(x, y),
+  turquoise: (x, y) => PAINTERS.sheen(x, y),
+  garnet: (x, y) => PAINTERS.sheen(x, y),
   sheen: (x, y) => {
     const P = sheetToCube(x, y);
     const light = sweepOfLight(P, 3.3, 14.7, 0.72, 0.5, 4.8, 0.34);

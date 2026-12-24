@@ -90,6 +90,8 @@ suite('fire dice · the skin', () => {
       'fireworks:fireworks',
       // The Rocket, a coin-shop dice (14 Dec 2026): sparks and exhaust.
       'rocket:rocket',
+      // The event gems (24 Dec 2026): glints in each stone's own light.
+      'emerald:emerald', 'obsidian:obsidian', 'tigereye:tigereye', 'labradorite:labradorite', 'turquoise:turquoise', 'garnet:garnet',
       // Season dice with effects go ABOVE this comment, one line per season.
     ];
     const moving = DICE_SKINS.filter((s) => s.effect !== undefined).map((s) => `${s.id}:${s.effect}`);
@@ -255,8 +257,10 @@ suite('fire dice · it never hides the roll', () => {
       // The Fireworks' painted bursts, brightened on the shell (15 Dec 2026).
       './fireworksGlow',
       './diceRocket',
+      // The event gems (24 Dec 2026), checked the same way.
+      './diceGem',
     ]);
-    for (const file of ['diceFire', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'dieEffect', 'groundMarks', 'particles']) {
+    for (const file of ['diceFire', 'diceRocket', 'diceFireworks', 'diceIceCream', 'dicePenguin', 'diceIce', 'diceNeon', 'diceSun', 'diceMoon', 'diceOcean', 'diceGingerbread', 'diceSnowGlobe', 'diceThunder', 'diceRaindrop', 'diceKnight', 'diceDragon', 'diceButterfly', 'butterflyWing', 'diceKite', 'diceBamboo', 'bambooLeaf', 'diceLotus', 'lotusPetal', 'diceCircus', 'diceCarousel', 'diceGem', 'dieEffect', 'groundMarks', 'particles']) {
       const source = readFileSync(`src/dice/${file}.ts`, 'utf8');
       const imports = [...source.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
       const stray = imports.filter((m) => !allowed.has(m));

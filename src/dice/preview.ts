@@ -10,6 +10,7 @@ import { paintKnightCard } from './paintKnight';
 import { paintKiteCard } from './paintKite';
 import { paintCircusCard } from './paintCircus';
 import { paintCarouselCard } from './paintCarousel';
+import { paintGemCard } from './paintGem';
 
 /**
  * A picture of a dice skin for the Store and the Inventory.
@@ -239,6 +240,7 @@ export function shelfPictureJob(skin: DiceSkin): { step(): boolean } | null {
         if (skin.effect === 'kite') paintKiteCard(rgb);
         if (skin.effect === 'circus') paintCircusCard(rgb);
         if (skin.effect === 'carousel') paintCarouselCard(rgb);
+        if (skin.effect === 'emerald' || skin.effect === 'obsidian' || skin.effect === 'tigereye' || skin.effect === 'labradorite' || skin.effect === 'turquoise' || skin.effect === 'garnet') paintGemCard(rgb, skin.ink ?? '#ffffff');
       }
       cache.set(skin.id, encodePng(rgb, size, size));
       for (const listener of listeners) {

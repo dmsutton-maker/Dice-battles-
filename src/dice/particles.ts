@@ -72,6 +72,13 @@ export const Kind = {
   // warm white heart that sits on it.
   BulbGlow: 75,
   BulbHeart: 76,
+  // Event gems (24 Dec 2026): a glitter in each stone's own light, 80-85.
+  GemEmerald: 80,
+  GemObsidian: 81,
+  GemTigerEye: 82,
+  GemLabradorite: 83,
+  GemTurquoise: 84,
+  GemGarnet: 85,
   // Add each season's kinds ABOVE this comment.
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -436,6 +443,17 @@ export class ParticlePool {
         r = 0.9; g = 0.95; b = 1;
         a = (1 - t) * (0.55 + 0.45 * Math.sin(time * 14 + this.seed[i] * 3));
         glow = 0.9;
+      } else if (k >= Kind.GemEmerald && k <= Kind.GemGarnet) {
+        // A glint off an event gem, in the stone's own light, twinkling as it fades.
+        const tw = 0.65 + 0.35 * Math.sin(time * 16 + this.seed[i] * 4);
+        if (k === Kind.GemEmerald) { r = 0.3; g = 1; b = 0.62; }
+        else if (k === Kind.GemObsidian) { r = 0.72; g = 0.55; b = 1; }
+        else if (k === Kind.GemTigerEye) { r = 1; g = lerp(0.85, 0.6, t); b = 0.28; }
+        else if (k === Kind.GemLabradorite) { r = lerp(0.3, 1, t); g = lerp(0.8, 0.72, t); b = lerp(1, 0.3, t); }
+        else if (k === Kind.GemTurquoise) { r = 0.55; g = 1; b = 0.95; }
+        else { r = 1; g = lerp(0.35, 0.18, t); b = 0.36; }
+        a = Math.min(1, t / 0.1) * Math.pow(1 - t, 1.3) * tw;
+        glow = 0.85;
       } else if (k === Kind.Crumb) {
         // A crumb of gingerbread: baked brown, solid, gone when it lands.
         r = lerp(0.62, 0.45, t); g = lerp(0.38, 0.25, t); b = lerp(0.17, 0.1, t);
