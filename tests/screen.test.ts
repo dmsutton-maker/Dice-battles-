@@ -3,6 +3,7 @@ import { GLASS, NATIVE_GROUND, THEME } from '../src/ui/theme';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { ARENAS, ArenaId } from '../src/arena/arenas';
+import { THEMED_ARENA_META } from '../src/arena/themeData';
 import { DICE_SKINS, DEFAULT_SKIN_ID, STORE_SKINS, skinById } from '../src/game/diceSkins';
 import { COIN_REWARDS } from '../src/game/currency';
 import { isColorPattern } from '../src/dice/patterns';
@@ -148,7 +149,9 @@ suite('screen · arenas', () => {
       const price = ARENA_PRICES[id];
       const pass = seasonLevelOf('arena', id);
       const paid = PAID_ARENAS.includes(id);
-      const routes = [unlock !== undefined, price !== undefined, pass !== null, paid].filter(Boolean).length;
+      // Since 24 Dec 2026 a fifth route: an event battlefield is won in a cup and has no other way in.
+      const prize = THEMED_ARENA_META[id as keyof typeof THEMED_ARENA_META]?.prize === true;
+      const routes = [unlock !== undefined, price !== undefined, pass !== null, paid, prize].filter(Boolean).length;
       assertEqual(
         routes,
         1,

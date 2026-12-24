@@ -26,6 +26,7 @@ const priceInTrophies = (id: UnlockId): number =>
   TIERS.find((t) => t.id === id)?.at ?? 0;
 import {
   ARENA_ORDER,
+  PRIZE_ARENAS,
   ARENA_UNLOCKS,
   INVENTORY_SKIN_ORDER,
   isSkinUnlocked,
@@ -555,7 +556,7 @@ suite('inventory · everything is listed cheapest first', () => {
     const paid = ARENA_ORDER.filter((id) => PAID_ARENAS.includes(id));
     assertEqual(
       ARENA_ORDER.join(','),
-      [...ladder, ...store, ...pass, ...paid].join(','),
+      [...ladder, ...store, ...pass, ...paid, ...ARENA_ORDER.filter((id) => PRIZE_ARENAS.includes(id))].join(','),
       'the ladder, the shop and the season pass are interleaved',
     );
     assertEqual(pass.join(','), PASS_ARENAS.join(','), 'a season pass battlefield is missing');
